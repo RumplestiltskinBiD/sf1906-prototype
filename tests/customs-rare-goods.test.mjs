@@ -43,26 +43,40 @@ test('new cards: port-only customs, rare-goods shop, two copies and fixed recipe
  assert.equal(G.constructionEligibility(s,0,'customs_warehouse','soma').reasons.some(x=>x.includes('портов')),false);
 });
 
-test('rare-goods income is fixed exactly at completion: high land or local business, never recalculated',()=>{
+test('rare-goods completion counts self, mixed and standard trade of all owners in radius one, capped at four',()=>{
  const s=state();
- s.districts.mission.landValue=1;
- s.constructions=[built('B1','bank',1,'mission'),built('B2','club',2,'mission')];
- let shop=finish(s,'S1','rare_goods_shop','mission');
- assert.equal(shop.fixedIncome,3,'1 plus 2 completed business projects');
- assert.equal(G.buildingIncome(s,0),3);
- assert.equal(G.roundIncome(s,0),6);
  s.districts.mission.landValue=6;
- s.constructions.push(built('B3','hotel',1,'mission'));
- assert.equal(G.buildingIncome(s,0),3,'neither land nor later building affects income');
- assert.equal(G.completeConstruction(s,shop).ok,false);
- s.districts.civic.landValue=2;
- shop=finish(s,'S2','rare_goods_shop','civic');
- assert.equal(shop.fixedIncome,2);
- s.districts.noe.landValue=0;
- assert.equal(finish(s,'S3','rare_goods_shop','noe').fixedIncome,1);
- assert.equal(G.buildingIncome(s,0),6);
- const copy=JSON.parse(JSON.stringify(s));
- assert.equal(G.buildingIncome(copy,0),6,'income snapshot survives save serialization');
+ s.constructions=[
+  built('B','bank',1,'mission'),
+  built('U','shops',2,'mission',{status:'under-construction'}),
+  built('Far','pub',2,'financial')];
+ const first=finish(s,'S1','rare_goods_shop','mission');
+ assert.equal(first.fixedIncome,1,'only self: high land, business, unfinished and distance two excluded');
+ const s2=state();
+ s2.constructions=[built('T','club',1,'mission'),built('W','std_warehouse',2,'soma'),built('F','pub',2,'financial')];
+ const shop=finish(s2,'S2','rare_goods_shop','mission');
+ assert.equal(shop.fixedIncome,3,'self plus mixed own district plus standard neighbor');
+ assert.equal(G.buildingIncome(s2,0),3);
+ assert.equal(G.roundIncome(s2,0),6);
+ s2.districts.mission.landValue=6;
+ s2.constructions.push(built('T2','shops',1,'noe'),built('T3','warehouse',2,'mission'));
+ assert.equal(G.buildingIncome(s2,0),3,'no later recalculation');
+ assert.equal(G.completeConstruction(s2,shop).ok,false);
+ s2.constructions=s2.constructions.filter(c=>c.id!=='W');
+ assert.equal(G.buildingIncome(s2,0),3,'removal does not reduce snapshot');
+ const next=finish(s2,'S3','rare_goods_shop','mission');
+ assert.equal(next.fixedIncome,4,'five matching buildings capped at four');
+ assert.equal(G.buildingIncome(s2,0),7);
+ assert.equal(G.buildingIncome(JSON.parse(JSON.stringify(s2)),0),7);
+});
+test('rare-goods old completion snapshots are preserved and separate copies freeze independently',()=>{
+ const s=state();
+ s.constructions=[built('OLD','rare_goods_shop',0,'mission',{fixedIncome:2})];
+ assert.equal(G.buildingIncome(s,0),2);
+ assert.equal(finish(s,'NEW','rare_goods_shop','mission',1).fixedIncome,2);
+ assert.equal(G.buildingIncome(s,0),2);
+ assert.equal(G.buildingIncome(s,1),2);
+ assert.equal(G.buildingIncome(JSON.parse(JSON.stringify(s)),0),2);
 });
 
 test('customs gets two purple cubes immediately, warehouse income and VP; no buyer remains legal to build',()=>{
