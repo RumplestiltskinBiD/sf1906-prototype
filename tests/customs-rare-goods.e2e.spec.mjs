@@ -120,3 +120,11 @@ for(const viewport of viewports){test('new shop cap four survives office display
  await seed(page,s);await page.locator('#officeBtn').click();await expect(page.locator('#officeContent')).toContainText('Доход +4 / год');
  await page.reload();expect((await saved(page)).constructions.find(c=>c.id==='S').fixedIncome).toBe(4);
 });}
+
+test('rare goods SVG review uses actual cap and fixed material sizes',async({page})=>{
+ await page.goto('/physical-rare-goods-review.html');await expect(page.locator('svg[data-side="front"]')).toContainText('≤ $4');
+ await expect(page.locator('[data-component-slot="material"]')).toHaveCount(3);
+ await page.locator('#filled').check();await expect(page.locator('[data-placed="cube"]')).toHaveCount(3);
+ await expect(page.locator('svg[data-side="back"]')).toContainText('+1');
+ for(const size of [40,50,65]){await page.locator('#diameter').fill(String(size));await expect(page.locator('#mm')).toHaveText(size+' мм');for(const slot of await page.locator('[data-component-slot="material"]').all()){await expect(slot).toHaveAttribute('data-width-mm','8.8');await expect(slot).toHaveAttribute('data-height-mm','8.8');}}
+});
