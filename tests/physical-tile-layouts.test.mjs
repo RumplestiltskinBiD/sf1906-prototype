@@ -43,3 +43,17 @@ test('first four retain requirement, procurement limit and distinct receive sema
   if(side==='back'&&p.id==='wholesale_market')assert.ok(reviewedTileSlots(v,50).every(s=>s.y+s.h/2<32.5));
  }
 });
+
+test('approved Broker House name matches catalog and both printed faces without changing stable ID or economics',()=>{
+ const p=PROJECTS.find(p=>p.id==='commission_house');
+ assert.equal(p.name,'Брокерский дом');
+ assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
+ assert.deepEqual([p.open,p.income,p.prestige,p.risk.earthquake,p.risk.fire,p.materials],[4,2,1,0,1,['Lumber','Masonry','Steel']]);
+ const doc=docStub();
+ for(const side of ['front','back']){
+  const v=view(p,side),g=doc.createElementNS('svg','g');
+  assert.equal(v.name,p.name);assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'}),true);
+  const title=flat(g).filter(n=>n.attrs.class==='tile-title').map(n=>n.textContent).join(' ');
+  assert.equal(title,p.name);
+ }
+});

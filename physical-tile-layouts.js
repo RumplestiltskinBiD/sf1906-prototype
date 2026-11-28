@@ -3,7 +3,7 @@
 import {renderTileIcon,renderTileRequirement,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
- commission_house:Object.freeze({title:['Комиссионный','торговый дом'],action:'commission',goods:0,art:'commission'}),
+ commission_house:Object.freeze({title:['Брокерский','дом'],action:'commission',goods:0,art:'commission'}),
  pub:Object.freeze({title:['Городская','пивная'],goods:2,art:'pub'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement',goods:1,art:'shops'}),
  wholesale_market:Object.freeze({title:['Городской','оптовый рынок'],passive:'new-type',goods:3,art:'market'})
