@@ -15,3 +15,20 @@ test('shared reference styling is visible for all eight pairs without excluding 
  await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(16);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(16);await expect(page.locator('[data-style-divider]')).toHaveCount(16);await expect(page.locator('[data-art-panel]')).toHaveCount(8);
  const b=await page.locator('[data-preview-side="front"]').evaluateAll(async es=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');return es.map(e=>measureTileBlocks(e.querySelector('[data-reviewed-layout]')).filter(b=>b.zone==='divider'));});expect(b.every(x=>x.length===2&&x.every(y=>y.box))).toBe(true);
 });
+
+for(const viewport of [{width:390,height:844},{width:932,height:430}]){
+ test('all eight physical tiles show completion Income only on construction faces '+viewport.width+'x'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('all');
+  await expect(page.locator('[data-preview-side]')).toHaveCount(16);
+  for(const filled of [false,true]){
+   await page.locator('#filled').setChecked(filled);
+   const backs=page.locator('[data-preview-side="back"]');
+   await expect(backs.locator('[data-icon="income"],[data-icon="income-cap"],[data-layout-block^="property-income"]')).toHaveCount(0);
+   const fronts=page.locator('[data-preview-side="front"]');
+   await expect(fronts.locator('[data-icon="income"]')).toHaveCount(6);
+   await expect(fronts.locator('[data-icon="income-cap"]')).toHaveCount(1);
+   await expect(page.locator('[data-project-id="wholesale_market"] [data-preview-side="back"] [data-layout-block="passive-result"]')).toHaveText('+3$');
+   await expect(page.locator('[data-project-id="club"] [data-preview-side="back"] [data-worker-formula]')).toHaveCount(1);
+  }
+ });
+}

@@ -24,7 +24,7 @@ test('reviewed faces retain live catalog values, action separation, and do not d
    assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43',filled:true}),true);
    const n=flat(g);assert.equal(JSON.stringify(v),before);
    if(side==='front'){assert.ok(n.some(x=>x.textContent==='$'+p.open));assert.ok(n.some(x=>x.textContent==='+ VP'));}
-   else{assert.ok(n.some(x=>x.attrs['data-icon']==='fire'));assert.ok(n.some(x=>x.textContent==='+$'+p.income));assert.ok(!n.some(x=>/за товар/.test(x.textContent)));assert.equal(n.filter(x=>x.attrs['data-action-frame']).length,['shops','commission_house'].includes(p.id)?1:0);if(p.id==='wholesale_market'){assert.ok(n.some(x=>x.textContent==='Новый тип'));assert.ok(n.some(x=>x.attrs['data-icon']==='completion'));assert.ok(n.some(x=>x.textContent==='+3$'));}}
+   else{assert.ok(n.some(x=>x.attrs['data-icon']==='fire'));assert.ok(!n.some(x=>x.attrs['data-icon']==='income'));assert.ok(!n.some(x=>/за товар/.test(x.textContent)));assert.equal(n.filter(x=>x.attrs['data-action-frame']).length,['shops','commission_house'].includes(p.id)?1:0);if(p.id==='wholesale_market'){assert.ok(n.some(x=>x.textContent==='Новый тип'));assert.ok(n.some(x=>x.attrs['data-icon']==='completion'));assert.ok(n.some(x=>x.textContent==='+3$'));}}
    assert.equal(n.filter(x=>x.attrs['data-placed']).length,reviewedTileSlots(v,50).length);
   }
  }
@@ -78,4 +78,22 @@ test('second four preserve catalog effects, real sizes and bottom VP without inv
 
 test('all eight share reference style: two measured dividers, serif titles, inset material and warehouse cells, framed artwork',()=>{
  const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,side),50,{surface:'#A58B43'});const n=flat(g);const ds=n.filter(x=>x.attrs['data-style-divider']);assert.equal(ds.length,side==='front'?2:0);for(const d of ds)assert.equal(d.attrs.stroke,'#F2E1B4');assert.ok(n.filter(x=>x.attrs.class==='tile-title').every(x=>x.attrs['font-family'].includes('Georgia')));const slots=n.filter(x=>['material','storage'].includes(x.attrs['data-component-slot']));assert.equal(n.filter(x=>x.attrs['data-cell-inset']).length,slots.length);assert.equal(n.filter(x=>x.attrs['data-art-panel']).length,side==='back'?1:0);}
+});
+
+test('completion Income appears on construction faces only across all reviewed projects, sizes and component states',()=>{
+ const doc=docStub();
+ for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))
+ for(const d of [40,50,51,65])for(const filled of [false,true])for(const side of ['front','back']){
+  const v=view(p,side),before=JSON.stringify(v),g=doc.createElementNS('svg','g');
+  assert.equal(drawReviewedTileArtwork(g,v,d,{surface:'#A58B43',filled}),true);
+  const n=flat(g),ids=n.map(x=>x.attrs['data-layout-block']),icons=n.map(x=>x.attrs['data-icon']);
+  assert.equal(icons.filter(x=>x==='income').length,side==='front'&&p.income?1:0,p.id+' '+side);
+  assert.equal(icons.filter(x=>x==='income-cap').length,side==='front'&&p.completionIncomeByCategory?1:0,p.id+' '+side);
+  assert.equal(ids.includes('reward-income-value'),Boolean(side==='front'&&p.income));
+  assert.equal(ids.includes('reward-income-formula'),Boolean(side==='front'&&p.completionIncomeByCategory));
+  assert.ok(!ids.some(x=>x?.startsWith('property-income')));
+  if(side==='back'&&p.id==='wholesale_market')assert.ok(n.some(x=>x.textContent==='+3$'));
+  if(side==='back'&&p.id==='club')assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));
+  assert.equal(JSON.stringify(v),before);
+ }
 });

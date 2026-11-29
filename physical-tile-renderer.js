@@ -73,9 +73,10 @@ export function drawTileArtwork(g,v,s,shape,colors=categoryColors(v.categories))
    g.append(renderTileIcon(g.ownerDocument,materialIconId(m),{x:x+s*(poly?.06:.074)-iconSize/2,y:s*.815-iconSize/2,size:iconSize,label:m}));
   });
  }else if(v.knownProject){
-  const income=v.live.income??v.catalog.baseIncome,vp=v.live.vp??v.catalog.baseVP;
-  const fmt=x=>x===null?'—':(x>=0?'+':'')+x;
-  g.append(element('text',{x:s*.5,y:s*(poly?.68:.67),'font-size':s*.12,class:'tile-stat',style:ink},'Income '+fmt(income)+' · VP '+(vp??'—')));
+  // This is a provisional map demo, not a printed tile. Keep its VP caption
+  // but never repeat completion Income on a completed face.
+  const vp=v.live.vp??v.catalog.baseVP;
+  g.append(element('text',{x:s*.5,y:s*(poly?.68:.67),'font-size':s*.12,class:'tile-stat',style:ink},'VP '+(vp??'—')));
   // Historical demo caption; actionName alone does NOT prove worker action availability.
   g.append(element('text',{x:s*.5,y:s*(poly?.8:.85),'font-size':s*.125,class:'tile-stat',style:ink},v.catalog.actionName&&v.catalog.actionName!=='—'?'● действие':'✓ готово'));
  }else g.append(element('text',{x:s*.5,y:s*.75,'font-size':s*.13,class:'tile-stat',style:ink},v.status==='complete'?'✓ готово':'стройка'));

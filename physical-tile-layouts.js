@@ -136,10 +136,8 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,formatTileGain(view.catalog.baseVP,'VP'),d*.075);}
  }else{
   block('illustration','art');drawBuilding(doc,target,layout.art,d);
-  if(view.catalog.baseIncome){
-   block('property-income-icon','property');icon('income',d*.125,d*.303,d*.095);
-   block('property-income-value','property');text(d*.18,d*.447,formatTileGain(view.catalog.baseIncome,'money'),d*.048);
-  }
+  // Completion Income belongs exclusively to the construction face. Unique
+  // ongoing effects and action payments remain on the completed face.
   if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*.75,d*.31,d*.13,signed(view.catalog.fire));}
   if(view.catalog.earthquake){block('earthquake-risk','risk');icon('earthquake',d*.75,d*.45,d*.10);text(d*.80,d*.575,signed(view.catalog.earthquake),d*.045);}
   if(view.catalog.acceptsContraband){block('contraband-receive','passive');icon('contraband-receive',d*.43,d*.755,d*.14);}
