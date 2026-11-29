@@ -3,10 +3,10 @@
 import {renderTileIcon,renderTileRequirement,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
- commission_house:Object.freeze({title:['Брокерский','дом'],action:'commission',goods:0,art:'commission'}),
- pub:Object.freeze({title:['Городская','пивная'],goods:2,art:'pub'}),
+ commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission',goods:0,art:'commission'}),
+ pub:Object.freeze({title:['Пивная'],goods:2,art:'pub'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement',goods:1,art:'shops'}),
- wholesale_market:Object.freeze({title:['Городской','оптовый рынок'],passive:'new-type',goods:3,art:'market'})
+ wholesale_market:Object.freeze({title:['Оптовый рынок'],passive:'new-type',goods:3,art:'market'})
 });
 export const REVIEW_DIMENSIONS=Object.freeze({min:40,max:65,default:50,cut:8,cube:8,cubeCell:8.8,workerWidth:14,workerHeight:9});
 const NS='http://www.w3.org/2000/svg';
@@ -72,21 +72,21 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const arrow=(x,y,w)=>target.append(e(doc,'path',{d:'M'+x+' '+y+'h'+w+'m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
  const slots=reviewedTileSlots(view,d),front=view.side==='front';
  const font=d*.056;
- layout.title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(layout.title.length===1?.235:.20+i*.063),line,font,'middle','tile-title');});
+ layout.title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(layout.title.length===1?.235:.20+i*.074),line,font,'middle','tile-title');});
  if(front){
   const hasLandRequirement=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
   block('price','price');text(d*(hasLandRequirement?.57:.5),d*.375,'$'+view.catalog.open,d*.09);
   if(hasLandRequirement){block('land-requirement','requirement');target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:'≥'+view.catalog.landMin,label:'Стоимость земли не ниже '+view.catalog.landMin}));}
   const reward=[];
-  if(view.catalog.baseVP)reward.push({type:'vp',value:view.catalog.baseVP});
   if(view.catalog.baseIncome)reward.push({type:'income',value:view.catalog.baseIncome});
   if(view.catalog.landChange)reward.push({type:'land',value:view.catalog.landChange});
   reward.forEach((r,i)=>{
    block('reward-'+r.type,'reward');const x=d/2+(i-(reward.length-1)/2)*d*.28;
-   if(r.type==='vp')text(x,d*.765,formatTileGain(r.value,'VP'),d*.075);
-   else if(r.type==='land')icon('land',x-d*.065,d*.69,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));
-   else{icon('income',x-d*.115,d*.69,d*.10);block('reward-income-value','reward');text(x+d*.065,d*.765,formatTileGain(r.value,'money'),d*.06);}
+   if(r.type==='land')icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));
+   else{icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
   });
+  // One shared bottom VP anchor: never compete with wide completion formulas.
+  if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,formatTileGain(view.catalog.baseVP,'VP'),d*.075);}
  }else{
   block('illustration','art');drawBuilding(doc,target,layout.art,d);
   if(view.catalog.baseIncome){

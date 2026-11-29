@@ -20,7 +20,7 @@ for(const viewport of [{width:390,height:844},{width:932,height:430},{width:1366
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await seed(page,s);await page.goto('/');
     const cards=page.locator('#projectMarket .project-card');
-    const named=['Городской оптовый рынок','Брокерский дом','Городская пивная','Стальной деловой небоскрёб'];
+    const named=['Оптовый рынок','Дом брокеров','Пивная','Стальной деловой небоскрёб'];
     for(let i=0;i<4;i++)await expect(cards.filter({hasText:named[i]}).first()).toBeVisible();
     const sky=cards.filter({hasText:named[3]}).first();
     await expect(sky.locator('.card-resource-row .resource-pip')).toHaveCount(6);

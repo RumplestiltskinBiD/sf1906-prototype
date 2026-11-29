@@ -175,7 +175,7 @@ breadProductionRound:x.projectId===BREAD_FACTORY_ID&&x.status==='complete'&&Numb
 breadProductionQuantity:x.projectId===BREAD_FACTORY_ID&&[2,4].includes(x.breadProductionQuantity)?x.breadProductionQuantity:null,
 goodsIntakeRound:Number.isInteger(x.goodsIntakeRound)?x.goodsIntakeRound:0,
 goodsIntakeCount:Math.max(0,Math.min(goodsBuyerCapacity(x.projectId),Number.isInteger(x.goodsIntakeCount)?x.goodsIntakeCount:0)),
-fixedIncome:x.projectId==='rare_goods_shop'&&x.status==='complete'?(Number.isInteger(x.fixedIncome)?x.fixedIncome:1):x.fixedIncome,
+fixedIncome:projectById(x.projectId)?.completionIncomeByCategory&&x.status==='complete'?(Number.isInteger(x.fixedIncome)?x.fixedIncome:1):x.fixedIncome,
 lostMaterials:Array.isArray(x.lostMaterials)?x.lostMaterials:[]
 }));
 parsed.market=(parsed.market||[]).map((m,i)=>m?({...m,uid:m.uid||`MIG-M-${i}-${m.id}`}):null);
@@ -3014,11 +3014,11 @@ const yearOrder=turnOrder(state).map((pid,i)=>`${i+1}. ${state.players[pid].name
 $('#hallInstruction').textContent=state.phase==='draft'?'Рынок проектов уже открыт. Каждый игрок приватно смотрит 5 стартовых карт и оставляет 2.':state.phase==='declare'&&c03OfferPlayer(state)!=null?'Газета C03 · до обычных заявок: каждый игрок по порядку может взять случайный проект и +1 ★ либо отказаться. Затем City Hall продолжится без изменений.':state.phase==='declare'?`Порядок года: ${yearOrder}. В свою очередь можно взять до 1 городской цели, затем заявить проект или пасовать.`:state.phase==='bids'?'Проекты уже выбраны. Конкурирующие игроки делают ставки по одному за защитной шторкой.':state.phase==='ready'?'Все закрытые ставки собраны. Вскройте их одновременно и определите победителей.':state.phase==='development'?`Тендеры завершены. Порядок активаций этого года: ${yearOrder}.`:state.phase==='upkeep'?'Income начислен. Требуется решить простой незавершённых строек перед началом нового года.':'Тест завершён.';
 }
 function projectIncomeText(p,con=null){
-  if(p.id==='rare_goods_shop')return con?.status==='complete'?'$'+(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):'$1–3';
+  if(p.completionIncomeByCategory)return con?.status==='complete'?'$'+(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):'$1–'+p.completionIncomeByCategory.cap;
   return '$'+(p.income||0);
 }
 function completedConstructionBaseIncome(pr,con){
-  return (con.projectId==='rare_goods_shop'?(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):(pr.income||0))+herbalPharmacyIncomeBonus(state,con)+researchClinicIncomeBonus(state,con);
+  return (pr.completionIncomeByCategory?(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):(pr.income||0))+herbalPharmacyIncomeBonus(state,con)+researchClinicIncomeBonus(state,con);
 }
 function projectCardRules(p){
 return `<div class="card-rules">
@@ -3733,7 +3733,7 @@ ${mainUsed?'<button class="end-activation-btn" id="actionEndActivation">Заве
 <div class="city-action-card club-card ${clubAvailable?'action-available':''}"><b>Ресторан и клуб</b><span>Нужно добраться до клуба · −$1 → +1 Влияние</span><div class="action-space-list">${clubButtons}</div></div>
 <div class="city-action-card ${fireAvailable?'action-available':''}"><b>🚒 Пожарная служба</b><span>1 представитель · модернизация своего здания или инспекция одного района · свой и соседние районы</span><div class="action-space-list firehouse-list">${firehouseButtons}</div>${fireTargetPanel}</div>
 <div class="city-action-card ${justiceAvailable?'action-available':''}"><b>⚖ Дворец правосудия</b><span>Выберите действие: право собственности или реорганизация стройки</span><div class="action-space-list firehouse-list">${justiceButtons}</div>${justiceTargetPanel}</div>
-<div class="city-action-card ${commissionAvailable?'action-available':''}"><b>Брокерский дом</b><span>Основное действие: перепродать неначатый проект за $4</span><button class="secondary-btn full" id="actionCommission" ${commissionAvailable?'':'disabled'}>${commissionHouses.length?'Выбрать проект в офисе':'Брокерский дом ещё не построен'}</button></div>
+<div class="city-action-card ${commissionAvailable?'action-available':''}"><b>Дом брокеров</b><span>Основное действие: перепродать неначатый проект за $4</span><button class="secondary-btn full" id="actionCommission" ${commissionAvailable?'':'disabled'}>${commissionHouses.length?'Выбрать проект в офисе':'Дом брокеров ещё не построен'}</button></div>
 </div>`;
 $$('[data-select-worker]').forEach(b=>b.onclick=()=>{
 const r=selectWorker(state,pid,b.dataset.selectWorker);
@@ -4233,7 +4233,7 @@ const selected=activeWorker(state,p.id);
 const accessibleHouse=commissionHouses.find(c=>selected&&actionSpaceOccupant(state,c.id)==null&&workerCanReachDistrict(state,p.id,c.districtId,selected.id));
 const canSell=isTurn&&!!accessibleHouse;
 const sale=commissionHouses.length
-  ?`<button class="secondary-btn full" data-sell-project-index="${handIndex}" data-sell-house="${accessibleHouse?.id||''}" ${canSell?'':'disabled'}>${canSell?'Продать проект за $4':!isActive?'Перепродажа: чужая активация':!selected?'Выберите представителя для перепродажи':'Брокерский дом недоступен'}</button>`
+  ?`<button class="secondary-btn full" data-sell-project-index="${handIndex}" data-sell-house="${accessibleHouse?.id||''}" ${canSell?'':'disabled'}>${canSell?'Продать проект за $4':!isActive?'Перепродажа: чужая активация':!selected?'Выберите представителя для перепродажи':'Дом брокеров недоступен'}</button>`
   :'';
 const footer=`<button class="secondary-btn full hand-build-btn" data-start-project="${id}" data-player="${p.id}" ${isTurn?'':'disabled'}>${buttonText}</button>`+sale;
 return projectCoreCard(pr,{topLeft:`HAND ${handIndex+1}/${HAND_LIMIT}`,topRight:'IN HAND',priceLabel:'base open',priceValue:pr.open,extraClass:'hand-card',footer});
@@ -4390,7 +4390,7 @@ document.querySelectorAll('[data-upgrade-wagon]').forEach(b=>b.onclick=()=>{
 });
 $$('[data-sell-project-index]').forEach(b=>b.onclick=()=>{
   const r=useCommissionHouse(state,p.id,b.dataset.sellHouse,Number(b.dataset.sellProjectIndex));
-  if(!r.ok){showToast(r.reason==='worker-range'?'Представитель слишком далеко от Брокерского дома':r.reason==='occupied'?'Брокерский дом уже использован в этом году':r.reason==='no-project'?'Нет доступного проекта':'Перепродажа сейчас недоступна');return;}
+  if(!r.ok){showToast(r.reason==='worker-range'?'Представитель слишком далеко от Дома брокеров':r.reason==='occupied'?'Дом брокеров уже использован в этом году':r.reason==='no-project'?'Нет доступного проекта':'Перепродажа сейчас недоступна');return;}
   showToast('Проект перепродан: +$4 · представитель использован');
   render();
 });

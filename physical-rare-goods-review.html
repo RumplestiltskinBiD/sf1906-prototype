@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>San Francisco 1906 — Лавка редких товаров</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eee7d9;color:#443a2c;font:15px/1.45 Arial,sans-serif}main{max-width:1000px;margin:auto;padding:20px}h1{font-size:23px;margin:0 0 8px}p{margin:8px 0}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px;background:#fff;border:1px solid #c9bba7;border-radius:8px}input{accent-color:#A58B43}.faces{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}figure{margin:16px 0;text-align:center;max-width:100%;overflow:auto}figure svg{display:block;max-width:none;margin:auto}figcaption{font-size:13px}.audit{font-size:12px;color:#5d5749;max-width:310px;overflow-wrap:anywhere}.bad{color:#9a3423}svg text{font-family:Arial,sans-serif}svg .heading{font-family:Georgia,serif}button{font:inherit;padding:6px 10px;background:white;border:1px solid #b4a58f;border-radius:5px}@media print{body{background:white}.controls,.audit,.note{display:none}figure{overflow:visible}figure>svg{width:var(--print-size)!important;height:var(--print-size)!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body><main><h1>Лавка редких товаров</h1><p>SVG · рабочая версия обеих сторон · размер между вершинами</p><div class="controls"><label>Диаметр <input id="diameter" type="range" min="40" max="65" step="1" value="50"> <output id="mm">50 мм</output></label><label>Масштаб <select id="zoom"><option value="5">1×</option><option value="7.5">1,5×</option><option value="10">2×</option></select></label><label><input id="filled" type="checkbox"> Разместить кубики</label><button id="print">Печать 1:1</button></div><div class="faces" id="faces"></div><p class="note" id="rule"></p><p class="note">Иллюстрация — векторный эскиз. Печать 1:1 требует проверки масштаба принтера. Диагностика не заменяет физическую читаемость.</p></main>
+<script type="module">
+import {projectById} from './game-core.js';
+import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
+import {clippedCorner} from './physical-map-geometry.js';
+import {renderTileIcon,materialIconId,TILE_INK} from './physical-tile-icons.js';
+import {measureTileBlocks,auditTileBlocks} from './physical-tile-zones.js';
+const p=projectById('rare_goods_shop'),rule=p.completionIncomeByCategory,surface=BUILDING_TYPE_COLORS[rule.category],ink=TILE_INK,ns='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+function e(tag,attrs={},content){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(content!==undefined)n.textContent=content;return n;}
+const rect=(x,y,w,h,fill,stroke='none',sw=.2,rx=0)=>e('rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw,rx,'stroke-linejoin':'round'});
+const path=(d,fill,stroke='none',sw=.2)=>e('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'});
+const text=(x,y,s,size=2.8,fill=ink,cls='')=>e('text',{x,y,'font-size':size,'text-anchor':'middle','font-weight':'bold',fill,class:cls},s);
+const icon=(id,x,y,size,value,options={})=>renderTileIcon(document,id,{x,y,size,ink,surface,value,...options});
+function art(g){
+ g.append(rect(7.5,19.7,35,15.7,'#d6c19a','#d8c296',.25,.6));
+ const a=e('g',{transform:'translate(7.5 19.8) scale(.875 .70)'});
+ a.append(e('ellipse',{cx:20,cy:21,rx:18,ry:1,fill:'#6c5940',opacity:.3}));
+ a.append(path('M29 3L38 7V20L29 21Z','#927654','#69553e',.3),rect(4,3,25,18,'#b99b73','#69553e',.3));
+ for(let y=4;y<20;y+=1.4){a.append(path('M4 '+y+'H29','none','#886b4d',.12));for(let x=5+(Math.round(y*10)%2)*1.2;x<28;x+=2.7)a.append(path('M'+x+' '+y+'v1.4','none','#886b4d',.08));}
+ a.append(path('M3 3L8 .7H25L30 3Z','#6f5b49','#493c31',.3),rect(3,3,27,1.1,'#e4cea6','#7c6348',.2));
+ const win=(x,y,w,h)=>{a.append(rect(x-.3,y-.3,w+.6,h+.6,'#e0c89e','#816647',.2),rect(x,y,w,h,'#53605b','#66533d',.15,.2),path('M'+(x+w/2)+' '+y+'v'+h+' M'+x+' '+(y+h/2)+'h'+w,'none','#d4c5a5',.18));};
+ for(let j=0;j<4;j++)win(6+j*5.3,5.5,3.6,4.5);
+ win(31.6,9,3.4,4);win(31.6,15,3.4,4);
+ a.append(rect(4,11.1,25,1,'#d8bd92'),rect(5,12.2,23,2,'#514238','#dbbf90',.18),text(16.5,13.62,'CURIOS & GOODS',1.4,'#efdbb1','heading'));
+ win(6,15.3,8,4.9);win(20,15.3,7,4.9);a.append(rect(15.2,15,3.7,6,'#68513b','#e1c49a',.3),rect(15.8,15.5,2.5,3,'#7c8a7d'));
+ a.append(path('M4.8 14.6H28L29.3 16.4H3.5Z','#895340','#634735',.2));
+ for(let j=0;j<6;j++)a.append(path('M'+(5+j*3.7)+' 14.6h1.8l-.6 1.8h-1.8Z','#e6cdaa'));
+ a.append(e('circle',{cx:9.3,cy:18.2,r:1.35,fill:'#cead61',stroke:'#79613a','stroke-width':.2}),path('M9.3 19.6v.7m-1.2 0h2.4 M22 18.5l4 -1.7m-2 1v2.2','none','#e6c38a',.4));
+ a.append(rect(3,21,35,.4,'#aa8b64'));g.append(a);
+}
+function face(side,d,filled,zoom){
+ const k=d/50,front=side==='front',svg=e('svg',{viewBox:'0 0 '+d+' '+d,width:d*zoom,height:d*zoom,role:'img','aria-label':front?'Строительство':'Готовое здание'});
+ svg.dataset.side=side;svg.style.setProperty('--print-size',d+'mm');
+ const pts=clippedCorner({shape:'hex',sizeMm:d,cutMm:8,center:{x:d/2,y:d/2}}).vertices.map(v=>v.x+','+v.y).join(' ');
+ const defs=e('defs'),grad=e('linearGradient',{id:'gold-'+side,x1:'0',y1:'0',x2:'1',y2:'1'});grad.append(e('stop',{'stop-color':'#b59b56'}),e('stop',{offset:1,'stop-color':surface}));defs.append(grad);svg.append(defs);
+ svg.append(e('polygon',{points:pts,fill:'url(#gold-'+side+')',stroke:'#78633b','stroke-width':.35}),e('polygon',{points:pts,transform:'translate('+d/2+' '+d/2+') scale(.95) translate('+(-d/2)+' '+(-d/2)+')',fill:'none',stroke:'#e1c98a','stroke-width':.24}));
+ const root=e('g',{'data-reviewed-layout':p.id});svg.append(root);
+ function block(id,zone,scaled=true){const g=e('g',{'data-layout-block':id,'data-zone':zone,...(scaled?{transform:'scale('+k+')'}:{})});root.append(g);return g;}
+ const names=['Лавка','редких товаров'];names.forEach((s,i)=>block('title-'+i,'title').append(text(25,9.7+i*3.8,s,2.9,ink,'heading')));
+ if(front){
+  block('price','price').append(text(25,18.7,'$'+p.open,4.1));
+  p.materials.forEach((mat,i)=>{const x=d/2+(i-1)*9.8-4.4,y=d*.505-4.4,g=block('material-'+i,'materials',false);g.append(rect(x,y,8.8,8.8,'#ded0ad','#73603f',.3,.55));const slot=g.firstChild;slot.dataset.componentSlot='material';slot.dataset.widthMm='8.8';slot.dataset.heightMm='8.8';if(filled){g.append(rect(x+.4,y+.4,8,8,({Lumber:'#A66B35',Masonry:'#F5F4F0',Steel:'#58636F'})[mat],'#20282c',.15,.3));g.lastChild.dataset.placed='cube';}else g.append(icon(materialIconId(mat),x+2,y+2,4.8));});
+  block('vp','reward').append(text(25,32.8,'+ VP',2.9));
+  const g=block('income-formula','reward');g.append(icon('income',12.5,34.1,6.1),text(15.55,41.6,'≤ $'+rule.cap,2.35),text(21,38.3,'=',2.9),text(24.5,38.3,'×',2.8));
+  const done=icon('completion',26,34.1,6.7,undefined,{ink:surface,surface:ink});g.append(e('polygon',{points:'28.4,34.8 30.3,34.8 32.1,35.85 32.1,38.95 29.35,40.5 26.6,38.95 26.6,35.85',fill:'none',stroke:ink,'stroke-width':.22,'stroke-linejoin':'round'}),done,icon('neighbor',33.3,34.1,5.8));
+ }else{
+  block('art','art').append(e('g'));art(root.lastChild.firstChild);
+  block('fire','risk').append(icon('fire',38.5,14.0,5.6,'+'+p.risk.fire));
+  const g=block('receive','passive');g.append(path('M24.5 36.8h1v1.2h.8L25 39.5l-1.3-1.5h.8Z',ink),icon('contraband',22,39.4,6));
+ }
+ const fig=document.createElement('figure'),cap=document.createElement('figcaption'),a=document.createElement('div');cap.textContent=front?'Строительство':'Готовое здание';a.className='audit';fig.append(svg,cap,a);return {fig,svg,root,a,side};
+}
+function render(){const d=Number($('diameter').value),zoom=Number($('zoom').value);$('mm').textContent=d+' мм';$('rule').textContent=p.effect+'; '+p.limits;const faces=['front','back'].map(s=>face(s,d,$('filled').checked,zoom));$('faces').replaceChildren(...faces.map(f=>f.fig));for(const f of faces){const r=auditTileBlocks(measureTileBlocks(f.root),{diameter:d,side:f.side,cutMm:8,margin:1.5});f.svg.dataset.auditIssues=r.issues.length;f.a.classList.toggle('bad',!r.ok);f.a.textContent=r.ok?'Геометрия: без замечаний':'Геометрия: '+r.issues.length+' · '+r.issues.map(x=>x.type+' '+(x.id??x.block??'')).join('; ');}}
+for(const id of ['diameter','zoom','filled'])$(id).addEventListener('input',render);$('print').addEventListener('click',()=>window.print());render();document.fonts.ready.then(render);
+</script></body></html>

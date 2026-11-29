@@ -46,7 +46,7 @@ test('first four retain requirement, procurement limit and distinct receive sema
 
 test('approved Broker House name matches catalog and both printed faces without changing stable ID or economics',()=>{
  const p=PROJECTS.find(p=>p.id==='commission_house');
- assert.equal(p.name,'Брокерский дом');
+ assert.equal(p.name,'Дом брокеров');
  assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
  assert.deepEqual([p.open,p.income,p.prestige,p.risk.earthquake,p.risk.fire,p.materials],[4,2,1,0,1,['Lumber','Masonry','Steel']]);
  const doc=docStub();
@@ -55,5 +55,13 @@ test('approved Broker House name matches catalog and both printed faces without 
   assert.equal(v.name,p.name);assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'}),true);
   const title=flat(g).filter(n=>n.attrs.class==='tile-title').map(n=>n.textContent).join(' ');
   assert.equal(title,p.name);
+ }
+});
+
+test('first four use a shared bottom VP anchor and catalog-matching compact titles',()=>{
+ const doc=docStub(),names={commission_house:'Дом брокеров',pub:'Пивная',shops:'Торговый ряд',wholesale_market:'Оптовый рынок'};
+ for(const p of PROJECTS.filter(p=>Object.hasOwn(names,p.id))){
+  assert.equal(p.name,names[p.id]);assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
+  for(const d of [50,51,65]){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,'front'),d,{surface:'#A58B43'});const nodes=flat(g),vp=nodes.find(n=>n.attrs['data-layout-block']==='reward-vp'),income=nodes.find(n=>n.attrs['data-layout-block']==='reward-income-value');assert.ok(vp&&income);assert.equal(Number(vp.children[0].attrs.y),d*.865);assert.ok(Number(vp.children[0].attrs.y)>Number(income.children[0].attrs.y));assert.equal(Number(vp.children[0].attrs.x),d/2);}
  }
 });
