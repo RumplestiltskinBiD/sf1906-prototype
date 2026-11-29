@@ -107,7 +107,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const arrow=(x,y,w)=>target.append(e(doc,'path',{d:'M'+x+' '+y+'h'+w+'m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
  const slots=reviewedTileSlots(view,d),front=view.side==='front';
  const font=d*.056;
- layout.title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(layout.title.length===1?.235:.20+i*.074),line,font,'middle','tile-title');});
+ layout.title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(layout.title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,font,'middle','tile-title');});
  if(front){
   const hasLandRequirement=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
   block('price','price');text(d*(hasLandRequirement?.57:.5),d*.375,view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
@@ -127,10 +127,10 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   });
   const rule=view.catalog.completionIncomeByCategory;
   if(rule){
-   block('reward-income-formula','reward');icon('income-cap',d*.22,d*.659,d*.16,'≤'+rule.cap);text(d*.414,d*.756,'=',d*.065);text(d*.487,d*.756,'×',d*.06);
-   target.append(renderTileIcon(doc,'completion',{x:d*.535,y:d*.666,size:d*.125,ink:BUILDING_TYPE_COLORS[rule.category],surface:ink,label:'Завершённое здание: '+rule.category}));
-   target.append(e(doc,'path',{d:'M'+d*.580+' '+d*.678+'h'+d*.035+'l'+d*.034+' '+d*.019+'v'+d*.059+'l-'+d*.051+' '+d*.029+'l-'+d*.051+' -'+d*.029+'v-'+d*.059+'Z',fill:'none',stroke:ink,'stroke-width':.18,'stroke-linejoin':'round'}));
-   if(rule.radius===1)icon('neighbor',d*.69,d*.667,d*.118);
+   block('reward-income-formula','reward');icon('income-cap',d*.25,d*.655,d*.13,'≤'+rule.cap);text(d*.414,d*.743,'=',d*.065);text(d*.477,d*.743,'×',d*.06);
+   target.append(renderTileIcon(doc,'completion',{x:d*.52,y:d*.655,size:d*.115,ink:BUILDING_TYPE_COLORS[rule.category],surface:ink,label:'Завершённое здание: '+rule.category}));
+   target.append(e(doc,'path',{d:'M'+d*.5614+' '+d*.66765+'h'+d*.0322+'l'+d*.03105+' '+d*.017825+'v'+d*.05405+'l-'+d*.04715+' '+d*.027025+'l-'+d*.04715+' -'+d*.027025+'v-'+d*.05405+'Z',fill:'none',stroke:ink,'stroke-width':.18,'stroke-linejoin':'round'}));
+   if(rule.radius===1)icon('neighbor',d*.66,d*.655,d*.115);
   }
   // One shared bottom VP anchor: never compete with wide completion formulas.
   if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,formatTileGain(view.catalog.baseVP,'VP'),d*.075);}

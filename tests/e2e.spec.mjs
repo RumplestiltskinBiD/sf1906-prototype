@@ -893,7 +893,7 @@ test('desktop compact construction shortcut opens Office and follows object owne
   await expect(page.locator('#officeDrawer')).toHaveClass(/open/);
   await expect(page.locator('#officeTitle')).toContainText('Синий');
   await expect(page.locator('#officeContent')).toContainText('Страховая компания');
-  await expect(page.locator('#officeContent')).toContainText('Распределительный склад');
+  await expect(page.locator('#officeContent')).toContainText('Большой склад');
   await page.locator('#officeDrawer [data-close-drawer]').click();
 
   await page.locator('.player-pill[data-office="1"]').click();

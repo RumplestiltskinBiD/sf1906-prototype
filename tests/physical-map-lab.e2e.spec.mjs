@@ -987,9 +987,9 @@ test('category palette paints both faces and survives delivery/reload on both mo
   await page.locator('#markEmpty').click();
   await page.locator('#projectSelect').selectOption('polytechnic_campus');
   await page.locator('#markBuilding').click();
-  const mixed=tile.locator('[data-category-fill="split"]');
+  const mixed=tile.locator('[data-category-fill="gradient"]');
   await expect(mixed).toHaveAttribute('data-category-colors','#466B50,#3C607C');
-  expect(await tile.locator('linearGradient stop').evaluateAll(els=>els.map(el=>el.getAttribute('stop-color')))).toEqual(['#466B50','#466B50','#3C607C','#3C607C']);
+  expect(await tile.locator('linearGradient stop').evaluateAll(els=>els.map(el=>el.getAttribute('stop-color')))).toEqual(['#466B50','#3C607C']);
   await page.locator('#deliverOne').click();
   await page.reload();
   await expect(mixed).toHaveAttribute('data-category-colors','#466B50,#3C607C');
