@@ -349,7 +349,7 @@ export const PROJECTS = [
   {prestige:1,income:1,id:'steam_bakery',types:['Промышленное'],risk:{earthquake:0,fire:2},name:'Паровая хлебопекарная фабрика',type:'Промышленность',open:5,materials:['Lumber','Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · Хлеб: выпуск 2 или 4/год · П+2 · риск потери Income',benefit:'2 или 4 розовых кубика Хлеба/год · +$1 производителю и получателю · +$3 перевозчику',actionName:'Хлебное производство',actionText:'При завершении и в начале каждого следующего года обязательно выберите выпуск: 2 или 4 Хлеба. Любой игрок может отвезти кубики любому покупателю розовых товаров в пределах общего лимита. Выплаты $3/$1/$1.',limits:'Весь непроданный Хлеб списывается в конце года: −1 к постоянному Income владельца за каждый остаток, до годовой выплаты. Штраф не восстанавливается; в 1905 также применяется. Хлеб на обычных складах не хранится. Никакого добровольного пропуска производства.'},
   {contrabandStockCapacity:CONTRABAND_STOCK_CAPACITY,prestige:2,income:1,id:'customs_warehouse',types:['Общественное','Торговое'],risk:{earthquake:1,fire:1},name:'Таможенный пакгауз',type:'Коммерция',open:5,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Порт в районе',accessAny:['port'],effect:'Доход +$1 навсегда · 2 контрабандных товара/год · владелец +$1 за сбыт',benefit:'2 контрабандных кубика/год · +$1 владельцу за успешную продажу',actionName:'Контрабандный импорт',actionText:'Любой игрок может перевезти 1 фиолетовый кубик за Доставку в любое завершённое здание, принимающее Контрабанду: +$6 перевозчику, +1 ★, по $1 владельцам обоих зданий.',limits:'Только портовый район. В начале года запас до 2; после завершения сразу 2. Только один контрабандный кубик за Доставку, с настоящим маршрутом, обычной вместимостью и стоимостью.'},
   {prestige:1,income:1,id:'chinese_herbal_pharmacy',types:['Бизнес','Торговое'],risk:{earthquake:0,fire:2},name:'Китайская аптекарская лавка',type:'Коммерция / Аптека',open:4,materials:['Lumber','Lumber','Lumber'],freeLandDistrict:'chinatown',acceptsContraband:true,requires:'Нет дополнительных требований',effect:'Доход +$1/год (+$1 навсегда, если при завершении рядом есть готовая клиника/амбулатория) · принимает Контрабанду · бесплатная земля в Chinatown',benefit:'Доход +$1/год · +$1/год навсегда при наличии готовой медицины рядом в момент завершения',actionName:'Тайный сбыт',actionText:'Принимает Контрабанду из любого допустимого источника. Владелец +$1 за успешную продажу, перевозчик +$6 и +1 ★.',limits:'Связи в Chinatown: при начале строительства земля $0 независимо от Land Value, контракт Строительного бюро не расходуется. Частная практика: единожды при завершении зафиксируйте +1 Income навсегда, если в своём/соседнем районе уже завершена хотя бы одна клиника или амбулатория (любой владелец). Поздние постройки и закрытия не меняют бонус. Аптека не является медицинской службой.'},
-  {acceptsContraband:true,prestige:1,income:0,id:'rare_goods_shop',types:['Торговое'],risk:{earthquake:0,fire:1},name:'Лавка редких товаров',type:'Коммерция',open:4,materials:['Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'При завершении: доход навсегда max(земля, 1+число готовых Бизнес-зданий), от $1 до $3 · принимает контрабанду',benefit:'Фиксированный доход $1–3 при завершении · +$1 за принятую контрабанду',actionName:'Нелегальный сбыт',actionText:'Принимает: Контрабанда. За каждый успешный рейс владелец получает +$1; подозрение получает только перевозчик.',limits:'Доход вычисляется единожды при завершении по уже существующим зданиям всех игроков в своём районе. Позже не меняется. Подозрение за чужой рейс не начисляется.'},
+  {acceptsContraband:true,completionIncomeByCategory:Object.freeze({category:'Торговое',radius:1,cap:4}),prestige:1,income:0,id:'rare_goods_shop',types:['Торговое'],risk:{earthquake:0,fire:1},name:'Лавка редких товаров',type:'Коммерция',open:4,materials:['Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'При завершении: Income за каждое готовое торговое здание в своём и соседних районах, включая лавку, максимум $4 · принимает контрабанду',benefit:'Фиксированный доход $1–4 при завершении · +$1 за принятую контрабанду',actionName:'Нелегальный сбыт',actionText:'Принимает: Контрабанда. За каждый успешный рейс владелец получает +$1; подозрение получает только перевозчик.',limits:'Доход фиксируется единожды при завершении: учитываются все готовые торговые здания всех владельцев в своём и соседних районах, включая саму лавку, стандартные склады и смешанные торговые здания. Максимум $4. Позже не меняется. Подозрение за чужой рейс не начисляется.'},
   {prestige:1,income:0,id:'bakery',types:['Жилое','Торговое'],risk:{earthquake:0,fire:2},name:'Семейная пекарная артель',type:'Жильё / Торговля',open:4,materials:['Lumber','Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'Доход $0 · Пекарный сезон: 1 Дерево → $7 или +1 VP (быстрое действие, раз в год)',benefit:'раз в год 1 Lumber → $7 либо +1 VP',actionName:'Пекарный сезон',actionText:'Быстрое действие: израсходуйте 1 Lumber в пекарне или собственном складе этого района, выберите $7 либо +1 VP. Один раз в год.',limits:'Работает только после завершения; свой ресурс, обычная доставка и доступ к своему ходу; пекарня хранит максимум 1 Lumber.'},
   {prestige:3,income:0,id:'orphanage',types:['Жилое','Общественное'],risk:{earthquake:1,fire:0},name:'Сиротский приют',type:'Жильё / Городская служба',open:4,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Политическое влияние +1 при завершении · +4 VP после катастрофы 1906, если не уничтожен',benefit:'+1 Влияние при завершении · ещё 4 VP при выживании после землетрясения и пожаров',actionName:'Уцелевший приют',actionText:'После всех землетрясений и пожаров 1906 получите +4 VP, если приют цел или повреждён. Разрушенный или сгоревший не получает бонус.',limits:'Не является пожарным, полицейским или медицинским учреждением; бонус 1906 учитывается однократно после Фазы II.'},
   {prestige:1,income:2,id:'tenement',types:["Жилое"],risk:{earthquake:0,fire:1},name:'Рабочий доходный дом',type:'Жильё',open:2,materials:['Lumber','Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +2 · много жителей',benefit:'Доход +2 / раунд · много жителей',actionName:'—',actionText:'Отдельного действия нет.',limits:'Нет дополнительных ограничений.'},
@@ -466,6 +466,15 @@ export function projectTypes(projectOrId){
 }
 export function districtById(id){return DISTRICTS.find(d=>d.id===id) || null;}
 export function districtNeighbors(id){return [...(DISTRICT_ADJACENCY[id]||[])];}
+// Category-count completion rewards use the existing district graph, not physical tile distance.
+// Count each completed construction once, regardless of owners or extra categories.
+export function completionCategoryIncome(state,construction,rule){
+ const districts=new Set([construction.districtId]);let frontier=[construction.districtId];
+ for(let step=0;step<rule.radius;step++){
+  const next=[];for(const id of frontier)for(const neighbor of districtNeighbors(id))if(!districts.has(neighbor)){districts.add(neighbor);next.push(neighbor);}frontier=next;
+ }
+ return Math.min(rule.cap,(state.constructions||[]).filter(c=>c.status==='complete'&&districts.has(c.districtId)&&projectTypes(c.projectId).includes(rule.category)).length);
+}
 export function districtHasMarketStreet(id){return MARKET_STREET_DISTRICTS.includes(id);}
 export function districtSoilClass(id){return districtById(id)?.soilClass||'normal';}
 
@@ -2302,11 +2311,10 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
     // recalculated when medical institutions appear or disappear later.
     construction.herbalPrivatePracticeBonus=hasMedicalNeighborAtPharmacyCompletion(state,construction)?1:0;
   }
-  if(project.id==='rare_goods_shop'){
-    // Freeze at completion. No end-of-year district recount on the physical board.
-    const land=state.districts?.[construction.districtId]?.landValue??districtById(construction.districtId)?.landValue??0;
-    const business=completedBefore.filter(c=>projectTypes(c.projectId).includes('Бизнес')).length;
-    construction.fixedIncome=Math.max(1,Math.min(3,Math.max(land,1+business)));
+  if(project.completionIncomeByCategory){
+    // Status is already complete: self counts if its category matches. Existing
+    // saved fixedIncome snapshots are never recomputed by this completion hook.
+    construction.fixedIncome=completionCategoryIncome(state,construction,project.completionIncomeByCategory);
   }
   if(contrabandSourceCapacity(project)>0)construction.contrabandStock=contrabandSourceCapacity(project);
   if(project.id==='brewery')construction.beerStock=BREWERY_STOCK_CAPACITY;
@@ -2328,7 +2336,7 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
   if(project.id==='bakery'&&!Array.isArray(construction.bakeryInventory))construction.bakeryInventory=[];
   if(INDUSTRIAL_PRODUCTION[project.id]&&!Array.isArray(construction.industrialInventory))construction.industrialInventory=[];
   const player=state.players[construction.playerId];
-  if(project.id==='rare_goods_shop')logEvent(state,`${player.name}: доход Лавки редких товаров зафиксирован на +${construction.fixedIncome}/год по состоянию района в момент завершения.`,'good');
+  if(project.id==='rare_goods_shop')logEvent(state,`${player.name}: доход Лавки редких товаров зафиксирован на +${construction.fixedIncome}/год по готовым торговым зданиям в радиусе 1 в момент завершения.`,'good');
   if(project.id==='orphanage'&&!construction.orphanageInfluenceAwarded){
     const movement=moveInfluence(state,construction.playerId,1);
     construction.orphanageInfluenceAwarded=true;
@@ -3081,7 +3089,7 @@ export function researchClinicIncomeBonus(state,construction){
 }
 export function buildingIncome(state,playerId){
   return (state.constructions||[]).filter(c=>c.playerId===playerId&&c.status==='complete')
-    .reduce((sum,c)=>sum+(c.projectId==='rare_goods_shop'?(Number.isInteger(c.fixedIncome)?c.fixedIncome:1):(projectById(c.projectId)?.income||0))+canneryIncomeBonus(state,c)+herbalPharmacyIncomeBonus(state,c)+researchClinicIncomeBonus(state,c)+(c.projectId==='wagonboarding'?Math.max(0,Math.min(WAGON_MAX_LEVEL,c.wagonLevel||1)-1):0)+workforceIncomeBonus(state,c),0);
+    .reduce((sum,c)=>sum+(projectById(c.projectId)?.completionIncomeByCategory?(Number.isInteger(c.fixedIncome)?c.fixedIncome:1):(projectById(c.projectId)?.income||0))+canneryIncomeBonus(state,c)+herbalPharmacyIncomeBonus(state,c)+researchClinicIncomeBonus(state,c)+(c.projectId==='wagonboarding'?Math.max(0,Math.min(WAGON_MAX_LEVEL,c.wagonLevel||1)-1):0)+workforceIncomeBonus(state,c),0);
 }
 
 export function advertisingIncomeBonus(state,playerId){

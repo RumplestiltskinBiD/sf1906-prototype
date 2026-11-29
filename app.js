@@ -175,7 +175,7 @@ breadProductionRound:x.projectId===BREAD_FACTORY_ID&&x.status==='complete'&&Numb
 breadProductionQuantity:x.projectId===BREAD_FACTORY_ID&&[2,4].includes(x.breadProductionQuantity)?x.breadProductionQuantity:null,
 goodsIntakeRound:Number.isInteger(x.goodsIntakeRound)?x.goodsIntakeRound:0,
 goodsIntakeCount:Math.max(0,Math.min(goodsBuyerCapacity(x.projectId),Number.isInteger(x.goodsIntakeCount)?x.goodsIntakeCount:0)),
-fixedIncome:x.projectId==='rare_goods_shop'&&x.status==='complete'?(Number.isInteger(x.fixedIncome)?x.fixedIncome:1):x.fixedIncome,
+fixedIncome:projectById(x.projectId)?.completionIncomeByCategory&&x.status==='complete'?(Number.isInteger(x.fixedIncome)?x.fixedIncome:1):x.fixedIncome,
 lostMaterials:Array.isArray(x.lostMaterials)?x.lostMaterials:[]
 }));
 parsed.market=(parsed.market||[]).map((m,i)=>m?({...m,uid:m.uid||`MIG-M-${i}-${m.id}`}):null);
@@ -3014,11 +3014,11 @@ const yearOrder=turnOrder(state).map((pid,i)=>`${i+1}. ${state.players[pid].name
 $('#hallInstruction').textContent=state.phase==='draft'?'Рынок проектов уже открыт. Каждый игрок приватно смотрит 5 стартовых карт и оставляет 2.':state.phase==='declare'&&c03OfferPlayer(state)!=null?'Газета C03 · до обычных заявок: каждый игрок по порядку может взять случайный проект и +1 ★ либо отказаться. Затем City Hall продолжится без изменений.':state.phase==='declare'?`Порядок года: ${yearOrder}. В свою очередь можно взять до 1 городской цели, затем заявить проект или пасовать.`:state.phase==='bids'?'Проекты уже выбраны. Конкурирующие игроки делают ставки по одному за защитной шторкой.':state.phase==='ready'?'Все закрытые ставки собраны. Вскройте их одновременно и определите победителей.':state.phase==='development'?`Тендеры завершены. Порядок активаций этого года: ${yearOrder}.`:state.phase==='upkeep'?'Income начислен. Требуется решить простой незавершённых строек перед началом нового года.':'Тест завершён.';
 }
 function projectIncomeText(p,con=null){
-  if(p.id==='rare_goods_shop')return con?.status==='complete'?'$'+(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):'$1–3';
+  if(p.completionIncomeByCategory)return con?.status==='complete'?'$'+(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):'$1–'+p.completionIncomeByCategory.cap;
   return '$'+(p.income||0);
 }
 function completedConstructionBaseIncome(pr,con){
-  return (con.projectId==='rare_goods_shop'?(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):(pr.income||0))+herbalPharmacyIncomeBonus(state,con)+researchClinicIncomeBonus(state,con);
+  return (pr.completionIncomeByCategory?(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):(pr.income||0))+herbalPharmacyIncomeBonus(state,con)+researchClinicIncomeBonus(state,con);
 }
 function projectCardRules(p){
 return `<div class="card-rules">
