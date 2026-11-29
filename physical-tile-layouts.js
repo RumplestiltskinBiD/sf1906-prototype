@@ -201,7 +201,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    block('passive-condition','passive',row);target.setAttribute('transform','translate('+d*.16+' '+d*.594+')');text(0,0,'Новый тип',d*.043,'start');
    block('passive-completion','passive',row);target.setAttribute('transform','translate('+d*.40+' '+d*.542+')');icon('completion',0,0,d*.08);
    block('passive-location','passive',row);target.setAttribute('transform','translate('+d*.498+' '+d*.594+')');text(0,0,'в районе',d*.043,'start');
-   block('passive-result','passive',row);target.setAttribute('transform','translate('+d*.71+' '+d*.598+')');text(0,0,'+3
+   block('passive-result','passive',row);target.setAttribute('transform','translate('+d*.71+' '+d*.598+')');text(0,0,'+3$',d*.061,'start');
   }
  }
  const delivered=[...view.delivered];
@@ -223,31 +223,6 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   }else if(used){
    target.append(e(doc,'rect',{x:s.x+(s.w-REVIEW_DIMENSIONS.cube)/2,y:s.y+(s.h-REVIEW_DIMENSIONS.cube)/2,width:REVIEW_DIMENSIONS.cube,height:REVIEW_DIMENSIONS.cube,rx:.3,fill:storage?RESOURCE_COLORS[['Lumber','Masonry','Steel'][i%3]]:color,stroke:'#20282C','stroke-width':.25,'stroke-linejoin':'round','data-placed':'cube'}));
   }else if(!goods&&!storage)icon(materialIconId(s.resource),s.x+(s.w-6)/2,s.y+(s.h-6)/2,6);
- });
- g.append(root);return true;
-}
-,d*.061,'start');
-  }
- }
- const delivered=[...view.delivered];
- slots.forEach((s,i)=>{
-  const worker=s.kind==='worker',goods=s.kind==='goods',storage=s.kind==='storage',color=worker||storage?ink:RESOURCE_COLORS[s.resource];
-  block('component-'+i,worker?'action':goods||storage?'storage':'materials',worker?{'data-action-group':'main'}:{});
-  const used=filled||(!worker&&!goods&&delivered.includes(s.resource));
-  if(!worker&&!goods&&delivered.includes(s.resource))delivered.splice(delivered.indexOf(s.resource),1);
-  const neutral=!worker&&!goods;
-  target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.45,stroke:neutral?STYLE.cellEdge:color,'stroke-width':goods?.65:.35,'stroke-linejoin':'round','stroke-dasharray':worker?'1.5 .9':'none',fill:neutral?(storage?STYLE.storageFill:STYLE.materialFill):goods?color:'none','fill-opacity':goods?.12:1,'data-component-slot':s.kind,'data-slot-index':i,'data-width-mm':s.w,'data-height-mm':s.h,...(s.resource?{'data-resource':s.resource}:{})}));
-  if(neutral){const inset=STYLE.cellInsetMm;target.append(e(doc,'rect',{x:s.x+inset,y:s.y+inset,width:s.w-2*inset,height:s.h-2*inset,rx:.28,fill:'none',stroke:STYLE.cellInset,'stroke-width':.18,'stroke-linejoin':'round','data-cell-inset':'true'}));}
-  if(worker){
-   if(layout.action==='influence-in-slot'){
-    const cx=s.x+s.w/2,cy=s.y+s.h/2;
-    const formula=e(doc,'g',{'data-worker-formula':'influence'});formula.append(e(doc,'text',{x:cx-4.7,y:cy+.8,'font-size':2.2,'text-anchor':'middle',fill:ink,'font-weight':'bold'},'$1'),e(doc,'path',{d:'M'+(cx-2.1)+' '+cy+'h3m-.8 -.8l.8 .8-.8 .8',fill:'none',stroke:ink,'stroke-width':.3,'stroke-linejoin':'round'}),e(doc,'text',{x:cx+2.1,y:cy+.8,'font-size':2.3,'text-anchor':'middle',fill:ink},'+'),renderTileIcon(doc,'influence',{x:cx+3.3,y:cy-1.6,size:3.2,ink,surface}));target.append(formula);
-    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
-   }else if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
-   else{target.append(e(doc,'circle',{cx:s.x+s.w/2,cy:s.y+3,r:1.1,fill:ink,opacity:.55}));target.append(e(doc,'path',{d:'M'+(s.x+s.w/2-1.3)+' '+(s.y+4.5)+'h2.6l1 2.5h-4.6Z',fill:ink,opacity:.55}));}
-  }else if(used){
-   target.append(e(doc,'rect',{x:s.x+.4,y:s.y+.4,width:8,height:8,rx:.3,fill:storage?RESOURCE_COLORS[['Lumber','Masonry','Steel'][i%3]]:color,stroke:'#20282C','stroke-width':.25,'stroke-linejoin':'round','data-placed':'cube'}));
-  }else if(!goods&&!storage)icon(materialIconId(s.resource),s.x+1.4,s.y+1.4,6);
  });
  g.append(root);return true;
 }
