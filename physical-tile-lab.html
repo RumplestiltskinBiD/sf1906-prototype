@@ -24,7 +24,7 @@ import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_
 import {createTileView} from './physical-tile-view.js';
 import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
-import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins} from './physical-tile-layouts.js';
+import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js';
 import {TILE_ZONES,TILE_SAFE_MARGIN_MM,tileSafePolygon,measureTileBlocks,auditTileBlocks} from './physical-tile-zones.js';
 import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
@@ -43,6 +43,7 @@ function auditCatalog(){
   svg.parentElement.querySelectorAll('.audit-details').forEach(x=>x.remove());
   const root=svg.querySelector('[data-reviewed-layout]');if(!root)continue;
   const d=Number(svg.dataset.sizeMm),side=svg.dataset.previewSide;
+  alignReviewedRows(root,measureTileBlocks);
   const result=auditTileBlocks(measureTileBlocks(root),{diameter:d,side,margin,cutMm:REVIEW_DIMENSIONS.cut});
   faces++;total+=result.issues.length;if(!result.ok)problemFaces++;outside+=result.issues.filter(x=>x.type==='outside').length;
   svg.dataset.auditIssues=result.issues.length;svg.dataset.auditOutside=result.issues.filter(x=>x.type==='outside').length;

@@ -12,7 +12,7 @@ test('reviewed slots preserve real component dimensions and fit all supported di
   assert.ok(reviewedSlotMargins(v,d).every(m=>m>=.2),p.id+' '+side+' '+d+' '+reviewedSlotMargins(v,d));
   if(side==='front')assert.deepEqual(slots.map(s=>s.resource),p.materials);
   else assert.equal(slots.filter(s=>s.kind==='goods').length,GOODS_BUYER_CAPACITIES[p.id]??0);
-  for(const s of slots){assert.equal(s.w,s.kind==='worker'?14:8.8);assert.equal(s.h,s.kind==='worker'?9:8.8);}
+  for(const s of slots){assert.equal(s.w,s.kind==='worker'?14:8);assert.equal(s.h,s.kind==='worker'?9:8);}
   for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){const a=slots[i],b=slots[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y,p.id+' overlap');}
  }
 });
@@ -40,7 +40,7 @@ test('first four retain requirement, procurement limit and distinct receive sema
    assert.ok(n.some(x=>x.textContent==='≤2'));assert.ok(n.some(x=>x.textContent==='$1'));assert.ok(n.some(x=>x.textContent==='$0'));
    assert.equal(n.filter(x=>x.attrs['data-icon']==='material').length,1);
   }
-  if(side==='back'&&p.id==='wholesale_market')assert.ok(reviewedTileSlots(v,50).every(s=>s.y+s.h/2<32.5));
+  if(side==='back'&&p.id==='wholesale_market')assert.ok(reviewedTileSlots(v,50).every(s=>Math.abs(s.y+s.h/2-35.9)<1e-9));
  }
 });
 
@@ -70,14 +70,14 @@ test('second four preserve catalog effects, real sizes and bottom VP without inv
  const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]?.batch===2)){
  assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
  for(const d of [40,45,50,51,65])for(const side of ['front','back']){const v=view(p,side),slots=reviewedTileSlots(v,d),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#A58B43'});const n=flat(g);
- for(const s of slots){assert.equal(s.w,s.kind==='worker'?14:8.8);assert.equal(s.h,s.kind==='worker'?9:8.8);}for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){const a=slots[i],b=slots[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);}
+ for(const s of slots){assert.equal(s.w,s.kind==='worker'?14:8);assert.equal(s.h,s.kind==='worker'?9:8);}for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){const a=slots[i],b=slots[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);}
  if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent===(p.standard?'Без торгов':'$'+p.open)));assert.ok(n.some(x=>x.attrs['data-layout-block']==='reward-vp'));if(p.id==='rare_goods_shop'){assert.ok(n.some(x=>x.textContent==='≤4'));assert.ok(n.some(x=>x.attrs['data-icon']==='neighbor'));}}
  else{assert.equal(slots.filter(s=>s.kind==='storage').length,p.warehouseCapacity??0);assert.equal(slots.filter(s=>s.kind==='goods').length,GOODS_BUYER_CAPACITIES[p.id]??0);assert.equal(n.filter(x=>x.attrs['data-icon']==='contraband-receive').length,p.acceptsContraband?1:0);if(p.id==='club')assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));if(p.id==='warehouse'&&d>=50)assert.equal(slots.filter(s=>s.y===slots[0].y).length,4);}
  }}
 });
 
 test('all eight share reference style: two measured dividers, serif titles, inset material and warehouse cells, framed artwork',()=>{
- const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,side),50,{surface:'#A58B43'});const n=flat(g);const ds=n.filter(x=>x.attrs['data-style-divider']);assert.equal(ds.length,side==='front'?2:0);for(const d of ds)assert.equal(d.attrs.stroke,'#F2E1B4');assert.ok(n.filter(x=>x.attrs.class==='tile-title').every(x=>x.attrs['font-family'].includes('Georgia')));const slots=n.filter(x=>['material','storage'].includes(x.attrs['data-component-slot']));assert.equal(n.filter(x=>x.attrs['data-cell-inset']).length,slots.length);assert.equal(n.filter(x=>x.attrs['data-art-panel']).length,side==='back'?1:0);}
+ const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,side),50,{surface:'#A58B43'});const n=flat(g);const ds=n.filter(x=>x.attrs['data-style-divider']);assert.equal(ds.length,side==='front'?2:0);for(const d of ds)assert.equal(d.attrs.stroke,'#F2E1B4');assert.ok(n.filter(x=>x.attrs.class==='tile-title').every(x=>x.attrs['font-family'].includes('Georgia')));const slots=n.filter(x=>['material','storage'].includes(x.attrs['data-component-slot']));assert.equal(n.filter(x=>x.attrs['data-cell-inset']).length,slots.length);assert.equal(n.filter(x=>x.attrs['data-art-panel']).length,side==='back'&&p.id!=='wholesale_market'?1:0);assert.equal(n.filter(x=>x.attrs['data-art-band']).length,side==='back'&&p.id==='wholesale_market'?1:0);}
 });
 
 test('completion Income appears on construction faces only across all reviewed projects, sizes and component states',()=>{
@@ -96,4 +96,8 @@ test('completion Income appears on construction faces only across all reviewed p
   if(side==='back'&&p.id==='club')assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));
   assert.equal(JSON.stringify(v),before);
  }
+});
+
+test('approved market back has centred two-line title, unframed art, risk in header and exactly three 8mm printed cells',()=>{
+ const p=PROJECTS.find(p=>p.id==='wholesale_market'),doc=docStub();for(const d of [40,50,65])for(const filled of [false,true]){const g=doc.createElementNS('svg','g'),v=view(p,'back');drawReviewedTileArtwork(g,v,d,{surface:'#A58B43',filled});const n=flat(g),title=n.filter(x=>x.attrs.class==='tile-title');assert.deepEqual(title.map(x=>x.textContent),['Рынок','оптовый']);assert.ok(title.every(x=>Number(x.attrs.x)===d/2));assert.equal(n.filter(x=>x.attrs['data-align-row']==='new-type').length,4);assert.equal(n.filter(x=>x.attrs['data-art-band']).length,1);const cells=reviewedTileSlots(v,d);assert.equal(cells.length,3);assert.ok(cells.every(s=>s.w===8&&s.h===8&&Math.abs(s.y+4-Math.min(d*.718,d-11.8))<1e-9));}
 });
