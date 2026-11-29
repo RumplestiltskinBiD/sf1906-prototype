@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from '../game-core.js';
+import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from '../game-core.js';
 import {createTileView} from '../physical-tile-view.js';
 import {REVIEWED_TILE_LAYOUTS,reviewedTileSlots,reviewedSlotMargins,drawReviewedTileArtwork} from '../physical-tile-layouts.js';
 const view=(p,side)=>createTileView({slot:{id:p.id,districtId:'test',n:1},building:{projectId:p.id,status:side==='front'?'under':'complete',owner:0,delivered:[]},project:p,facts:{capacity:GOODS_BUYER_CAPACITIES[p.id]??0,landChange:LAND_VALUE_COMPLETION_CHANGE[p.id]??0}});
 function docStub(){const doc={createElementNS(ns,tag){return {tag,attrs:{},children:[],ownerDocument:doc,textContent:'',setAttribute(k,v){this.attrs[k]=String(v)},append(...nodes){this.children.push(...nodes)}}}};return doc;}
 const flat=n=>[n,...n.children.flatMap(flat)];
 test('reviewed slots preserve real component dimensions and fit all supported diameters',()=>{
- for(const p of PROJECTS.filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const d of Array.from({length:26},(_,i)=>i+40))for(const side of ['front','back']){
+ for(const p of PROJECTS.filter(p=>REVIEWED_TILE_LAYOUTS[p.id]&&!REVIEWED_TILE_LAYOUTS[p.id].batch))for(const d of Array.from({length:26},(_,i)=>i+40))for(const side of ['front','back']){
   const v=view(p,side),slots=reviewedTileSlots(v,d);
   assert.ok(reviewedSlotMargins(v,d).every(m=>m>=.2),p.id+' '+side+' '+d+' '+reviewedSlotMargins(v,d));
   if(side==='front')assert.deepEqual(slots.map(s=>s.resource),p.materials);
@@ -18,7 +18,7 @@ test('reviewed slots preserve real component dimensions and fit all supported di
 });
 test('reviewed faces retain live catalog values, action separation, and do not duplicate sale rewards',()=>{
  const doc=docStub();
- for(const p of PROJECTS.filter(p=>REVIEWED_TILE_LAYOUTS[p.id])){
+ for(const p of PROJECTS.filter(p=>REVIEWED_TILE_LAYOUTS[p.id]&&!REVIEWED_TILE_LAYOUTS[p.id].batch)){
   for(const side of ['front','back']){
    const v=view(p,side),g=doc.createElementNS('svg','g'),before=JSON.stringify(v);
    assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43',filled:true}),true);
@@ -32,7 +32,7 @@ test('reviewed faces retain live catalog values, action separation, and do not d
 
 test('first four retain requirement, procurement limit and distinct receive semantics',()=>{
  const doc=docStub();
- for(const p of PROJECTS.filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){
+ for(const p of PROJECTS.filter(p=>REVIEWED_TILE_LAYOUTS[p.id]&&!REVIEWED_TILE_LAYOUTS[p.id].batch))for(const side of ['front','back']){
   const v=view(p,side),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'});const n=flat(g);
   assert.equal(n.filter(x=>x.attrs['data-requirement']==='TR3').length,p.id==='shops'&&side==='front'?1:0);
   assert.equal(n.filter(x=>x.attrs['data-icon']==='contraband-receive').length,0);
@@ -64,4 +64,14 @@ test('first four use a shared bottom VP anchor and catalog-matching compact titl
   assert.equal(p.name,names[p.id]);assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
   for(const d of [50,51,65]){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,'front'),d,{surface:'#A58B43'});const nodes=flat(g),vp=nodes.find(n=>n.attrs['data-layout-block']==='reward-vp'),income=nodes.find(n=>n.attrs['data-layout-block']==='reward-income-value');assert.ok(vp&&income);assert.equal(Number(vp.children[0].attrs.y),d*.865);assert.ok(Number(vp.children[0].attrs.y)>Number(income.children[0].attrs.y));assert.equal(Number(vp.children[0].attrs.x),d/2);}
  }
+});
+
+test('second four preserve catalog effects, real sizes and bottom VP without invented auction price',()=>{
+ const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]?.batch===2)){
+ assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
+ for(const d of [40,45,50,51,65])for(const side of ['front','back']){const v=view(p,side),slots=reviewedTileSlots(v,d),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#A58B43'});const n=flat(g);
+ for(const s of slots){assert.equal(s.w,s.kind==='worker'?14:8.8);assert.equal(s.h,s.kind==='worker'?9:8.8);}for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){const a=slots[i],b=slots[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);}
+ if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent===(p.standard?'Без торгов':'$'+p.open)));assert.ok(n.some(x=>x.attrs['data-layout-block']==='reward-vp'));if(p.id==='rare_goods_shop'){assert.ok(n.some(x=>x.textContent==='≤4'));assert.ok(n.some(x=>x.attrs['data-icon']==='neighbor'));}}
+ else{assert.equal(slots.filter(s=>s.kind==='storage').length,p.warehouseCapacity??0);assert.equal(slots.filter(s=>s.kind==='goods').length,GOODS_BUYER_CAPACITIES[p.id]??0);assert.equal(n.filter(x=>x.attrs['data-icon']==='contraband-receive').length,p.acceptsContraband?1:0);if(p.id==='club')assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));if(p.id==='warehouse'&&d>=50)assert.equal(slots.filter(s=>s.y===slots[0].y).length,4);}
+ }}
 });

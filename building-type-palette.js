@@ -14,6 +14,7 @@ export function categoryColors(types,palette=BUILDING_TYPE_COLORS){
 export function categoryStops(colors){
  return colors.flatMap((color,i)=>[{color,offset:100*i/colors.length},{color,offset:100*(i+1)/colors.length}]);
 }
+export function smoothCategoryStops(colors){return colors.map((color,i)=>({color,offset:colors.length===1?0:100*i/(colors.length-1)}));}
 export function categoryStripe(types,palette=BUILDING_TYPE_COLORS){
  const colors=categoryColors(types,palette);
  if(!colors.length)return UNKNOWN_CATEGORY_COLOR;

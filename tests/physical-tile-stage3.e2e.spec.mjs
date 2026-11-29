@@ -1,0 +1,11 @@
+import {test,expect} from '@playwright/test';
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+ test('second four audit 50mm free and filled '+viewport.width+'x'+viewport.height,async({page})=>{
+ await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('2');await expect(page.locator('[data-preview-side]')).toHaveCount(8);
+ for(const filled of [false,true]){await page.locator('#filled').setChecked(filled);const faces=await page.locator('[data-preview-side]').evaluateAll(es=>es.map(e=>({name:e.getAttribute('aria-label'),issues:e.dataset.auditIssues,details:e.parentElement.querySelector('.audit-details')?.textContent})));expect(faces.every(f=>f.issues==='0'),JSON.stringify(faces)).toBe(true);}
+ const club=page.locator('[data-project-id="club"] [data-preview-side="back"]');await expect(club.locator('[data-component-slot="worker"]')).toHaveCount(1);await expect(club.locator('[data-component-slot="goods"]')).toHaveCount(2);await expect(club.locator('[data-category-fill="gradient"]')).toHaveCount(1);
+ await page.locator('#filled').uncheck();const inside=await club.locator('[data-worker-formula]').evaluate(g=>{const a=g.getBBox(),b=g.parentElement.querySelector('[data-component-slot="worker"]').getBBox();return a.x>=b.x&&a.y>=b.y&&a.x+a.width<=b.x+b.width&&a.y+a.height<=b.y+b.height;});expect(inside).toBe(true);
+ await page.locator('#batch').selectOption('all');await expect(page.locator('[data-preview-side]')).toHaveCount(16);
+ });
+}
+test('second four audit all supported sizes without shrinking pieces',async({page})=>{await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('2');for(let d=40;d<=65;d++){await page.locator('#diameter').evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));},d);const f=await page.locator('[data-preview-side]').evaluateAll(es=>es.map(e=>({issues:e.dataset.auditIssues,unmeasured:e.dataset.auditUnmeasured,name:e.getAttribute('aria-label'),detail:e.parentElement.querySelector('.audit-details')?.textContent})));expect(f.every(x=>x.unmeasured==='0'),JSON.stringify(f)).toBe(true);if(d>=50)expect(f.every(x=>x.issues==='0'),d+' '+JSON.stringify(f)).toBe(true);}});

@@ -1,12 +1,17 @@
 // Reviewed physical-tile layouts. Presentation only; numbers for price,
 // materials, VP, Income, risks and requirements come from createTileView.
 import {renderTileIcon,renderTileRequirement,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js';
+import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission',goods:0,art:'commission'}),
  pub:Object.freeze({title:['Пивная'],goods:2,art:'pub'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement',goods:1,art:'shops'}),
- wholesale_market:Object.freeze({title:['Оптовый рынок'],passive:'new-type',goods:3,art:'market'})
+ wholesale_market:Object.freeze({title:['Оптовый рынок'],passive:'new-type',goods:3,art:'market'}),
+ rare_goods_shop:Object.freeze({batch:2,title:['Лавка','редких товаров'],goods:0,art:'rare'}),
+ warehouse:Object.freeze({batch:2,title:['Большой склад'],storage:true,goods:0,art:'warehouse'}),
+ std_warehouse:Object.freeze({batch:2,title:['Строительный склад'],storage:true,goods:0,art:'standard-warehouse'}),
+ club:Object.freeze({batch:2,title:['Ресторан и клуб'],action:'influence-in-slot',goods:2,art:'club'})
 });
 export const REVIEW_DIMENSIONS=Object.freeze({min:40,max:65,default:50,cut:8,cube:8,cubeCell:8.8,workerWidth:14,workerHeight:9});
 const NS='http://www.w3.org/2000/svg';
@@ -24,9 +29,19 @@ export function reviewedTileSlots(view,d){
   const row=view.required;
   row.forEach((m,i)=>cells.push(rect(d/2+(i-(row.length-1)/2)*(c+1),d*.535,c,c,'material',m)));
  }else{
-  if(layout.action)cells.push(rect(d/2-(layout.goods?5.3:0),workerRow(d),w,h,'worker'));
-  const capacity=view.live.capacity??layout.goods;
-  for(let i=0;i<capacity;i++)cells.push(rect(layout.action?d/2+8.3:d/2+(i-(capacity-1)/2)*(c+1),goodsRow(d),c,c,'goods','Beer'));
+  const addRow=(n,y,kind,resource=null)=>{for(let i=0;i<n;i++)cells.push(rect(d/2+(i-(n-1)/2)*(c+1),y,c,c,kind,resource));};
+  if(layout.storage){
+   const capacity=view.catalog.storageCapacity;
+   if(capacity===5){const row=d>=50?d*.624:Math.min(d*.56,d*.75-12.6);addRow(d>=50?4:3,row,'storage');addRow(d>=50?1:2,row+c+1,'storage');}
+   else if(capacity>0)addRow(capacity,goodsRow(d),'storage');
+  }else if(layout.action==='influence-in-slot'){
+   const y=d*.56-Math.max(0,50-d)*.25;cells.push(rect(d/2,y,w,h,'worker'));
+   addRow(view.live.capacity??layout.goods,y+c+1,'goods','Beer');
+  }else{
+   if(layout.action)cells.push(rect(d/2-(layout.goods?5.3:0),workerRow(d),w,h,'worker'));
+   const capacity=view.live.capacity??layout.goods;
+   for(let i=0;i<capacity;i++)cells.push(rect(layout.action?d/2+8.3:d/2+(i-(capacity-1)/2)*(c+1),goodsRow(d),c,c,'goods','Beer'));
+  }
  }
  return cells;
 }
@@ -37,7 +52,8 @@ export function reviewedSlotMargins(view,d,cutMm=REVIEW_DIMENSIONS.cut){
 // Schematic original vector illustrations; no generated image assets.
 // All are on a normalized 100×60 canvas. Replace individual artwork here later.
 function drawBuilding(doc,g,art,d){
- const group=e(doc,'g',{transform:'translate('+d*.285+' '+d*.305+') scale('+d*.0043+' '+d*.0024+')','data-building-art':art});
+ const large=art==='rare';
+ const group=e(doc,'g',{transform:'translate('+d*(large?.18:.285)+' '+d*(large?.455:.305)+') scale('+d*(large?.0064:.0043)+' '+d*(large?.0039:.0024)+')','data-building-art':art});
  const path=(d,fill,stroke='#615345')=>group.append(e(doc,'path',{d,fill,stroke,'stroke-width':.9}));
  group.append(e(doc,'ellipse',{cx:50,cy:52,rx:46,ry:6,fill:'#514629',opacity:.19}));
  if(art==='commission'){
@@ -49,6 +65,20 @@ function drawBuilding(doc,g,art,d){
  }else if(art==='shops'){
   path('M4 17L79 26V51L4 42Z M79 26L98 15V40L79 51Z','#D4BCA0');path('M0 17L22 5L100 15L79 27Z','#78665B');
   for(let c=0;c<3;c++){const shop=e(doc,'g',{transform:'translate('+(7+c*24)+' '+(23+c*3)+')'});shop.append(e(doc,'path',{d:'M0 1L20 4V19L0 16Z',fill:'#526970'}),e(doc,'path',{d:'M-2 0L21 3L24 9L-4 5Z',fill:['#884B42','#58705A','#6F555F'][c]}),e(doc,'path',{d:'M2 6L2 16M12 7V18',stroke:'#D8C6A8','stroke-width':1.4}));group.append(shop);}
+ }else if(['rare','club','warehouse','standard-warehouse'].includes(art)){
+  const storage=art.includes('warehouse'),largeWarehouse=art==='warehouse';
+  path('M8 18L74 18V53L8 53Z',storage?'#B8A188':'#D1B58C');path('M74 18L96 8V43L74 53Z','#927654');
+  path(storage?'M3 18L26 3H85L99 8L74 20Z':'M5 18L12 6H70L79 18Z','#6F5B49');
+  if(storage){
+   for(let i=0;i<(largeWarehouse?3:2);i++){const x=13+i*(largeWarehouse?20:28);path('M'+x+' 53V32Q'+(x+8)+' 24 '+(x+16)+' 32V53Z','#53605B');for(let j=0;j<3;j++)path('M'+(x+1)+' '+(36+j*5)+'h14','none','#BDA889');}
+   path('M78 23L90 17V29L78 35Z','#405960');
+  }else{
+   for(let i=0;i<4;i++){const x=13+i*15;path('M'+x+' 13h11v13h-11Z','#53605B','#E5CDA5');path('M'+(x+5.5)+' 13v13 M'+x+' 19.5h11','none','#E5CDA5');}
+   path('M11 29H71V35H11Z','#594637');path('M8 35H74L79 42H4Z','#895340');
+   for(let i=0;i<7;i++)path('M'+(8+i*9)+' 35h4l-2 7h-4Z','#E5CDA5');
+   path('M12 42H31V52H12Z M49 42H69V52H49Z','#405960');path('M36 40H44V53H36Z','#68513B');
+   group.append(e(doc,'text',{x:41,y:33.6,'font-size':4.4,'text-anchor':'middle',fill:'#FFF4DB','font-weight':'bold'},art==='rare'?'CURIOS & GOODS':'RESTAURANT'));
+  }
  }else{
   path('M5 23L71 31V51L5 43Z M71 31L97 15V36L71 51Z','#C5B39A');path('M5 23Q5 1 31 3L95 11Q73 13 71 31Z','#778786','#495C5D');
   for(let c=0;c<4;c++)group.append(e(doc,'path',{d:'M'+(9+c*16)+' '+(23+c*2)+'Q'+(10+c*16)+' '+(7+c*2)+' '+(29+c*16)+' '+(6+c*2),stroke:'#B5C5BD','stroke-width':1.8,fill:'none'}));
@@ -75,7 +105,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  layout.title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(layout.title.length===1?.235:.20+i*.074),line,font,'middle','tile-title');});
  if(front){
   const hasLandRequirement=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
-  block('price','price');text(d*(hasLandRequirement?.57:.5),d*.375,'$'+view.catalog.open,d*.09);
+  block('price','price');text(d*(hasLandRequirement?.57:.5),d*.375,view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
   if(hasLandRequirement){block('land-requirement','requirement');target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:'≥'+view.catalog.landMin,label:'Стоимость земли не ниже '+view.catalog.landMin}));}
   const reward=[];
   if(view.catalog.baseIncome)reward.push({type:'income',value:view.catalog.baseIncome});
@@ -85,6 +115,13 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    if(r.type==='land')icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));
    else{icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
   });
+  const rule=view.catalog.completionIncomeByCategory;
+  if(rule){
+   block('reward-income-formula','reward');icon('income-cap',d*.22,d*.659,d*.16,'≤'+rule.cap);text(d*.414,d*.756,'=',d*.065);text(d*.487,d*.756,'×',d*.06);
+   target.append(renderTileIcon(doc,'completion',{x:d*.535,y:d*.666,size:d*.125,ink:BUILDING_TYPE_COLORS[rule.category],surface:ink,label:'Завершённое здание: '+rule.category}));
+   target.append(e(doc,'path',{d:'M'+d*.580+' '+d*.678+'h'+d*.035+'l'+d*.034+' '+d*.019+'v'+d*.059+'l-'+d*.051+' '+d*.029+'l-'+d*.051+' -'+d*.029+'v-'+d*.059+'Z',fill:'none',stroke:ink,'stroke-width':.18,'stroke-linejoin':'round'}));
+   if(rule.radius===1)icon('neighbor',d*.69,d*.667,d*.118);
+  }
   // One shared bottom VP anchor: never compete with wide completion formulas.
   if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,formatTileGain(view.catalog.baseVP,'VP'),d*.075);}
  }else{
@@ -95,7 +132,8 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   }
   if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*.75,d*.31,d*.13,signed(view.catalog.fire));}
   if(view.catalog.earthquake){block('earthquake-risk','risk');icon('earthquake',d*.75,d*.45,d*.10);text(d*.80,d*.575,signed(view.catalog.earthquake),d*.045);}
-  if(layout.action){
+  if(view.catalog.acceptsContraband){block('contraband-receive','passive');icon('contraband-receive',d*.43,d*.755,d*.14);}
+  if(layout.action&&layout.action!=='influence-in-slot'){
    const worker=slots.find(x=>x.kind==='worker'),left=worker.x-1.2,right=worker.x+worker.w+1.2,top=d*.48,bottom=worker.y+worker.h+1;
    block('action-frame','action',{'data-frame-for':'main'});target.append(e(doc,'rect',{x:left,y:top,width:right-left,height:bottom-top,rx:1,stroke:ink,'stroke-width':.35,'stroke-linejoin':'round',fill:ink,'fill-opacity':.06,'data-action-frame':layout.action}));
    const cx=worker.x+worker.w/2,y=top+3.65;
@@ -118,17 +156,21 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  }
  const delivered=[...view.delivered];
  slots.forEach((s,i)=>{
-  const worker=s.kind==='worker',goods=s.kind==='goods',color=worker?ink:RESOURCE_COLORS[s.resource];
-  block('component-'+i,worker?'action':goods?'storage':'materials',worker?{'data-action-group':'main'}:{});
+  const worker=s.kind==='worker',goods=s.kind==='goods',storage=s.kind==='storage',color=worker||storage?ink:RESOURCE_COLORS[s.resource];
+  block('component-'+i,worker?'action':goods||storage?'storage':'materials',worker?{'data-action-group':'main'}:{});
   const used=filled||(!worker&&!goods&&delivered.includes(s.resource));
   if(!worker&&!goods&&delivered.includes(s.resource))delivered.splice(delivered.indexOf(s.resource),1);
   target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.45,stroke:color,'stroke-width':goods?.65:.35,'stroke-linejoin':'round','stroke-dasharray':worker?'1.5 .9':'none',fill:goods?color:'none','fill-opacity':goods?.12:1,'data-component-slot':s.kind,'data-slot-index':i,'data-width-mm':s.w,'data-height-mm':s.h,...(s.resource?{'data-resource':s.resource}:{})}));
   if(worker){
-   if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   if(layout.action==='influence-in-slot'){
+    const cx=s.x+s.w/2,cy=s.y+s.h/2;
+    const formula=e(doc,'g',{'data-worker-formula':'influence'});formula.append(e(doc,'text',{x:cx-4.7,y:cy+.8,'font-size':2.2,'text-anchor':'middle',fill:ink,'font-weight':'bold'},'$1'),e(doc,'path',{d:'M'+(cx-2.1)+' '+cy+'h3m-.8 -.8l.8 .8-.8 .8',fill:'none',stroke:ink,'stroke-width':.3,'stroke-linejoin':'round'}),e(doc,'text',{x:cx+2.1,y:cy+.8,'font-size':2.3,'text-anchor':'middle',fill:ink},'+'),renderTileIcon(doc,'influence',{x:cx+3.3,y:cy-1.6,size:3.2,ink,surface}));target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
    else{target.append(e(doc,'circle',{cx:s.x+s.w/2,cy:s.y+3,r:1.1,fill:ink,opacity:.55}));target.append(e(doc,'path',{d:'M'+(s.x+s.w/2-1.3)+' '+(s.y+4.5)+'h2.6l1 2.5h-4.6Z',fill:ink,opacity:.55}));}
   }else if(used){
-   target.append(e(doc,'rect',{x:s.x+.4,y:s.y+.4,width:8,height:8,rx:.3,fill:color,stroke:'#20282C','stroke-width':.25,'stroke-linejoin':'round','data-placed':'cube'}));
-  }else if(!goods)icon(materialIconId(s.resource),s.x+1.4,s.y+1.4,6);
+   target.append(e(doc,'rect',{x:s.x+.4,y:s.y+.4,width:8,height:8,rx:.3,fill:storage?RESOURCE_COLORS[['Lumber','Masonry','Steel'][i%3]]:color,stroke:'#20282C','stroke-width':.25,'stroke-linejoin':'round','data-placed':'cube'}));
+  }else if(!goods&&!storage)icon(materialIconId(s.resource),s.x+1.4,s.y+1.4,6);
  });
  g.append(root);return true;
 }

@@ -9,7 +9,7 @@
 <div class="field"><label for="zoom">Масштаб</label><select id="zoom"><option value="1">1:1</option><option value="1.5">150%</option><option value="2" selected>200%</option></select></div>
 <div class="field"><label for="calibration">Калибровка экрана</label><input id="calibration" type="range" min="65" max="145" step="1" value="100"><output id="calLabel">100%</output></div>
 <div class="field"><label for="side">Стороны</label><select id="side"><option value="both">Обе</option><option value="front">Стройка</option><option value="back">Готовые</option></select></div>
-<div class="field"><label for="category">Категория</label><select id="category"><option value="all">Все согласованные</option><option value="Торговое">Торговые</option></select></div>
+<div class="field"><label for="batch">Группа</label><select id="batch"><option value="1">Первая четвёрка</option><option value="2">Вторая четвёрка</option><option value="all">Все восемь</option></select></div><div class="field"><label for="category">Категория</label><select id="category"><option value="all">Все согласованные</option><option value="Торговое">Торговые</option></select></div>
 <div class="field"><label for="building">Здание</label><select id="building"><option value="all">Все</option></select></div>
 <label><input id="filled" type="checkbox"> Занятые места</label><label><input id="compare" type="checkbox"> Фиксированные 40 / 45 / 50 / 55 мм</label>
 <label><input id="auditOverlay" type="checkbox"> Безопасная зона и пересечения</label><div class="field"><label for="safeMargin">Отступ, мм</label><input id="safeMargin" type="number" min="0" max="3" step=".5" value="1.5" style="width:65px"></div><button id="print">Печать 1:1</button>
@@ -33,6 +33,7 @@ const projects=[...PROJECTS,...STANDARD_PROJECTS].filter(p=>Object.hasOwn(REVIEW
 const e=(tag,a={},text)=>svgElement(document,tag,a,text);
 $('safeMargin').value=TILE_SAFE_MARGIN_MM;
 for(const p of projects){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;$('building').append(o);}
+const requested=new URLSearchParams(location.search).get('building');if(projects.some(p=>p.id===requested)){$('batch').value='all';$('building').value=requested;}
 const issueLabel={outside:'За контуром', 'safe-margin':'Недостаточный отступ',overlap:'Пересечение','frame-containment':'Вне рамки действия',unmeasured:'Не измерено',zone:'Неверная смысловая зона'};
 function auditCatalog(){
  const margin=Math.max(0,Math.min(3,Number($('safeMargin').value)||0)),show=$('auditOverlay').checked;
@@ -69,7 +70,7 @@ function render(){
  ruler.style.width=50*pxPerMm*cal+'px';ruler.style.height=10*pxPerMm*cal+'px';
  for(let i=0;i<=50;i++){ruler.append(e('path',{d:'M'+i+' 8V'+(i%10===0?3:i%5===0?4.7:6),stroke:'#24312e','stroke-width':.22}));if(i%10===0)ruler.append(e('text',{x:i===0?.4:i===50?49.6:i,y:2.3,'font-size':2.5,'text-anchor':i===0?'start':i===50?'end':'middle',fill:'#24312e'},i));}
  const catalog=$('catalog');catalog.style.setProperty('--card-min',(Math.max(...ds)*pxPerMm*zoom*cal*(sides.length===2?2:1)+48)+'px');catalog.replaceChildren();
- for(const p of projects.filter(p=>($('building').value==='all'||$('building').value===p.id)&&($('category').value==='all'||p.types.includes($('category').value)))){
+ for(const p of projects.filter(p=>($('batch').value==='all'||String(REVIEWED_TILE_LAYOUTS[p.id].batch??1)===$('batch').value)&&($('building').value==='all'||$('building').value===p.id)&&($('category').value==='all'||p.types.includes($('category').value)))){
   const article=document.createElement('article');article.className='building';article.dataset.projectId=p.id;
   const title=document.createElement('h2');title.textContent=p.name;article.append(title);
   const faces=document.createElement('div');faces.className='faces';article.append(faces);
@@ -90,7 +91,7 @@ function render(){
  }
  auditCatalog();
 }
-for(const id of ['diameter','zoom','calibration','side','category','building','filled','compare','auditOverlay','safeMargin'])$(id).addEventListener('input',render);
+for(const id of ['diameter','zoom','calibration','side','category','building','batch','filled','compare','auditOverlay','safeMargin'])$(id).addEventListener('input',render);
 $('minus').onclick=()=>{$('diameter').value=Math.max(40,+$('diameter').value-1);render()};
 $('plus').onclick=()=>{$('diameter').value=Math.min(65,+$('diameter').value+1);render()};
 $('print').onclick=()=>window.print();
