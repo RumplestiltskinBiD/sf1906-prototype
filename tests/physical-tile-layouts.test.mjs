@@ -75,3 +75,7 @@ test('second four preserve catalog effects, real sizes and bottom VP without inv
  else{assert.equal(slots.filter(s=>s.kind==='storage').length,p.warehouseCapacity??0);assert.equal(slots.filter(s=>s.kind==='goods').length,GOODS_BUYER_CAPACITIES[p.id]??0);assert.equal(n.filter(x=>x.attrs['data-icon']==='contraband-receive').length,p.acceptsContraband?1:0);if(p.id==='club')assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));if(p.id==='warehouse'&&d>=50)assert.equal(slots.filter(s=>s.y===slots[0].y).length,4);}
  }}
 });
+
+test('all eight share reference style: two measured dividers, serif titles, inset material and warehouse cells, framed artwork',()=>{
+ const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,side),50,{surface:'#A58B43'});const n=flat(g);const ds=n.filter(x=>x.attrs['data-style-divider']);assert.equal(ds.length,side==='front'?2:0);for(const d of ds)assert.equal(d.attrs.stroke,'#F2E1B4');assert.ok(n.filter(x=>x.attrs.class==='tile-title').every(x=>x.attrs['font-family'].includes('Georgia')));const slots=n.filter(x=>['material','storage'].includes(x.attrs['data-component-slot']));assert.equal(n.filter(x=>x.attrs['data-cell-inset']).length,slots.length);assert.equal(n.filter(x=>x.attrs['data-art-panel']).length,side==='back'?1:0);}
+});

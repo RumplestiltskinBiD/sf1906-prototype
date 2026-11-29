@@ -9,3 +9,9 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
  });
 }
 test('second four audit all supported sizes without shrinking pieces',async({page})=>{await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('2');for(let d=40;d<=65;d++){await page.locator('#diameter').evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));},d);const f=await page.locator('[data-preview-side]').evaluateAll(es=>es.map(e=>({issues:e.dataset.auditIssues,unmeasured:e.dataset.auditUnmeasured,name:e.getAttribute('aria-label'),detail:e.parentElement.querySelector('.audit-details')?.textContent})));expect(f.every(x=>x.unmeasured==='0'),JSON.stringify(f)).toBe(true);if(d>=50)expect(f.every(x=>x.issues==='0'),d+' '+JSON.stringify(f)).toBe(true);}});
+
+test('shared reference styling is visible for all eight pairs without excluding the dividers from audit',async({page})=>{
+ await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('all');await expect(page.locator('[data-preview-side]')).toHaveCount(16);
+ await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(16);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(16);await expect(page.locator('[data-style-divider]')).toHaveCount(16);await expect(page.locator('[data-art-panel]')).toHaveCount(8);
+ const b=await page.locator('[data-preview-side="front"]').evaluateAll(async es=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');return es.map(e=>measureTileBlocks(e.querySelector('[data-reviewed-layout]')).filter(b=>b.zone==='divider'));});expect(b.every(x=>x.length===2&&x.every(y=>y.box))).toBe(true);
+});

@@ -2,6 +2,7 @@
 // materials, VP, Income, risks and requirements come from createTileView.
 import {renderTileIcon,renderTileRequirement,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
+import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission',goods:0,art:'commission'}),
@@ -53,7 +54,11 @@ export function reviewedSlotMargins(view,d,cutMm=REVIEW_DIMENSIONS.cut){
 // All are on a normalized 100×60 canvas. Replace individual artwork here later.
 function drawBuilding(doc,g,art,d){
  const large=art==='rare';
- const group=e(doc,'g',{transform:'translate('+d*(large?.18:.285)+' '+d*(large?.455:.305)+') scale('+d*(large?.0064:.0043)+' '+d*(large?.0039:.0024)+')','data-building-art':art});
+ const x=d*(large?.18:.285),y=d*(large?.455:.305),sx=d*(large?.0064:.0043),sy=d*(large?.0039:.0024);
+ // Panel is part of the measured art block, not an unchecked decoration.
+ const pad=STYLE.panelPadding;
+ g.append(e(doc,'rect',{x:x-pad,y:y-pad,width:100*sx+2*pad,height:60*sy+2*pad,rx:STYLE.panelRadius,fill:STYLE.panelFill,stroke:STYLE.panelStroke,'stroke-width':.18,'stroke-linejoin':'round','data-art-panel':'true'}));
+ const group=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+sx+' '+sy+')','data-building-art':art});
  const path=(d,fill,stroke='#615345')=>group.append(e(doc,'path',{d,fill,stroke,'stroke-width':.9}));
  group.append(e(doc,'ellipse',{cx:50,cy:52,rx:46,ry:6,fill:'#514629',opacity:.19}));
  if(art==='commission'){
@@ -97,7 +102,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const block=(id,zone,extra={})=>{
   target=e(doc,'g',{'data-layout-block':id,'data-zone':zone,...extra});root.append(target);
  };
- const text=(x,y,value,size,anchor='middle',klass='')=>target.append(e(doc,'text',{x,y,'font-size':size,'font-family':'Arial, sans-serif','font-weight':'bold','text-anchor':anchor,fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:'+anchor+';font-weight:bold',class:klass},value));
+ const text=(x,y,value,size,anchor='middle',klass='')=>target.append(e(doc,'text',{x,y,'font-size':size,'font-family':klass==='tile-title'?STYLE.titleFont:STYLE.textFont,'font-weight':'bold','text-anchor':anchor,fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:'+anchor+';font-weight:bold',class:klass},value));
  const icon=(id,x,y,size,value)=>target.append(renderTileIcon(doc,id,{x,y,size,ink,surface,value}));
  const arrow=(x,y,w)=>target.append(e(doc,'path',{d:'M'+x+' '+y+'h'+w+'m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
  const slots=reviewedTileSlots(view,d),front=view.side==='front';
@@ -107,6 +112,11 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   const hasLandRequirement=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
   block('price','price');text(d*(hasLandRequirement?.57:.5),d*.375,view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
   if(hasLandRequirement){block('land-requirement','requirement');target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:'≥'+view.catalog.landMin,label:'Стоимость земли не ниже '+view.catalog.landMin}));}
+  // The two thin rules are measured just like other content. On compact
+  // sizes any insufficient space is reported, not hidden by shrinking parts.
+  const separator=(id,y)=>{block(id,'divider');target.append(e(doc,'line',{x1:d*.19,y1:y,x2:d*.81,y2:y,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round','data-style-divider':id}));};
+  separator('divider-price-materials',d*.424);
+  separator('divider-materials-reward',d*.644);
   const reward=[];
   if(view.catalog.baseIncome)reward.push({type:'income',value:view.catalog.baseIncome});
   if(view.catalog.landChange)reward.push({type:'land',value:view.catalog.landChange});
@@ -160,7 +170,9 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   block('component-'+i,worker?'action':goods||storage?'storage':'materials',worker?{'data-action-group':'main'}:{});
   const used=filled||(!worker&&!goods&&delivered.includes(s.resource));
   if(!worker&&!goods&&delivered.includes(s.resource))delivered.splice(delivered.indexOf(s.resource),1);
-  target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.45,stroke:color,'stroke-width':goods?.65:.35,'stroke-linejoin':'round','stroke-dasharray':worker?'1.5 .9':'none',fill:goods?color:'none','fill-opacity':goods?.12:1,'data-component-slot':s.kind,'data-slot-index':i,'data-width-mm':s.w,'data-height-mm':s.h,...(s.resource?{'data-resource':s.resource}:{})}));
+  const neutral=!worker&&!goods;
+  target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.45,stroke:neutral?STYLE.cellEdge:color,'stroke-width':goods?.65:.35,'stroke-linejoin':'round','stroke-dasharray':worker?'1.5 .9':'none',fill:neutral?(storage?STYLE.storageFill:STYLE.materialFill):goods?color:'none','fill-opacity':goods?.12:1,'data-component-slot':s.kind,'data-slot-index':i,'data-width-mm':s.w,'data-height-mm':s.h,...(s.resource?{'data-resource':s.resource}:{})}));
+  if(neutral){const inset=STYLE.cellInsetMm;target.append(e(doc,'rect',{x:s.x+inset,y:s.y+inset,width:s.w-2*inset,height:s.h-2*inset,rx:.28,fill:'none',stroke:STYLE.cellInset,'stroke-width':.18,'stroke-linejoin':'round','data-cell-inset':'true'}));}
   if(worker){
    if(layout.action==='influence-in-slot'){
     const cx=s.x+s.w/2,cy=s.y+s.h/2;

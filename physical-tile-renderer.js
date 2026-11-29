@@ -2,6 +2,8 @@
 // No dependency on the laboratory, catalog lookup, game rules, saves or global DOM.
 import {SHAPE_SIDES,regularVertices,OWNERS,clippedCorner,ownershipGeometry} from './physical-map-geometry.js';
 import {drawReviewedTileArtwork,REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS} from './physical-tile-layouts.js';
+import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
+import {tileSafePolygon} from './physical-tile-zones.js';
 import {renderTileIcon,materialIconId,categoryIconId} from './physical-tile-icons.js';
 import {BUILDING_TYPE_COLORS,categoryColors,smoothCategoryStops,categoryTextStyle} from './building-type-palette.js';
 const SVG_NS='http://www.w3.org/2000/svg';
@@ -126,6 +128,17 @@ export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,ro
     clip.append(element('path',{d:path}));face.append(clip);
     const artwork=element('g',{'clip-path':'url(#'+clipId+')'});
     const reviewedFit=reviewed&&shape==='hex'&&sizeMm>=REVIEW_DIMENSIONS.min&&sizeMm<=REVIEW_DIMENSIONS.max&&colors.length>0&&REVIEWED_TILE_LAYOUTS[view.projectId];
+    if(reviewedFit){
+     // Printed border/texture are behind semantic content, use exact die
+     // contour and a constant-mm inset. The content audit remains unchanged.
+     const patternId=namespace+'-'+view.slotId+'-paper-texture';
+     const defs=element('defs'),pattern=element('pattern',{id:patternId,patternUnits:'userSpaceOnUse',width:STYLE.texturePitch*unitsPerMm,height:STYLE.texturePitch*unitsPerMm});
+     pattern.append(element('path',{d:'M0 0H'+STYLE.texturePitch*unitsPerMm,stroke:STYLE.textureColor,'stroke-width':.12*unitsPerMm,opacity:STYLE.textureOpacity}));defs.append(pattern);face.append(defs);
+     face.append(element('path',{d:path,fill:'url(#'+patternId+')',stroke:'none','pointer-events':'none','data-tile-paper-texture':'true'}));
+     face.append(element('path',{d:path,fill:'none',stroke:STYLE.borderDark,'stroke-width':STYLE.borderWidth*unitsPerMm,'stroke-linejoin':'round','pointer-events':'none','data-tile-border':'outer'}));
+     const inner=tileSafePolygon(sizeMm,STYLE.innerInset,cutMm).map(p=>({x:p.x*unitsPerMm,y:p.y*unitsPerMm}));
+     face.append(element('polygon',{points:vertexString(inner),fill:'none',stroke:STYLE.borderLight,'stroke-width':STYLE.innerWidth*unitsPerMm,'stroke-linejoin':'round','pointer-events':'none','data-tile-border':'inner'}));
+    }
     if(!reviewedFit||!drawReviewedTileArtwork(artwork,view,sizeMm,{surface:colors[0],filled,unitsPerMm}))drawTileArtwork(artwork,view,s,shape,colors);
     face.append(artwork);
    }else drawTileArtwork(face,view,s,shape,colors);
