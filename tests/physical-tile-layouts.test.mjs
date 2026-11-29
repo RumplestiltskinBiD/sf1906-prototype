@@ -23,9 +23,45 @@ test('reviewed faces retain live catalog values, action separation, and do not d
    const v=view(p,side),g=doc.createElementNS('svg','g'),before=JSON.stringify(v);
    assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43',filled:true}),true);
    const n=flat(g);assert.equal(JSON.stringify(v),before);
-   if(side==='front'){assert.ok(n.some(x=>x.textContent==='$'+p.open));assert.ok(n.some(x=>x.textContent==='+1 VP'));}
-   else{assert.ok(n.some(x=>x.attrs['data-icon']==='fire'));assert.ok(!n.some(x=>/за товар/.test(x.textContent)));assert.equal(n.filter(x=>x.attrs['data-action-frame']).length,['shops','commission_house'].includes(p.id)?1:0);if(p.id==='wholesale_market'){assert.ok(n.some(x=>x.textContent==='Новый тип'));assert.ok(n.some(x=>x.attrs['data-icon']==='completion'));assert.ok(n.some(x=>x.textContent==='+3$'));}}
+   if(side==='front'){assert.ok(n.some(x=>x.textContent==='$'+p.open));assert.ok(n.some(x=>x.textContent==='+ VP'));}
+   else{assert.ok(n.some(x=>x.attrs['data-icon']==='fire'));assert.ok(n.some(x=>x.textContent==='+$'+p.income));assert.ok(!n.some(x=>/за товар/.test(x.textContent)));assert.equal(n.filter(x=>x.attrs['data-action-frame']).length,['shops','commission_house'].includes(p.id)?1:0);if(p.id==='wholesale_market'){assert.ok(n.some(x=>x.textContent==='Новый тип'));assert.ok(n.some(x=>x.attrs['data-icon']==='completion'));assert.ok(n.some(x=>x.textContent==='+3$'));}}
    assert.equal(n.filter(x=>x.attrs['data-placed']).length,reviewedTileSlots(v,50).length);
   }
+ }
+});
+
+test('first four retain requirement, procurement limit and distinct receive semantics',()=>{
+ const doc=docStub();
+ for(const p of PROJECTS.filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){
+  const v=view(p,side),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'});const n=flat(g);
+  assert.equal(n.filter(x=>x.attrs['data-requirement']==='TR3').length,p.id==='shops'&&side==='front'?1:0);
+  assert.equal(n.filter(x=>x.attrs['data-icon']==='contraband-receive').length,0);
+  if(side==='back'&&p.id==='shops'){
+   assert.ok(n.some(x=>x.textContent==='≤2'));assert.ok(n.some(x=>x.textContent==='$1'));assert.ok(n.some(x=>x.textContent==='$0'));
+   assert.equal(n.filter(x=>x.attrs['data-icon']==='material').length,1);
+  }
+  if(side==='back'&&p.id==='wholesale_market')assert.ok(reviewedTileSlots(v,50).every(s=>s.y+s.h/2<32.5));
+ }
+});
+
+test('approved Broker House name matches catalog and both printed faces without changing stable ID or economics',()=>{
+ const p=PROJECTS.find(p=>p.id==='commission_house');
+ assert.equal(p.name,'Дом брокеров');
+ assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
+ assert.deepEqual([p.open,p.income,p.prestige,p.risk.earthquake,p.risk.fire,p.materials],[4,2,1,0,1,['Lumber','Masonry','Steel']]);
+ const doc=docStub();
+ for(const side of ['front','back']){
+  const v=view(p,side),g=doc.createElementNS('svg','g');
+  assert.equal(v.name,p.name);assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'}),true);
+  const title=flat(g).filter(n=>n.attrs.class==='tile-title').map(n=>n.textContent).join(' ');
+  assert.equal(title,p.name);
+ }
+});
+
+test('first four use a shared bottom VP anchor and catalog-matching compact titles',()=>{
+ const doc=docStub(),names={commission_house:'Дом брокеров',pub:'Пивная',shops:'Торговый ряд',wholesale_market:'Оптовый рынок'};
+ for(const p of PROJECTS.filter(p=>Object.hasOwn(names,p.id))){
+  assert.equal(p.name,names[p.id]);assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
+  for(const d of [50,51,65]){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,'front'),d,{surface:'#A58B43'});const nodes=flat(g),vp=nodes.find(n=>n.attrs['data-layout-block']==='reward-vp'),income=nodes.find(n=>n.attrs['data-layout-block']==='reward-income-value');assert.ok(vp&&income);assert.equal(Number(vp.children[0].attrs.y),d*.865);assert.ok(Number(vp.children[0].attrs.y)>Number(income.children[0].attrs.y));assert.equal(Number(vp.children[0].attrs.x),d/2);}
  }
 });
