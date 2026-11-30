@@ -71,7 +71,7 @@ test('second four preserve catalog effects, real sizes and bottom VP without inv
  assert.equal(REVIEWED_TILE_LAYOUTS[p.id].title.join(' '),p.name);
  for(const d of [40,45,50,51,65])for(const side of ['front','back']){const v=view(p,side),slots=reviewedTileSlots(v,d),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#A58B43'});const n=flat(g);
  for(const s of slots){assert.equal(s.w,s.kind==='worker'?14:8);assert.equal(s.h,s.kind==='worker'?9:8);}for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){const a=slots[i],b=slots[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);}
- if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent===(p.standard?'Без торгов':'$'+p.open)));assert.ok(n.some(x=>x.attrs['data-layout-block']==='reward-vp'));if(p.id==='rare_goods_shop'){assert.ok(n.some(x=>x.textContent==='≤4'));assert.ok(n.some(x=>x.attrs['data-icon']==='neighbor'));}}
+ if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent===(p.standard?'Без торгов':'$'+p.open)));assert.ok(n.some(x=>x.attrs['data-layout-block']==='reward-vp'));if(p.id==='rare_goods_shop'){assert.ok(n.some(x=>x.textContent==='другие'));assert.ok(!n.some(x=>x.attrs['data-icon']==='income-cap'));assert.ok(n.some(x=>x.attrs['data-icon']==='neighbor'));}}
  else{assert.equal(slots.filter(s=>s.kind==='storage').length,p.warehouseCapacity??0);assert.equal(slots.filter(s=>s.kind==='goods').length,GOODS_BUYER_CAPACITIES[p.id]??0);assert.equal(n.filter(x=>x.attrs['data-icon']==='contraband-receive').length,p.acceptsContraband?1:0);if(p.id==='club')assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));if(p.id==='warehouse'&&d>=50)assert.equal(slots.filter(s=>s.y===slots[0].y).length,4);}
  }}
 });
@@ -87,8 +87,8 @@ test('completion Income appears on construction faces only across all reviewed p
   const v=view(p,side),before=JSON.stringify(v),g=doc.createElementNS('svg','g');
   assert.equal(drawReviewedTileArtwork(g,v,d,{surface:'#A58B43',filled}),true);
   const n=flat(g),ids=n.map(x=>x.attrs['data-layout-block']),icons=n.map(x=>x.attrs['data-icon']);
-  assert.equal(icons.filter(x=>x==='income').length,side==='front'&&p.income?1:0,p.id+' '+side);
-  assert.equal(icons.filter(x=>x==='income-cap').length,side==='front'&&p.completionIncomeByCategory?1:0,p.id+' '+side);
+  assert.equal(icons.filter(x=>x==='income').length,side==='front'&&(p.income||p.completionIncomeByCategory&&!Number.isFinite(p.completionIncomeByCategory.cap))?1:0,p.id+' '+side);
+  assert.equal(icons.filter(x=>x==='income-cap').length,side==='front'&&Number.isFinite(p.completionIncomeByCategory?.cap)?1:0,p.id+' '+side);
   assert.equal(ids.includes('reward-income-value'),Boolean(side==='front'&&p.income));
   assert.equal(ids.includes('reward-income-formula'),Boolean(side==='front'&&p.completionIncomeByCategory));
   assert.ok(!ids.some(x=>x?.startsWith('property-income')));

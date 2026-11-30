@@ -168,13 +168,15 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   });
   const rule=view.catalog.completionIncomeByCategory;
   if(rule){
-   block('reward-income-formula','reward');icon('income-cap',d*.25,d*.655,d*.13,'≤'+rule.cap);text(d*.414,d*.743,'=',d*.065);text(d*.477,d*.743,'×',d*.06);
+   block('reward-income-formula','reward');
+   if(Number.isFinite(rule.cap)){icon('income-cap',d*.25,d*.655,d*.13,'≤'+rule.cap);text(d*.414,d*.743,'=',d*.065);text(d*.477,d*.743,'×',d*.06);}
+   else{icon('income',d*.17,d*.655,d*.13,'1');text(d*.338,d*.743,'×',d*.06);if(rule.includeSelf===false)text(d*.452,d*.738,'другие',d*.042);}
    target.append(renderTileIcon(doc,'completion',{x:d*.52,y:d*.655,size:d*.115,ink:BUILDING_TYPE_COLORS[rule.category],surface:ink,label:'Завершённое здание: '+rule.category}));
    target.append(e(doc,'path',{d:'M'+d*.5614+' '+d*.66765+'h'+d*.0322+'l'+d*.03105+' '+d*.017825+'v'+d*.05405+'l-'+d*.04715+' '+d*.027025+'l-'+d*.04715+' -'+d*.027025+'v-'+d*.05405+'Z',fill:'none',stroke:ink,'stroke-width':.18,'stroke-linejoin':'round'}));
    if(rule.radius===1)icon('neighbor',d*.66,d*.655,d*.115);
   }
   // One shared bottom VP anchor: never compete with wide completion formulas.
-  if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,formatTileGain(view.catalog.baseVP,'VP'),d*.075);}
+  if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,view.projectId==='rare_goods_shop'?view.catalog.baseVP+' VP':formatTileGain(view.catalog.baseVP,'VP'),d*.075);}
  }else{
   block('illustration','art');if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d);
   // Completion Income belongs exclusively to the construction face. Unique

@@ -25,8 +25,8 @@ for(const viewport of [{width:390,height:844},{width:932,height:430}]){
    const backs=page.locator('[data-preview-side="back"]');
    await expect(backs.locator('[data-icon="income"],[data-icon="income-cap"],[data-layout-block^="property-income"]')).toHaveCount(0);
    const fronts=page.locator('[data-preview-side="front"]');
-   await expect(fronts.locator('[data-icon="income"]')).toHaveCount(6);
-   await expect(fronts.locator('[data-icon="income-cap"]')).toHaveCount(1);
+   await expect(fronts.locator('[data-icon="income"]')).toHaveCount(7);
+   await expect(fronts.locator('[data-icon="income-cap"]')).toHaveCount(0);
    await expect(page.locator('[data-project-id="wholesale_market"] [data-preview-side="back"] [data-layout-block="passive-result"]')).toHaveText('+3$');
    await expect(page.locator('[data-project-id="club"] [data-preview-side="back"] [data-worker-formula]')).toHaveCount(1);
   }
