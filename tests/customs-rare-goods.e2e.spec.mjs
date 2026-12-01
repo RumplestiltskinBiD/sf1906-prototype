@@ -122,7 +122,7 @@ for(const viewport of viewports){test('new shop uncapped income survives office 
 });}
 
 test('rare goods SVG review uses shared renderer, uncapped per-other-building formula and 8mm material sizes',async({page})=>{
- await page.goto('/physical-rare-goods-review.html');await expect(page.locator('[data-preview-side="front"] [data-layout-block="reward-income-formula"]')).toContainText('другие');await expect(page.locator('[data-preview-side="front"] [data-icon="income"]')).toContainText('1');await expect(page.locator('[data-icon="income-cap"]')).toHaveCount(0);
+ await page.goto('/physical-rare-goods-review.html');await expect(page.locator('[data-preview-side="front"] [data-layout-block="reward-income-formula"]')).toContainText('другие');await expect(page.locator('[data-preview-side="front"] [data-icon="income"]')).toContainText('1');await expect(page.locator('[data-preview-side] [data-icon="income-cap"]')).toHaveCount(0);
  await expect(page.locator('[data-component-slot="material"]')).toHaveCount(3);
  await page.locator('#filled').check();await expect(page.locator('[data-placed="cube"]')).toHaveCount(3);
  await expect(page.locator('[data-preview-side="back"] [data-icon="contraband-receive"]')).toHaveCount(1);

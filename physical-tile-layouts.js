@@ -9,7 +9,8 @@ export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  pub:Object.freeze({title:['Пивная'],goods:2,art:'pub'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement',goods:1,art:'shops'}),
  wholesale_market:Object.freeze({title:['Оптовый рынок'],backTitle:Object.freeze(['Рынок','оптовый']),passive:'new-type',goods:3,art:'market',artBand:true}),
- rare_goods_shop:Object.freeze({batch:2,title:['Лавка','редких товаров'],goods:0,art:'rare'}),
+ rare_goods_shop:Object.freeze({batch:2,title:['Лавка','редких товаров'],goods:0,art:'rare',wideShop:true,lowerRisk:true}),
+ chinese_herbal_pharmacy:Object.freeze({batch:3,title:['Китайская','аптекарская лавка'],goods:0,art:'herbal',wideShop:true,lowerRisk:true,medicalIncome:true}),
  warehouse:Object.freeze({batch:2,title:['Большой склад'],storage:true,goods:0,art:'warehouse'}),
  std_warehouse:Object.freeze({batch:2,title:['Строительный склад'],storage:true,goods:0,art:'standard-warehouse'}),
  club:Object.freeze({batch:2,title:['Ресторан и клуб'],action:'influence-in-slot',goods:2,art:'club'})
@@ -92,6 +93,32 @@ export function alignReviewedRows(root,measure){
   row.forEach((n,i)=>{const b=bounds[i];n.setAttribute('transform','translate('+(x-b.x)+' '+(cy-b.y-b.h/2)+')');x+=b.w+gap;});
  }
 }
+// Shared wide architectural strip for the two contraband receivers.
+function drawWideShop(doc,g,art,d){
+ const ph=art==='herbal',x=d*.102,y=d*.308,w=d*.796,h=d*.3552;
+ const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
+ const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
+ const t=(x,y,v,s)=>band.append(e(doc,'text',{x,y,'text-anchor':'middle','font-family':STYLE.titleFont,'font-size':s,'font-weight':'bold',fill:TILE_INK},v));
+ r(0,0,100,60,'#ACB9B7');p('M0 26V13H9V21H18V8H25V48H0Z M82 24V10H90V18H100V49H82Z','#A69E8D');r(0,49,100,11,'#9B8C74');p('M0 55L100 50 M19 60L34 50 M77 60L66 50','none','#CCBCA2',.6);
+ if(!ph){
+  p('M8 18H74V53H8Z','#D1B58C');p('M74 18L96 8V43L74 53Z','#927654');p('M5 18L12 6H70L79 18Z','#6F5B49');p('M70 6L96 8L74 18Z','#897360');
+  for(const x of [13,28,43,58]){r(x,12,11,14,'#53605B','#E5CDA5');p('M'+(x+5.5)+' 12v14M'+x+' 19h11','none','#E5CDA5',.6);}
+  p('M80 21L90 16V28L80 33Z','#53605B','#E5CDA5');r(11,29,60,6,'#594637');t(41,33.6,'CURIOS & GOODS',4.4);p('M8 35H74L79 42H4Z','#895340');
+  for(const x of [8,17,26,35,44,53,62])p('M'+x+' 35h4l-2 7h-4Z','#E5CDA5');
+  r(12,42,19,10,'#405960','#D9C199');r(49,42,20,10,'#405960','#D9C199');r(36,40,8,13,'#68513B');
+  for(const x of [15,22,51,59])r(x,45,3,5,'#C5A671','#776544',.3);
+ }else{
+  p('M16 12H74V53H16Z','#C9AA83');p('M74 12L94 4V43L74 53Z','#988261');p('M9 12Q18 11 24 3H76Q83 10 87 11L74 14Z','#526D59');p('M12 30Q19 27 22 23H74Q79 28 85 29L74 33H16Z','#934D3F');
+  for(const x of [23,36,49,62]){r(x,14,9,10,'#465D60','#E4C89E',.8);p('M'+(x+4.5)+' 14v10M'+x+' 19h9','none','#E4C89E',.7);}
+  r(20,33,50,6,'#684337','#E6C994');t(45,37.4,'HERBAL REMEDIES',4.1);r(22,41,17,11,'#405E54','#E5CDA5');r(52,41,17,11,'#405E54','#E5CDA5');r(42,40,7,13,'#704D37');
+  for(const x of [14,76]){p('M'+x+' 29v4','none','#5D4633',.6);band.append(e(doc,'ellipse',{cx:x,cy:36,rx:3.5,ry:5,fill:'#A34C3E',stroke:'#E3B578','stroke-width':.6}));p('M'+(x-2)+' 31h4M'+(x-2)+' 41h4','none','#E3B578');}
+  for(const x of [25,30,35,55,60,65])r(x,45,2.4,4.5,'#C2AE78','#6E634F',.4);
+  p('M81 22L89 18V32L81 35Z','#465D60','#DBC49B');
+ }
+ for(const x of [7,46,87]){band.append(e(doc,'ellipse',{cx:x,cy:57,rx:2.2,ry:.7,fill:'#51483E',opacity:.4}),e(doc,'circle',{cx:x,cy:49,r:1.1,fill:'#C6A586'}));p('M'+(x-1.6)+' 50.5h3.2l.8 4h-4.8Z M'+(x-1)+' 54v3 M'+(x+1)+' 54v3','#454B47','#454B47',.65);}
+ g.append(band);
+}
 function drawBuilding(doc,g,art,d){
  const large=art==='rare';
  const x=d*(large?.18:.285),y=d*(large?.455:.305),sx=d*(large?.0064:.0043),sy=d*(large?.0039:.0024);
@@ -147,11 +174,13 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const arrow=(x,y,w)=>target.append(e(doc,'path',{d:'M'+x+' '+y+'h'+w+'m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
  const slots=reviewedTileSlots(view,d),front=view.side==='front';
  const title=!front&&layout.backTitle?layout.backTitle:layout.title;
- const font=d*(!front&&layout.backTitle?.063:.056);
- title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,font,'middle','tile-title');});
+ const font=d*(!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
+ title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
  if(front){
   const hasLandRequirement=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
-  block('price','price');text(d*(hasLandRequirement?.57:.5),d*.375,view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
+  const freeLand=view.catalog.freeLandDistrict;
+  block('price','price');text(d*(freeLand?.29:hasLandRequirement?.57:.5),d*.375,view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
+  if(freeLand){block('free-land','requirement');icon('land',d*.42,d*.304,d*.09,'0$');text(d*.635,d*.365,freeLand==='chinatown'?'Chinatown':freeLand,d*.041);}
   if(hasLandRequirement){block('land-requirement','requirement');target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:'≥'+view.catalog.landMin,label:'Стоимость земли не ниже '+view.catalog.landMin}));}
   // The two thin rules are measured just like other content. On compact
   // sizes any insufficient space is reported, not hidden by shrinking parts.
@@ -159,13 +188,19 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   separator('divider-price-materials',d*.424);
   separator('divider-materials-reward',d*.644);
   const reward=[];
-  if(view.catalog.baseIncome)reward.push({type:'income',value:view.catalog.baseIncome});
+  if(view.catalog.baseIncome&&!layout.medicalIncome)reward.push({type:'income',value:view.catalog.baseIncome});
   if(view.catalog.landChange)reward.push({type:'land',value:view.catalog.landChange});
   reward.forEach((r,i)=>{
    block('reward-'+r.type,'reward');const x=d/2+(i-(reward.length-1)/2)*d*.28;
    if(r.type==='land')icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));
    else{icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
   });
+  if(layout.medicalIncome){
+   block('reward-medical-income','reward');icon('income',d*.185,d*.676,d*.114,view.catalog.baseIncome);text(d*.32,d*.759,'+',d*.058);icon('income',d*.355,d*.676,d*.114,1);text(d*.515,d*.748,'если',d*.04);
+   const x=d*.578,y=d*.676,s=d*.115;
+   target.append(e(doc,'path',{d:'M'+(x+s*.36)+' '+(y+s*.11)+'h'+s*.28+'l'+s*.27+' '+s*.155+'v'+s*.47+'l-'+s*.41+' '+s*.235+'l-'+s*.41+' -'+s*.235+'v-'+s*.47+'Z',fill:ink}));
+   target.append(renderTileIcon(doc,'medical',{x:x+s*.22,y:y+s*.25,size:s*.56,ink:BUILDING_TYPE_COLORS['Общественное'],surface:ink,label:'Готовая клиника или амбулатория'}));icon('neighbor',d*.716,d*.676,d*.115);
+  }
   const rule=view.catalog.completionIncomeByCategory;
   if(rule){
    block('reward-income-formula','reward');
@@ -176,14 +211,14 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    if(rule.radius===1)icon('neighbor',d*.66,d*.655,d*.115);
   }
   // One shared bottom VP anchor: never compete with wide completion formulas.
-  if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,view.projectId==='rare_goods_shop'?view.catalog.baseVP+' VP':formatTileGain(view.catalog.baseVP,'VP'),d*.075);}
+  if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,layout.wideShop?view.catalog.baseVP+' VP':formatTileGain(view.catalog.baseVP,'VP'),d*.075);}
  }else{
-  block('illustration','art');if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d);
+  block('illustration','art');if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d);
   // Completion Income belongs exclusively to the construction face. Unique
   // ongoing effects and action payments remain on the completed face.
-  if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*(layout.artBand?.658:.75),d*(layout.artBand?.182:.31),d*(layout.artBand?.1024:.13),signed(view.catalog.fire));}
+  if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*(layout.lowerRisk?.682:layout.artBand?.658:.75),d*(layout.lowerRisk?.735:layout.artBand?.182:.31),d*(layout.lowerRisk?.08192:layout.artBand?.1024:.13),signed(view.catalog.fire));}
   if(view.catalog.earthquake){block('earthquake-risk','risk');icon('earthquake',d*.75,d*.45,d*.10);text(d*.80,d*.575,signed(view.catalog.earthquake),d*.045);}
-  if(view.catalog.acceptsContraband){block('contraband-receive','passive');icon('contraband-receive',d*.43,d*.755,d*.14);}
+  if(view.catalog.acceptsContraband){block('contraband-receive','passive');icon('contraband-receive',d*.43,d*(layout.wideShop?.706:.755),d*.14);}
   if(layout.action&&layout.action!=='influence-in-slot'){
    const worker=slots.find(x=>x.kind==='worker'),left=worker.x-1.2,right=worker.x+worker.w+1.2,top=d*.48,bottom=worker.y+worker.h+1;
    block('action-frame','action',{'data-frame-for':'main'});target.append(e(doc,'rect',{x:left,y:top,width:right-left,height:bottom-top,rx:1,stroke:ink,'stroke-width':.35,'stroke-linejoin':'round',fill:ink,'fill-opacity':.06,'data-action-frame':layout.action}));
