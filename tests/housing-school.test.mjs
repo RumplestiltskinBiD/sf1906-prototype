@@ -23,7 +23,7 @@ test('approved cards: 6 pure residential, mixed housing, 6 public municipal and 
     ['grand_city_square','firehouse','police','clinic','school','publicworks']);
   const expected=[
     ['cottages',3,1,2,{earthquake:0,fire:1},['Lumber','Lumber','Masonry']],
-    ['brickapartments',4,4,2,{earthquake:2,fire:0},['Lumber','Masonry','Masonry','Steel','Steel']],
+    ['brickapartments',4,5,3,{earthquake:2,fire:0},['Lumber','Masonry','Masonry','Steel','Steel']],
     ['school',4,0,2,{earthquake:0,fire:0},['Lumber','Masonry','Masonry']]
   ];
   for(const [id,price,income,vp,risk,materials] of expected){
@@ -67,7 +67,7 @@ test('unfinished buildings do not block cottages, but rival completed buildings 
   assert.equal(finish(s,b).cottageBonus,0);
 });
 
-test('brick apartments require warehouse logistics for five materials, risk +2 to district',()=>{
+test('brick complex requires warehouse logistics for five materials, risk +2 to district, grants 3 VP and $5 annual income',()=>{
   const s=state(),district='civic';
   const site=build('BRICK',0,'brickapartments',district,'under-construction',['Lumber','Masonry','Steel']);
   s.constructions.push(site);
@@ -78,13 +78,20 @@ test('brick apartments require warehouse logistics for five materials, risk +2 t
   assert.equal(G.canCompleteConstruction(s,'BRICK').ok,true);
   const done=G.completeConstructionFromStorage(s,'BRICK');
   assert.equal(done.ok,true,done.reason);
-  assert.equal(done.prestige,2);
-  assert.equal(s.players[0].prestige,2);
+  assert.equal(done.prestige,3);
+  assert.equal(s.players[0].prestige,3);
   assert.deepEqual(s.constructions[1].warehouseInventory,[],'warehouse materials consumed');
   assert.equal(s.constructions[0].status,'complete');
   assert.equal(G.districtRisk(s,district).earthquake.raw-before.earthquake.raw,2);
   assert.equal(G.districtRisk(s,district).fire.raw-before.fire.raw,0);
-  assert.equal(G.buildingIncome(s,0),4+2,'brick apartments $4 plus warehouse $2');
+  assert.equal(G.buildingIncome(s,0),5+2,'brick complex $5 plus warehouse $2');
+  assert.equal(G.roundIncome(s,0),G.BASE_ROUND_INCOME+7);
+  assert.equal(G.completeConstruction(s,site).ok,false,'already complete: no duplicate VP');
+  assert.equal(s.players[0].prestige,3);
+  assert.equal(G.buildingIncome(s,1),0,'rival does not receive income');
+  const restored=JSON.parse(JSON.stringify(s));
+  assert.equal(restored.players[0].prestige,3);
+  assert.equal(G.buildingIncome(restored,0),7);
 });
 
 test('school pays 2-4 VP, including neighboring rival homes, once at completion',()=>{
@@ -132,4 +139,10 @@ test('saved cottages and school record exact paid bonuses after JSON roundtrip',
   assert.equal(revived.constructions[1].schoolHousingVpAwarded,1);
   assert.equal(revived.players[0].prestige,5);
   assert.equal(revived.players[0].capital,102);
+});
+
+test('brick complex retains stable ID; legacy completed copies earn current catalog income without retroactive VP',()=>{
+ const s=state();const p=G.projectById('brickapartments');assert.equal(p.name,'Кирпичный комплекс');assert.equal(p.actionName,'—');assert.equal(p.landMin,2);
+ s.players[0].prestige=2; s.constructions.push(build('OLD',0,p.id,'civic'),build('PENDING',0,p.id,'civic','under-construction'));
+ const restored=JSON.parse(JSON.stringify(s));assert.equal(G.buildingIncome(restored,0),5);assert.equal(restored.players[0].prestige,2);assert.equal(G.completeConstruction(restored,restored.constructions[0]).ok,false);assert.equal(restored.players[0].prestige,2);
 });
