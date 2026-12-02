@@ -905,7 +905,7 @@ test('desktop compact construction shortcut opens Office and follows object owne
   await expect(page.locator('#cityObjectsShortcut')).toHaveAttribute('aria-label',/Красный/);
   await page.locator('#cityObjectsShortcut').click();
   await expect(page.locator('#officeTitle')).toContainText('Красный');
-  await expect(page.locator('#officeContent')).toContainText('Рабочий доходный дом');
+  await expect(page.locator('#officeContent')).toContainText('Арендные резиденции');
 });
 test('map construction token remains clickable and focuses its district after removing overview banner',async({page})=>{
   const s=makeDevState();
@@ -1038,7 +1038,7 @@ test('portrait mobile keeps objects in the top HUD and player taps still open Of
   await expect(page.locator('#officeTitle')).toContainText('Красный');
   await page.locator('#showOfficeObjectsMap').click();
   await expect(strip).toContainText('Просмотр: Красный');
-  await expect(strip).toContainText('Рабочий доходный дом');
+  await expect(strip).toContainText('Арендные резиденции');
   await page.locator('#mobileObjectsBack').click();
   await expect(strip).toContainText('Стройки: Синий');
 

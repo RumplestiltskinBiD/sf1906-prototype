@@ -146,3 +146,10 @@ test('brick complex retains stable ID; legacy completed copies earn current cata
  s.players[0].prestige=2; s.constructions.push(build('OLD',0,p.id,'civic'),build('PENDING',0,p.id,'civic','under-construction'));
  const restored=JSON.parse(JSON.stringify(s));assert.equal(G.buildingIncome(restored,0),5);assert.equal(restored.players[0].prestige,2);assert.equal(G.completeConstruction(restored,restored.constructions[0]).ok,false);assert.equal(restored.players[0].prestige,2);
 });
+
+test('approved residential names retain stable IDs and original simple project economics',()=>{
+ for(const [id,name,open,income,prestige,risk,materials,landMax] of [
+  ['tenement','Арендные резиденции',2,2,1,{earthquake:0,fire:1},['Lumber','Lumber','Masonry'],undefined],
+  ['speculative','Каркасная застройка',3,3,0,{earthquake:1,fire:1},['Lumber','Lumber','Lumber'],2]
+ ]){const p=G.projectById(id);assert.equal(p.name,name);assert.deepEqual([p.open,p.income,p.prestige,p.risk,p.materials,p.landMax,p.actionName],[open,income,prestige,risk,materials,landMax,'—']);const s=state();s.constructions.push(build('OLD',0,id,'civic'));const restored=JSON.parse(JSON.stringify(s));assert.equal(G.projectById(restored.constructions[0].projectId).name,name);assert.equal(G.buildingIncome(restored,0),income);}
+});
