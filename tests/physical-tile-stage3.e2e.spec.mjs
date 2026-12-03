@@ -12,7 +12,7 @@ test('second four audit all supported sizes without shrinking pieces',async({pag
 
 test('shared reference styling is visible for all eight pairs without excluding the dividers from audit',async({page})=>{
  await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('all');await expect(page.locator('[data-preview-side]')).toHaveCount(24);
- await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(24);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(24);await expect(page.locator('[data-style-divider]')).toHaveCount(24);await expect(page.locator('[data-art-panel]')).toHaveCount(1);await expect(page.locator('[data-art-band]')).toHaveCount(11);
+ await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(24);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(24);await expect(page.locator('[data-style-divider]')).toHaveCount(24);await expect(page.locator('[data-art-panel]')).toHaveCount(0);await expect(page.locator('[data-art-band]')).toHaveCount(12);
  const b=await page.locator('[data-preview-side="front"]').evaluateAll(async es=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');return es.map(e=>measureTileBlocks(e.querySelector('[data-reviewed-layout]')).filter(b=>b.zone==='divider'));});expect(b.every(x=>x.length===2&&x.every(y=>y.box))).toBe(true);
 });
 
@@ -75,4 +75,15 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   await expect(back.locator('[data-icon="fire"]')).toHaveAttribute('width','3.5');
   expect(await back.getAttribute('data-audit-issues'),await back.evaluate(e=>e.parentElement.querySelector('.audit-details')?.textContent)).toBe('0');
  }
+});
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('approved bakery and standard warehouse art and stock '+viewport.width+'x'+viewport.height,async({page})=>{
+ await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html?batch=review');
+ for(const filled of [false,true]){await page.locator('#filled').setChecked(filled);for(const id of ['bakery','std_warehouse']){
+ const back=page.locator('[data-project-id="'+id+'"] [data-preview-side="back"]');
+ await expect(back.locator('[data-art-band]')).toHaveCount(1);await expect(back.locator('[data-icon="production"]')).toHaveCount(0);await expect(back.locator('[data-icon="fire"]')).toHaveAttribute('width','3.5');
+ expect(await back.getAttribute('data-audit-issues'),id+' '+await back.evaluate(e=>e.parentElement.querySelector('.audit-details')?.textContent)).toBe('0');
+ if(id==='bakery'){await expect(back.locator('[data-layout-block="component-0"] [data-icon="lumber"]')).toHaveCount(1);await expect(back.locator('[data-layout-block="bakery-reward"]')).toHaveText('$7 / +VP');}
+ else {await expect(back.locator('.tile-title')).toHaveText(['Склад','строительный']);await expect(back.locator('[data-component-slot="storage"]')).toHaveCount(3);}
+ }}
 });

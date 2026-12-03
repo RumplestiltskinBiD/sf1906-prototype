@@ -201,3 +201,14 @@ test('approved producers keep inner arrows, fixed stock and standard risk anchor
   for(const [i,s] of slots.entries()){const block=n.find(x=>x.attrs['data-layout-block']==='component-'+i);const arrow=flat(block).find(x=>x.attrs['data-icon']==='production');assert.ok(arrow);assert.ok(Math.abs(Number(arrow.attrs.x)+Number(arrow.attrs.width)/2-s.x-4)<1e-8);assert.ok(Math.abs(Number(arrow.attrs.y)+Number(arrow.attrs.height)/2-s.y-4)<1e-8);if(filled)assert.ok(block.children.indexOf(arrow)<block.children.findIndex(x=>x.attrs['data-placed']==='cube'));}
  }
 });
+
+test('approved bakery keeps non-producing timber stock and standard warehouse has wide art and three neutral cells',()=>{
+ const doc=docStub();
+ for(const id of ['bakery','std_warehouse'])for(const d of [40,50,65])for(const filled of [false,true]){
+ const p=[...PROJECTS,...STANDARD_PROJECTS].find(x=>x.id===id),v=view(p,'back'),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#A58B43',filled});const n=flat(g),slots=reviewedTileSlots(v,d);
+ const fire=n.find(x=>x.attrs['data-icon']==='fire');assert.equal(Number(fire.attrs.width),3.5);assert.ok(Math.abs((Number(fire.attrs.x)+1.75)/d-.17)<1e-8);
+ assert.ok(n.some(x=>x.attrs['data-art-band']));assert.ok(!n.some(x=>x.attrs['data-art-panel']));assert.ok(!n.some(x=>x.attrs['data-icon']==='production'));
+ if(id==='bakery'){assert.equal(slots.length,1);assert.equal(slots[0].resource,'Lumber');assert.ok(Math.abs(slots[0].y+4-d*.74)<1e-8);const b=n.find(x=>x.attrs['data-layout-block']==='component-0');assert.ok(flat(b).some(x=>x.attrs['data-icon']==='lumber'));assert.ok(n.some(x=>x.textContent==='$7 / +VP'));}
+ else{assert.equal(slots.length,3);assert.ok(slots.every(s=>s.kind==='storage'&&s.w===8&&s.h===8&&Math.abs(s.y+4-d*.69)<1e-8));assert.deepEqual(n.filter(x=>x.attrs.class==='tile-title').map(x=>x.textContent),['Склад','строительный']);}
+ }
+});
