@@ -257,10 +257,12 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   if(view.catalog.baseIncome&&!layout.medicalIncome)reward.push({type:'income',value:view.catalog.baseIncome});
   if(view.catalog.landChange)reward.push({type:'land',value:view.catalog.landChange});
   reward.forEach((r,i)=>{
-   block('reward-'+r.type,'reward');const x=d/2+(i-(reward.length-1)/2)*d*.28;
-   if(r.type==='land')icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));
+   const x=d/2+(i-(reward.length-1)/2)*d*.28;
+   // Create a semantic block only when it receives visible content.
+   // Inline income values are part of the icon, not a second empty block.
+   if(r.type==='land'){block('reward-land','reward');icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));}
    else if(layout.tradeProducer||layout.residential){block('reward-income-value','reward');icon('income',dense?d*.36:x-d*.065,d*(dense?.78:.665),d*(dense?.114:.13),r.value);}
-   else{icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
+   else{block('reward-income','reward');icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
   });
   if(layout.medicalIncome){
    block('reward-medical-income','reward');icon('income',d*.185,d*.667,d*.103,view.catalog.baseIncome);text(d*.32,d*.744,'+',d*.058);icon('income',d*.355,d*.667,d*.103,1);text(d*.515,d*.738,'если',d*.04);
