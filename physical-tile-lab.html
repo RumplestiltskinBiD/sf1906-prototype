@@ -11,13 +11,13 @@
 <div class="field"><label for="side">Стороны</label><select id="side"><option value="both">Обе</option><option value="front">Стройка</option><option value="back">Готовые</option></select></div>
 <div class="field"><label for="batch">Группа</label><select id="batch"><option value="1">Первая четвёрка</option><option value="2">Вторая четвёрка</option><option value="3">Третья группа</option><option value="all">Все согласованные</option></select></div><div class="field"><label for="category">Категория</label><select id="category"><option value="all">Все согласованные</option><option value="Торговое">Торговые</option></select></div>
 <div class="field"><label for="building">Здание</label><select id="building"><option value="all">Все</option></select></div>
-<label><input id="filled" type="checkbox"> Занятые места</label><label><input id="compare" type="checkbox"> Фиксированные 40 / 45 / 50 / 55 мм</label>
+<div class="field"><label for="productionMark">Стрелка производства (ревью)</label><select id="productionMark"><option value="left">Слева от запаса</option><option value="inside">Внутри ячеек</option></select></div><label><input id="filled" type="checkbox"> Занятые места</label><label><input id="compare" type="checkbox"> Фиксированные 40 / 45 / 50 / 55 мм</label>
 <label><input id="auditOverlay" type="checkbox"> Безопасная зона и пересечения</label><div class="field"><label for="safeMargin">Отступ, мм</label><input id="safeMargin" type="number" min="0" max="3" step=".5" value="1.5" style="width:65px"></div><button id="print">Печать 1:1</button>
 </div>
 <p class="hint no-print">Подстройте экранную линейку под настоящие 50 мм и выберите 1:1. Печать использует миллиметры независимо от экранных настроек: масштаб принтера 100%, без подгонки. Срез 8 мм вдоль граней (глубина 4 мм), кубик 8 мм, основание 14×9 мм — рабочие параметры.</p>
 <div class="scale"><svg id="ruler" class="ruler" viewBox="0 0 50 10" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Линейка 50 мм"></svg></div>
 <p id="dimensions" class="meta" aria-live="polite"></p><p id="auditSummary" class="audit-summary no-print" aria-live="polite"></p><div id="catalog"></div>
-<details id="legendDetails" class="no-print"><summary>Общая библиотека утверждённых SVG и рабочие кандидаты</summary><p class="hint">Плюс без числа — увеличение неденежного показателя на 1. Деньги и пороги требований с числом. VP без числа означает 1 VP; число перед VP при 2 и более. Пожар 1 — только пламя, больше — цифра внутри пламени; У — количество значков разрушенного здания. ТР3 — рабочая рамка требования; КП2 — приём контрабанды, не запас. РС1 — любой стройматериал (кандидат). $1 → ≤2 [РС1] $0: до двух платных стройматериалов по нулевой цене в доставке этой активации, транспорт оплачивается. Розовые ячейки без стрелки производства — годовой лимит приёма; со стрелкой — запас производства. Общие выплаты розовых товаров $3/$1/$1, контрабанды $6/$1/$1 и +★ перевозчику — в памятке и правилах, не на тайле.</p><div id="legend"></div></details>
+<details id="legendDetails" class="no-print"><summary>Общая библиотека утверждённых SVG и рабочие кандидаты</summary><p class="hint">Плюс без числа — увеличение неденежного показателя на 1. Деньги и пороги требований с числом. VP без числа означает 1 VP; число перед VP при 2 и более. Пожар 1 — только пламя, больше — цифра внутри пламени; У — количество значков разрушенного здания. ТР3 — рабочая рамка требования; КП2 — приём контрабанды, не запас. РС1 — любой стройматериал (кандидат). $1 → ≤2 [РС1] $0: до двух платных стройматериалов по нулевой цене в доставке этой активации, транспорт оплачивается. Розовые ячейки без стрелки производства — годовой лимит приёма; со стрелкой — запас производства. Сравните оба варианта стрелки на Пивоварне и Пакгаузе: внутри ячейки она закрывается настоящим кубиком. КП2 пока остаётся отдельной пиктограммой, так как у контрабандных получателей нет физических ячеек. Общие выплаты розовых товаров $3/$1/$1, контрабанды $6/$1/$1 и +★ перевозчику — в памятке и правилах, не на тайле.</p><div id="legend"></div></details>
 </main>
 <script type="module">
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js';
@@ -33,7 +33,7 @@ const projects=[...PROJECTS,...STANDARD_PROJECTS].filter(p=>Object.hasOwn(REVIEW
 const e=(tag,a={},text)=>svgElement(document,tag,a,text);
 $('safeMargin').value=TILE_SAFE_MARGIN_MM;
 for(const p of projects){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;$('building').append(o);}
-const requested=new URLSearchParams(location.search).get('building');if(projects.some(p=>p.id===requested)){$('batch').value='all';$('building').value=requested;}
+const params=new URLSearchParams(location.search);const requested=params.get('building');if(projects.some(p=>p.id===requested)){$('batch').value='all';$('building').value=requested;}else if(['1','2','3','all'].includes(params.get('batch')))$('batch').value=params.get('batch');if(params.get('production')==='inside')$('productionMark').value='inside';
 const issueLabel={outside:'За контуром', 'safe-margin':'Недостаточный отступ',overlap:'Пересечение','frame-containment':'Вне рамки действия',unmeasured:'Не измерено',zone:'Неверная смысловая зона'};
 function auditCatalog(){
  const margin=Math.max(0,Math.min(3,Number($('safeMargin').value)||0)),show=$('auditOverlay').checked;
@@ -82,7 +82,7 @@ function render(){
    const geometry={center,hole:shapeVertices('hex',holeDiameterMm('hex',size,.5),center)};
    const svg=e('svg',{viewBox:'0 0 '+size+' '+size,width:size*pxPerMm*zoom*cal,height:size*pxPerMm*zoom*cal,role:'img','aria-label':p.name+' · '+side+' · '+size+' мм','data-preview-side':side,'data-size-mm':size});
    svg.style.setProperty('--print-size',size+'mm');
-   svg.append(renderPhysicalTile(document,{view,geometry,shape:'hex',sizeMm:size,unitsPerMm:1,cut:'corner',cutMm:REVIEW_DIMENSIONS.cut,namespace:'catalog',filled}));
+   svg.append(renderPhysicalTile(document,{view,geometry,shape:'hex',sizeMm:size,unitsPerMm:1,cut:'corner',cutMm:REVIEW_DIMENSIONS.cut,namespace:'catalog',filled,productionMark:$('productionMark').value}));
    const figure=document.createElement('figure');figure.className='face';figure.append(svg);
    const cap=document.createElement('figcaption');cap.textContent=(side==='front'?'Стройка':'Готовое здание')+' · '+size+' мм';
    if(reviewedSlotMargins(view,size).some(m=>m<.2)){cap.className='warning';cap.textContent+=' · недостаточный зазор';}
@@ -92,7 +92,7 @@ function render(){
  }
  auditCatalog();
 }
-for(const id of ['diameter','zoom','calibration','side','category','building','batch','filled','compare','auditOverlay','safeMargin'])$(id).addEventListener('input',render);
+for(const id of ['diameter','zoom','calibration','side','category','building','batch','productionMark','filled','compare','auditOverlay','safeMargin'])$(id).addEventListener('input',render);
 $('minus').onclick=()=>{$('diameter').value=Math.max(40,+$('diameter').value-1);render()};
 $('plus').onclick=()=>{$('diameter').value=Math.min(65,+$('diameter').value+1);render()};
 $('print').onclick=()=>window.print();
