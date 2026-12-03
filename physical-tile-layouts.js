@@ -5,6 +5,8 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ hotel:Object.freeze({batch:7,title:['Гранд-отель'],goods:0,art:'hotel',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,riskRow:'standard'}),
+ bank:Object.freeze({batch:7,title:['Банк','частный'],action:'bank-in-slot',goods:0,art:'bank',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,riskRow:'below-wide-art'}),
  bureau:Object.freeze({batch:6,title:['Бюро','строительное'],action:'land-contract-in-slot',goods:0,art:'bureau',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,riskRow:'below-wide-art'}),
  ad_agency:Object.freeze({batch:6,title:['Агентство','рекламное'],action:'advertising-in-slot',goods:0,art:'advertising',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,riskRow:'below-wide-art'}),
  luxury:Object.freeze({batch:5,residential:true,title:['Роскошные','апартаменты'],goods:0,art:'luxury',riskRow:'standard',centerRequirements:true}),
@@ -223,7 +225,7 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
   group.append(e(doc,'rect',{x:0,y:46,width:100,height:14,fill:'#9B8C74'}));
   path('M0 55L100 48 M15 60L36 49 M86 60L65 49','none','#D3C4A7');
  }else group.append(e(doc,'ellipse',{cx:50,cy:52,rx:46,ry:6,fill:'#514629',opacity:.19}));
- if(art==='bureau'||art==='advertising'){
+ if(['bureau','advertising','hotel','bank'].includes(art)){
   // Approved 100×40 sketch, inside the shared 100×60 architecture band.
   const scene=e(doc,'g',{transform:'scale(1 1.5)'});group.append(scene);
   const r=(x,y,width,height,fill,stroke='none',sw=.6)=>scene.append(e(doc,'rect',{x,y,width,height,fill,stroke,'stroke-width':sw}));
@@ -234,10 +236,18 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
    p('M10 13 L23 4 H78 L91 13Z','#48575C','#524C43');r(14,13,73,22,'#C5AE88','#736048');r(19,14,63,4,'#897256');
    for(const x of [23,36,49,62,75])r(x-3,20,6,8,'#425458','#E8D8B8',.7);
    r(42,29,16,6,'#60513C');r(33,14.6,34,3,'#544A3B');sign(50,17,'BUILDERS',2.6);
-  }else{
+  }else if(art==='advertising'){
    r(17,6,65,29,'#B1A48E','#645A50');p('M14 6H85V9H14Z M19 2H80V6H19Z','#5D6462');
    for(const y of [12,20,28])for(const x of [24,36,48,60,72])r(x,y,6.5,5,'#47565C','#E0D3B7',.7);
    r(23,24.8,54,3.7,'#67483B');sign(50,27.6,'ADVERTISING',3);r(43,29.2,14,6.3,'#75624E');
+  }else if(art==='hotel'){
+   r(13,5,74,30,'#C5AE88','#736048');p('M10 5H90V9H10Z M16 1H84V5H16Z M9 22H91V24H9Z','#756451');
+   for(const y of [11,17,25])for(const x of [20,30,40,50,60,70,80])p('M'+(x-3)+' '+(y+5)+'V'+(y+1)+'Q'+x+' '+(y-2)+' '+(x+3)+' '+(y+1)+'V'+(y+5)+'Z','#405960','#E8D8B8',.6);
+   r(33,22,34,4,'#64503B');sign(50,25,'GRAND HOTEL',3.3);p('M39 35V29L45 26H55L61 29V35Z','#73503C','#E8D8B8',.7);
+  }else{
+   p('M12 12L50 2L88 12Z','#B5A68E','#6E6050',.8);r(14,12,72,22,'#CBBCA1','#736B5D');r(11,12,78,3,'#968773');
+   for(const x of [21,33,67,79])r(x-2,15,4,18,'#E2D6BA','#978872');
+   p('M43 32V22Q50 15 57 22V32Z','#465B60','#99866C',.9);r(35,13,30,4,'#645A50');sign(50,16,'BANK',3.5);p('M12 34H88L92 37H8Z','#AFA18B');
   }
   p('M0 38H100 M17 35L12 40 M85 35L92 40','none','#C9B89A',.7);
  }else if(art==='commission'){
@@ -313,7 +323,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   const freeLand=view.catalog.freeLandDistrict;
   const services=(view.catalog.accessAll??[]).filter(s=>['fire','clinic','police'].includes(s));
   if(!view.standard&&(layout.centerRequirements||hasLandRequirement||freeLand||layout.port)){
-   const step=freeLand?.36:.22,cy=d*(dense?.316:.345),count=1+Number(hasLandRequirement)+Number(Boolean(freeLand))+Number(Boolean(layout.port))+services.length,first=.5-(count-1)*step/2;
+   const count=1+Number(hasLandRequirement)+Number(Boolean(freeLand))+Number(Boolean(layout.port))+services.length,step=freeLand?.36:count>=4?.18:.22,cy=d*(dense?.316:.345),first=.5-(count-1)*step/2;
    const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':cy,'data-row-step':d*step};
    const landRow={...row,'data-row-offset-y':STYLE.landRequirementOffsetMm};
    let slot=0;
@@ -414,7 +424,11 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   if(stock){const size=layout.bakery?3.8:Math.min(4.5,s.w-2);icon(layout.bakery?'lumber':'production',s.x+(s.w-size)/2,s.y+(s.h-size)/2,size);}
   if(neutral){const inset=STYLE.cellInsetMm;target.append(e(doc,'rect',{x:s.x+inset,y:s.y+inset,width:s.w-2*inset,height:s.h-2*inset,rx:.28,fill:'none',stroke:STYLE.cellInset,'stroke-width':.18,'stroke-linejoin':'round','data-cell-inset':'true'}));}
   if(worker){
-   if(layout.action==='land-contract-in-slot'||layout.action==='advertising-in-slot'){
+   if(layout.action==='bank-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'bank'});
+    formula.append(e(doc,'text',{x:s.x+3.9,y:s.y+5.5,'font-size':2.9,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},'+$5'),renderTileIcon(doc,'income',{x:s.x+7.5,y:s.y+1.9,size:5.12,ink,surface,value:'−1'}));
+    target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='land-contract-in-slot'||layout.action==='advertising-in-slot'){
     const formula=e(doc,'g',{'data-worker-formula':layout.action==='land-contract-in-slot'?'land-contract':'advertising'}),label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
     if(layout.action==='land-contract-in-slot')formula.append(label(7,2.7,'След. участок',1.65),renderTileIcon(doc,'land',{x:s.x+4,y:s.y+2.9,size:6,ink,surface,value:'−$2'}));
     else formula.append(label(3.1,5.3,'$2',2.4),e(doc,'path',{d:'M'+(s.x+5.3)+' '+(s.y+4.5)+'h2.4m-.75-.75l.75.75-.75.75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),renderTileIcon(doc,'income',{x:s.x+8,y:s.y+2.1,size:4.8,ink,surface,value:'+2'}));
