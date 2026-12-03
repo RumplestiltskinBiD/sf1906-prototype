@@ -24,7 +24,7 @@ test('reviewed faces retain live catalog values, action separation, and do not d
    assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43',filled:true}),true);
    const n=flat(g);assert.equal(JSON.stringify(v),before);
    if(side==='front'){assert.ok(n.some(x=>x.textContent==='$'+p.open));assert.ok(n.some(x=>x.textContent==='VP'));}
-   else{assert.ok(n.some(x=>x.attrs['data-icon']==='fire'));assert.ok(!n.some(x=>x.attrs['data-icon']==='income'));assert.ok(!n.some(x=>/за товар/.test(x.textContent)));assert.equal(n.filter(x=>x.attrs['data-action-frame']).length,['shops','commission_house'].includes(p.id)?1:0);if(p.id==='wholesale_market'){assert.ok(n.some(x=>x.textContent==='Новый тип'));assert.ok(n.some(x=>x.attrs['data-icon']==='completion'));assert.ok(n.some(x=>x.textContent==='+3$'));}}
+   else{assert.ok(n.some(x=>x.attrs['data-icon']==='fire'));assert.ok(!n.some(x=>x.attrs['data-icon']==='income'));assert.ok(!n.some(x=>/за товар/.test(x.textContent)));assert.equal(n.filter(x=>x.attrs['data-action-frame']).length,0);if(p.id==='wholesale_market'){assert.ok(n.some(x=>x.textContent==='Новый тип'));assert.ok(n.some(x=>x.attrs['data-icon']==='completion'));assert.ok(n.some(x=>x.textContent==='+3$'));}}
    assert.equal(n.filter(x=>x.attrs['data-placed']).length,reviewedTileSlots(v,50).length);
   }
  }
@@ -37,7 +37,7 @@ test('first four retain requirement, procurement limit and distinct receive sema
   assert.equal(n.filter(x=>x.attrs['data-requirement']==='TR3').length,p.id==='shops'&&side==='front'?1:0);
   assert.equal(n.filter(x=>x.attrs['data-icon']==='contraband-receive').length,0);
   if(side==='back'&&p.id==='shops'){
-   assert.ok(n.some(x=>x.textContent==='≤2'));assert.ok(n.some(x=>x.textContent==='$1'));assert.ok(n.some(x=>x.textContent==='$0'));
+   assert.ok(n.some(x=>x.textContent==='до 2'));assert.ok(n.some(x=>x.textContent==='$1'));assert.ok(n.some(x=>x.textContent==='$0'));
    assert.equal(n.filter(x=>x.attrs['data-icon']==='material').length,1);
   }
   if(side==='back'&&p.id==='wholesale_market')assert.ok(reviewedTileSlots(v,50).every(s=>Math.abs(s.y+s.h/2-35.9)<1e-9));
@@ -77,7 +77,7 @@ test('second four preserve catalog effects, real sizes and bottom VP without inv
 });
 
 test('all eight share reference style: two measured dividers, serif titles, inset material and warehouse cells, framed artwork',()=>{
- const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,side),50,{surface:'#A58B43'});const n=flat(g);const ds=n.filter(x=>x.attrs['data-style-divider']);assert.equal(ds.length,side==='front'?2:0);for(const d of ds)assert.equal(d.attrs.stroke,'#F2E1B4');assert.ok(n.filter(x=>x.attrs.class==='tile-title').every(x=>x.attrs['font-family'].includes('Georgia')));const slots=n.filter(x=>['material','storage'].includes(x.attrs['data-component-slot']));assert.equal(n.filter(x=>x.attrs['data-cell-inset']).length,slots.length);assert.equal(n.filter(x=>x.attrs['data-art-panel']).length,side==='back'&&!REVIEWED_TILE_LAYOUTS[p.id].artBand&&!REVIEWED_TILE_LAYOUTS[p.id].wideShop&&!REVIEWED_TILE_LAYOUTS[p.id].tradeProducer&&!REVIEWED_TILE_LAYOUTS[p.id].residential?1:0);assert.equal(n.filter(x=>x.attrs['data-art-band']).length,side==='back'&&(REVIEWED_TILE_LAYOUTS[p.id].artBand||REVIEWED_TILE_LAYOUTS[p.id].wideShop||REVIEWED_TILE_LAYOUTS[p.id].tradeProducer||REVIEWED_TILE_LAYOUTS[p.id].residential)?1:0);}
+ const doc=docStub();for(const p of [...PROJECTS,...STANDARD_PROJECTS].filter(p=>REVIEWED_TILE_LAYOUTS[p.id]))for(const side of ['front','back']){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,side),50,{surface:'#A58B43'});const n=flat(g);const ds=n.filter(x=>x.attrs['data-style-divider']);assert.equal(ds.length,side==='front'?2:0);for(const d of ds)assert.equal(d.attrs.stroke,'#F2E1B4');assert.ok(n.filter(x=>x.attrs.class==='tile-title').every(x=>x.attrs['font-family'].includes('Georgia')));const slots=n.filter(x=>['material','storage'].includes(x.attrs['data-component-slot']));assert.equal(n.filter(x=>x.attrs['data-cell-inset']).length,slots.length);assert.equal(n.filter(x=>x.attrs['data-art-panel']).length,side==='back'&&!REVIEWED_TILE_LAYOUTS[p.id].artBand&&!REVIEWED_TILE_LAYOUTS[p.id].wideShop&&!REVIEWED_TILE_LAYOUTS[p.id].tradeProducer&&!REVIEWED_TILE_LAYOUTS[p.id].residential&&!REVIEWED_TILE_LAYOUTS[p.id].functionalArtBottom?1:0);assert.equal(n.filter(x=>x.attrs['data-art-band']).length,side==='back'&&(REVIEWED_TILE_LAYOUTS[p.id].artBand||REVIEWED_TILE_LAYOUTS[p.id].wideShop||REVIEWED_TILE_LAYOUTS[p.id].tradeProducer||REVIEWED_TILE_LAYOUTS[p.id].residential||REVIEWED_TILE_LAYOUTS[p.id].functionalArtBottom)?1:0);}
 });
 
 test('completion Income appears on construction faces only across all reviewed projects, sizes and component states',()=>{
@@ -123,5 +123,44 @@ test('semantic layout blocks always contain artwork, including inline Income',()
     assert.ok(!blocks.some(b=>b.attrs['data-layout-block']==='reward-income'),p.id+' redundant Income block');
    }
   }
+ }
+});
+
+test('approved shops and large warehouse use wide bands, left risk and unchanged physical sizes',()=>{
+ const doc=docStub();
+ for(const id of ['shops','warehouse'])for(const d of [40,50,51,65])for(const filled of [false,true]){
+  const p=PROJECTS.find(x=>x.id===id),v=view(p,'back'),slots=reviewedTileSlots(v,d),g=doc.createElementNS('svg','g');
+  drawReviewedTileArtwork(g,v,d,{surface:'#A58B43',filled});
+  const n=flat(g),fire=n.find(x=>x.attrs['data-icon']==='fire');
+  assert.equal(Number(fire.attrs.width),3.5);
+  assert.equal(n.filter(x=>x.attrs['data-art-band']).length,1);assert.ok(!n.some(x=>x.attrs['data-art-panel']||x.attrs['data-action-frame']));
+  assert.ok(slots.every(s=>s.w===(s.kind==='worker'?14:8)&&s.h===(s.kind==='worker'?9:8)));
+  if(id==='shops'){
+   const [w,b]=slots;assert.ok(Math.abs(w.y+w.h/2-b.y-b.h/2)<1e-8);
+   const formula=n.find(x=>x.attrs['data-worker-formula']==='procurement');assert.ok(formula);
+   assert.deepEqual(flat(formula).filter(x=>x.tag==='text').map(x=>x.textContent),['$1','до 2','$0']);
+   // At 40 mm the fixed physical pieces can encroach on the nominal anchor.
+   // Preserve the proportional coordinate; browser audit reports insufficient room.
+   // The existing zero-collision release contract is 50–65 mm.
+   if(d>=50)assert.ok(Number(fire.attrs.x)+3.5<w.x);
+   else assert.ok(Number(fire.attrs.x)+3.5>=w.x);
+  }else{assert.equal(slots.length,5);const last=slots.at(-1);assert.ok(Number(fire.attrs.x)+3.5<last.x);assert.ok(Math.abs(Number(fire.attrs.y)+1.75-last.y-4)<1e-8);}
+ }
+});
+
+test('three standard functional faces keep proportional risk anchors and physical pieces',()=>{
+ const doc=docStub();
+ for(const id of ['shops','commission_house','pub'])for(let d=40;d<=65;d++)for(const filled of [false,true]){
+  const p=PROJECTS.find(x=>x.id===id),v=view(p,'back'),g=doc.createElementNS('svg','g'),slots=reviewedTileSlots(v,d);
+  drawReviewedTileArtwork(g,v,d,{surface:'#A58B43',filled});
+  const n=flat(g),fire=n.find(x=>x.attrs['data-icon']==='fire');
+  assert.ok(Math.abs((Number(fire.attrs.x)+1.75)/d-.17)<1e-10);
+  assert.ok(Math.abs((Number(fire.attrs.y)+1.75)/d-.69)<1e-10);
+  assert.equal(Number(fire.attrs.width),3.5);
+  assert.ok(slots.every(s=>Math.abs((s.y+s.h/2)/d-.69)<1e-10));
+  assert.ok(!n.some(x=>x.attrs['data-action-frame']||x.attrs['data-art-panel']));
+  assert.equal(n.filter(x=>x.attrs['data-art-band']).length,1);
+  if(id==='commission_house'){const formula=n.find(x=>x.attrs['data-worker-formula']==='commission');assert.ok(formula);assert.ok(flat(formula).some(x=>x.attrs['data-icon']==='project'));assert.ok(flat(formula).some(x=>x.textContent==='$4'));}
+  if(id==='pub')assert.equal(slots.filter(s=>s.kind==='goods').length,2);
  }
 });

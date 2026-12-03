@@ -113,3 +113,46 @@ test('compact titles and bottom VP use actual measured bounds, including 51mm',a
  for(const {side,blocks} of faces){const a=blocks.find(b=>b.id==='title-0'),b=blocks.find(b=>b.id==='title-1');if(b){expect(a.box.w).toBeLessThan(b.box.w);expect(a.box.y+a.box.h).toBeLessThan(b.box.y);}const vp=blocks.find(b=>b.id==='reward-vp');if(vp){const income=blocks.find(b=>b.id==='reward-income-value');expect(vp.box.y).toBeGreaterThan(income.box.y+income.box.h);expect(vp.box.y+vp.box.h).toBeLessThan(d-1.5);}}
  }
 });
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('approved wide functional tiles and contained procurement '+viewport.width+'x'+viewport.height,async({page})=>{
+ await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html?batch=review');
+ for(const filled of [false,true]){
+  await page.locator('#filled').setChecked(filled);
+  for(const id of ['shops','warehouse','commission_house','pub']){
+   const back=page.locator('[data-project-id="'+id+'"] [data-preview-side="back"]');
+   await expect(back.locator('[data-art-band]')).toHaveCount(1);await expect(back.locator('[data-art-panel],[data-action-frame]')).toHaveCount(0);
+   await expect(back.locator('[data-icon="fire"]')).toHaveAttribute('width','3.5');
+   const geometry=await back.evaluate(async svg=>{
+    const {measureTileBlocks}=await import('/physical-tile-zones.js');
+    const blocks=Object.fromEntries(measureTileBlocks(svg.querySelector('[data-reviewed-layout]')).map(b=>[b.id,b.box]));
+    const cells=[...svg.querySelectorAll('[data-component-slot]')].map(e=>{const {x,y,width,height}=e.getBBox();return {kind:e.dataset.componentSlot,box:{x,y,width,height}};});
+    const formula=svg.querySelector('[data-worker-formula]');
+    const w=cells.find(c=>c.kind==='worker')?.box,f=formula?.getBBox();
+    return {blocks,cells,inside:!formula||f.x>=w.x&&f.y>=w.y&&f.x+f.width<=w.x+w.width&&f.y+f.height<=w.y+w.height};
+   });
+   const {blocks,cells,inside}=geometry;
+   expect(inside).toBe(true);expect(blocks.illustration.w).toBeGreaterThan(39);
+   expect(blocks.illustration.y+blocks.illustration.h).toBeLessThan(Math.min(...cells.map(c=>c.box.y)));
+   expect(blocks['fire-risk'].x+blocks['fire-risk'].w).toBeLessThan((id==='shops'?cells[0]:cells.at(-1)).box.x);
+   if(id==='shops'){expect(cells[0].box.y+cells[0].box.height/2).toBeCloseTo(cells[1].box.y+cells[1].box.height/2,6);await expect(back.locator('[data-worker-formula]')).toContainText('до 2');}
+   else if(id==='warehouse')expect(cells.filter(c=>c.box.y===cells[0].box.y)).toHaveLength(4);
+   else if(id==='commission_house')await expect(back.locator('[data-worker-formula="commission"]')).toContainText('$4');
+   else expect(cells).toHaveLength(2);
+   expect(await back.getAttribute('data-audit-issues'),await back.evaluate(e=>e.parentElement.querySelector('.audit-details')?.textContent)).toBe('0');
+  }
+ }
+});
+
+test('standard fire anchors follow tile diameter, not physical slot dimensions',async({page})=>{
+ await page.goto('/physical-tile-lab.html?batch=review');
+ for(const d of [40,50,51,60,65]){
+  await page.locator('#diameter').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},d);
+  for(const id of ['shops','commission_house','pub']){
+   const back=page.locator('[data-project-id="'+id+'"] [data-preview-side="back"]');
+   const a=await back.locator('[data-icon="fire"]').evaluate(e=>[...['x','y','width'].map(k=>Number(e.getAttribute(k)))]);
+   expect((a[0]+a[2]/2)/d).toBeCloseTo(.17,8);expect((a[1]+a[2]/2)/d).toBeCloseTo(.69,8);
+   expect(a[2]).toBe(3.5);
+   if(d>=50)expect(await back.getAttribute('data-audit-issues'),id+' '+d+' '+await back.evaluate(e=>e.parentElement.querySelector('.audit-details')?.textContent)).toBe('0');
+  }
+ }
+});

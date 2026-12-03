@@ -12,7 +12,7 @@ test('second four audit all supported sizes without shrinking pieces',async({pag
 
 test('shared reference styling is visible for all eight pairs without excluding the dividers from audit',async({page})=>{
  await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('all');await expect(page.locator('[data-preview-side]')).toHaveCount(24);
- await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(24);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(24);await expect(page.locator('[data-style-divider]')).toHaveCount(24);await expect(page.locator('[data-art-panel]')).toHaveCount(6);await expect(page.locator('[data-art-band]')).toHaveCount(6);
+ await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(24);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(24);await expect(page.locator('[data-style-divider]')).toHaveCount(24);await expect(page.locator('[data-art-panel]')).toHaveCount(2);await expect(page.locator('[data-art-band]')).toHaveCount(10);
  const b=await page.locator('[data-preview-side="front"]').evaluateAll(async es=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');return es.map(e=>measureTileBlocks(e.querySelector('[data-reviewed-layout]')).filter(b=>b.zone==='divider'));});expect(b.every(x=>x.length===2&&x.every(y=>y.box))).toBe(true);
 });
 
