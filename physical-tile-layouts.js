@@ -6,7 +6,7 @@ import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  luxury:Object.freeze({batch:5,residential:true,title:['Роскошные','апартаменты'],goods:0,art:'luxury',riskRow:'standard',centerRequirements:true}),
- cottages:Object.freeze({batch:5,residential:true,title:['Пригородные','викторианские','коттеджи'],goods:0,art:'cottages',riskRow:'standard',firstDistrictBonus:true}),
+ cottages:Object.freeze({batch:5,residential:true,title:['Коттеджи','викторианские'],goods:0,art:'cottages',riskRow:'standard',firstDistrictBonus:true}),
  tenement:Object.freeze({batch:4,residential:true,title:['Арендные','резиденции'],goods:0,art:'rental',riskRow:'standard'}),
  residential_quarter:Object.freeze({batch:4,residential:true,title:['Жилой квартал'],goods:0,art:'quarter',riskRow:'standard'}),
  speculative:Object.freeze({batch:4,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame',riskRow:'standard'}),

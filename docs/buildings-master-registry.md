@@ -51,7 +51,7 @@
 | `tenement` | Арендные резиденции | Жилое | main · внедрено |
 | `speculative` | Каркасная застройка | Жилое | main · внедрено |
 | `luxury` | Роскошные апартаменты | Жилое | main · внедрено |
-| `cottages` | Пригородные викторианские коттеджи | Жилое | main · внедрено |
+| `cottages` | Викторианские коттеджи | Жилое | main · внедрено |
 | `brickapartments` | Кирпичный комплекс | Жилое | main · Income 5, 3 VP ([PR #267](https://github.com/RumplestiltskinBiD/sf1906-prototype/pull/267)) |
 | `shops` | Торговый ряд | Торговое | main · внедрено |
 | `hotel` | Гранд-отель | Бизнес | main · внедрено |
