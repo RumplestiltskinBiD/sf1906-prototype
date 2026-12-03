@@ -5,10 +5,10 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
- tenement:Object.freeze({batch:4,draft:true,residential:true,title:['Арендные','резиденции'],goods:0,art:'rental'}),
- residential_quarter:Object.freeze({batch:4,draft:true,residential:true,title:['Жилой квартал'],goods:0,art:'quarter'}),
- speculative:Object.freeze({batch:4,draft:true,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame'}),
- brickapartments:Object.freeze({batch:4,draft:true,residential:true,denseMaterials:true,title:['Комплекс','кирпичный'],goods:0,art:'brick'}),
+ tenement:Object.freeze({batch:4,residential:true,title:['Арендные','резиденции'],goods:0,art:'rental',riskRow:'standard'}),
+ residential_quarter:Object.freeze({batch:4,residential:true,title:['Жилой квартал'],goods:0,art:'quarter',riskRow:'standard'}),
+ speculative:Object.freeze({batch:4,draft:true,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame',riskRow:'standard'}),
+ brickapartments:Object.freeze({batch:4,draft:true,residential:true,denseMaterials:true,title:['Комплекс','кирпичный'],goods:0,art:'brick',riskRow:'standard'}),
  commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission-in-slot',goods:0,art:'commission',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'standard'}),
  pub:Object.freeze({title:['Пивная'],goods:2,art:'pub',functionalArtBottom:.54,riskRow:'standard'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement-in-slot',goods:1,art:'shops',functionalArtBottom:.54,riskRow:'standard'}),
@@ -163,7 +163,7 @@ function drawProducer(doc,g,art,d){
 }
 // Housing candidates share the established broad, unframed architectural strip.
 function drawHousing(doc,g,art,d){
- const x=d*.102,y=d*.308,w=d*.796,h=d*.414;
+ const x=d*(1-Math.sqrt(3)/2)/2+2.15,y=d*.30,w=d*Math.sqrt(3)/2-4.3,h=d*.32;
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
  const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
  const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
@@ -188,6 +188,7 @@ function drawHousing(doc,g,art,d){
  }
  for(const xx of [7,48,88]){band.append(e(doc,'ellipse',{cx:xx,cy:57,rx:2.1,ry:.7,fill:'#51483E',opacity:.4}),e(doc,'circle',{cx:xx,cy:49,r:1.1,fill:'#C9AA87'}));p('M'+(xx-1.6)+' 50.5h3.2l.8 4h-4.8Z M'+(xx-1)+' 54v3 M'+(xx+1)+' 54v3','#454B47','#454B47',.65);}
  g.append(band);
+ for(const yy of [y,y+h])g.append(e(doc,'line',{x1:x,y1:yy,x2:x+w,y2:yy,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round'}));
 }
 function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
  const large=art==='rare',band=Number.isFinite(bandBottom);
@@ -315,7 +316,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   if(layout.riskRow){
    const a=functionalRiskAnchors(slots,layout,d);
    if(view.catalog.fire){block('fire-risk','risk');icon('fire',a.left,a.y,a.size,view.catalog.fire===1?'':String(view.catalog.fire));}
-   if(view.catalog.earthquake>0){block('earthquake-risk','risk');for(let i=0;i<view.catalog.earthquake;i++)icon('earthquake',a.right+i*(a.size+.25),a.y,a.size);}
+   if(view.catalog.earthquake>0){block('earthquake-risk','risk');for(let i=0;i<view.catalog.earthquake;i++)icon('earthquake',a.right-(view.catalog.earthquake-1-i)*(a.size+.25),a.y,a.size);}
    else if(view.catalog.earthquake<0){block('earthquake-risk','risk');icon('earthquake',a.right,a.y,a.size);text(a.right+a.size/2,a.y+a.size+.9,String(view.catalog.earthquake),1.6);}
   }else if(view.catalog.fire&&layout.residential){block('fire-risk','risk');icon('fire',d*(view.catalog.earthquake?.37:.45),d*.766,d*.10,view.catalog.fire===1?'':String(view.catalog.fire));}
   else if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*(layout.tradeProducer?(layout.bakery?.682:view.catalog.earthquake?.40:.455):layout.lowerRisk?.682:layout.artBand?.658:.75),d*(layout.tradeProducer?(layout.bakery?.712:.824):layout.lowerRisk?.735:layout.artBand?.182:.31),d*(layout.tradeProducer?.09:layout.lowerRisk?.08192:layout.artBand?.1024:.13),view.catalog.fire===1?'':String(view.catalog.fire));}
