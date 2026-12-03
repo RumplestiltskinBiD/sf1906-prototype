@@ -51,7 +51,7 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
  for(const id of ['brewery','customs_warehouse']){
  const back=page.locator('[data-project-id="'+id+'"] [data-preview-side="back"]');
  await expect(back.locator('[data-component-slot="stock"]')).toHaveCount(2);await expect(back.locator('[data-icon="production"]')).toHaveCount(2);
- const inside=await back.locator('[data-icon="production"]').evaluateAll(es=>es.every(a=>{const s=a.parentElement.querySelector('[data-component-slot="stock"]'),b=s.getBBox(),g=a.getBBox();return g.x>=b.x&&g.y>=b.y&&g.x+g.width<=b.x+b.width&&g.y+g.height<=b.y+b.height;}));expect(inside).toBe(true);
+ const inside=await back.locator('[data-icon="production"]').evaluateAll(es=>es.every(a=>{const s=a.parentElement.querySelector('[data-component-slot="stock"]'),b=s.getBoundingClientRect(),g=a.getBoundingClientRect();return g.left>=b.left-.01&&g.top>=b.top-.01&&g.right<=b.right+.01&&g.bottom<=b.bottom+.01;}));expect(inside).toBe(true);
  expect(await back.getAttribute('data-audit-issues'),id+' '+await back.evaluate(e=>e.parentElement.querySelector('.audit-details')?.textContent)).toBe('0');
  }
  }
