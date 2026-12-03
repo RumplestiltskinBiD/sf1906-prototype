@@ -177,7 +177,7 @@ test('approved club uses catalog name, horizontal worker and two pink flanks, lo
   assert.ok(Math.abs(w.y+w.h/2-l.y-l.h/2)<1e-8&&Math.abs(w.y+w.h/2-r.y-r.h/2)<1e-8);
   assert.ok(Math.abs(w.x-l.x-l.w-1)<1e-8&&Math.abs(r.x-w.x-w.w-1)<1e-8);
   const fire=n.find(x=>x.attrs['data-icon']==='fire');assert.equal(Number(fire.attrs.width),3.5);
-  assert.ok(Math.abs((Number(fire.attrs.x)+1.75)/d-.285)<1e-8);assert.ok(Math.abs((Number(fire.attrs.y)+1.75)/d-.8)<1e-8);
+  assert.ok(Math.abs((Number(fire.attrs.x)+1.75)/d-.31)<1e-8);assert.ok(Math.abs((Number(fire.attrs.y)+1.75)/d-.8)<1e-8);
   assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));assert.ok(n.some(x=>x.attrs['data-art-band']));assert.ok(!n.some(x=>x.attrs['data-art-panel']));
  }
 });

@@ -238,7 +238,7 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
 function functionalRiskAnchors(slots,layout,d){
  const {fireX,earthquakeX,rowY,riskSize:size}=FUNCTIONAL_TILE_ANCHORS;
  if(layout.riskRow==='standard')return {left:d*fireX-size/2,right:d*earthquakeX-size/2,y:d*rowY-size/2,size};
- if(layout.riskRow==='below-flanks')return {left:d*.285-size/2,right:d*.715-size/2,y:d*.80-size/2,size};
+ if(layout.riskRow==='below-flanks')return {left:d*.31-size/2,right:d*.69-size/2,y:d*.80-size/2,size};
  const row=layout.riskRow==='last-storage'?slots.filter(s=>s.y===Math.max(...slots.map(v=>v.y))):slots;
  const left=Math.min(...row.map(s=>s.x)),right=Math.max(...row.map(s=>s.x+s.w));
  const anchor=layout.riskRow==='worker'?row.find(s=>s.kind==='worker'):row[0];
