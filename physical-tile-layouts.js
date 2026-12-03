@@ -9,9 +9,9 @@ export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  residential_quarter:Object.freeze({batch:4,draft:true,residential:true,title:['Жилой квартал'],goods:0,art:'quarter'}),
  speculative:Object.freeze({batch:4,draft:true,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame'}),
  brickapartments:Object.freeze({batch:4,draft:true,residential:true,denseMaterials:true,title:['Комплекс','кирпичный'],goods:0,art:'brick'}),
- commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission',goods:0,art:'commission'}),
- pub:Object.freeze({title:['Пивная'],goods:2,art:'pub'}),
- shops:Object.freeze({title:['Торговый ряд'],action:'procurement-in-slot',goods:1,art:'shops',functionalArtBottom:.54,riskRow:'worker'}),
+ commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission-in-slot',goods:0,art:'commission',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'standard'}),
+ pub:Object.freeze({title:['Пивная'],goods:2,art:'pub',functionalArtBottom:.54,riskRow:'standard'}),
+ shops:Object.freeze({title:['Торговый ряд'],action:'procurement-in-slot',goods:1,art:'shops',functionalArtBottom:.54,riskRow:'standard'}),
  wholesale_market:Object.freeze({title:['Оптовый рынок'],backTitle:Object.freeze(['Рынок','оптовый']),passive:'new-type',goods:3,art:'market',artBand:true}),
  rare_goods_shop:Object.freeze({batch:2,title:['Лавка','редких товаров'],goods:0,art:'rare',wideShop:true,lowerRisk:true}),
  chinese_herbal_pharmacy:Object.freeze({batch:3,title:['Китайская','аптекарская лавка'],goods:0,art:'herbal',wideShop:true,lowerRisk:true,medicalIncome:true}),
@@ -30,6 +30,9 @@ const rect=(x,y,w,h,kind,resource=null)=>({x:x-w/2,y:y-h/2,w,h,kind,resource});
 // Fixed physical components, shared placement rows.
 const workerRow=d=>d*.65+Math.min(2,Math.max(0,d-40)*.2);
 const goodsRow=d=>d*.635;
+// Proportional anchors are stable across tile diameters; physical pieces and risk glyphs retain millimetre dimensions.
+export const FUNCTIONAL_TILE_ANCHORS=Object.freeze({fireX:.17,earthquakeX:.83,rowY:.69,riskSize:3.5});
+const functionalRow=d=>d*FUNCTIONAL_TILE_ANCHORS.rowY;
 export function reviewedTileSlots(view,d){
  const layout=REVIEWED_TILE_LAYOUTS[view.projectId];if(!layout)return [];
  const {cubeCell:c,workerWidth:w,workerHeight:h}=REVIEW_DIMENSIONS;
@@ -51,9 +54,9 @@ export function reviewedTileSlots(view,d){
    const y=d*.56-Math.max(0,50-d)*.25;cells.push(rect(d/2,y,w,h,'worker'));
    addRow(view.live.capacity??layout.goods,y+c+1,'goods','Beer');
   }else{
-   if(layout.action)cells.push(rect(d/2-(layout.goods?5.3:0),workerRow(d),w,h,'worker'));
+   if(layout.action)cells.push(rect(d/2-(layout.goods?5.3:0),layout.riskRow==='standard'?functionalRow(d):workerRow(d),w,h,'worker'));
    const capacity=view.live.capacity??layout.goods;
-   for(let i=0;i<capacity;i++)cells.push(rect(layout.action?d/2+8.3:d/2+(i-(capacity-1)/2)*(c+1),layout.action==='procurement-in-slot'?workerRow(d):goodsRow(d),c,c,'goods','Beer'));
+   for(let i=0;i<capacity;i++)cells.push(rect(layout.action?d/2+8.3:d/2+(i-(capacity-1)/2)*(c+1),layout.riskRow==='standard'?functionalRow(d):goodsRow(d),c,c,'goods','Beer'));
   }
  }
  return cells;
@@ -181,10 +184,10 @@ function drawHousing(doc,g,art,d){
  for(const xx of [7,48,88]){band.append(e(doc,'ellipse',{cx:xx,cy:57,rx:2.1,ry:.7,fill:'#51483E',opacity:.4}),e(doc,'circle',{cx:xx,cy:49,r:1.1,fill:'#C9AA87'}));p('M'+(xx-1.6)+' 50.5h3.2l.8 4h-4.8Z M'+(xx-1)+' 54v3 M'+(xx+1)+' 54v3','#454B47','#454B47',.65);}
  g.append(band);
 }
-function drawBuilding(doc,g,art,d,bandBottom=null){
+function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
  const large=art==='rare',band=Number.isFinite(bandBottom);
- const x=band?d*(1-Math.sqrt(3)/2)/2+1.85:d*(large?.18:.285),y=band?d*.29:d*(large?.455:.305),
-       sx=band?(d*Math.sqrt(3)/2-3.7)/100:d*(large?.0064:.0043),sy=band?d*(bandBottom-.29)/60:d*(large?.0039:.0024);
+ const x=band?d*(1-Math.sqrt(3)/2)/2+2.15:d*(large?.18:.285),y=band?d*bandTop:d*(large?.455:.305),
+       sx=band?(d*Math.sqrt(3)/2-4.3)/100:d*(large?.0064:.0043),sy=band?d*(bandBottom-bandTop)/60:d*(large?.0039:.0024);
  // Panel is part of the measured art block, not an unchecked decoration.
  const pad=STYLE.panelPadding;
  if(!band)g.append(e(doc,'rect',{x:x-pad,y:y-pad,width:100*sx+2*pad,height:60*sy+2*pad,rx:STYLE.panelRadius,fill:STYLE.panelFill,stroke:STYLE.panelStroke,'stroke-width':.18,'stroke-linejoin':'round','data-art-panel':'true'}));
@@ -229,11 +232,13 @@ function drawBuilding(doc,g,art,d,bandBottom=null){
  if(band)for(const yy of [y,y+60*sy])g.append(e(doc,'line',{x1:x,y1:yy,x2:x+100*sx,y2:yy,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round'}));
 }
 // Shared anchors follow the functional row, not absolute tile coordinates.
-function functionalRiskAnchors(slots,layout){
+function functionalRiskAnchors(slots,layout,d){
+ const {fireX,earthquakeX,rowY,riskSize:size}=FUNCTIONAL_TILE_ANCHORS;
+ if(layout.riskRow==='standard')return {left:d*fireX-size/2,right:d*earthquakeX-size/2,y:d*rowY-size/2,size};
  const row=layout.riskRow==='last-storage'?slots.filter(s=>s.y===Math.max(...slots.map(v=>v.y))):slots;
  const left=Math.min(...row.map(s=>s.x)),right=Math.max(...row.map(s=>s.x+s.w));
  const anchor=layout.riskRow==='worker'?row.find(s=>s.kind==='worker'):row[0];
- const size=3.5,gap=layout.riskRow==='worker'?2.45:1.75;
+ const gap=layout.riskRow==='worker'?2.45:1.75;
  return {left:left-gap-size,right:right+gap,y:anchor.y+anchor.h/2-size/2,size};
 }
 // All coordinates are millimetres in a square diameter-sized local frame.
@@ -298,11 +303,11 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   // One shared bottom VP anchor: never compete with wide completion formulas.
   if(view.catalog.baseVP){block('reward-vp','reward');text(d*(dense?.575:.5),d*.865,view.catalog.baseVP===1?'VP':view.catalog.baseVP+' VP',d*(dense?.06:.075));}
  }else{
-  block('illustration','art');if(layout.residential)drawHousing(doc,target,layout.art,d);else if(layout.tradeProducer)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d,layout.functionalArtBottom);
+  block('illustration','art');if(layout.residential)drawHousing(doc,target,layout.art,d);else if(layout.tradeProducer)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d,layout.functionalArtBottom,layout.functionalArtTop);
   // Completion Income belongs exclusively to the construction face. Unique
   // ongoing effects and action payments remain on the completed face.
   if(layout.riskRow){
-   const a=functionalRiskAnchors(slots,layout);
+   const a=functionalRiskAnchors(slots,layout,d);
    if(view.catalog.fire){block('fire-risk','risk');icon('fire',a.left,a.y,a.size,view.catalog.fire===1?'':String(view.catalog.fire));}
    if(view.catalog.earthquake>0){block('earthquake-risk','risk');for(let i=0;i<view.catalog.earthquake;i++)icon('earthquake',a.right+i*(a.size+.25),a.y,a.size);}
    else if(view.catalog.earthquake<0){block('earthquake-risk','risk');icon('earthquake',a.right,a.y,a.size);text(a.right+a.size/2,a.y+a.size+.9,String(view.catalog.earthquake),1.6);}
@@ -353,7 +358,12 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   if(stock&&!layout.bakery&&productionMark==='inside'){const size=Math.min(4.5,s.w-2);icon('production',s.x+(s.w-size)/2,s.y+(s.h-size)/2,size);}
   if(neutral){const inset=STYLE.cellInsetMm;target.append(e(doc,'rect',{x:s.x+inset,y:s.y+inset,width:s.w-2*inset,height:s.h-2*inset,rx:.28,fill:'none',stroke:STYLE.cellInset,'stroke-width':.18,'stroke-linejoin':'round','data-cell-inset':'true'}));}
   if(worker){
-   if(layout.action==='procurement-in-slot'){
+   if(layout.action==='commission-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'commission'}),cx=s.x+s.w/2,cy=s.y+s.h/2;
+    formula.append(renderTileIcon(doc,'project',{x:cx-5.4,y:cy-1.75,size:3.5,ink,surface}),e(doc,'path',{d:'M'+(cx-1.1)+' '+cy+'h3m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),e(doc,'text',{x:cx+4.3,y:cy+.9,'font-size':2.8,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},'$4'));
+    target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='procurement-in-slot'){
     const formula=e(doc,'g',{'data-worker-formula':'procurement'});
     const label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
     formula.append(label(5,3.5,'$1',2.5),e(doc,'path',{d:'M'+(s.x+7.5)+' '+(s.y+2.6)+'h3m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),label(3.4,7.25,'до 2',2.3),renderTileIcon(doc,'material',{x:s.x+6.2,y:s.y+4.8,size:3.2,ink,surface}),label(11.55,7.25,'$0',2.3));
