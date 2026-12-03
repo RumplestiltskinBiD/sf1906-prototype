@@ -38,7 +38,7 @@ for(const viewport of [{width:1440,height:900},{width:1280,height:800},{width:86
     await expect(shortcut).toHaveText('Стройки 1 · Склады 0');
     await shortcut.click();
     await expect(page.locator('#officeDrawer')).toHaveClass(/open/);
-    const card=page.locator('#officeContent .construction-card.active-build').filter({hasText:'Рабочий доходный дом'});
+    const card=page.locator('#officeContent .construction-card.active-build').filter({hasText:'Арендные резиденции'});
     await expect(card).toBeVisible();
     await expect(card.locator('.project-material-line .resource-pip')).toHaveCount(projectById('tenement').materials.length);
     await expect(card.locator('.construction-need-label')).toContainText('Дерево ×1');
@@ -56,6 +56,6 @@ test('mobile overview remains compact; existing mobile object strip is the only 
   expect(label).not.toContain('ОБЪЕКТЫ');
   await expect(page.locator('#cityOverviewPanel')).toHaveCount(0);
   await expect(page.locator('#cityObjectsShortcut')).toBeHidden();
-  await expect(page.locator('#mobileObjectStrip')).toContainText('Рабочий доходный дом');
+  await expect(page.locator('#mobileObjectStrip')).toContainText('Арендные резиденции');
   await expect(page.locator('#mobileObjectStrip')).toContainText('1/3');
 });
