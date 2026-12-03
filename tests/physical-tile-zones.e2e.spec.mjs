@@ -125,7 +125,7 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
    const geometry=await back.evaluate(async svg=>{
     const {measureTileBlocks}=await import('/physical-tile-zones.js');
     const blocks=Object.fromEntries(measureTileBlocks(svg.querySelector('[data-reviewed-layout]')).map(b=>[b.id,b.box]));
-    const cells=[...svg.querySelectorAll('[data-component-slot]')].map(e=>({kind:e.dataset.componentSlot,box:e.getBBox().toJSON()}));
+    const cells=[...svg.querySelectorAll('[data-component-slot]')].map(e=>{const {x,y,width,height}=e.getBBox();return {kind:e.dataset.componentSlot,box:{x,y,width,height}};});
     const formula=svg.querySelector('[data-worker-formula]');
     const w=cells.find(c=>c.kind==='worker')?.box,f=formula?.getBBox();
     return {blocks,cells,inside:!formula||f.x>=w.x&&f.y>=w.y&&f.x+f.width<=w.x+w.width&&f.y+f.height<=w.y+w.height};
