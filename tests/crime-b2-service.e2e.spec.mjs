@@ -40,11 +40,13 @@ for(const viewport of [{width:390,height:844},{width:932,height:430},{width:1440
      await expect(page.locator('#mobileActionDock [data-mobile-action="free"]')).toBeVisible();
      await expect(page.locator('#mobileActionDock [data-mobile-action="service-pass"]')).toBeVisible();
      await page.locator('#mobileActionDock [data-mobile-action="free"]').click();
-     await expect(page.locator('#repayLoanBtn')).toBeEnabled();
-     await page.locator('#repayLoanBtn').click();
-     const paid=await saved(page);
-     expect(paid.players[0].loans).toHaveLength(0);
-     expect(paid.players[0].capital).toBe(8);
+     // Repayment was explicitly removed on 03.12; the service window and
+     // office still work without workers, and legacy credit remains permanent.
+     await expect(page.locator('#repayLoanBtn')).toHaveCount(0);
+     await expect(page.locator('#officeContent .loan-panel')).toContainText('Постоянный Income −$1/год');
+     const unchanged=await saved(page);
+     expect(unchanged.players[0].loans).toHaveLength(1);
+     expect(unchanged.players[0].capital).toBe(14);
      await page.locator('#officeDrawer [data-close-drawer]').click();
      await page.locator('#mobileActionDock [data-mobile-action="service-pass"]').click();
      const after=await saved(page);
