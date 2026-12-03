@@ -13,7 +13,7 @@ export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  brickapartments:Object.freeze({batch:4,residential:true,denseMaterials:true,title:['Комплекс','кирпичный'],goods:0,art:'brick',riskRow:'standard'}),
  commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission-in-slot',goods:0,art:'commission',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'standard'}),
  pub:Object.freeze({title:['Пивная'],goods:2,art:'pub',functionalArtBottom:.54,riskRow:'standard'}),
- shops:Object.freeze({title:['Торговый ряд'],action:'procurement-in-slot',goods:1,art:'shops',functionalArtBottom:.54,riskRow:'standard'}),
+ shops:Object.freeze({title:['Торговый ряд'],centerRequirements:true,action:'procurement-in-slot',goods:1,art:'shops',functionalArtBottom:.54,riskRow:'standard'}),
  wholesale_market:Object.freeze({title:['Оптовый рынок'],backTitle:Object.freeze(['Рынок','оптовый']),passive:'new-type',goods:3,art:'market',artBand:true,riskRow:'standard'}),
  rare_goods_shop:Object.freeze({batch:2,title:['Лавка','редких товаров'],goods:0,art:'rare',wideShop:true,riskRow:'standard'}),
  chinese_herbal_pharmacy:Object.freeze({batch:3,title:['Китайская','аптекарская лавка'],goods:0,art:'herbal',wideShop:true,riskRow:'standard',medicalIncome:true}),
@@ -22,7 +22,7 @@ export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  bakery:Object.freeze({batch:3,title:['Семейная','пекарная артель'],goods:0,art:'bakery',tradeProducer:true,stockResource:'Lumber',stockCapacity:1,bakery:true,riskRow:'standard'}),
  warehouse:Object.freeze({batch:2,title:['Большой склад'],storage:true,goods:0,art:'warehouse',functionalArtBottom:.52,riskRow:'last-storage'}),
  std_warehouse:Object.freeze({batch:2,title:['Строительный склад'],backTitle:Object.freeze(['Склад','строительный']),storage:true,goods:0,art:'standard-warehouse',functionalArtTop:.30,functionalArtBottom:.59,riskRow:'standard'}),
- club:Object.freeze({batch:2,title:['Клуб','и ресторан'],action:'influence-in-slot',goods:2,art:'club',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'below-flanks'})
+ club:Object.freeze({batch:2,title:['Клуб','и ресторан'],centerRequirements:true,action:'influence-in-slot',goods:2,art:'club',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'below-flanks'})
 });
 export const REVIEW_DIMENSIONS=Object.freeze({min:40,max:65,default:50,cut:8,cube:8,cubeCell:8,workerWidth:14,workerHeight:9});
 const NS='http://www.w3.org/2000/svg';
@@ -289,8 +289,10 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   const freeLand=view.catalog.freeLandDistrict;
   if(layout.centerRequirements){
    const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':d*.345,'data-row-step':d*.22};
-   block('price','price',row);text(d*.28,d*.375,'$'+view.catalog.open,d*.09);
-   if(hasLandRequirement){block('land-requirement','requirement',row);icon('land',d*.44,d*.285,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);}
+   const serviceCount=(view.catalog.accessAll??[]).filter(s=>['fire','clinic','police'].includes(s)).length;
+   const count=1+Number(hasLandRequirement)+serviceCount,first=.5-(count-1)*.11;
+   block('price','price',row);text(d*first,d*.375,'$'+view.catalog.open,d*.09);
+   if(hasLandRequirement){block('land-requirement','requirement',row);icon('land',d*(first+.22-.06),d*.285,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);}
    for(const service of view.catalog.accessAll??[]){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];if(id){block('access-'+service,'requirement',row);icon(id,d*.66,d*.285,d*.12);}}
   }else{
   block('price','price');text(d*(freeLand?.29:layout.port?.44:hasLandRequirement?(layout.residential?.38:.57):.5),d*(dense?.353:.375),view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
