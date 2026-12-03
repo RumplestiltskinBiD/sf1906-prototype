@@ -33,9 +33,9 @@ test('one palette override feeds stripe and both physical sides; every catalog t
   const before=JSON.stringify(view),nodes=flat(renderPhysicalTile(doc,{view,geometry,shape,sizeMm:50,unitsPerMm:1,namespace:'palette-test',palette}));
   const colors=categoryColors(p.types,palette),face=nodes.find(n=>n.attrs['data-category-colors']);
   assert.ok(face,p.id);assert.equal(face.attrs['data-category-colors'],colors.join(','));
-  assert.equal(face.attrs['data-category-fill'],colors.length===1?'single':'split');
+  assert.equal(face.attrs['data-category-fill'],colors.length===1?'single':'gradient');
   assert.equal(face.attrs.style,colors.length===1?'fill:'+colors[0]:'fill:url(#palette-test-test-1-category-fill)');
-  if(colors.length>1)assert.deepEqual(nodes.filter(n=>n.tag==='stop').map(n=>n.attrs['stop-color']),colors.flatMap(c=>[c,c]));
+  if(colors.length>1)assert.deepEqual(nodes.filter(n=>n.tag==='stop').map(n=>n.attrs['stop-color']),colors);
   for(const c of colors)assert.ok(categoryStripe(p.types,palette).includes(c));
   assert.equal(JSON.stringify(view),before);
  }

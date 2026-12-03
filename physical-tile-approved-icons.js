@@ -970,6 +970,8 @@ drawings.material={viewBox:'0 0 100 100',children:[
  ['M50 49L94 26V73L50 96Z',RESOURCE_COLORS.Steel]
 ].map(([d,fill])=>({tag:'path',attrs:{d,fill,stroke:'#343B40','stroke-width':'2','stroke-linejoin':'round'},children:[]}))};
 drawings.bid=drawings.money;
+// M4 retains the approved income ring; only its interior label is replaced.
+drawings['income-cap']={...drawings.income,children:drawings.income.children.map(n=>n.tag==='text'?{...n,attrs:{...n.attrs,'font-size':'25',y:'41'},text:'≤4'}:n)};
 function deepFreeze(x){if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(deepFreeze);Object.freeze(x)}return x}
 export const APPROVED_ARTWORK=deepFreeze(drawings);
 export function drawApprovedArtwork(doc,def,{ink=TILE_INK,surface='#3C607C',value}={}){

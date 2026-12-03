@@ -77,5 +77,7 @@ test('shared renderer accepts independent geometry and view, all shapes, sides a
  const view=createTileView({slot,building:{...done,constructionId:'C1'},project,facts:{income:0,vp:7}});
  const tile=renderPhysicalTile(doc,{view,geometry:slotGeometry({record:slot,shape:'hex',sizeMm:50,unitsPerMm:1}),shape:'hex',sizeMm:50,unitsPerMm:1});
  assert.equal(tile.attrs['data-construction-id'],'C1');
- assert.ok(flatten(tile).some(n=>n.textContent==='Income +0 · VP 7'));
+ assert.ok(flatten(tile).some(n=>n.textContent==='VP 7'));
+ assert.ok(!flatten(tile).some(n=>/Income/.test(n.textContent)));
+ assert.equal(view.live.income,0);
 });

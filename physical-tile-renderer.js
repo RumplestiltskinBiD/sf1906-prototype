@@ -2,8 +2,10 @@
 // No dependency on the laboratory, catalog lookup, game rules, saves or global DOM.
 import {SHAPE_SIDES,regularVertices,OWNERS,clippedCorner,ownershipGeometry} from './physical-map-geometry.js';
 import {drawReviewedTileArtwork,REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS} from './physical-tile-layouts.js';
+import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
+import {tileSafePolygon} from './physical-tile-zones.js';
 import {renderTileIcon,materialIconId,categoryIconId} from './physical-tile-icons.js';
-import {BUILDING_TYPE_COLORS,categoryColors,categoryStops,categoryTextStyle} from './building-type-palette.js';
+import {BUILDING_TYPE_COLORS,categoryColors,smoothCategoryStops,categoryTextStyle} from './building-type-palette.js';
 const SVG_NS='http://www.w3.org/2000/svg';
 const COLORS=OWNERS.map(o=>o.color),SEAT_COLORS=[...COLORS,'#d1d9df','#bcc6cd'];
 const round=x=>Math.round(x*1000)/1000;
@@ -71,9 +73,10 @@ export function drawTileArtwork(g,v,s,shape,colors=categoryColors(v.categories))
    g.append(renderTileIcon(g.ownerDocument,materialIconId(m),{x:x+s*(poly?.06:.074)-iconSize/2,y:s*.815-iconSize/2,size:iconSize,label:m}));
   });
  }else if(v.knownProject){
-  const income=v.live.income??v.catalog.baseIncome,vp=v.live.vp??v.catalog.baseVP;
-  const fmt=x=>x===null?'—':(x>=0?'+':'')+x;
-  g.append(element('text',{x:s*.5,y:s*(poly?.68:.67),'font-size':s*.12,class:'tile-stat',style:ink},'Income '+fmt(income)+' · VP '+(vp??'—')));
+  // This is a provisional map demo, not a printed tile. Keep its VP caption
+  // but never repeat completion Income on a completed face.
+  const vp=v.live.vp??v.catalog.baseVP;
+  g.append(element('text',{x:s*.5,y:s*(poly?.68:.67),'font-size':s*.12,class:'tile-stat',style:ink},'VP '+(vp??'—')));
   // Historical demo caption; actionName alone does NOT prove worker action availability.
   g.append(element('text',{x:s*.5,y:s*(poly?.8:.85),'font-size':s*.125,class:'tile-stat',style:ink},v.catalog.actionName&&v.catalog.actionName!=='—'?'● действие':'✓ готово'));
  }else g.append(element('text',{x:s*.5,y:s*.75,'font-size':s*.13,class:'tile-stat',style:ink},v.status==='complete'?'✓ готово':'стройка'));
@@ -81,7 +84,7 @@ export function drawTileArtwork(g,v,s,shape,colors=categoryColors(v.categories))
 }
 // geometry is the same slotGeometry result used by manufacturing diagnostics.
 // Namespace is explicit so multiple render surfaces can coexist without clip ID collisions.
-export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,rotation=0,cut='corner',cutMm=8,clearanceMm=.5,namespace='physical-face',className='',holeClass='',warning=false,palette=BUILDING_TYPE_COLORS,filled=false,reviewed=true}){
+export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,rotation=0,cut='corner',cutMm=8,clearanceMm=.5,namespace='physical-face',className='',holeClass='',warning=false,palette=BUILDING_TYPE_COLORS,filled=false,reviewed=true,productionMark='left',reviewDrafts=false}){
  if(!/^[a-zA-Z0-9_-]+$/.test(namespace)||!/^[a-zA-Z0-9_-]+$/.test(view.slotId))throw Error('Invalid SVG tile namespace or slot ID');
  const element=(...args)=>svgElement(doc,...args),s=sizeMm*unitsPerMm,n=SHAPE_SIDES[shape],poly=shape!=='square';
  const origin={x:geometry.center.x-s/2,y:geometry.center.y-s/2};
@@ -96,10 +99,10 @@ export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,ro
  let faceAttrs={};
  if(colors.length){
   const fill=colors.length===1?colors[0]:'url(#'+gradientId+')';
-  faceAttrs={style:'fill:'+fill,'data-category-colors':colors.join(','),'data-category-fill':colors.length===1?'single':'split'};
+  faceAttrs={style:'fill:'+fill,'data-category-colors':colors.join(','),'data-category-fill':colors.length===1?'single':'gradient'};
   if(colors.length>1){
-   const defs=element('defs'),gradient=element('linearGradient',{id:gradientId,x1:'0%',y1:'0%',x2:'100%',y2:'0%'});
-   for(const {color,offset} of categoryStops(colors))gradient.append(element('stop',{'stop-color':color,offset:offset+'%'}));
+   const defs=element('defs'),gradient=element('linearGradient',{id:gradientId,x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+   for(const {color,offset} of smoothCategoryStops(colors))gradient.append(element('stop',{'stop-color':color,offset:offset+'%'}));
    defs.append(gradient);g.append(defs);
   }
  }
@@ -125,8 +128,19 @@ export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,ro
     const clipId=namespace+'-'+view.slotId,clip=element('clipPath',{id:clipId});
     clip.append(element('path',{d:path}));face.append(clip);
     const artwork=element('g',{'clip-path':'url(#'+clipId+')'});
-    const reviewedFit=reviewed&&shape==='hex'&&sizeMm>=REVIEW_DIMENSIONS.min&&sizeMm<=REVIEW_DIMENSIONS.max&&colors.length===1&&REVIEWED_TILE_LAYOUTS[view.projectId];
-    if(!reviewedFit||!drawReviewedTileArtwork(artwork,view,sizeMm,{surface:colors[0],filled,unitsPerMm}))drawTileArtwork(artwork,view,s,shape,colors);
+    const reviewedFit=reviewed&&shape==='hex'&&sizeMm>=REVIEW_DIMENSIONS.min&&sizeMm<=REVIEW_DIMENSIONS.max&&colors.length>0&&REVIEWED_TILE_LAYOUTS[view.projectId]&&(reviewDrafts||!REVIEWED_TILE_LAYOUTS[view.projectId].draft);
+    if(reviewedFit){
+     // Printed border/texture are behind semantic content, use exact die
+     // contour and a constant-mm inset. The content audit remains unchanged.
+     const patternId=namespace+'-'+view.slotId+'-paper-texture';
+     const defs=element('defs'),pattern=element('pattern',{id:patternId,patternUnits:'userSpaceOnUse',width:STYLE.texturePitch*unitsPerMm,height:STYLE.texturePitch*unitsPerMm});
+     pattern.append(element('path',{d:'M0 0H'+STYLE.texturePitch*unitsPerMm,stroke:STYLE.textureColor,'stroke-width':.12*unitsPerMm,opacity:STYLE.textureOpacity}));defs.append(pattern);face.append(defs);
+     face.append(element('path',{d:path,fill:'url(#'+patternId+')',stroke:'none','pointer-events':'none','data-tile-paper-texture':'true'}));
+     face.append(element('path',{d:path,fill:'none',stroke:STYLE.borderDark,'stroke-width':STYLE.borderWidth*unitsPerMm,'stroke-linejoin':'round','pointer-events':'none','data-tile-border':'outer'}));
+     const inner=tileSafePolygon(sizeMm,STYLE.innerInset,cutMm).map(p=>({x:p.x*unitsPerMm,y:p.y*unitsPerMm}));
+     face.append(element('polygon',{points:vertexString(inner),fill:'none',stroke:STYLE.borderLight,'stroke-width':STYLE.innerWidth*unitsPerMm,'stroke-linejoin':'round','pointer-events':'none','data-tile-border':'inner'}));
+    }
+    if(!reviewedFit||!drawReviewedTileArtwork(artwork,view,sizeMm,{surface:colors[0],filled,unitsPerMm,productionMark}))drawTileArtwork(artwork,view,s,shape,colors);
     face.append(artwork);
    }else drawTileArtwork(face,view,s,shape,colors);
    g.append(face);

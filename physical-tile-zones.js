@@ -7,6 +7,7 @@ export const TILE_ZONES=Object.freeze({
  requirement:{label:'Требование',sides:['front']},
  price:{label:'Цена',sides:['front']},
  materials:{label:'Материалы',sides:['front']},
+ divider:{label:'Разделительная линия',sides:['front']},
  reward:{label:'Награда за завершение',sides:['front']},
  property:{label:'Постоянное свойство',sides:['back']},
  art:{label:'Иллюстрация',sides:['back']},

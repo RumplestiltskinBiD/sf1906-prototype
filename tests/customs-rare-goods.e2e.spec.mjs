@@ -112,19 +112,23 @@ test('legacy shop fixed income survives loading without recalculation',async({pa
  expect(after.constructions.find(c=>c.id==='S').fixedIncome).toBe(2);
 });
 
-for(const viewport of viewports){test('new shop cap four survives office display and reload '+viewport.width+'x'+viewport.height,async({page})=>{
+for(const viewport of viewports){test('new shop uncapped income survives office display and reload '+viewport.width+'x'+viewport.height,async({page})=>{
  await page.setViewportSize(viewport);
- const s=game();s.constructions=[built('T1','club','mission',1),built('T2','std_warehouse','soma',2),built('T3','pub','noe',2)];
+ const s=game();s.constructions=[built('T1','club','mission',1),built('T2','std_warehouse','soma',2),built('T3','pub','noe',2),built('T4','warehouse','mission',1),built('T5','std_warehouse','soma',2),built('T6','shops','mission',1)];
  const shop=built('S','rare_goods_shop','mission',0,{status:'under-construction'});s.constructions.push(shop);
- const {completeConstruction}=await import('../game-core.js');expect(completeConstruction(s,shop).ok).toBe(true);expect(shop.fixedIncome).toBe(4);
- await seed(page,s);await page.locator('#officeBtn').click();await expect(page.locator('#officeContent')).toContainText('Доход +4 / год');
- await page.reload();expect((await saved(page)).constructions.find(c=>c.id==='S').fixedIncome).toBe(4);
+ const {completeConstruction}=await import('../game-core.js');expect(completeConstruction(s,shop).ok).toBe(true);expect(shop.fixedIncome).toBe(6);
+ await seed(page,s);await page.locator('#officeBtn').click();await expect(page.locator('#officeContent')).toContainText('Доход +6 / год');
+ await page.reload();expect((await saved(page)).constructions.find(c=>c.id==='S').fixedIncome).toBe(6);
 });}
 
-test('rare goods SVG review uses actual cap and fixed material sizes',async({page})=>{
- await page.goto('/physical-rare-goods-review.html');await expect(page.locator('svg[data-side="front"]')).toContainText('≤ $4');
+test('rare goods SVG review uses shared renderer, uncapped per-other-building formula and 8mm material sizes',async({page})=>{
+ await page.goto('/physical-rare-goods-review.html');await expect(page.locator('[data-preview-side="front"] [data-layout-block="reward-income-formula"]')).toContainText('другие');await expect(page.locator('[data-preview-side="front"] [data-icon="income"]')).toContainText('1');await expect(page.locator('[data-preview-side] [data-icon="income-cap"]')).toHaveCount(0);
  await expect(page.locator('[data-component-slot="material"]')).toHaveCount(3);
  await page.locator('#filled').check();await expect(page.locator('[data-placed="cube"]')).toHaveCount(3);
- await expect(page.locator('svg[data-side="back"]')).toContainText('+1');
- for(const size of [40,50,65]){await page.locator('#diameter').fill(String(size));await expect(page.locator('#mm')).toHaveText(size+' мм');for(const slot of await page.locator('[data-component-slot="material"]').all()){await expect(slot).toHaveAttribute('data-width-mm','8.8');await expect(slot).toHaveAttribute('data-height-mm','8.8');}}
+ await expect(page.locator('[data-preview-side="back"] [data-icon="contraband-receive"]')).toHaveCount(1);
+ for(const size of [40,50,65]){await page.locator('#diameter').fill(String(size));await expect(page.locator('[data-preview-side="front"]')).toHaveAttribute('data-size-mm',String(size));for(const slot of await page.locator('[data-component-slot="material"]').all()){await expect(slot).toHaveAttribute('data-width-mm','8');await expect(slot).toHaveAttribute('data-height-mm','8');}}
+});
+
+test('isolated shop freezes zero through browser save and reload',async({page})=>{
+ const s=game();s.constructions=[];const shop=built('ZERO','rare_goods_shop','mission',0,{status:'under-construction'});s.constructions.push(shop);const {completeConstruction}=await import('../game-core.js');expect(completeConstruction(s,shop).ok).toBe(true);expect(shop.fixedIncome).toBe(0);await seed(page,s);await page.reload();await page.locator('#officeBtn').click();await expect(page.locator('#officeContent')).toContainText('Лавка редких товаров');expect((await saved(page)).constructions.find(c=>c.id==='ZERO').fixedIncome).toBe(0);
 });

@@ -62,7 +62,7 @@ test('desktop: compact map shortcut shows active construction and warehouse; off
   await expect(home.locator('.construction-need-label')).toContainText('Осталось привезти:');
   await expect(home.locator('.construction-need-label')).toContainText('Дерево ×1');
   await expect(home.locator('.construction-need-label')).toContainText('Камень ×1');
-  await expect(page.locator('#officeContent')).toContainText('Распределительный склад');
+  await expect(page.locator('#officeContent')).toContainText('Большой склад');
   const info=await page.evaluate(()=>{
     const box=document.querySelector('#officeContent').getBoundingClientRect();
     const header=document.querySelector('#officeConstructionsTitle').getBoundingClientRect();

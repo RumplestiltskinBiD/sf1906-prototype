@@ -675,7 +675,7 @@ function render(){
   const className=[bad?'problem':'',sel?'selected':'',mode==='build'&&view.status==='empty'?'build-available':''].filter(Boolean).join(' ');
   const holeClass=[holeBad.has(t.id)||holeOutside.has(t.id)?'slot-hole-conflict':'',foldBad.has(t.id)?'fold-conflict':'',mfgBad.has(t.id)?'manufacturing-warning':''].filter(Boolean).join(' ');
   const g=renderPhysicalTile(document,{view,geometry:physicalGeometry(t),shape:tileShape,sizeMm:tileSizesMm[tileShape],unitsPerMm:unitsPerMm(),rotation:t.rotation||0,
-   cut:frame.cut,cutMm:frame.cornerMm,clearanceMm:frame.clearanceMm,className,holeClass,warning:bad});
+   cut:frame.cut,cutMm:frame.cornerMm,clearanceMm:frame.clearanceMm,className,holeClass,warning:bad,reviewed:false});
   frag.append(g);
  }
  layer.replaceChildren(frag);renderBoardParts(folds,new Set(frame.manufacturing.highlight?mfg.badNodes:[]));renderManufacturing(mfg);
