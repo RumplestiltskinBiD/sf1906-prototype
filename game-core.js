@@ -28,6 +28,7 @@ export const INFLUENCE_START_POSITIONS = Object.freeze([2,3,4]);
 export const ADVERTISING_CAMPAIGN_COST = 2;
 export const ADVERTISING_CAMPAIGN_INCOME = 2;
 export const LOAN_PRINCIPAL = 6;
+export const BANK_LOAN_CASH = 5;
 export const MAX_ACTIVE_LOANS = 2;
 export const BUREAU_LAND_DISCOUNT = 2;
 export const HAND_LIMIT = 5;
@@ -359,7 +360,7 @@ export const PROJECTS = [
   {prestige:3,income:5,id:'brickapartments',types:["Жилое"],risk:{earthquake:2,fire:0},name:'Кирпичный комплекс',type:'Жильё',open:4,materials:['Lumber','Masonry','Masonry','Steel','Steel'],requires:'Стоимость земли 2+',landMin:2,effect:'Доход +$5 / год · уязвимость района У +2',benefit:'Доход +$5 / год · капитальная застройка с высоким риском У',actionName:'—',actionText:'Отдельного действия нет. Материалы (5) требуют склада в том же районе для завершения.',limits:'Стоимость земли 2+. У +2 и П 0 изменяют риск всего района. 5 материалов: стандартное ограничение стройплощадки 3.'},
   {prestige:1,income:2,id:'shops',types:["Торговое"],risk:{earthquake:0,fire:1},name:'Торговый ряд',type:'Коммерция',open:3,materials:['Lumber','Masonry','Masonry'],requires:'Стоимость земли 1+',effect:'Доход +2 · Действие «Закупка» · Принимает розовый товар: 1/год',landMin:1,benefit:'Доход +2 / раунд · Принимает розовый товар: 1/год',actionName:'Закупка',actionText:'1 представитель + $1 → до 2 платных стройматериалов из любых источников по $0 при доставке в этой активации; транспорт оплачивается. Принимает 1 любой розовый кубик в год: +$1 владельцу.',limits:'Для «Закупки» нужна незавершённая стройка; 1 раз за год; чужой платёж $1 владельцу. Приём любого розового товара без рабочего: 1 кубик за год.'},
   {prestige:3,income:4,id:'hotel',types:["Бизнес"],risk:{earthquake:0,fire:0},name:'Гранд-отель',type:'Коммерция',open:6,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Стоимость земли 3+ · Пожарная защита · Доступ к клинике',accessAll:['fire','clinic'],effect:'Доход +4',landMin:3,benefit:'Доход +4 / раунд',actionName:'—',actionText:'Отдельного действия нет.',limits:'Стоимость земли 3+ · Пожарная защита · Доступ к клинике.'},
-  {prestige:1,income:2,id:'bank',types:["Бизнес"],risk:{earthquake:0,fire:0},name:'Частный банк',type:'Коммерция',open:6,materials:['Masonry','Masonry','Steel','Steel'],requires:'Стоимость земли 2+',effect:'Доход +2 · Действие «Банковский кредит»',landMin:2,benefit:'Доход +2 / раунд',actionName:'Банковский кредит',actionText:'1 представитель → 1-й активный кредит +$6; 2-й +$5. Каждый кредит: долг $6 и −$1 к Доход.',limits:'Макс. 2 активных кредита · 1 использование / банк / раунд · чужое использование даёт владельцу +1 Влияние максимум 1×/round.'},
+  {prestige:1,income:2,id:'bank',types:["Бизнес"],risk:{earthquake:0,fire:0},name:'Частный банк',type:'Коммерция',open:6,materials:['Masonry','Masonry','Steel','Steel'],requires:'Стоимость земли 2+',effect:'Доход +2 · Действие «Банковский кредит»',landMin:2,benefit:'Доход +2 / раунд',actionName:'Банковский кредит',actionText:'1 представитель → +$5. Каждый кредит: долг $6 и −$1 к Доход.',limits:'Макс. 2 активных кредита · 1 использование / банк / раунд · чужое использование даёт владельцу $1 из банка.'},
   {prestige:2,income:2,id:'club',types:["Бизнес","Торговое"],risk:{earthquake:0,fire:1},name:'Клуб и ресторан',type:'Коммерция',open:4,materials:['Lumber','Masonry','Masonry'],requires:'Стоимость земли 2+',effect:'Доход +2 · Действие «Ужин и связи» · Принимает розовый товар: 2/год',landMin:2,benefit:'Доход +2 / раунд · Принимает розовые товары: 2/год',actionName:'Ужин и связи',actionText:'1 представитель + $1 → +1 Влияние. Принимает любые розовые товары, до 2 кубиков за год суммарно: +$1 владельцу за доставленный кубик.',limits:'«Ужин и связи» 1 раз за год; $1 соперника получает владелец. Приём любых розовых товаров без рабочего: общий лимит 2 кубика за год.'},
   {prestige:1,income:2,id:'warehouse',types:["Торговое"],risk:{earthquake:0,fire:1},name:'Большой склад',warehouseCapacity:WAREHOUSE_STORAGE_CAPACITY,type:'Логистика',open:4,materials:['Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · Хранение 5',benefit:'Доход +2 / раунд · хранит до 5 ресурсов и снабжает стройки в этом районе',actionName:'—',actionText:'Может быть источником и точкой разгрузки Доставка.',limits:'Хранение 5 ресурсов.'},
   {prestige:0,income:5,id:'factory',types:["Промышленное"],risk:{earthquake:1,fire:2},name:'Крупная фабрика',type:'Промышленность',open:5,materials:['Lumber','Masonry','Masonry','Steel','Steel'],requires:'Доступ к ж/д или порту',accessAny:['rail','port'],effect:'Доход +5 · Стоимость земли −1',benefit:'Доход +5 / раунд · после завершения Стоимость земли района −1',actionName:'—',actionText:'Отдельного действия нет.',limits:'Только Доступ к ж/д или порту. Стоимость земли не падает ниже 0.'},
@@ -1517,7 +1518,6 @@ export function createInitialState({rng=Math.random}={}){
     procurementSource:null,
     actionSpaceOccupancy:{},
     hallOfJusticeExpansionV1:true,
-    bankOwnerRewarded:{},
     bureauOwnerRewarded:{},
     districts:Object.fromEntries(DISTRICTS.map(d=>[d.id,{landValue:d.landValue,sites:d.sites,roadAccess:d.buildable!==false}])),
     logisticsSupply:generateLogisticsSupply({rng,h03:newsCurrentIds[0]==='H03'}),
@@ -1845,7 +1845,6 @@ export function resolveTenders(state,{rng=Math.random}={}){
   state.activeWorkerId=null;
   state.pendingWorkerAction=null;
   state.actionSpaceOccupancy={};
-  state.bankOwnerRewarded={};
   state.bureauOwnerRewarded={};
   logEvent(state,`City Hall завершён. Целей взято: ${goalRefresh.claims}; рынок целей обновлён. Development Phase начинает ${state.players[state.developmentPlayer].name}.`,'accent');
   return {ok:true,goalRefresh};
@@ -3128,7 +3127,7 @@ export function takeBankLoan(state,playerId,bankConstructionId){
   const player=state.players[playerId];
   player.loans=player.loans||[];
   if(player.loans.length>=MAX_ACTIVE_LOANS)return {ok:false,reason:'max-loans'};
-  const received=player.loans.length===0?6:5;
+  const received=BANK_LOAN_CASH;
   const consumed=consumeMainAction(state,playerId,bank.districtId);
   if(!consumed.ok)return consumed;
   const loan={id:`L${state.nextLoanId||1}`,principal:LOAN_PRINCIPAL,received,takenRound:state.round,interestPaid:false};
@@ -3138,11 +3137,9 @@ export function takeBankLoan(state,playerId,bankConstructionId){
   state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
   state.actionSpaceOccupancy[bankConstructionId]=playerId;
   const owner=state.players[bank.playerId];
-  if(bank.playerId!==playerId&&!state.bankOwnerRewarded?.[bank.playerId]){
-    state.bankOwnerRewarded=state.bankOwnerRewarded||{};
-    state.bankOwnerRewarded[bank.playerId]=true;
-    const influenceMove=moveInfluence(state,owner.id,1);
-    logEvent(state,`${owner.name} получает +1 Influence: другой игрок использовал его Bank. Позиция ${influenceMove.from}→${influenceMove.to}.`,'good');
+  if(bank.playerId!==playerId){
+    owner.capital+=1;
+    logEvent(state,`${owner.name} получает $1 из банка: другой игрок использовал его Bank.`,'good');
   }
   logEvent(state,`${player.name} берёт Bank Loan: +$${received}, долг $${LOAN_PRINCIPAL}, будущий Income −$1.${workerMovementText(consumed)}`,'accent');
   return {ok:true,received,loan,worker:consumed.worker};
@@ -3526,7 +3523,7 @@ function finishYearTransition(state,{rng=Math.random}={}){
   state.developmentPlayer=null;state.developmentComplete=false;state.developmentSlotsUsed=state.players.map(()=>0);state.activationMainActionUsed=false;state.activeWorkerId=null;state.pendingWorkerAction=null;
   state.procurementRemaining=0;state.procurementSource=null;
   state.actionSpaceOccupancy={};
-  state.bankOwnerRewarded={};state.bureauOwnerRewarded={};
+  state.bureauOwnerRewarded={};
   state.phase=state.pendingBreadProduction.length?'bread-production':'declare';state.view='hall';state.declarationIndex=0;state.bidQueue=[];state.bidCursor=0;state.goalSessionClaims=[];
   if(state.newsCurrentIds[0]==='C03')state.newsC03Offer=createC03Offer(state);
   state.market.forEach(m=>{if(m){m.claims=[];m.bids={};m.result=null;m.sold=false;}});

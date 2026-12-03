@@ -735,12 +735,18 @@ test('Bank loan action occupies the bank and repayment requires an Income phase'
   w.districtId='civic';
   G.selectWorker(s,0,w.id);
   s.constructions=[construction('B1',1,'bank','civic','complete',['Masonry','Masonry','Steel','Steel'])];
-  const beforeOwnerInf=s.players[1].influence;
+  const beforeOwnerInf=s.players[1].influence,beforeOwner=s.players[1].capital,before=s.players[0].capital,income=G.roundIncome(s,0);
   const r=G.takeBankLoan(s,0,'B1');
   assert.equal(r.ok,true);
-  assert.equal(r.received,6);
+  assert.equal(r.received,5);
+  assert.equal(s.players[0].capital,before+5);
   assert.equal(s.players[0].loans.length,1);
-  assert.equal(s.players[1].influence,beforeOwnerInf+1);
+  assert.equal(r.loan.principal,6);
+  assert.equal(G.roundIncome(s,0),income-1);
+  assert.equal(G.actionSpaceOccupant(s,'B1'),0);
+  assert.equal(w.used,true);
+  assert.equal(s.players[1].capital,beforeOwner+1);
+  assert.equal(s.players[1].influence,beforeOwnerInf);
   assert.equal(G.repayLoan(s,0).reason,'not-seasoned');
 });
 
@@ -972,4 +978,28 @@ test('risk preview respects safety already built below zero instead of overstati
   assert.equal(preview.after.fire.raw,1);
   s.constructions.push(construction('F1',0,'factory','civic','complete'));
   assert.equal(G.districtRisk(s,'civic').fire.raw,1);
+});
+
+test('fixed $5 bank loans reward every foreign use, including a second bank of the same owner; max two active',()=>{
+ const s=devState(),materials=['Masonry','Masonry','Steel','Steel'];
+ s.constructions=[construction('B1',1,'bank','civic','complete',materials),construction('B2',1,'bank','civic','complete',materials),construction('B3',0,'bank','civic','complete',materials)];
+ const player=s.players[0],owner=s.players[1],before=player.capital,ownerBefore=owner.capital,influence=owner.influence,income=G.roundIncome(s,0);
+ // A historical save may still carry the obsolete influence reward tracker.
+ s.bankOwnerRewarded={1:true};
+ const activate=i=>{s.activationMainActionUsed=false;const w=player.workers[i];w.districtId='civic';assert.equal(G.selectWorker(s,0,w.id).ok,true);return w;};
+ activate(0);assert.equal(G.takeBankLoan(s,0,'B1').received,5);
+ const next=activate(1);assert.equal(G.takeBankLoan(s,0,'B1').reason,'occupied');assert.equal(next.used,false);
+ assert.equal(G.takeBankLoan(s,0,'B2').received,5);
+ assert.equal(player.capital,before+10);assert.equal(owner.capital,ownerBefore+2);assert.equal(owner.influence,influence);
+ assert.equal(G.roundIncome(s,0),income-2);assert.deepEqual(player.loans.map(l=>[l.received,l.principal]),[[5,6],[5,6]]);
+ const third=activate(2);assert.equal(G.takeBankLoan(s,0,'B3').reason,'max-loans');assert.equal(third.used,false);assert.equal(G.actionSpaceOccupant(s,'B3'),null);
+ // Existing loan principal and seasoning are preserved, repayment remains a free action.
+ player.loans[0].interestPaid=true;assert.equal(G.repayLoan(s,0).paid,6);assert.equal(player.capital,before+4);assert.equal(G.roundIncome(s,0),income-1);
+ assert.equal(G.takeBankLoan(s,0,'B3').received,5);assert.equal(player.capital,before+9);assert.equal(owner.capital,ownerBefore+2);assert.equal(player.loans.length,2);
+});
+test('own bank pays exactly $5 without owner bonus or influence',()=>{
+ const s=devState(),w=G.playerWorkers(s,0)[0];w.districtId='civic';G.selectWorker(s,0,w.id);
+ s.constructions=[construction('B1',0,'bank','civic','complete',['Masonry','Masonry','Steel','Steel'])];
+ const before=s.players[0].capital,inf=s.players[0].influence;
+ assert.equal(G.takeBankLoan(s,0,'B1').received,5);assert.equal(s.players[0].capital,before+5);assert.equal(s.players[0].influence,inf);
 });
