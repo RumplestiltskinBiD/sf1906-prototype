@@ -12,7 +12,7 @@ test('second four audit all supported sizes without shrinking pieces',async({pag
 
 test('shared reference styling is visible for all eight pairs without excluding the dividers from audit',async({page})=>{
  await page.goto('/physical-tile-lab.html');await page.locator('#batch').selectOption('all');await expect(page.locator('[data-preview-side]')).toHaveCount(24);
- await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(24);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(24);await expect(page.locator('[data-style-divider]')).toHaveCount(24);await expect(page.locator('[data-art-panel]')).toHaveCount(2);await expect(page.locator('[data-art-band]')).toHaveCount(10);
+ await expect(page.locator('[data-tile-paper-texture]')).toHaveCount(24);await expect(page.locator('[data-tile-border="inner"]')).toHaveCount(24);await expect(page.locator('[data-style-divider]')).toHaveCount(24);await expect(page.locator('[data-art-panel]')).toHaveCount(1);await expect(page.locator('[data-art-band]')).toHaveCount(11);
  const b=await page.locator('[data-preview-side="front"]').evaluateAll(async es=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');return es.map(e=>measureTileBlocks(e.querySelector('[data-reviewed-layout]')).filter(b=>b.zone==='divider'));});expect(b.every(x=>x.length===2&&x.every(y=>y.box))).toBe(true);
 });
 
@@ -37,7 +37,7 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
  test('market approved art band, aligned effect and risk clearance '+viewport.width+'x'+viewport.height,async({page})=>{
   await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html');const back=page.locator('[data-project-id="wholesale_market"] [data-preview-side="back"]');
   await expect(back.locator('[data-art-band]')).toHaveCount(1);await expect(back.locator('[data-art-panel]')).toHaveCount(0);await expect(back.locator('[data-component-slot="goods"][data-width-mm="8"][data-height-mm="8"]')).toHaveCount(3);
-  for(const filled of [false,true]){await page.locator('#filled').setChecked(filled);const b=await back.evaluate(async svg=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');const blocks=measureTileBlocks(svg.querySelector('[data-reviewed-layout]'));return Object.fromEntries(blocks.map(b=>[b.id,b.box]));});const row=['passive-condition','passive-completion','passive-location','passive-result'].map(id=>b[id]);for(let i=0;i<row.length;i++){expect(row[i].y+row[i].h/2).toBeCloseTo(29,2);if(i)expect(row[i].x-row[i-1].x-row[i-1].w).toBeCloseTo(1.05,2);}expect((row[0].x+row[3].x+row[3].w)/2).toBeCloseTo(25,2);expect(b['fire-risk'].y+b['fire-risk'].h).toBeLessThan(b.illustration.y);expect(b.illustration.y+b.illustration.h).toBeLessThan(row[0].y);await expect(back).toHaveAttribute('data-audit-issues','0');}
+  for(const filled of [false,true]){await page.locator('#filled').setChecked(filled);const b=await back.evaluate(async svg=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');const blocks=measureTileBlocks(svg.querySelector('[data-reviewed-layout]'));return Object.fromEntries(blocks.map(b=>[b.id,b.box]));});const row=['passive-condition','passive-completion','passive-location','passive-result'].map(id=>b[id]);for(let i=0;i<row.length;i++){expect(row[i].y+row[i].h/2).toBeCloseTo(29,2);if(i)expect(row[i].x-row[i-1].x-row[i-1].w).toBeCloseTo(1.05,2);}expect((row[0].x+row[3].x+row[3].w)/2).toBeCloseTo(25,2);expect(b['fire-risk'].y).toBeGreaterThan(b.illustration.y+b.illustration.h);expect(b['fire-risk'].x+b['fire-risk'].w).toBeLessThan(b['component-0'].x);expect(b.illustration.y+b.illustration.h).toBeLessThan(row[0].y);await expect(back).toHaveAttribute('data-audit-issues','0');}
  });
 }
 
@@ -50,3 +50,19 @@ test('producer arrow review compares left and inside without changing physical s
 for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('housing candidates share printed style and catalog values '+viewport.width+'x'+viewport.height,async({page})=>{await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html?batch=4');await expect(page.locator('[data-review-status="draft"]')).toHaveCount(4);await expect(page.locator('[data-preview-side]')).toHaveCount(8);for(const filled of [false,true]){await page.locator('#filled').setChecked(filled);const faces=await page.locator('[data-preview-side]').evaluateAll(es=>es.map(e=>({label:e.getAttribute('aria-label'),issues:e.dataset.auditIssues,details:e.parentElement.querySelector('.audit-details')?.textContent})));expect(faces.every(x=>x.issues==='0'),JSON.stringify(faces)).toBe(true);}const brick=page.locator('[data-project-id="brickapartments"]');await expect(brick.locator('[data-preview-side="front"] [data-component-slot="material"]')).toHaveCount(5);await expect(brick.locator('[data-preview-side="front"] [data-layout-block="reward-vp"]')).toHaveText('3 VP');await expect(brick.locator('[data-preview-side="back"] [data-icon="earthquake"]')).toHaveCount(2);await page.locator('#batch').selectOption('review');await expect(page.locator('[data-preview-side]')).toHaveCount(32);});
 
 test('tile laboratory shows printed faces without board-hole ownership markers',async({page})=>{await page.goto('/physical-tile-lab.html?batch=review');await expect(page.locator('[data-preview-side]')).toHaveCount(32);const markers=page.locator('#catalog .slot-hole,#catalog .slot-guide,#catalog .owner-seat,#catalog .owner-symbol');expect(await markers.count()).toBeGreaterThan(0);expect(await markers.evaluateAll(es=>es.every(e=>getComputedStyle(e).display==='none'||e.closest('.slot-guide')&&getComputedStyle(e.closest('.slot-guide')).display==='none'))).toBe(true);});
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('approved club horizontal row and lower risk '+viewport.width+'x'+viewport.height,async({page})=>{
+ await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html?batch=review');
+ const club=page.locator('[data-project-id="club"]'),back=club.locator('[data-preview-side="back"]');
+ for(const filled of [false,true]){
+  await page.locator('#filled').setChecked(filled);
+  for(const face of ['front','back'])await expect(club.locator('[data-preview-side="'+face+'"] .tile-title')).toHaveText(['Клуб','и ресторан']);
+  const b=await back.evaluate(async svg=>{const {measureTileBlocks}=await import('/physical-tile-zones.js');const blocks=Object.fromEntries(measureTileBlocks(svg.querySelector('[data-reviewed-layout]')).map(v=>[v.id,v.box]));const cells=[...svg.querySelectorAll('[data-component-slot]')].map(e=>{const {x,y,width,height}=e.getBBox();return {x,y,width,height}});return {blocks,cells};});
+  const [w,l,r]=b.cells;expect(w.y+w.height/2).toBeCloseTo(l.y+l.height/2,6);expect(w.y+w.height/2).toBeCloseTo(r.y+r.height/2,6);
+  expect(l.x+l.width).toBeLessThan(w.x);expect(w.x+w.width).toBeLessThan(r.x);
+  expect(b.blocks['fire-risk'].y).toBeGreaterThan(l.y+l.height);
+  expect(b.blocks.illustration.y+b.blocks.illustration.h).toBeLessThan(w.y);
+  await expect(back.locator('[data-icon="fire"]')).toHaveAttribute('width','3.5');
+  expect(await back.getAttribute('data-audit-issues'),await back.evaluate(e=>e.parentElement.querySelector('.audit-details')?.textContent)).toBe('0');
+ }
+});

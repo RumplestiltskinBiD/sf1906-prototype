@@ -98,7 +98,7 @@ test('completion Income appears on construction faces only across all reviewed p
  }
 });
 
-test('approved market back has centred two-line title, unframed art, risk in header and exactly three 8mm printed cells',()=>{
+test('approved market back has centred two-line title, unframed art, side risk and exactly three 8mm printed cells',()=>{
  const p=PROJECTS.find(p=>p.id==='wholesale_market'),doc=docStub();for(const d of [40,50,65])for(const filled of [false,true]){const g=doc.createElementNS('svg','g'),v=view(p,'back');drawReviewedTileArtwork(g,v,d,{surface:'#A58B43',filled});const n=flat(g),title=n.filter(x=>x.attrs.class==='tile-title');assert.deepEqual(title.map(x=>x.textContent),['Рынок','оптовый']);assert.ok(title.every(x=>Number(x.attrs.x)===d/2));assert.equal(n.filter(x=>x.attrs['data-align-row']==='new-type').length,4);assert.equal(n.filter(x=>x.attrs['data-art-band']).length,1);const cells=reviewedTileSlots(v,d);assert.equal(cells.length,3);assert.ok(cells.every(s=>s.w===8&&s.h===8&&Math.abs(s.y+4-Math.min(d*.718,d-11.8))<1e-9));}
 });
 
@@ -162,5 +162,29 @@ test('three standard functional faces keep proportional risk anchors and physica
   assert.equal(n.filter(x=>x.attrs['data-art-band']).length,1);
   if(id==='commission_house'){const formula=n.find(x=>x.attrs['data-worker-formula']==='commission');assert.ok(formula);assert.ok(flat(formula).some(x=>x.attrs['data-icon']==='project'));assert.ok(flat(formula).some(x=>x.textContent==='$4'));}
   if(id==='pub')assert.equal(slots.filter(s=>s.kind==='goods').length,2);
+ }
+});
+
+test('approved club uses catalog name, horizontal worker and two pink flanks, lower left fire',()=>{
+ const p=PROJECTS.find(x=>x.id==='club'),doc=docStub();
+ assert.equal(p.name,'Клуб и ресторан');
+ assert.deepEqual([p.open,p.income,p.prestige,p.landMin,p.risk.fire,p.risk.earthquake],[4,2,2,2,1,0]);
+ for(const d of [40,50,51,65])for(const filled of [false,true])for(const side of ['front','back']){
+  const v=view(p,side),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#624D73',filled});const n=flat(g);
+  assert.deepEqual(n.filter(x=>x.attrs.class==='tile-title').map(x=>x.textContent),['Клуб','и ресторан']);
+  if(side==='front'){assert.deepEqual(reviewedTileSlots(v,d).map(s=>s.resource),p.materials);continue;}
+  const [w,l,r]=reviewedTileSlots(v,d);assert.equal(w.kind,'worker');assert.deepEqual([l.kind,r.kind],['goods','goods']);
+  assert.ok(Math.abs(w.y+w.h/2-l.y-l.h/2)<1e-8&&Math.abs(w.y+w.h/2-r.y-r.h/2)<1e-8);
+  assert.ok(Math.abs(w.x-l.x-l.w-1)<1e-8&&Math.abs(r.x-w.x-w.w-1)<1e-8);
+  const fire=n.find(x=>x.attrs['data-icon']==='fire');assert.equal(Number(fire.attrs.width),3.5);
+  assert.ok(Math.abs((Number(fire.attrs.x)+1.75)/d-.285)<1e-8);assert.ok(Math.abs((Number(fire.attrs.y)+1.75)/d-.8)<1e-8);
+  assert.ok(n.some(x=>x.attrs['data-worker-formula']==='influence'));assert.ok(n.some(x=>x.attrs['data-art-band']));assert.ok(!n.some(x=>x.attrs['data-art-panel']));
+ }
+});
+test('approved market uses original completion icon and proportional fire 2',()=>{
+ const doc=docStub(),p=PROJECTS.find(x=>x.id==='wholesale_market');
+ for(const d of [40,50,65]){const g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,view(p,'back'),d,{surface:'#A58B43'});const n=flat(g),fire=n.find(x=>x.attrs['data-icon']==='fire'),completion=n.find(x=>x.attrs['data-icon']==='completion');
+ assert.ok(Math.abs((Number(fire.attrs.x)+1.75)/d-.17)<1e-8&&Math.abs((Number(fire.attrs.y)+1.75)/d-.69)<1e-8);
+ assert.equal(Number(fire.attrs.width),3.5);assert.ok(flat(fire).some(x=>x.textContent==='2'));assert.ok(flat(completion).some(x=>x.attrs.d==='M27 50L43 66L74 33'));
  }
 });

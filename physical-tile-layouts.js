@@ -12,7 +12,7 @@ export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission-in-slot',goods:0,art:'commission',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'standard'}),
  pub:Object.freeze({title:['Пивная'],goods:2,art:'pub',functionalArtBottom:.54,riskRow:'standard'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement-in-slot',goods:1,art:'shops',functionalArtBottom:.54,riskRow:'standard'}),
- wholesale_market:Object.freeze({title:['Оптовый рынок'],backTitle:Object.freeze(['Рынок','оптовый']),passive:'new-type',goods:3,art:'market',artBand:true}),
+ wholesale_market:Object.freeze({title:['Оптовый рынок'],backTitle:Object.freeze(['Рынок','оптовый']),passive:'new-type',goods:3,art:'market',artBand:true,riskRow:'standard'}),
  rare_goods_shop:Object.freeze({batch:2,title:['Лавка','редких товаров'],goods:0,art:'rare',wideShop:true,lowerRisk:true}),
  chinese_herbal_pharmacy:Object.freeze({batch:3,title:['Китайская','аптекарская лавка'],goods:0,art:'herbal',wideShop:true,lowerRisk:true,medicalIncome:true}),
  brewery:Object.freeze({batch:3,title:['Пивоварня'],goods:0,art:'brewery',tradeProducer:true,stockResource:'Beer',stockCapacity:2}),
@@ -20,7 +20,7 @@ export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  bakery:Object.freeze({batch:3,title:['Семейная','пекарная артель'],goods:0,art:'bakery',tradeProducer:true,stockResource:'Lumber',stockCapacity:1,bakery:true}),
  warehouse:Object.freeze({batch:2,title:['Большой склад'],storage:true,goods:0,art:'warehouse',functionalArtBottom:.52,riskRow:'last-storage'}),
  std_warehouse:Object.freeze({batch:2,title:['Строительный склад'],storage:true,goods:0,art:'standard-warehouse'}),
- club:Object.freeze({batch:2,title:['Ресторан и клуб'],action:'influence-in-slot',goods:2,art:'club'})
+ club:Object.freeze({batch:2,title:['Клуб','и ресторан'],action:'influence-in-slot',goods:2,art:'club',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'below-flanks'})
 });
 export const REVIEW_DIMENSIONS=Object.freeze({min:40,max:65,default:50,cut:8,cube:8,cubeCell:8,workerWidth:14,workerHeight:9});
 const NS='http://www.w3.org/2000/svg';
@@ -51,8 +51,10 @@ export function reviewedTileSlots(view,d){
   }else if(layout.artBand){
    addRow(view.live.capacity??layout.goods,Math.min(d*.718,d-11.8),'goods','Beer');
   }else if(layout.action==='influence-in-slot'){
-   const y=d*.56-Math.max(0,50-d)*.25;cells.push(rect(d/2,y,w,h,'worker'));
-   addRow(view.live.capacity??layout.goods,y+c+1,'goods','Beer');
+   // Symmetric flanks: same centre line as the worker, fixed pieces and 1mm gaps.
+   const y=d*.67;cells.push(rect(d/2,y,w,h,'worker'));
+   const capacity=view.live.capacity??layout.goods;
+   for(let i=0;i<capacity;i++)cells.push(rect(d/2+(i===0?-1:1)*(w/2+1+c/2),y,c,c,'goods','Beer'));
   }else{
    if(layout.action)cells.push(rect(d/2-(layout.goods?5.3:0),layout.riskRow==='standard'?functionalRow(d):workerRow(d),w,h,'worker'));
    const capacity=view.live.capacity??layout.goods;
@@ -70,7 +72,7 @@ export function reviewedSlotMargins(view,d,cutMm=REVIEW_DIMENSIONS.cut){
 // Reusable architectural band: no separate picture frame. Keep the artwork
 // inside the actual safe polygon rather than relying on clipping to hide errors.
 function drawArtBand(doc,g,d){
- const x=d*(1-Math.sqrt(3)/2)/2+1.7,w=d*Math.sqrt(3)/2-3.4,y=d*.294,h=d*.231;
+ const x=d*(1-Math.sqrt(3)/2)/2+2.15,w=d*Math.sqrt(3)/2-4.3,y=d*.30,h=d*.222;
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/30+')','data-art-band':'true'});
  const p=(d,fill,stroke='none',sw=.5)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
  band.append(e(doc,'rect',{x:0,y:0,width:100,height:30,fill:'#ACBAB9'}));
@@ -89,6 +91,7 @@ function drawArtBand(doc,g,d){
  for(const x of [10,30,61,80])band.append(e(doc,'rect',{x,y:25.3,width:3,height:2.5,fill:'#8E6744',stroke:'#66513D','stroke-width':.3}));
  for(const x of [20,47,76]){band.append(e(doc,'circle',{cx:x,cy:24.2,r:.65,fill:'#C6A586'}));p('M'+(x-.8)+' 25h1.6l.2 2h-2Z M'+(x-.5)+' 27v1M'+(x+.5)+' 27v1','#454B47','#454B47',.4);}
  g.append(band);
+ for(const yy of [y,y+h])g.append(e(doc,'line',{x1:x,y1:yy,x2:x+w,y2:yy,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round'}));
 }
 // Align painted bounds in mounted SVG, at the same reference scale used by
 // geometry audit. Future effect rows reuse data-align-row rather than offsets.
@@ -235,6 +238,7 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
 function functionalRiskAnchors(slots,layout,d){
  const {fireX,earthquakeX,rowY,riskSize:size}=FUNCTIONAL_TILE_ANCHORS;
  if(layout.riskRow==='standard')return {left:d*fireX-size/2,right:d*earthquakeX-size/2,y:d*rowY-size/2,size};
+ if(layout.riskRow==='below-flanks')return {left:d*.285-size/2,right:d*.715-size/2,y:d*.80-size/2,size};
  const row=layout.riskRow==='last-storage'?slots.filter(s=>s.y===Math.max(...slots.map(v=>v.y))):slots;
  const left=Math.min(...row.map(s=>s.x)),right=Math.max(...row.map(s=>s.x+s.w));
  const anchor=layout.riskRow==='worker'?row.find(s=>s.kind==='worker'):row[0];
