@@ -92,7 +92,7 @@ test('building type stripes render in market, office, completed buildings and ma
   await expect(completed).toBeVisible();
   expect(await completed.getAttribute('style')).toContain('#353B40');
 
-  const active=page.locator('.construction-card.active-build.typed-project').filter({hasText:'Ресторан и клуб'});
+  const active=page.locator('.construction-card.active-build.typed-project').filter({hasText:'Клуб и ресторан'});
   await expect(active).toBeVisible();
   const activeStyle=await active.getAttribute('style');
   expect(activeStyle).toContain('#624D73');
@@ -1450,7 +1450,7 @@ test('Delivery load panel shows active construction material needs before cargo 
   const needs=page.locator('.delivery-needs-panel');
   await expect(needs).toBeVisible();
   await expect(needs).toContainText('НУЖНО НА СТРОЙКАХ');
-  await expect(needs).toContainText('Ресторан и клуб');
+  await expect(needs).toContainText('Клуб и ресторан');
   await expect(needs).toContainText('Д1');
   await expect(needs).toContainText('К2');
 });

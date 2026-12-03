@@ -23,7 +23,7 @@ for(const viewport of [{width:390,height:844},{width:932,height:430},{width:1366
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await seed(page,s);await page.goto('/');
     const market=page.locator('#projectMarket .project-card');
-    const cottages=market.filter({hasText:'Пригородные викторианские коттеджи'}).first();
+    const cottages=market.filter({hasText:'Викторианские коттеджи'}).first();
     const brick=market.filter({hasText:'Кирпичный комплекс'}).first();
     const school=market.filter({hasText:'Муниципальная начальная школа'}).first();
     await expect(cottages).toBeVisible();
