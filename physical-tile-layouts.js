@@ -106,6 +106,9 @@ export function alignReviewedRows(root,measure){
   const bounds=row.map(n=>boxes.get(n.getAttribute('data-layout-block')));
   if(bounds.some(b=>!b))continue;
   const cx=Number(row[0].getAttribute('data-row-x')),cy=Number(row[0].getAttribute('data-row-y')),gap=Number(row[0].getAttribute('data-row-gap'));
+  // Symmetric construction requirements use fixed optical centres instead of equal edge gaps.
+  const step=Number(row[0].getAttribute('data-row-step'));
+  if(step>0){row.forEach((n,i)=>{const b=bounds[i],x=cx+(i-(row.length-1)/2)*step;n.setAttribute('transform','translate('+(x-b.x-b.w/2)+' '+(cy-b.y-b.h/2)+')');});continue;}
   let x=cx-(bounds.reduce((s,b)=>s+b.w,0)+gap*(row.length-1))/2;
   row.forEach((n,i)=>{const b=bounds[i];n.setAttribute('transform','translate('+(x-b.x)+' '+(cy-b.y-b.h/2)+')');x+=b.w+gap;});
  }
@@ -277,18 +280,18 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const slots=reviewedTileSlots(view,d),front=view.side==='front';
  const title=!front&&layout.backTitle?layout.backTitle:layout.title;
  const dense=front&&layout.denseMaterials;
- const font=d*(title.length===3?.049:!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
- title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(title.length===3?.162+i*.06:dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
+ const font=d*(title.length===3?.044:!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
+ title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(title.length===3?.166+i*.053:dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
  if(front){
   const hasLandMin=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
   const hasLandMax=view.catalog.landMax!==null&&view.catalog.landMax!==undefined;
   const hasLandRequirement=hasLandMin||hasLandMax;
   const freeLand=view.catalog.freeLandDistrict;
   if(layout.centerRequirements){
-   const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':d*.345,'data-row-gap':d*.045};
-   block('price','price',row);text(d*.32,d*.375,'$'+view.catalog.open,d*.09);
+   const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':d*.345,'data-row-step':d*.22};
+   block('price','price',row);text(d*.28,d*.375,'$'+view.catalog.open,d*.09);
    if(hasLandRequirement){block('land-requirement','requirement',row);icon('land',d*.44,d*.285,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);}
-   for(const service of view.catalog.accessAll??[]){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];if(id){block('access-'+service,'requirement',row);icon(id,d*.62,d*.285,d*.12);}}
+   for(const service of view.catalog.accessAll??[]){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];if(id){block('access-'+service,'requirement',row);icon(id,d*.66,d*.285,d*.12);}}
   }else{
   block('price','price');text(d*(freeLand?.29:layout.port?.44:hasLandRequirement?(layout.residential?.38:.57):.5),d*(dense?.353:.375),view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
   if(freeLand){block('free-land','requirement');icon('land',d*.43,d*.30,d*.085,'0$');text(d*.645,d*.365,freeLand==='chinatown'?'Chinatown':freeLand,d*.038);}
