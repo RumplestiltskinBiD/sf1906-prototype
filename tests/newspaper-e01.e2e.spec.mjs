@@ -47,7 +47,7 @@ for(const vp of viewports){
   await expect(page.locator('[data-complete-build="HOUSE"]')).toBeVisible();
   await page.locator('[data-complete-build="HOUSE"]').click();
   await expect(page.locator('.e01-rental-choice')).toBeVisible();
-  await expect(page.locator('.e01-rental-choice')).toContainText('Рабочий доходный дом');
+  await expect(page.locator('.e01-rental-choice')).toContainText('Арендные резиденции');
   await expect(page.locator('[data-e01-choice="cash"]')).toBeVisible();
   const pending=await read(page);
   expect(pending.constructions[0].status).toBe('complete');
