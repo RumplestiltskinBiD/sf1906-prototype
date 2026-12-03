@@ -57,7 +57,7 @@ test('desktop: compact map shortcut shows active construction and warehouse; off
   await page.locator('#cityObjectsShortcut').click();
   const section=page.locator('#officeConstructionsTitle');
   await expect(section).toHaveText('Стройки и здания');
-  const home=page.locator('#officeContent .construction-card.active-build').filter({hasText:'Рабочий доходный дом'});
+  const home=page.locator('#officeContent .construction-card.active-build').filter({hasText:'Арендные резиденции'});
   await expect(home).toBeVisible();
   await expect(home.locator('.construction-need-label')).toContainText('Осталось привезти:');
   await expect(home.locator('.construction-need-label')).toContainText('Дерево ×1');
@@ -80,7 +80,7 @@ for(const viewport of [{width:390,height:844},{width:932,height:430}]){
     await expect(page.locator('#cityOverviewPanel')).toHaveCount(0);
     await expect(page.locator('#cityObjectsShortcut')).toBeHidden();
     await expect(page.locator('#mobileObjectStrip')).toHaveClass(/active/);
-    await expect(page.locator('#mobileObjectStrip')).toContainText('Рабочий доходный дом');
+    await expect(page.locator('#mobileObjectStrip')).toContainText('Арендные резиденции');
     await expect(page.locator('#mobileObjectStrip')).toContainText('ОСТ:');
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
     expect(overflow).toBe(false);
