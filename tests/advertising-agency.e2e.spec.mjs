@@ -30,7 +30,7 @@ for(const viewport of viewports){
     s.phase='declare';s.view='hall';s.declarationIndex=0;s.market[0].id='ad_agency';
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await seed(page,s);
-    const card=page.locator('#projectMarket .project-card').filter({hasText:'Городское рекламное агентство'}).first();
+    const card=page.locator('#projectMarket .project-card').filter({hasText:'Рекламное агентство'}).first();
     await expect(card).toBeVisible();
     await expect(card).toContainText('Стоимость земли 2+');
     await expect(card).toContainText('Рекламная кампания');
