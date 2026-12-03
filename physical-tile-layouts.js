@@ -5,6 +5,8 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ bureau:Object.freeze({batch:6,title:['Бюро','строительное'],action:'land-contract-in-slot',goods:0,art:'bureau',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,riskRow:'below-wide-art'}),
+ ad_agency:Object.freeze({batch:6,title:['Агентство','рекламное'],action:'advertising-in-slot',goods:0,art:'advertising',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,riskRow:'below-wide-art'}),
  luxury:Object.freeze({batch:5,residential:true,title:['Роскошные','апартаменты'],goods:0,art:'luxury',riskRow:'standard',centerRequirements:true}),
  cottages:Object.freeze({batch:5,residential:true,title:['Коттеджи','викторианские'],goods:0,art:'cottages',riskRow:'standard',firstDistrictBonus:true}),
  tenement:Object.freeze({batch:4,residential:true,title:['Арендные','резиденции'],goods:0,art:'rental',riskRow:'standard'}),
@@ -35,6 +37,7 @@ const goodsRow=d=>d*.635;
 // Proportional anchors are stable across tile diameters; physical pieces and risk glyphs retain millimetre dimensions.
 export const FUNCTIONAL_TILE_ANCHORS=Object.freeze({fireX:.17,earthquakeX:.83,rowY:.69,riskSize:3.5});
 const functionalRow=d=>d*FUNCTIONAL_TILE_ANCHORS.rowY;
+const wideArtWorkerRow=d=>Math.max(functionalRow(d),d*(STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio)+REVIEW_DIMENSIONS.workerHeight/2+1);
 export function reviewedTileSlots(view,d){
  const layout=REVIEWED_TILE_LAYOUTS[view.projectId];if(!layout)return [];
  const {cubeCell:c,workerWidth:w,workerHeight:h}=REVIEW_DIMENSIONS;
@@ -58,7 +61,7 @@ export function reviewedTileSlots(view,d){
    const capacity=view.live.capacity??layout.goods;
    for(let i=0;i<capacity;i++)cells.push(rect(d/2+(i===0?-1:1)*(w/2+1+c/2),y,c,c,'goods','Beer'));
   }else{
-   if(layout.action)cells.push(rect(d/2-(layout.goods?5.3:0),layout.riskRow==='standard'?functionalRow(d):workerRow(d),w,h,'worker'));
+   if(layout.action)cells.push(rect(d/2-(layout.goods?5.3:0),layout.preferredArt?wideArtWorkerRow(d):layout.riskRow==='standard'?functionalRow(d):workerRow(d),w,h,'worker'));
    const capacity=view.live.capacity??layout.goods;
    for(let i=0;i<capacity;i++)cells.push(rect(layout.action?d/2+8.3:d/2+(i-(capacity-1)/2)*(c+1),layout.riskRow==='standard'?functionalRow(d):goodsRow(d),c,c,'goods','Beer'));
   }
@@ -74,7 +77,7 @@ export function reviewedSlotMargins(view,d,cutMm=REVIEW_DIMENSIONS.cut){
 // Reusable architectural band: no separate picture frame. Keep the artwork
 // inside the actual safe polygon rather than relying on clipping to hide errors.
 function drawArtBand(doc,g,d){
- const x=d*(1-Math.sqrt(3)/2)/2+2.15,w=d*Math.sqrt(3)/2-4.3,y=d*.30,h=d*.222;
+ const x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,y=d*.30,h=d*.222;
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/30+')','data-art-band':'true'});
  const p=(d,fill,stroke='none',sw=.5)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
  band.append(e(doc,'rect',{x:0,y:0,width:100,height:30,fill:'#ACBAB9'}));
@@ -115,7 +118,7 @@ export function alignReviewedRows(root,measure){
 }
 // Shared wide architectural strip for the two contraband receivers.
 function drawWideShop(doc,g,art,d){
- const ph=art==='herbal',x=d*(1-Math.sqrt(3)/2)/2+2.15,y=d*.30,w=d*Math.sqrt(3)/2-4.3,h=d*.32;
+ const ph=art==='herbal',x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,y=d*STYLE.artBandTopRatio,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,h=d*STYLE.preferredArtHeightRatio;
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
  const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
  const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
@@ -142,7 +145,7 @@ function drawWideShop(doc,g,art,d){
 }
 // Reusable wide producer illustration strip; fixed physical slots below.
 function drawProducer(doc,g,art,d){
- const approved=true,x=d*(1-Math.sqrt(3)/2)/2+2.15,y=d*.30,w=d*Math.sqrt(3)/2-4.3,h=d*(art==='bakery'?.224:.29);
+ const approved=true,x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,y=d*.30,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,h=d*(art==='bakery'?.224:.29);
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
  const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
  const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
@@ -168,7 +171,7 @@ function drawProducer(doc,g,art,d){
 }
 // Housing candidates share the established broad, unframed architectural strip.
 function drawHousing(doc,g,art,d){
- const x=d*(1-Math.sqrt(3)/2)/2+2.15,y=d*.30,w=d*Math.sqrt(3)/2-4.3,h=d*.32;
+ const x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,y=d*STYLE.artBandTopRatio,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,h=d*STYLE.preferredArtHeightRatio;
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
  const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
  const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
@@ -207,8 +210,8 @@ function drawHousing(doc,g,art,d){
 }
 function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
  const large=art==='rare',band=Number.isFinite(bandBottom);
- const x=band?d*(1-Math.sqrt(3)/2)/2+2.15:d*(large?.18:.285),y=band?d*bandTop:d*(large?.455:.305),
-       sx=band?(d*Math.sqrt(3)/2-4.3)/100:d*(large?.0064:.0043),sy=band?d*(bandBottom-bandTop)/60:d*(large?.0039:.0024);
+ const x=band?d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm:d*(large?.18:.285),y=band?d*bandTop:d*(large?.455:.305),
+       sx=band?(d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm)/100:d*(large?.0064:.0043),sy=band?d*(bandBottom-bandTop)/60:d*(large?.0039:.0024);
  // Panel is part of the measured art block, not an unchecked decoration.
  const pad=STYLE.panelPadding;
  if(!band)g.append(e(doc,'rect',{x:x-pad,y:y-pad,width:100*sx+2*pad,height:60*sy+2*pad,rx:STYLE.panelRadius,fill:STYLE.panelFill,stroke:STYLE.panelStroke,'stroke-width':.18,'stroke-linejoin':'round','data-art-panel':'true'}));
@@ -220,7 +223,24 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
   group.append(e(doc,'rect',{x:0,y:46,width:100,height:14,fill:'#9B8C74'}));
   path('M0 55L100 48 M15 60L36 49 M86 60L65 49','none','#D3C4A7');
  }else group.append(e(doc,'ellipse',{cx:50,cy:52,rx:46,ry:6,fill:'#514629',opacity:.19}));
- if(art==='commission'){
+ if(art==='bureau'||art==='advertising'){
+  // Approved 100×40 sketch, inside the shared 100×60 architecture band.
+  const scene=e(doc,'g',{transform:'scale(1 1.5)'});group.append(scene);
+  const r=(x,y,width,height,fill,stroke='none',sw=.6)=>scene.append(e(doc,'rect',{x,y,width,height,fill,stroke,'stroke-width':sw}));
+  const p=(d,fill,stroke='none',sw=.6)=>scene.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
+  const sign=(x,y,value,size)=>scene.append(e(doc,'text',{x,y,'text-anchor':'middle','font-family':STYLE.titleFont,'font-size':size,fill:TILE_INK},value));
+  r(0,0,100,40,'#B5C0BD');p('M0 13H10V7H18V37H0Z M84 7H92V14H100V37H84Z','#8C8B83');r(0,34,100,6,'#8B8070');
+  if(art==='bureau'){
+   p('M10 13 L23 4 H78 L91 13Z','#48575C','#524C43');r(14,13,73,22,'#C5AE88','#736048');r(19,14,63,4,'#897256');
+   for(const x of [23,36,49,62,75])r(x-3,20,6,8,'#425458','#E8D8B8',.7);
+   r(42,29,16,6,'#60513C');r(33,14.6,34,3,'#544A3B');sign(50,17,'BUILDERS',2.6);
+  }else{
+   r(17,6,65,29,'#B1A48E','#645A50');p('M14 6H85V9H14Z M19 2H80V6H19Z','#5D6462');
+   for(const y of [12,20,28])for(const x of [24,36,48,60,72])r(x,y,6.5,5,'#47565C','#E0D3B7',.7);
+   r(23,24.8,54,3.7,'#67483B');sign(50,27.6,'ADVERTISING',3);r(43,29.2,14,6.3,'#75624E');
+  }
+  p('M0 38H100 M17 35L12 40 M85 35L92 40','none','#C9B89A',.7);
+ }else if(art==='commission'){
   path('M8 14L65 21V52L8 45Z','#D1BFA0');path('M65 21L91 8V40L65 52Z','#9E8167');path('M4 14L30 0L95 8L65 23Z','#786258');
   for(let r=0;r<2;r++)for(let c=0;c<4;c++)group.append(e(doc,'path',{transform:'translate('+(15+c*12)+' '+(22+r*12+c*1.4)+')',d:'M0 10V2Q4 -2 8 2V10Z',fill:'#405960',stroke:'#E0CFB0','stroke-width':1.1}));
  }else if(art==='pub'){
@@ -255,6 +275,10 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
 // Shared anchors follow the functional row, not absolute tile coordinates.
 function functionalRiskAnchors(slots,layout,d){
  const {fireX,earthquakeX,rowY,riskSize:size}=FUNCTIONAL_TILE_ANCHORS;
+ if(layout.riskRow==='below-wide-art'){
+  const y=wideArtWorkerRow(d),x=Math.max(d*fireX,d*(1-Math.sqrt(3)/2)/2+Math.sqrt(3)*Math.max(0,y+size/2-d*.75)+3+size/2);
+  return {left:x-size/2,right:d-x-size/2,y:y-size/2,size};
+ }
  if(layout.riskRow==='standard')return {left:d*fireX-size/2,right:d*earthquakeX-size/2,y:d*rowY-size/2,size};
  if(layout.riskRow==='below-flanks')return {left:d*.31-size/2,right:d*.69-size/2,y:d*.80-size/2,size};
  const row=layout.riskRow==='last-storage'?slots.filter(s=>s.y===Math.max(...slots.map(v=>v.y))):slots;
@@ -314,7 +338,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    // Create a semantic block only when it receives visible content.
    // Inline income values are part of the icon, not a second empty block.
    if(r.type==='land'){block('reward-land','reward');icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));}
-   else if(layout.tradeProducer||layout.residential){block('reward-income-value','reward');icon('income',layout.firstDistrictBonus?d*.21:dense?d*.36:x-d*.065,d*(dense?.78:.665),d*(dense?.114:.13),r.value);}
+   else if(layout.tradeProducer||layout.residential||layout.inlineIncome){block('reward-income-value','reward');icon('income',layout.firstDistrictBonus?d*.21:dense?d*.36:x-d*.065,d*(dense?.78:.665),d*(dense?.114:.13),r.value);}
    else{block('reward-income','reward');icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
   });
   if(layout.firstDistrictBonus&&view.catalog.firstDistrictBonus){block('reward-first-district','reward');text(d*.55,d*.716,'Первое в районе',d*.038);text(d*.55,d*.782,'→ $'+view.catalog.firstDistrictBonus,d*.054);}
@@ -390,7 +414,12 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   if(stock){const size=layout.bakery?3.8:Math.min(4.5,s.w-2);icon(layout.bakery?'lumber':'production',s.x+(s.w-size)/2,s.y+(s.h-size)/2,size);}
   if(neutral){const inset=STYLE.cellInsetMm;target.append(e(doc,'rect',{x:s.x+inset,y:s.y+inset,width:s.w-2*inset,height:s.h-2*inset,rx:.28,fill:'none',stroke:STYLE.cellInset,'stroke-width':.18,'stroke-linejoin':'round','data-cell-inset':'true'}));}
   if(worker){
-   if(layout.action==='commission-in-slot'){
+   if(layout.action==='land-contract-in-slot'||layout.action==='advertising-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':layout.action==='land-contract-in-slot'?'land-contract':'advertising'}),label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
+    if(layout.action==='land-contract-in-slot')formula.append(label(7,2.7,'След. участок',1.65),renderTileIcon(doc,'land',{x:s.x+4,y:s.y+2.9,size:6,ink,surface,value:'−$2'}));
+    else formula.append(label(3.1,5.3,'$2',2.4),e(doc,'path',{d:'M'+(s.x+5.3)+' '+(s.y+4.5)+'h2.4m-.75-.75l.75.75-.75.75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),renderTileIcon(doc,'income',{x:s.x+8,y:s.y+2.1,size:4.8,ink,surface,value:'+2'}));
+    target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='commission-in-slot'){
     const formula=e(doc,'g',{'data-worker-formula':'commission'}),cx=s.x+s.w/2,cy=s.y+s.h/2;
     formula.append(renderTileIcon(doc,'project',{x:cx-5.4,y:cy-1.75,size:3.5,ink,surface}),e(doc,'path',{d:'M'+(cx-1.1)+' '+cy+'h3m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),e(doc,'text',{x:cx+4.3,y:cy+.9,'font-size':2.8,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},'$4'));
     target.append(formula);
