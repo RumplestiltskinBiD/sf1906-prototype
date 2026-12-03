@@ -22,7 +22,7 @@ jobs:
       - name: Early browser tile smoke — approved functional tiles
         run: npx playwright test tests/physical-tile-zones.e2e.spec.mjs --grep "approved wide functional tiles and contained procurement"
       - name: Early browser tile smoke — club and market
-        run: npx playwright test tests/physical-tile-stage3.e2e.spec.mjs --grep "approved club horizontal row|market approved art band|rare goods and pharmacy approved lower fire|approved producers print arrows|approved bakery and standard warehouse|luxury construction price and requirements centered|shops and club symmetric plain construction requirements"
+        run: npx playwright test tests/physical-tile-stage3.e2e.spec.mjs --grep "approved club horizontal row|market approved art band|rare goods and pharmacy approved lower fire|approved producers print arrows|approved bakery and standard warehouse|luxury construction price and requirements centered|shops and club symmetric plain construction requirements|all approved land optical offsets and port warehouse construction"
       - name: Early browser tile smoke — three housing viewports
         run: npx playwright test tests/physical-tile-stage3.e2e.spec.mjs --grep "housing candidates share printed style and catalog values"
       - name: Core and static tests

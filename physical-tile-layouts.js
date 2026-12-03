@@ -1,6 +1,6 @@
 // Reviewed physical-tile layouts. Presentation only; numbers for price,
 // materials, VP, Income, risks and requirements come from createTileView.
-import {renderTileIcon,renderTileRequirement,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js';
+import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
@@ -108,7 +108,7 @@ export function alignReviewedRows(root,measure){
   const cx=Number(row[0].getAttribute('data-row-x')),cy=Number(row[0].getAttribute('data-row-y')),gap=Number(row[0].getAttribute('data-row-gap'));
   // Symmetric construction requirements use fixed optical centres instead of equal edge gaps.
   const step=Number(row[0].getAttribute('data-row-step'));
-  if(step>0){row.forEach((n,i)=>{const b=bounds[i],x=cx+(i-(row.length-1)/2)*step;n.setAttribute('transform','translate('+(x-b.x-b.w/2)+' '+(cy-b.y-b.h/2)+')');});continue;}
+  if(step>0){row.forEach((n,i)=>{const b=bounds[i],x=cx+(i-(row.length-1)/2)*step;n.setAttribute('transform','translate('+(x-b.x-b.w/2)+' '+(cy+Number(n.getAttribute('data-row-offset-y')||0)-b.y-b.h/2)+')');});continue;}
   let x=cx-(bounds.reduce((s,b)=>s+b.w,0)+gap*(row.length-1))/2;
   row.forEach((n,i)=>{const b=bounds[i];n.setAttribute('transform','translate('+(x-b.x)+' '+(cy-b.y-b.h/2)+')');x+=b.w+gap;});
  }
@@ -287,18 +287,19 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   const hasLandMax=view.catalog.landMax!==null&&view.catalog.landMax!==undefined;
   const hasLandRequirement=hasLandMin||hasLandMax;
   const freeLand=view.catalog.freeLandDistrict;
-  if(layout.centerRequirements){
-   const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':d*.345,'data-row-step':d*.22};
-   const serviceCount=(view.catalog.accessAll??[]).filter(s=>['fire','clinic','police'].includes(s)).length;
-   const count=1+Number(hasLandRequirement)+serviceCount,first=.5-(count-1)*.11;
-   block('price','price',row);text(d*first,d*.375,'$'+view.catalog.open,d*.09);
-   if(hasLandRequirement){block('land-requirement','requirement',row);icon('land',d*(first+.22-.06),d*.285,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);}
-   for(const service of view.catalog.accessAll??[]){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];if(id){block('access-'+service,'requirement',row);icon(id,d*.66,d*.285,d*.12);}}
-  }else{
-  block('price','price');text(d*(freeLand?.29:layout.port?.44:hasLandRequirement?(layout.residential?.38:.57):.5),d*(dense?.353:.375),view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
-  if(freeLand){block('free-land','requirement');icon('land',d*.43,d*.30,d*.085,'0$');text(d*.645,d*.365,freeLand==='chinatown'?'Chinatown':freeLand,d*.038);}
-  if(layout.port){block('port-requirement','requirement');icon('port',d*.54,d*.294,d*.094);}
-  if(hasLandRequirement){block('land-requirement','requirement');const v=hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax;if(layout.residential)icon('land',d*.56,d*(dense?.272:.294),d*.12,v);else target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:v,label:'Стоимость земли '+v}));}
+  const services=(view.catalog.accessAll??[]).filter(s=>['fire','clinic','police'].includes(s));
+  if(!view.standard&&(layout.centerRequirements||hasLandRequirement||freeLand||layout.port)){
+   const step=freeLand?.36:.22,cy=d*(dense?.316:.345),count=1+Number(hasLandRequirement)+Number(Boolean(freeLand))+Number(Boolean(layout.port))+services.length,first=.5-(count-1)*step/2;
+   const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':cy,'data-row-step':d*step};
+   const landRow={...row,'data-row-offset-y':STYLE.landRequirementOffsetMm};
+   let slot=0;
+   block('price','price',row);text(d*first,d*(dense?.353:.375),'$'+view.catalog.open,d*.09);slot++;
+   if(hasLandRequirement){block('land-requirement','requirement',landRow);icon('land',d*(first+slot*step-.06),cy-d*.06+STYLE.landRequirementOffsetMm,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);slot++;}
+   if(freeLand){block('free-land','requirement',landRow);const x=d*(first+slot*step);icon('land',x-d*.16,cy-d*.06+STYLE.landRequirementOffsetMm,d*.12,'0$');text(x+d*.07,cy+d*.02+STYLE.landRequirementOffsetMm,freeLand==='chinatown'?'Chinatown':freeLand,d*.038);slot++;}
+   if(layout.port){block('port-requirement','requirement',row);icon('port',d*(first+slot*step-.06),cy-d*.06,d*.12);slot++;}
+   for(const service of services){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];block('access-'+service,'requirement',row);icon(id,d*(first+slot*step-.06),cy-d*.06,d*.12);slot++;}
+  }else if(!view.standard){
+   block('price','price');text(d*.5,d*(dense?.353:.375),'$'+view.catalog.open,d*.09);
   }
   // The two thin rules are measured just like other content. On compact
   // sizes any insufficient space is reported, not hidden by shrinking parts.
