@@ -7,8 +7,8 @@ import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
  tenement:Object.freeze({batch:4,residential:true,title:['Арендные','резиденции'],goods:0,art:'rental',riskRow:'standard'}),
  residential_quarter:Object.freeze({batch:4,residential:true,title:['Жилой квартал'],goods:0,art:'quarter',riskRow:'standard'}),
- speculative:Object.freeze({batch:4,draft:true,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame',riskRow:'standard'}),
- brickapartments:Object.freeze({batch:4,draft:true,residential:true,denseMaterials:true,title:['Комплекс','кирпичный'],goods:0,art:'brick',riskRow:'standard'}),
+ speculative:Object.freeze({batch:4,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame',riskRow:'standard'}),
+ brickapartments:Object.freeze({batch:4,residential:true,denseMaterials:true,title:['Комплекс','кирпичный'],goods:0,art:'brick',riskRow:'standard'}),
  commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission-in-slot',goods:0,art:'commission',functionalArtTop:.30,functionalArtBottom:.54,riskRow:'standard'}),
  pub:Object.freeze({title:['Пивная'],goods:2,art:'pub',functionalArtBottom:.54,riskRow:'standard'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement-in-slot',goods:1,art:'shops',functionalArtBottom:.54,riskRow:'standard'}),
