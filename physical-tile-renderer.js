@@ -84,7 +84,7 @@ export function drawTileArtwork(g,v,s,shape,colors=categoryColors(v.categories))
 }
 // geometry is the same slotGeometry result used by manufacturing diagnostics.
 // Namespace is explicit so multiple render surfaces can coexist without clip ID collisions.
-export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,rotation=0,cut='corner',cutMm=8,clearanceMm=.5,namespace='physical-face',className='',holeClass='',warning=false,palette=BUILDING_TYPE_COLORS,filled=false,reviewed=true,productionMark='left'}){
+export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,rotation=0,cut='corner',cutMm=8,clearanceMm=.5,namespace='physical-face',className='',holeClass='',warning=false,palette=BUILDING_TYPE_COLORS,filled=false,reviewed=true,productionMark='left',reviewDrafts=false}){
  if(!/^[a-zA-Z0-9_-]+$/.test(namespace)||!/^[a-zA-Z0-9_-]+$/.test(view.slotId))throw Error('Invalid SVG tile namespace or slot ID');
  const element=(...args)=>svgElement(doc,...args),s=sizeMm*unitsPerMm,n=SHAPE_SIDES[shape],poly=shape!=='square';
  const origin={x:geometry.center.x-s/2,y:geometry.center.y-s/2};
@@ -128,7 +128,7 @@ export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,ro
     const clipId=namespace+'-'+view.slotId,clip=element('clipPath',{id:clipId});
     clip.append(element('path',{d:path}));face.append(clip);
     const artwork=element('g',{'clip-path':'url(#'+clipId+')'});
-    const reviewedFit=reviewed&&shape==='hex'&&sizeMm>=REVIEW_DIMENSIONS.min&&sizeMm<=REVIEW_DIMENSIONS.max&&colors.length>0&&REVIEWED_TILE_LAYOUTS[view.projectId];
+    const reviewedFit=reviewed&&shape==='hex'&&sizeMm>=REVIEW_DIMENSIONS.min&&sizeMm<=REVIEW_DIMENSIONS.max&&colors.length>0&&REVIEWED_TILE_LAYOUTS[view.projectId]&&(reviewDrafts||!REVIEWED_TILE_LAYOUTS[view.projectId].draft);
     if(reviewedFit){
      // Printed border/texture are behind semantic content, use exact die
      // contour and a constant-mm inset. The content audit remains unchanged.

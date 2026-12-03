@@ -5,6 +5,10 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ tenement:Object.freeze({batch:4,draft:true,residential:true,title:['Арендные','резиденции'],goods:0,art:'rental'}),
+ residential_quarter:Object.freeze({batch:4,draft:true,residential:true,title:['Жилой квартал'],goods:0,art:'quarter'}),
+ speculative:Object.freeze({batch:4,draft:true,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame'}),
+ brickapartments:Object.freeze({batch:4,draft:true,residential:true,denseMaterials:true,title:['Комплекс','кирпичный'],goods:0,art:'brick'}),
  commission_house:Object.freeze({title:['Дом','брокеров'],action:'commission',goods:0,art:'commission'}),
  pub:Object.freeze({title:['Пивная'],goods:2,art:'pub'}),
  shops:Object.freeze({title:['Торговый ряд'],action:'procurement',goods:1,art:'shops'}),
@@ -32,7 +36,8 @@ export function reviewedTileSlots(view,d){
  const cells=[];
  if(view.side==='front'){
   const row=view.required;
-  row.forEach((m,i)=>cells.push(rect(d/2+(i-(row.length-1)/2)*(c+1),d*.535,c,c,'material',m)));
+  if(layout.denseMaterials){const rows=[row.slice(0,3),row.slice(3)];rows.forEach((r,j)=>r.forEach((m,i)=>cells.push(rect(d/2+(i-(r.length-1)/2)*(c+1),d*.57+(j-.5)*(c+1),c,c,'material',m))));}
+  else row.forEach((m,i)=>cells.push(rect(d/2+(i-(row.length-1)/2)*(c+1),d*.535,c,c,'material',m)));
  }else{
   const addRow=(n,y,kind,resource=null)=>{for(let i=0;i<n;i++)cells.push(rect(d/2+(i-(n-1)/2)*(c+1),y,c,c,kind,resource));};
   if(layout.tradeProducer){addRow(layout.stockCapacity,d*(layout.bakery?.765:.72),'stock',layout.stockResource);}
@@ -148,6 +153,34 @@ function drawProducer(doc,g,art,d){
  for(const x of [7,46,87]){band.append(e(doc,'ellipse',{cx:x,cy:57,rx:2.2,ry:.7,fill:'#51483E',opacity:.4}),e(doc,'circle',{cx:x,cy:49,r:1.1,fill:'#C6A586'}));p('M'+(x-1.6)+' 50.5h3.2l.8 4h-4.8Z M'+(x-1)+' 54v3 M'+(x+1)+' 54v3','#454B47','#454B47',.65);}
  g.append(band);
 }
+// Housing candidates share the established broad, unframed architectural strip.
+function drawHousing(doc,g,art,d){
+ const x=d*.102,y=d*.308,w=d*.796,h=d*.414;
+ const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
+ const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
+ r(0,0,100,60,'#AEBEB9');p('M0 22H8V11H14V18H23V42H0Z M82 18H89V7H95V14H100V49H82Z','#A7AA96');r(0,49,100,11,'#9E927C');p('M0 55L100 51 M20 60L34 51 M82 60L69 51','none','#CEBFA6',.7);
+ if(art==='brick'||art==='rental'){
+  const brick=art==='brick',front=brick?'#A96D55':'#BEA384',side=brick?'#8D5845':'#937D64';
+  p('M9 10H72V53H9Z',front,'#755142');p('M72 10L95 3V43L72 53Z',side,'#755142');p('M7 10L30 2H94L72 12Z','#70625A','#584C45',.8);r(9,11,63,4,'#D2AB87');
+  for(const yy of (brick?[18,29,40]:[18,32]))for(const xx of [14,28,42,56]){p('M'+xx+' '+(yy+8)+'v-5q4.5 -6 9 0v5Z','#42585D','#D9BA96',.9);p('M'+(xx+4.5)+' '+yy+'v8','none','#C9AD91',.5);}
+  for(const yy of [27,38,49])p('M10 '+yy+'H72','none','#D0A082',.9);
+  for(const yy of [20,32])for(const xx of [77,86])p('M'+xx+' '+yy+'l6 -3v8l-6 3Z','#40585A','#C19D81');
+  p('M35 53V44Q40 36 45 44V53Z','#594C43','#E0BC99',.8);
+ }else{
+  const quarter=art==='quarter',n=quarter?4:3,step=quarter?23:30,base=quarter?4:7,bw=quarter?21:27;
+  for(let i=0;i<n;i++){
+   const xx=base+i*step,yy=quarter?(i%2?3:0):(i===1?-2:3),roof=quarter?['#76564A','#67766D','#846C50','#79594E'][i]:'#82705A';
+   r(xx,yy+18,bw,33,quarter?['#CDB69C','#A9B6A1','#D5C2A0','#BE9B84'][i]:i===1?'#BCAD8E':'#C5AD86','#82725B',.7);
+   p(quarter?'M'+(xx-1)+' '+(yy+18)+'L'+(xx+bw/2)+' '+(yy+4)+'L'+(xx+bw+1)+' '+(yy+18)+'Z':'M'+(xx-2)+' '+(yy+18)+'L'+(xx+5)+' '+(yy+10)+'H'+(xx+bw-3)+'L'+(xx+bw+2)+' '+(yy+18)+'Z',roof,'#6F5E4E',.7);
+   for(const wy of (quarter?[25]:[23,34]))for(const wx of [xx+3,xx+bw/2+1]){r(wx,yy+wy,bw*.30,9,'#40595D','#E2D0AC',.8);p('M'+(wx+bw*.15)+' '+(yy+wy)+'v9','none','#E2D0AC',.5);}
+   r(xx+bw*.35,yy+42,bw*.3,9,'#765A43','#D9C7A8');p('M'+xx+' '+(yy+39)+'h'+bw,'none','#E3D3B4',.9);
+   if(!quarter)for(const ry of [21,29,41,47])p('M'+xx+' '+(yy+ry)+'h'+bw,'none','#8B775A',.35);
+  }
+ }
+ for(const xx of [7,48,88]){band.append(e(doc,'ellipse',{cx:xx,cy:57,rx:2.1,ry:.7,fill:'#51483E',opacity:.4}),e(doc,'circle',{cx:xx,cy:49,r:1.1,fill:'#C9AA87'}));p('M'+(xx-1.6)+' 50.5h3.2l.8 4h-4.8Z M'+(xx-1)+' 54v3 M'+(xx+1)+' 54v3','#454B47','#454B47',.65);}
+ g.append(band);
+}
 function drawBuilding(doc,g,art,d){
  const large=art==='rare';
  const x=d*(large?.18:.285),y=d*(large?.455:.305),sx=d*(large?.0064:.0043),sy=d*(large?.0039:.0024);
@@ -203,27 +236,30 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const arrow=(x,y,w)=>target.append(e(doc,'path',{d:'M'+x+' '+y+'h'+w+'m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
  const slots=reviewedTileSlots(view,d),front=view.side==='front';
  const title=!front&&layout.backTitle?layout.backTitle:layout.title;
+ const dense=front&&layout.denseMaterials;
  const font=d*(!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
- title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
+ title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
  if(front){
-  const hasLandRequirement=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
+  const hasLandMin=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
+  const hasLandMax=view.catalog.landMax!==null&&view.catalog.landMax!==undefined;
+  const hasLandRequirement=hasLandMin||hasLandMax;
   const freeLand=view.catalog.freeLandDistrict;
-  block('price','price');text(d*(freeLand?.29:layout.port?.44:hasLandRequirement?.57:.5),d*.375,view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
+  block('price','price');text(d*(freeLand?.29:layout.port?.44:hasLandRequirement?(layout.residential?.38:.57):.5),d*(dense?.353:.375),view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
   if(freeLand){block('free-land','requirement');icon('land',d*.43,d*.30,d*.085,'0$');text(d*.645,d*.365,freeLand==='chinatown'?'Chinatown':freeLand,d*.038);}
   if(layout.port){block('port-requirement','requirement');icon('port',d*.54,d*.294,d*.094);}
-  if(hasLandRequirement){block('land-requirement','requirement');target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:'≥'+view.catalog.landMin,label:'Стоимость земли не ниже '+view.catalog.landMin}));}
+  if(hasLandRequirement){block('land-requirement','requirement');const v=hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax;if(layout.residential)icon('land',d*.56,d*(dense?.272:.294),d*.12,v);else target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:v,label:'Стоимость земли '+v}));}
   // The two thin rules are measured just like other content. On compact
   // sizes any insufficient space is reported, not hidden by shrinking parts.
   const separator=(id,y)=>{block(id,'divider');target.append(e(doc,'line',{x1:d*.19,y1:y,x2:d*.81,y2:y,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round','data-style-divider':id}));};
-  separator('divider-price-materials',d*.424);
-  separator('divider-materials-reward',d*.644);
+  separator('divider-price-materials',d*(dense?.388:.424));
+  separator('divider-materials-reward',d*(dense?.76:.644));
   const reward=[];
   if(view.catalog.baseIncome&&!layout.medicalIncome)reward.push({type:'income',value:view.catalog.baseIncome});
   if(view.catalog.landChange)reward.push({type:'land',value:view.catalog.landChange});
   reward.forEach((r,i)=>{
    block('reward-'+r.type,'reward');const x=d/2+(i-(reward.length-1)/2)*d*.28;
    if(r.type==='land')icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));
-   else if(layout.tradeProducer){block('reward-income-value','reward');icon('income',x-d*.065,d*.665,d*.13,r.value);}
+   else if(layout.tradeProducer||layout.residential){block('reward-income-value','reward');icon('income',dense?d*.36:x-d*.065,d*(dense?.78:.665),d*(dense?.114:.13),r.value);}
    else{icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
   });
   if(layout.medicalIncome){
@@ -242,13 +278,14 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    if(rule.radius===1)icon('neighbor',d*.66,d*.655,d*.115);
   }
   // One shared bottom VP anchor: never compete with wide completion formulas.
-  if(view.catalog.baseVP){block('reward-vp','reward');text(d/2,d*.865,view.catalog.baseVP===1?'VP':view.catalog.baseVP+' VP',d*.075);}
+  if(view.catalog.baseVP){block('reward-vp','reward');text(d*(dense?.575:.5),d*.865,view.catalog.baseVP===1?'VP':view.catalog.baseVP+' VP',d*(dense?.06:.075));}
  }else{
-  block('illustration','art');if(layout.tradeProducer)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d);
+  block('illustration','art');if(layout.residential)drawHousing(doc,target,layout.art,d);else if(layout.tradeProducer)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d);
   // Completion Income belongs exclusively to the construction face. Unique
   // ongoing effects and action payments remain on the completed face.
-  if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*(layout.tradeProducer?(layout.bakery?.682:view.catalog.earthquake?.40:.455):layout.lowerRisk?.682:layout.artBand?.658:.75),d*(layout.tradeProducer?(layout.bakery?.712:.824):layout.lowerRisk?.735:layout.artBand?.182:.31),d*(layout.tradeProducer?.09:layout.lowerRisk?.08192:layout.artBand?.1024:.13),view.catalog.fire===1?'':String(view.catalog.fire));}
-  if(view.catalog.earthquake>0){block('earthquake-risk','risk');const size=d*.09;for(let i=0;i<view.catalog.earthquake;i++)icon('earthquake',d*(layout.tradeProducer?.51:.72)-(view.catalog.earthquake-1-i)*(size+d*.015),d*(layout.tradeProducer?.824:.69),size);}else if(view.catalog.earthquake<0){block('earthquake-risk','risk');icon('earthquake',d*.72,d*.69,d*.09);text(d*.69,d*.75,String(view.catalog.earthquake),d*.045);}
+  if(view.catalog.fire&&layout.residential){block('fire-risk','risk');icon('fire',d*(view.catalog.earthquake?.37:.45),d*.766,d*.10,view.catalog.fire===1?'':String(view.catalog.fire));}
+  else if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*(layout.tradeProducer?(layout.bakery?.682:view.catalog.earthquake?.40:.455):layout.lowerRisk?.682:layout.artBand?.658:.75),d*(layout.tradeProducer?(layout.bakery?.712:.824):layout.lowerRisk?.735:layout.artBand?.182:.31),d*(layout.tradeProducer?.09:layout.lowerRisk?.08192:layout.artBand?.1024:.13),view.catalog.fire===1?'':String(view.catalog.fire));}
+  if(view.catalog.earthquake>0){block('earthquake-risk','risk');const size=d*.09;for(let i=0;i<view.catalog.earthquake;i++){const x=layout.residential?d*(view.catalog.fire?.53:.5)+(i-(view.catalog.earthquake-1)/2)*(size+d*.025)-size/2:d*(layout.tradeProducer?.51:.72)-(view.catalog.earthquake-1-i)*(size+d*.015);icon('earthquake',x,d*(layout.residential?.766:layout.tradeProducer?.824:.69),size);}}else if(view.catalog.earthquake<0){block('earthquake-risk','risk');icon('earthquake',d*.72,d*.69,d*.09);text(d*.69,d*.75,String(view.catalog.earthquake),d*.045);}
   if(layout.tradeProducer&&!layout.bakery&&productionMark!=='inside'){const first=slots[0],size=d*.08;block('production','passive');icon('production',first.x-size-1,first.y+(first.h-size)/2,size);}
   if(layout.bakery){
    const row={'data-align-row':'bakery','data-row-x':d/2,'data-row-y':d*.60,'data-row-gap':d*.016};
