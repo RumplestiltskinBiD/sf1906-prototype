@@ -84,7 +84,7 @@ export function drawTileArtwork(g,v,s,shape,colors=categoryColors(v.categories))
 }
 // geometry is the same slotGeometry result used by manufacturing diagnostics.
 // Namespace is explicit so multiple render surfaces can coexist without clip ID collisions.
-export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,rotation=0,cut='corner',cutMm=8,clearanceMm=.5,namespace='physical-face',className='',holeClass='',warning=false,palette=BUILDING_TYPE_COLORS,filled=false,reviewed=true,productionMark='left',reviewDrafts=false}){
+export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,rotation=0,cut='corner',cutMm=8,clearanceMm=.5,namespace='physical-face',className='',holeClass='',warning=false,palette=BUILDING_TYPE_COLORS,filled=false,reviewed=true,reviewDrafts=false}){
  if(!/^[a-zA-Z0-9_-]+$/.test(namespace)||!/^[a-zA-Z0-9_-]+$/.test(view.slotId))throw Error('Invalid SVG tile namespace or slot ID');
  const element=(...args)=>svgElement(doc,...args),s=sizeMm*unitsPerMm,n=SHAPE_SIDES[shape],poly=shape!=='square';
  const origin={x:geometry.center.x-s/2,y:geometry.center.y-s/2};
@@ -140,7 +140,7 @@ export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,ro
      const inner=tileSafePolygon(sizeMm,STYLE.innerInset,cutMm).map(p=>({x:p.x*unitsPerMm,y:p.y*unitsPerMm}));
      face.append(element('polygon',{points:vertexString(inner),fill:'none',stroke:STYLE.borderLight,'stroke-width':STYLE.innerWidth*unitsPerMm,'stroke-linejoin':'round','pointer-events':'none','data-tile-border':'inner'}));
     }
-    if(!reviewedFit||!drawReviewedTileArtwork(artwork,view,sizeMm,{surface:colors[0],filled,unitsPerMm,productionMark}))drawTileArtwork(artwork,view,s,shape,colors);
+    if(!reviewedFit||!drawReviewedTileArtwork(artwork,view,sizeMm,{surface:colors[0],filled,unitsPerMm}))drawTileArtwork(artwork,view,s,shape,colors);
     face.append(artwork);
    }else drawTileArtwork(face,view,s,shape,colors);
    g.append(face);

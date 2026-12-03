@@ -188,3 +188,16 @@ test('approved market uses original completion icon and proportional fire 2',()=
  assert.equal(Number(fire.attrs.width),3.5);assert.ok(flat(fire).some(x=>x.textContent==='2'));assert.ok(flat(completion).some(x=>x.attrs.d==='M27 50L43 66L74 33'));
  }
 });
+
+test('approved producers keep inner arrows, fixed stock and standard risk anchors',()=>{
+ const doc=docStub();
+ for(const id of ['brewery','customs_warehouse'])for(const d of [40,50,51,65])for(const filled of [false,true]){
+  const p=PROJECTS.find(x=>x.id===id),v=view(p,'back'),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#353B40',filled});const n=flat(g),slots=reviewedTileSlots(v,d);
+  assert.equal(slots.length,2);assert.ok(slots.every(s=>s.w===8&&s.h===8&&Math.abs(s.y+s.h/2-d*.69)<1e-8));
+  assert.equal(n.filter(x=>x.attrs['data-icon']==='production').length,2);
+  assert.ok(!n.some(x=>x.attrs['data-layout-block']==='production'));
+  const fire=n.find(x=>x.attrs['data-icon']==='fire');assert.equal(Number(fire.attrs.width),3.5);assert.ok(Math.abs((Number(fire.attrs.x)+1.75)/d-.17)<1e-8);
+  if(id==='customs_warehouse'){const u=n.find(x=>x.attrs['data-icon']==='earthquake');assert.equal(Number(u.attrs.width),3.5);assert.ok(Math.abs((Number(u.attrs.x)+1.75)/d-.83)<1e-8);}
+  for(const [i,s] of slots.entries()){const block=n.find(x=>x.attrs['data-layout-block']==='component-'+i);const arrow=flat(block).find(x=>x.attrs['data-icon']==='production');assert.ok(arrow);assert.ok(Math.abs(Number(arrow.attrs.x)+Number(arrow.attrs.width)/2-s.x-4)<1e-8);assert.ok(Math.abs(Number(arrow.attrs.y)+Number(arrow.attrs.height)/2-s.y-4)<1e-8);if(filled)assert.ok(block.children.indexOf(arrow)<block.children.findIndex(x=>x.attrs['data-placed']==='cube'));}
+ }
+});
