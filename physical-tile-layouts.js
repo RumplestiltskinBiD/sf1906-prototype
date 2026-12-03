@@ -5,6 +5,8 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ luxury:Object.freeze({batch:5,residential:true,title:['Роскошные','апартаменты'],goods:0,art:'luxury',riskRow:'standard',centerRequirements:true}),
+ cottages:Object.freeze({batch:5,residential:true,title:['Пригородные','викторианские','коттеджи'],goods:0,art:'cottages',riskRow:'standard',firstDistrictBonus:true}),
  tenement:Object.freeze({batch:4,residential:true,title:['Арендные','резиденции'],goods:0,art:'rental',riskRow:'standard'}),
  residential_quarter:Object.freeze({batch:4,residential:true,title:['Жилой квартал'],goods:0,art:'quarter',riskRow:'standard'}),
  speculative:Object.freeze({batch:4,residential:true,title:['Каркасная','застройка'],goods:0,art:'frame',riskRow:'standard'}),
@@ -168,7 +170,17 @@ function drawHousing(doc,g,art,d){
  const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
  const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
  r(0,0,100,60,'#AEBEB9');p('M0 22H8V11H14V18H23V42H0Z M82 18H89V7H95V14H100V49H82Z','#A7AA96');r(0,49,100,11,'#9E927C');p('M0 55L100 51 M20 60L34 51 M82 60L69 51','none','#CEBFA6',.7);
- if(art==='brick'||art==='rental'){
+ if(art==='luxury'){
+  p('M8 11H76V53H8Z','#DECCAF','#80705C');p('M76 11L96 4V43L76 53Z','#AC977C','#80705C');p('M5 11L25 2H94L98 5L76 14Z','#6A7777','#80705C');p('M6 13H78V17H6Z M6 36H78V39H6Z','#EEE1C9','#80705C');
+  for(const x of [19,40,61]){p('M'+(x-4)+' 17h15l3 3v15l-3 3h-15l-3-3v-15Z','#E8D6BA','#80705C');p('M'+(x-1)+' 20h9v12h-9Z','#496064','#80705C');p('M'+(x+3.5)+' 20v12M'+(x-1)+' 25h9','none','#E8D6BA');p('M'+(x-4)+' 34h15M'+(x-4)+' 36h15','none','#B29B7D');}
+  for(const x of [14,27,54,67])p('M'+x+' 50v-7q4-6 8 0v7Z','#526468','#EEE1C9');
+  p('M36 53V44Q42 35 48 44V53Z','#685343','#F0E1C5');p('M33 53H51M31 55H53','none','#DFCDB0',1.5);p('M81 22L89 18V29L81 33Z M81 38L89 34V43L81 47Z','#4B6468','#D7C8AF');
+ }else if(art==='cottages'){
+  for(let i=0;i<3;i++){const x=4+i*31,y=i===1?-2:3,q=e(doc,'g',{transform:'translate('+x+' '+y+')',stroke:'#7D7160','stroke-width':.7,'stroke-linejoin':'round'});
+   const qp=(d,fill,stroke='#7D7160',sw=.7)=>q.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw}));
+   qp('M2 21H27V50H2Z',['#CBBA98','#B1C0B4','#D3B4A6'][i]);qp('M0 22L14.5 4L30 22Z',['#76584B','#657B70','#826557'][i]);qp('M7 21L14.5 12L22 21Z','#E8D6BC');qp('M12 16H17V22H12Z','#4E6565');qp('M1 24H29M1 39H29','none','#EEE0C7');qp('M4 27H12V36H4Z M17 27H25V36H17Z','#486062','#E6D3B6');qp('M8 27V36M21 27V36','none','#E6D3B6');qp('M11 40H18V50H11Z','#795B45');qp('M3 42H9V48H3Z M20 42H26V48H20Z','#4E6668','#E9D7BB');qp('M0 39H30L27 36H3Z','#D9C6AC');qp('M2 40V50M27 40V50M0 51H30','none','#F0E0C5',1);band.append(q);}
+  for(const x of [4,32,63,96]){p('M'+x+' 51V40','none','#75634B',1.5);band.append(e(doc,'ellipse',{cx:x,cy:38,rx:3.5,ry:7,fill:'#708368'}));}
+ }else if(art==='brick'||art==='rental'){
   const brick=art==='brick',front=brick?'#A96D55':'#BEA384',side=brick?'#8D5845':'#937D64';
   p('M9 10H72V53H9Z',front,'#755142');p('M72 10L95 3V43L72 53Z',side,'#755142');p('M7 10L30 2H94L72 12Z','#70625A','#584C45',.8);r(9,11,63,4,'#D2AB87');
   for(const yy of (brick?[18,29,40]:[18,32]))for(const xx of [14,28,42,56]){p('M'+xx+' '+(yy+8)+'v-5q4.5 -6 9 0v5Z','#42585D','#D9BA96',.9);p('M'+(xx+4.5)+' '+yy+'v8','none','#C9AD91',.5);}
@@ -265,17 +277,24 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const slots=reviewedTileSlots(view,d),front=view.side==='front';
  const title=!front&&layout.backTitle?layout.backTitle:layout.title;
  const dense=front&&layout.denseMaterials;
- const font=d*(!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
- title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
+ const font=d*(title.length===3?.049:!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
+ title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(title.length===3?.162+i*.06:dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
  if(front){
   const hasLandMin=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
   const hasLandMax=view.catalog.landMax!==null&&view.catalog.landMax!==undefined;
   const hasLandRequirement=hasLandMin||hasLandMax;
   const freeLand=view.catalog.freeLandDistrict;
+  if(layout.centerRequirements){
+   const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':d*.345,'data-row-gap':d*.045};
+   block('price','price',row);text(d*.32,d*.375,'$'+view.catalog.open,d*.09);
+   if(hasLandRequirement){block('land-requirement','requirement',row);icon('land',d*.44,d*.285,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);}
+   for(const service of view.catalog.accessAll??[]){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];if(id){block('access-'+service,'requirement',row);icon(id,d*.62,d*.285,d*.12);}}
+  }else{
   block('price','price');text(d*(freeLand?.29:layout.port?.44:hasLandRequirement?(layout.residential?.38:.57):.5),d*(dense?.353:.375),view.standard?'Без торгов':'$'+view.catalog.open,d*(view.standard?.061:.09));
   if(freeLand){block('free-land','requirement');icon('land',d*.43,d*.30,d*.085,'0$');text(d*.645,d*.365,freeLand==='chinatown'?'Chinatown':freeLand,d*.038);}
   if(layout.port){block('port-requirement','requirement');icon('port',d*.54,d*.294,d*.094);}
   if(hasLandRequirement){block('land-requirement','requirement');const v=hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax;if(layout.residential)icon('land',d*.56,d*(dense?.272:.294),d*.12,v);else target.append(renderTileRequirement(doc,'land',{x:d*.18,y:d*.30,size:d*.115,value:v,label:'Стоимость земли '+v}));}
+  }
   // The two thin rules are measured just like other content. On compact
   // sizes any insufficient space is reported, not hidden by shrinking parts.
   const separator=(id,y)=>{block(id,'divider');target.append(e(doc,'line',{x1:d*.19,y1:y,x2:d*.81,y2:y,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round','data-style-divider':id}));};
@@ -289,9 +308,10 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    // Create a semantic block only when it receives visible content.
    // Inline income values are part of the icon, not a second empty block.
    if(r.type==='land'){block('reward-land','reward');icon('land',x-d*.065,d*.665,d*.13,(r.value>0?'↑':'↓')+Math.abs(r.value));}
-   else if(layout.tradeProducer||layout.residential){block('reward-income-value','reward');icon('income',dense?d*.36:x-d*.065,d*(dense?.78:.665),d*(dense?.114:.13),r.value);}
+   else if(layout.tradeProducer||layout.residential){block('reward-income-value','reward');icon('income',layout.firstDistrictBonus?d*.21:dense?d*.36:x-d*.065,d*(dense?.78:.665),d*(dense?.114:.13),r.value);}
    else{block('reward-income','reward');icon('income',x-d*.115,d*.665,d*.105);block('reward-income-value','reward');text(x+d*.065,d*.742,formatTileGain(r.value,'money'),d*.065);}
   });
+  if(layout.firstDistrictBonus&&view.catalog.firstDistrictBonus){block('reward-first-district','reward');text(d*.55,d*.716,'Первое в районе',d*.038);text(d*.55,d*.782,'→ $'+view.catalog.firstDistrictBonus,d*.054);}
   if(layout.medicalIncome){
    block('reward-medical-income','reward');icon('income',d*.185,d*.667,d*.103,view.catalog.baseIncome);text(d*.32,d*.744,'+',d*.058);icon('income',d*.355,d*.667,d*.103,1);text(d*.515,d*.738,'если',d*.04);
    const x=d*.578,y=d*.667,s=d*.103;
