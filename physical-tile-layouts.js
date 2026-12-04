@@ -5,6 +5,7 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ woodworks:Object.freeze({batch:10,title:['Фабрика','деревообрабатывающая'],goods:0,art:'woodworks',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,housingPremium:true,riskRow:'standard'}),
  brickworks:Object.freeze({batch:9,title:['Кирпичный завод'],goods:0,art:'brickworks',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,materialProducer:true,stockResource:'Masonry',stockCapacity:2,ownerPrice:1,riskRow:'standard'}),
  foundry:Object.freeze({batch:9,title:['Завод','литейно-механический'],goods:0,art:'foundry',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,materialProducer:true,stockResource:'Steel',stockCapacity:1,ownerPrice:1,riskRow:'standard'}),
  skyscraper:Object.freeze({batch:8,title:['Стальной','деловой небоскрёб'],goods:0,art:'skyscraper',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,denseMaterials:true,upperMaterials:4,sideIncome:true,warehouseRequirement:true,riskRow:'standard'}),
@@ -230,7 +231,19 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
   group.append(e(doc,'rect',{x:0,y:46,width:100,height:14,fill:'#9B8C74'}));
   path('M0 55L100 48 M15 60L36 49 M86 60L65 49','none','#D3C4A7');
  }else group.append(e(doc,'ellipse',{cx:50,cy:52,rx:46,ry:6,fill:'#514629',opacity:.19}));
- if(['brickworks','foundry'].includes(art)){
+ if(art==='woodworks'){
+  const scene=e(doc,'g',{transform:'scale(.5 .6)'});group.append(scene);
+  const r=(x,y,width,height,fill,stroke='none',sw=1)=>scene.append(e(doc,'rect',{x,y,width,height,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
+  const p=(d,fill,stroke='none',sw=1)=>scene.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
+  r(0,0,200,100,'#ADBAB6');
+  p('M12 48L50 19L110 48V83H12Z M110 54L146 30L188 54V83H110Z','#B09672','#766451');
+  p('M8 48L50 19L114 48M106 54L146 30L192 54','none','#625C53',5);
+  for(const x of [20,30,40,50,60,70,80,90,100,119,129,139,149,159,169,179])p('M'+x+' '+(x>110?56:50)+'V82','none','#806E54',.9);
+  for(const x of [26,76,151])r(x,54,14,13,'#43575D','#E0C9A3');
+  r(48,62,22,21,'#554C40');r(37,44,61,9,'#60513F');scene.append(e(doc,'text',{x:67.5,y:50.5,'text-anchor':'middle','font-family':STYLE.titleFont,'font-size':6,fill:TILE_INK},'WOOD WORKS'));
+  for(const x of [20,28,36,128,136,144,152,160,168]){r(x,84,7,6,'#A66B35','#68513B');scene.append(e(doc,'circle',{cx:x+3.5,cy:87,r:2,fill:'#D6B181'}));}
+  r(0,92,200,8,'#938975');p('M0 96H200','none','#D5C7AD',1);
+ }else if(['brickworks','foundry'].includes(art)){
   const scene=e(doc,'g',{transform:'scale(.5 .6)'});group.append(scene);
   const r=(x,y,width,height,fill,stroke='none',sw=1)=>scene.append(e(doc,'rect',{x,y,width,height,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
   const p=(d,fill,stroke='none',sw=1)=>scene.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
@@ -350,7 +363,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const title=!front&&layout.backTitle?layout.backTitle:layout.title;
  const dense=front&&layout.denseMaterials;
  const font=d*(title.length===3?.044:!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
- title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(title.length===3?.166+i*.053:dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,(layout.medicalIncome||layout.art==='foundry')&&i===1?d*.049:font,'middle','tile-title');});
+ title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(title.length===3?.166+i*.053:dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,(layout.medicalIncome||layout.art==='foundry'||layout.housingPremium)&&i===1?d*.049:font,'middle','tile-title');});
  if(front){
   const hasLandMin=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
   const hasLandMax=view.catalog.landMax!==null&&view.catalog.landMax!==undefined;
@@ -423,7 +436,16 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    if(layout.stockCapacity===2){
     block('owner-price','passive');text(x,y+2.9,'Owner',2.4);text(x,y+6.8,'$'+layout.ownerPrice,3.5);
     block('owner-bundle','passive');target.append(e(doc,'path',{d:'M'+(x-9)+' '+(y+9)+'v1h18v-1 M'+x+' '+(y+10)+'v-1',fill:'none',stroke:ink,'stroke-width':.25,'stroke-linejoin':'round','stroke-linecap':'round'}));
-   }else{block('owner-price','passive');text(x,d*.62+13.2,'Owner $'+layout.ownerPrice,3);}
+   }else{block('owner-price','passive');text(x,d*.62+13,'Owner $'+layout.ownerPrice,2.65);}
+  }
+  if(layout.housingPremium){
+   block('housing-completion','passive');
+   const x=d*.22,y=d*.694,s=d*.136;
+   target.append(renderTileIcon(doc,'completion',{x,y,size:s,ink:BUILDING_TYPE_COLORS['Жилое'],surface:ink,label:'Завершённое Жилое здание'}));
+   target.append(e(doc,'path',{d:'M'+(x+s*.36)+' '+(y+s*.11)+'h'+s*.28+'l'+s*.27+' '+s*.155+'v'+s*.47+'l-'+s*.41+' '+s*.235+'l-'+s*.41+' -'+s*.235+'v-'+s*.47+'Z',fill:'none',stroke:ink,'stroke-width':.18,'stroke-linejoin':'round'}));
+   block('housing-radius','passive');icon('neighbor',d*.38,d*.694,d*.136);
+   block('housing-arrow','passive');text(d*.56,d*.79,'→',d*.062);
+   block('housing-premium','passive');text(d*.688,d*.792,'+$2',d*.072);
   }
   if(layout.pressChoice){
    // G4.2: shared trigger right, upper paid influence, lower free cash.
