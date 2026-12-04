@@ -422,7 +422,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    const y=d*.62+.65,x=d/2;
    if(layout.stockCapacity===2){
     block('owner-price','passive');text(x,y+2.9,'Owner',2.4);text(x,y+6.8,'$'+layout.ownerPrice,3.5);
-    block('owner-bundle','passive');target.append(e(doc,'path',{d:'M'+(x-9)+' '+(y+9)+'v1h18v-1 M'+x+' '+(y+10)+'v-2',fill:'none',stroke:ink,'stroke-width':.25,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    block('owner-bundle','passive');target.append(e(doc,'path',{d:'M'+(x-9)+' '+(y+9)+'v1h18v-1 M'+x+' '+(y+10)+'v-1',fill:'none',stroke:ink,'stroke-width':.25,'stroke-linejoin':'round','stroke-linecap':'round'}));
    }else{block('owner-price','passive');text(x,d*.62+13.2,'Owner $'+layout.ownerPrice,3);}
   }
   if(layout.pressChoice){

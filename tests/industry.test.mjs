@@ -79,7 +79,7 @@ test('own brickworks gives a $1 bundle price for two Masonry but still pays haul
   assert.deepEqual(G.industrialInventory(s.constructions[0]),['Masonry','Masonry']);
 });
 
-test('woodworking premium pays factory owners for any new nearby housing once per year per works',()=>{
+test('woodworking premium pays each factory owner for every new nearby housing completion without annual cap',()=>{
   const s=state(),recipe=['Lumber','Lumber','Masonry'];
   const adjacent=G.districtNeighbors('mission')[0];
   const distant=Object.keys(s.districts).find(id=>id!=='mission'&&!G.districtNeighbors('mission').includes(id));
@@ -98,14 +98,17 @@ test('woodworking premium pays factory owners for any new nearby housing once pe
   assert.deepEqual(s.players.map(p=>p.capital),[100,100,100],'distant housing, old housing and nonhousing do not pay');
   finish('RIVAL',1,'tenement','mission');
   assert.deepEqual(s.players.map(p=>p.capital),[102,100,102],'each factory owner receives $2; rival builder receives nothing');
-  assert.equal(wood.woodworkingRewardRound,1);assert.equal(second.woodworkingRewardRound,1);
+  assert.equal(wood.woodworkingRewardRound,undefined);assert.equal(second.woodworkingRewardRound,undefined);
   assert.equal(unfinished.woodworkingRewardRound,undefined);
   finish('OWN',0,'tenement',adjacent);
-  assert.deepEqual(s.players.map(p=>p.capital),[102,100,102],'same year cap is per factory');
+  assert.deepEqual(s.players.map(p=>p.capital),[104,100,104],'second housing in the same year also pays both factories');
+  wood.woodworkingRewardRound=1; // legacy save flag must not suppress rewards
+  finish('THIRD',1,'tenement','mission');
+  assert.deepEqual(s.players.map(p=>p.capital),[106,100,106],'third same-year completion pays even with legacy flag');
   s.round=2;
   finish('NEXT',0,'tenement',adjacent);
-  assert.deepEqual(s.players.map(p=>p.capital),[104,100,104],'new year and adjacent district qualify');
-  assert.equal(wood.woodworkingRewardRound,2);assert.equal(second.woodworkingRewardRound,2);
+  assert.deepEqual(s.players.map(p=>p.capital),[108,100,108],'new year and adjacent district qualify');
+  assert.equal(wood.woodworkingRewardRound,1);assert.equal(second.woodworkingRewardRound,undefined);
   assert.equal(unfinished.woodworkingRewardRound,undefined);
 });
 
