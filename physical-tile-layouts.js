@@ -440,12 +440,12 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   }
   if(layout.housingPremium){
    block('housing-completion','passive');
-   const x=d*.22,y=d*.694,s=d*.136;
+   const x=d*.24,y=d*.674,s=d*.136;
    target.append(renderTileIcon(doc,'completion',{x,y,size:s,ink:BUILDING_TYPE_COLORS['Жилое'],surface:ink,label:'Завершённое Жилое здание'}));
    target.append(e(doc,'path',{d:'M'+(x+s*.36)+' '+(y+s*.11)+'h'+s*.28+'l'+s*.27+' '+s*.155+'v'+s*.47+'l-'+s*.41+' '+s*.235+'l-'+s*.41+' -'+s*.235+'v-'+s*.47+'Z',fill:'none',stroke:ink,'stroke-width':.18,'stroke-linejoin':'round'}));
-   block('housing-radius','passive');icon('neighbor',d*.38,d*.694,d*.136);
-   block('housing-arrow','passive');text(d*.56,d*.79,'→',d*.062);
-   block('housing-premium','passive');text(d*.688,d*.792,'+$2',d*.072);
+   block('housing-radius','passive');icon('neighbor',d*.39,d*.674,d*.136);
+   block('housing-arrow','passive');text(d*.57,d*.77,'→',d*.062);
+   block('housing-premium','passive');text(d*.70,d*.772,'+$2',d*.072);
   }
   if(layout.pressChoice){
    // G4.2: shared trigger right, upper paid influence, lower free cash.

@@ -2720,7 +2720,7 @@ if(bread){
   const owner=state.players[bread.playerId];
   const year=1899+state.round,first=state.phase==='development';
   sheet.innerHTML='<div class="year-transition-card bread-production-choice">'
-    +'<div class="year-transition-head"><span>'+year+' · ОБЯЗАТЕЛЬНЫЙ ВЫПУСК</span><h2>Паровая хлебопекарная фабрика</h2></div>'
+    +'<div class="year-transition-head"><span>'+year+' · ОБЯЗАТЕЛЬНЫЙ ВЫПУСК</span><h2>Паровая пекарня</h2></div>'
     +'<p>'+owner.name+' · '+districtById(bread.districtId)?.name+'. '+(first?'Завод завершён — выберите первый выпуск сейчас.':'Начало нового года — определите объём выпуска до торговли и заявок в мэрии.')+'</p>'
     +'<p>Весь непроданный хлеб портится в конце года: <b>−1 к постоянному Income</b> за каждый остаток до выплаты. Потеря не восстанавливается, в том числе в 1905 году.</p>'
     +'<div class="crime-payment-options"><button class="primary-btn" data-bread-output="2">Произвести 2 хлеба</button><button class="secondary-btn" data-bread-output="4">Произвести 4 хлеба</button></div>'

@@ -31,7 +31,7 @@ for(const size of sizes){
    expect(r.ok).toBe(true);
    await page.setViewportSize(size);await seed(page,s);
    await expect(page.locator('#yearTransitionSheet')).toBeVisible();
-   await expect(page.locator('#yearTransitionSheet')).toContainText('Паровая хлебопекарная фабрика');
+   await expect(page.locator('#yearTransitionSheet')).toContainText('Паровая пекарня');
    await expect(page.locator('[data-bread-output="2"]')).toBeVisible();
    await expect(page.locator('[data-bread-output="4"]')).toBeVisible();
    await page.locator('[data-bread-output="4"]').click();

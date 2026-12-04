@@ -112,7 +112,7 @@ test('woodworking premium pays each factory owner for every new nearby housing c
   assert.equal(unfinished.woodworkingRewardRound,undefined);
 });
 
-test('cannery adds $1 per completed home in its own district, max $3, any owner',()=>{
+test('cannery adds $1 per completed home in its own district, no cap, any owner',()=>{
   const s=state();
   s.constructions=[
     building('CAN',0,'cannery','mission'),
@@ -122,9 +122,13 @@ test('cannery adds $1 per completed home in its own district, max $3, any owner'
     building('H4',0,'tenement','mission'),
     building('H5',0,'tenement','soma')
   ];
-  assert.equal(G.canneryIncomeBonus(s,s.constructions[0]),3);
-  assert.equal(G.buildingIncome(s,0),1+3+3+2+2,'cannery + homes with their normal income');
-  assert.equal(G.roundIncome(s,0),3+(1+3+3+2+2));
+  assert.equal(G.canneryIncomeBonus(s,s.constructions[0]),4);
+  assert.equal(G.buildingIncome(s,0),1+4+3+2+2,'cannery + homes with their normal income');
+  assert.equal(G.roundIncome(s,0),3+(1+4+3+2+2));
+  s.constructions.push(building('H6',2,'tenement','mission'));
+  assert.equal(G.canneryIncomeBonus(s,s.constructions[0]),5,'fifth completed home also counts');
+  assert.equal(G.buildingIncome(s,0),1+5+3+2+2);
+  s.constructions.pop();
   s.constructions.splice(1,4);
   assert.equal(G.canneryIncomeBonus(s,s.constructions[0]),0,'adjacent housing excluded');
   assert.equal(G.buildingIncome(s,0),1+2);
@@ -254,3 +258,5 @@ test('factory purchase with additional source pickup still uses same material pr
   assert.equal(s.players[0].capital,101,'one sale, $1 commission');
   assert.deepEqual(G.industrialInventory(s.constructions[0]),[]);
 });
+
+test('linked workforce doubles uncapped cannery income, including housing of other players',()=>{const s=state();const can=building('CAN',0,'cannery','mission');s.constructions=[can,{...building('LINK',0,'workers_complex','mission'),linkedIndustryId:'CAN'},...Array.from({length:4},(_,i)=>building('H'+i,1,'tenement','mission'))];assert.equal(G.canneryIncomeBonus(s,can),5);assert.equal(G.workforceIncomeBonus(s,can),6);assert.equal(G.buildingIncome(s,0),12);});
