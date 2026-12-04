@@ -365,7 +365,7 @@ export const PROJECTS = [
   {prestige:0,income:5,id:'factory',types:["Промышленное"],risk:{earthquake:1,fire:2},name:'Крупная фабрика',type:'Промышленность',open:5,materials:['Lumber','Masonry','Masonry','Steel','Steel'],requires:'Доступ к ж/д или порту',accessAny:['rail','port'],effect:'Доход +5 · Стоимость земли −1',benefit:'Доход +5 / раунд · после завершения Стоимость земли района −1',actionName:'—',actionText:'Отдельного действия нет.',limits:'Только Доступ к ж/д или порту. Стоимость земли не падает ниже 0.'},
 
   {prestige:1,income:1,id:'brickworks',types:["Промышленное"],risk:{earthquake:1,fire:1},name:'Кирпичный завод',type:'Промышленность',open:4,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +1 · производит до 2 Masonry в год; продажа по $1/шт.',benefit:'Доход +$1 / год · запас до 2 Masonry',actionName:'Продажа кирпича',actionText:'Цена $1 за Masonry. Владелец покупает 2 Masonry одной погрузкой за $1. За одну покупку соперника владелец получает $1, даже если куплено 2.',limits:'Запас максимум 2 Masonry; доступны все игроки. Скидка только владельцу при одновременной покупке двух; обычная перевозка обязательна.'},
-  {prestige:1,income:2,id:'woodworks',types:["Промышленное"],risk:{earthquake:0,fire:2},name:'Деревообрабатывающая фабрика',type:'Промышленность',open:4,materials:['Lumber','Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · один раз в год +$2 при завершении собственного жилого здания в этом или соседнем районе',benefit:'Доход +$2 / год · строительная премия +$2 (раз в год)',actionName:'—',actionText:'Автоматически +$2 при завершении собственного жилого здания в районе фабрики или соседнем; 1 раз за год на фабрику.',limits:'Только новое завершённое Жилое здание владельца; бонус не начисляется задним числом.'},
+  {prestige:1,income:2,id:'woodworks',types:["Промышленное"],risk:{earthquake:0,fire:2},name:'Деревообрабатывающая фабрика',type:'Промышленность',open:4,materials:['Lumber','Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · один раз в год +$2 при завершении жилого здания любого игрока в этом или соседнем районе',benefit:'Доход +$2 / год · строительная премия +$2 (раз в год)',actionName:'—',actionText:'Владелец фабрики автоматически получает +$2 при завершении жилого здания любого игрока в районе фабрики или соседнем; 1 раз за год на фабрику.',limits:'Только новое завершённое Жилое здание любого игрока; бонус не начисляется задним числом.'},
   {prestige:1,income:2,id:'foundry',types:["Промышленное"],risk:{earthquake:1,fire:2},name:'Литейно-механический завод',type:'Промышленность',open:6,materials:['Lumber','Masonry','Steel','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · производит до 1 Steel в год; продажа по $2/шт.',benefit:'Доход +$2 / год · запас до 1 Steel',actionName:'Продажа стали',actionText:'Steel за $2/шт. Для владельца цена $1/шт. При покупке соперником владелец получает $1 за Steel.',limits:'Запас максимум 1 Steel; доступны все игроки. Скидка при покупке собственной продукции; обычная перевозка обязательна.'},
   {prestige:1,income:1,id:'cannery',types:["Промышленное"],risk:{earthquake:0,fire:1},name:'Консервный завод',type:'Промышленность',open:4,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +1; ещё +$1 за каждое завершённое Жилое здание в своём районе (максимум +$3)',benefit:'Доход +$1–4 / год (по жилой застройке)',actionName:'—',actionText:'Дополнительный доход пересчитывается ежегодно; учитываются завершённые жилые здания любых игроков в том же районе.',limits:'Максимум +$3 дополнительно за год; соседние районы не учитываются.'},
   {prestige:1,income:0,id:'bureau',types:["Бизнес"],risk:{earthquake:0,fire:0},name:'Строительное бюро',type:'Коммерция',open:4,materials:['Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Строительный контракт · −$2 к Стоимость земли',benefit:'Доход 0',actionName:'Строительный контракт',actionText:'1 представитель → следующая платная земля дешевле до $2.',limits:'Макс. 1 сохранённый контракт · 1 использование / здание / раунд · чужое использование приносит владельцу $1.'},
@@ -2385,17 +2385,18 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
       logEvent(state,`${project.name} ${verb} Land Value района ${districtById(construction.districtId).name}: $${before} → $${after}.`,'accent');
     }
   }
-  // Only a NEW completion of the owner's residential project can trigger
-  // a local woodworking premium. Each completed woodworks pays at most once/year.
+  // New housing by ANY player triggers each nearby completed woodworks once/year.
+  // Pay the factory owner, not the player completing the housing.
   if(projectTypes(construction.projectId).includes('Жилое')){
     for(const works of (state.constructions||[])){
-      if(works.projectId!=='woodworks'||works.status!=='complete'||works.playerId!==construction.playerId
+      if(works.projectId!=='woodworks'||works.status!=='complete'
         ||works.woodworkingRewardRound===state.round)continue;
       const nearby=works.districtId===construction.districtId||districtNeighbors(works.districtId).includes(construction.districtId);
       if(!nearby)continue;
+      const owner=state.players[works.playerId];
       works.woodworkingRewardRound=state.round;
-      player.capital+=2;
-      logEvent(state,`${player.name}: «${projectById(works.projectId).name}» выплатила +$2 за завершение жилья в ${districtById(construction.districtId).name}.`,'good');
+      owner.capital+=2;
+      logEvent(state,`${owner.name}: «${projectById(works.projectId).name}» выплатила +$2 за завершение жилья в ${districtById(construction.districtId).name}.`,'good');
     }
   }
   reserveE01ContractOnCompletion(state,construction,project);

@@ -79,26 +79,34 @@ test('own brickworks gives a $1 bundle price for two Masonry but still pays haul
   assert.deepEqual(G.industrialInventory(s.constructions[0]),['Masonry','Masonry']);
 });
 
-test('woodworking premium only rewards own new nearby housing once per year per works',()=>{
-  const s=state();
-  s.constructions=[
-    building('WOOD',0,'woodworks','mission'),
-    building('H1',0,'tenement','mission',{status:'under-construction',materials:['Lumber','Lumber','Masonry']}),
-    building('H2',0,'tenement','soma',{status:'under-construction',materials:['Lumber','Lumber','Masonry']}),
-    building('H3',1,'tenement','mission',{status:'under-construction',materials:['Lumber','Lumber','Masonry']})
-  ];
-  const first=G.completeConstruction(s,s.constructions[1]);
-  assert.equal(first.ok,true,first.reason);
-  assert.equal(s.players[0].capital,102,'first own housing pays $2');
-  assert.equal(s.constructions[0].woodworkingRewardRound,1);
-  assert.equal(G.completeConstruction(s,s.constructions[2]).ok,true);
-  assert.equal(s.players[0].capital,102,'second housing same year does not double-pay');
-  assert.equal(G.completeConstruction(s,s.constructions[3]).ok,true);
-  assert.equal(s.players[1].capital,100,'opponent housing does not pay owner');
+test('woodworking premium pays factory owners for any new nearby housing once per year per works',()=>{
+  const s=state(),recipe=['Lumber','Lumber','Masonry'];
+  const adjacent=G.districtNeighbors('mission')[0];
+  const distant=Object.keys(s.districts).find(id=>id!=='mission'&&!G.districtNeighbors('mission').includes(id));
+  assert.ok(adjacent);assert.ok(distant);
+  const wood=building('WOOD',0,'woodworks','mission');
+  const second=building('WOOD2',2,'woodworks','mission');
+  const unfinished=building('UNDER',0,'woodworks','mission',{status:'under-construction'});
+  s.constructions=[wood,second,unfinished,building('OLD',1,'tenement','mission')];
+  const finish=(id,owner,project,district,materials=recipe)=>{
+    const c=building(id,owner,project,district,{status:'under-construction',materials});
+    s.constructions.push(c);
+    const result=G.completeConstruction(s,c);assert.equal(result.ok,true,result.reason);return c;
+  };
+  finish('FAR',1,'tenement',distant);
+  finish('NONHOME',1,'brickworks','mission',['Lumber','Masonry','Masonry','Steel']);
+  assert.deepEqual(s.players.map(p=>p.capital),[100,100,100],'distant housing, old housing and nonhousing do not pay');
+  finish('RIVAL',1,'tenement','mission');
+  assert.deepEqual(s.players.map(p=>p.capital),[102,100,102],'each factory owner receives $2; rival builder receives nothing');
+  assert.equal(wood.woodworkingRewardRound,1);assert.equal(second.woodworkingRewardRound,1);
+  assert.equal(unfinished.woodworkingRewardRound,undefined);
+  finish('OWN',0,'tenement',adjacent);
+  assert.deepEqual(s.players.map(p=>p.capital),[102,100,102],'same year cap is per factory');
   s.round=2;
-  s.constructions.push(building('H4',0,'tenement','mission',{status:'under-construction',materials:['Lumber','Lumber','Masonry']}));
-  assert.equal(G.completeConstruction(s,s.constructions.at(-1)).ok,true);
-  assert.equal(s.players[0].capital,104,'new year allows new woodworks reward');
+  finish('NEXT',0,'tenement',adjacent);
+  assert.deepEqual(s.players.map(p=>p.capital),[104,100,104],'new year and adjacent district qualify');
+  assert.equal(wood.woodworkingRewardRound,2);assert.equal(second.woodworkingRewardRound,2);
+  assert.equal(unfinished.woodworkingRewardRound,undefined);
 });
 
 test('cannery adds $1 per completed home in its own district, max $3, any owner',()=>{

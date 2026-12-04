@@ -51,6 +51,7 @@ test('all new industrial cards display in market with correct colors and recipes
   const cards=page.locator('#projectMarket .project-card');
   await expect(cards.filter({hasText:'Кирпичный завод'}).first()).toBeVisible();
   await expect(cards.filter({hasText:'Деревообрабатывающая фабрика'}).first()).toBeVisible();
+  await expect(cards.filter({hasText:'Деревообрабатывающая фабрика'}).first()).toContainText('любого игрока');
   await expect(cards.filter({hasText:'Литейно-механический завод'}).first()).toBeVisible();
   await expect(cards.filter({hasText:'Консервный завод'}).first()).toBeVisible();
   await expect(cards.filter({hasText:'Консервный завод'}).first()).toContainText('Доход');
