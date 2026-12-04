@@ -43,7 +43,7 @@ for(const viewport of [{width:390,height:844},{width:932,height:430},{width:1440
      // Repayment was explicitly removed on 03.12; the service window and
      // office still work without workers, and legacy credit remains permanent.
      await expect(page.locator('#repayLoanBtn')).toHaveCount(0);
-     await expect(page.locator('#officeContent .loan-panel')).toContainText('Постоянный Income −$1/год');
+     await expect(page.locator('#officeContent .loan-panel')).toContainText('Постоянный Income −1/год');
      const unchanged=await saved(page);
      expect(unchanged.players[0].loans).toHaveLength(1);
      expect(unchanged.players[0].capital).toBe(14);

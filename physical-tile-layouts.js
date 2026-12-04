@@ -5,6 +5,8 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ brickworks:Object.freeze({batch:9,title:['Кирпичный завод'],goods:0,art:'brickworks',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,materialProducer:true,stockResource:'Masonry',stockCapacity:2,ownerPrice:1,riskRow:'standard'}),
+ foundry:Object.freeze({batch:9,title:['Завод','литейно-механический'],goods:0,art:'foundry',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,materialProducer:true,stockResource:'Steel',stockCapacity:1,ownerPrice:1,riskRow:'standard'}),
  skyscraper:Object.freeze({batch:8,title:['Стальной','деловой небоскрёб'],goods:0,art:'skyscraper',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,denseMaterials:true,upperMaterials:4,sideIncome:true,warehouseRequirement:true,riskRow:'standard'}),
  press_tower:Object.freeze({batch:8,title:['Газетный','небоскрёб'],goods:0,art:'press-tower',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,denseMaterials:true,upperMaterials:4,sideIncome:true,pressChoice:true,riskRow:'standard'}),
  hotel:Object.freeze({batch:7,title:['Гранд-отель'],goods:0,art:'hotel',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,centerRequirements:true,riskRow:'standard'}),
@@ -52,7 +54,8 @@ export function reviewedTileSlots(view,d){
   else row.forEach((m,i)=>cells.push(rect(d/2+(i-(row.length-1)/2)*(c+1),d*.535,c,c,'material',m)));
  }else{
   const addRow=(n,y,kind,resource=null)=>{for(let i=0;i<n;i++)cells.push(rect(d/2+(i-(n-1)/2)*(c+1),y,c,c,kind,resource));};
-  if(layout.tradeProducer){addRow(layout.stockCapacity,layout.bakery?d*.74:layout.riskRow==='standard'?functionalRow(d):d*.72,'stock',layout.stockResource);}
+  if(layout.materialProducer){for(let i=0;i<layout.stockCapacity;i++)cells.push(rect(d/2+(i-(layout.stockCapacity-1)/2)*18,d*.62+4.65,c,c,'stock',layout.stockResource));}
+  else if(layout.tradeProducer){addRow(layout.stockCapacity,layout.bakery?d*.74:layout.riskRow==='standard'?functionalRow(d):d*.72,'stock',layout.stockResource);}
   else if(layout.storage){
    const capacity=view.catalog.storageCapacity;
    if(capacity===5){const row=d>=50?d*.624:Math.min(d*.56,d*.75-12.6);addRow(d>=50?4:3,row,'storage');addRow(d>=50?1:2,row+c+1,'storage');}
@@ -227,7 +230,29 @@ function drawBuilding(doc,g,art,d,bandBottom=null,bandTop=.29){
   group.append(e(doc,'rect',{x:0,y:46,width:100,height:14,fill:'#9B8C74'}));
   path('M0 55L100 48 M15 60L36 49 M86 60L65 49','none','#D3C4A7');
  }else group.append(e(doc,'ellipse',{cx:50,cy:52,rx:46,ry:6,fill:'#514629',opacity:.19}));
- if(['bureau','advertising','hotel','bank','skyscraper','press-tower'].includes(art)){
+ if(['brickworks','foundry'].includes(art)){
+  const scene=e(doc,'g',{transform:'scale(.5 .6)'});group.append(scene);
+  const r=(x,y,width,height,fill,stroke='none',sw=1)=>scene.append(e(doc,'rect',{x,y,width,height,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
+  const p=(d,fill,stroke='none',sw=1)=>scene.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round'}));
+  const sign=(x,y,value)=>scene.append(e(doc,'text',{x,y,'text-anchor':'middle','font-family':STYLE.titleFont,'font-size':6,fill:TILE_INK},value));
+  r(0,0,200,100,'#AEBAB7');
+  if(art==='brickworks'){
+   p('M24 13H34L38 75H20Z M161 5H173L177 76H157Z','#8C5748','#665349');
+   p('M10 49L49 22L89 49V82H10Z M89 49L131 22L190 49V82H89Z','#AF785B','#725448');
+   p('M10 49L49 22L89 49M89 49L131 22L190 49','none','#565652',5);
+   for(const y of [55,64,73])p('M12 '+y+'H188','none','#D0AA87',.7);
+   for(const x of [24,55,106,145])p('M'+x+' 80V62Q'+(x+10)+' 47 '+(x+20)+' 62V80Z','#465357','#D0AA87',1.5);
+   r(73,49,55,9,'#60513F');sign(100.5,55.5,'BRICK WORKS');
+   for(const x of [19,40,61,138,159]){r(x,85,17,5,'#B56B50','#815641',.8);r(x+3,80,14,5,'#B56B50','#815641',.8);}
+  }else{
+   p('M16 5H28L32 80H12Z M168 13H180L185 80H164Z','#80766C','#514C46');
+   p('M7 52L39 26L71 52L103 26L135 52L167 26L194 52V85H7Z','#A09481','#635D54');
+   p('M7 52L39 26L71 52L103 26L135 52L167 26L194 52','none','#505D60',5);
+   for(const x of [20,48,77,107,136,165])r(x,57,15,15,'#41545B','#D6C7AB',1.5);
+   r(76,47,51,8,'#5B5B54');sign(101.5,53,'IRON FOUNDRY');p('M81 85V68H120V85','#3C4749','#887B6B',2);p('M9 85H45M17 81H39M151 85H191M158 80H186','none','#606C70',3);
+  }
+  r(0,92,200,8,'#948A77');p('M0 96H200','none','#D5C7AD',1);
+ }else if(['bureau','advertising','hotel','bank','skyscraper','press-tower'].includes(art)){
   // Approved 100×40 sketch, inside the shared 100×60 architecture band.
   const scene=e(doc,'g',{transform:'scale(1 1.5)'});group.append(scene);
   const r=(x,y,width,height,fill,stroke='none',sw=.6)=>scene.append(e(doc,'rect',{x,y,width,height,fill,stroke,'stroke-width':sw}));
@@ -325,7 +350,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
  const title=!front&&layout.backTitle?layout.backTitle:layout.title;
  const dense=front&&layout.denseMaterials;
  const font=d*(title.length===3?.044:!front&&layout.backTitle?.063:layout.wideShop?.059:.056);
- title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(title.length===3?.166+i*.053:dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,layout.medicalIncome&&i===1?d*.049:font,'middle','tile-title');});
+ title.forEach((line,i)=>{block('title-'+i,'title');text(d/2,d*(title.length===3?.166+i*.053:dense?.185+i*.067:!front&&layout.backTitle?.186+i*.076:title.length===1?(layout.art==='standard-warehouse'?.255:.235):.20+i*.074),line,(layout.medicalIncome||layout.art==='foundry')&&i===1?d*.049:font,'middle','tile-title');});
  if(front){
   const hasLandMin=view.catalog.landMin!==null&&view.catalog.landMin!==undefined;
   const hasLandMax=view.catalog.landMax!==null&&view.catalog.landMax!==undefined;
@@ -393,6 +418,177 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   }else if(view.catalog.fire&&layout.residential){block('fire-risk','risk');icon('fire',d*(view.catalog.earthquake?.37:.45),d*.766,d*.10,view.catalog.fire===1?'':String(view.catalog.fire));}
   else if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*(layout.tradeProducer?(layout.bakery?.682:view.catalog.earthquake?.40:.455):layout.lowerRisk?.682:layout.artBand?.658:.75),d*(layout.tradeProducer?(layout.bakery?.712:.824):layout.lowerRisk?.735:layout.artBand?.182:.31),d*(layout.tradeProducer?.09:layout.lowerRisk?.08192:layout.artBand?.1024:.13),view.catalog.fire===1?'':String(view.catalog.fire));}
   if(!layout.riskRow&&view.catalog.earthquake>0){block('earthquake-risk','risk');const size=d*.09;for(let i=0;i<view.catalog.earthquake;i++){const x=layout.residential?d*(view.catalog.fire?.53:.5)+(i-(view.catalog.earthquake-1)/2)*(size+d*.025)-size/2:d*(layout.tradeProducer?.51:.72)-(view.catalog.earthquake-1-i)*(size+d*.015);icon('earthquake',x,d*(layout.residential?.766:layout.tradeProducer?.824:.69),size);}}else if(!layout.riskRow&&view.catalog.earthquake<0){block('earthquake-risk','risk');icon('earthquake',d*.72,d*.69,d*.09);text(d*.69,d*.75,String(view.catalog.earthquake),d*.045);}
+  if(layout.materialProducer){
+   const y=d*.62+.65,x=d/2;
+   if(layout.stockCapacity===2){
+    block('owner-price','passive');text(x,y+2.9,'Owner',2.4);text(x,y+6.8,'
+   // G4.2: shared trigger right, upper paid influence, lower free cash.
+   block('press-newspaper','passive');icon('newspaper',d*.756,d*.64,d*.114);
+   block('press-influence-choice','passive');text(d*.396,d*.736,'−$2',d*.065);text(d*.516,d*.734,'→',d*.052);text(d*.58,d*.734,'+',d*.05);icon('influence',d*.608,d*.668,d*.074);
+   block('press-choice-divider','passive');text(d*.5,d*.79,'или',d*.037);target.append(e(doc,'path',{d:'M'+d*.32+' '+d*.776+'H'+d*.44+' M'+d*.56+' '+d*.776+'H'+d*.68,stroke:STYLE.divider,'stroke-width':.18,fill:'none'}));
+   block('press-cash-choice','passive');text(d*.5,d*.87,'+$2',d*.07);
+  }
+  if(layout.bakery){
+   const row={'data-align-row':'bakery','data-row-x':d/2,'data-row-y':d*.60,'data-row-gap':d*.016};
+   block('bakery-quick','quick',row);icon('quick',0,0,d*.078);
+   block('bakery-cost','quick',row);text(0,0,'−',d*.05,'start');
+   block('bakery-wood','quick',row);icon('lumber',0,0,d*.078);
+   block('bakery-arrow','quick',row);text(0,0,'→',d*.056,'start');
+   block('bakery-reward','quick',row);text(0,0,'$7 / +VP',d*.05,'start');
+   block('bakery-year','quick',row);icon('year',0,0,d*.078);
+  }
+  if(view.catalog.acceptsContraband){block('contraband-receive','passive');icon('contraband-receive',d*.43,d*(layout.wideShop?.66:.755),d*.14);}
+  if(layout.action&&!layout.action.endsWith('-in-slot')){
+   const worker=slots.find(x=>x.kind==='worker'),left=worker.x-1.2,right=worker.x+worker.w+1.2,top=d*.48,bottom=worker.y+worker.h+1;
+   block('action-frame','action',{'data-frame-for':'main'});target.append(e(doc,'rect',{x:left,y:top,width:right-left,height:bottom-top,rx:1,stroke:ink,'stroke-width':.35,'stroke-linejoin':'round',fill:ink,'fill-opacity':.06,'data-action-frame':layout.action}));
+   const cx=worker.x+worker.w/2,y=top+3.65;
+   if(layout.action==='commission'){
+    block('action-cost','action',{'data-action-group':'main'});icon('project',cx-6.5,y-2.8,3.5);block('action-arrow','action',{'data-action-group':'main'});arrow(cx-2.1,y-1,3.5);block('action-result','action',{'data-action-group':'main'});text(cx+4.7,y,'$4',2.8);
+   }else{
+    // Explicit upper limit; zero is the material price, not transport.
+    block('action-cost','action',{'data-action-group':'main'});text(cx-6.1,y,'$1',2.15);block('action-arrow','action',{'data-action-group':'main'});arrow(cx-4.0,y-.9,1.9);
+    block('action-limit','action',{'data-action-group':'main'});text(cx-.35,y,'≤2',2.05);
+    block('action-material','action',{'data-action-group':'main'});icon('material',cx+1.35,y-2.7,2.8);
+    block('action-result','action',{'data-action-group':'main'});text(cx+6.05,y,'$0',2.15);
+   }
+  }
+  if(layout.passive==='new-type'){
+   const row={'data-align-row':'new-type','data-row-x':d/2,'data-row-y':d*.58,'data-row-gap':d*.021};
+   block('passive-condition','passive',row);target.setAttribute('transform','translate('+d*.16+' '+d*.594+')');text(0,0,'Новый тип',d*.043,'start');
+   block('passive-completion','passive',row);target.setAttribute('transform','translate('+d*.40+' '+d*.542+')');icon('completion',0,0,d*.08);
+   block('passive-location','passive',row);target.setAttribute('transform','translate('+d*.498+' '+d*.594+')');text(0,0,'в районе',d*.043,'start');
+   block('passive-result','passive',row);target.setAttribute('transform','translate('+d*.71+' '+d*.598+')');text(0,0,'+3$',d*.061,'start');
+  }
+ }
+ const delivered=[...view.delivered];
+ slots.forEach((s,i)=>{
+  const worker=s.kind==='worker',stock=s.kind==='stock',goods=s.kind==='goods'||stock,storage=s.kind==='storage',color=worker||storage?ink:RESOURCE_COLORS[s.resource];
+  block('component-'+i,worker?'action':goods||storage?'storage':'materials',worker?{'data-action-group':'main'}:{});
+  const used=filled||(!worker&&!goods&&delivered.includes(s.resource));
+  if(!worker&&!goods&&delivered.includes(s.resource))delivered.splice(delivered.indexOf(s.resource),1);
+  const neutral=!worker&&!goods;
+  target.append(e(doc,'rect',{x:s.x+.175,y:s.y+.175,width:s.w-.35,height:s.h-.35,rx:.45,stroke:neutral?STYLE.cellEdge:stock&&!layout.bakery?ink:color,'stroke-width':.35,'stroke-linejoin':'round','stroke-dasharray':worker?'1.5 .9':'none',fill:neutral?(storage?STYLE.storageFill:STYLE.materialFill):goods?color:'none','fill-opacity':goods?.12:1,'data-component-slot':s.kind,'data-slot-index':i,'data-width-mm':s.w,'data-height-mm':s.h,...(s.resource?{'data-resource':s.resource}:{})}));
+  if(stock){const size=layout.bakery?3.8:Math.min(4.5,s.w-2);icon(layout.bakery?'lumber':'production',s.x+(s.w-size)/2,s.y+(s.h-size)/2,size);}
+  if(neutral){const inset=STYLE.cellInsetMm;target.append(e(doc,'rect',{x:s.x+inset,y:s.y+inset,width:s.w-2*inset,height:s.h-2*inset,rx:.28,fill:'none',stroke:STYLE.cellInset,'stroke-width':.18,'stroke-linejoin':'round','data-cell-inset':'true'}));}
+  if(worker){
+   if(layout.action==='bank-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'bank'});
+    formula.append(e(doc,'text',{x:s.x+3.9,y:s.y+5.5,'font-size':2.9,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},'+$5'),renderTileIcon(doc,'income',{x:s.x+7.5,y:s.y+1.9,size:5.12,ink,surface,value:'−1'}));
+    target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='land-contract-in-slot'||layout.action==='advertising-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':layout.action==='land-contract-in-slot'?'land-contract':'advertising'}),label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
+    if(layout.action==='land-contract-in-slot')formula.append(label(7,2.7,'След. участок',1.65),renderTileIcon(doc,'land',{x:s.x+4,y:s.y+2.9,size:6,ink,surface,value:'−$2'}));
+    else formula.append(label(3.1,5.3,'$2',2.4),e(doc,'path',{d:'M'+(s.x+5.3)+' '+(s.y+4.5)+'h2.4m-.75-.75l.75.75-.75.75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),renderTileIcon(doc,'income',{x:s.x+8,y:s.y+2.1,size:4.8,ink,surface,value:'+2'}));
+    target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='commission-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'commission'}),cx=s.x+s.w/2,cy=s.y+s.h/2;
+    formula.append(renderTileIcon(doc,'project',{x:cx-5.4,y:cy-1.75,size:3.5,ink,surface}),e(doc,'path',{d:'M'+(cx-1.1)+' '+cy+'h3m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),e(doc,'text',{x:cx+4.3,y:cy+.9,'font-size':2.8,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},'$4'));
+    target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='procurement-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'procurement'});
+    const label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
+    formula.append(label(5,3.5,'$1',2.5),e(doc,'path',{d:'M'+(s.x+7.5)+' '+(s.y+2.6)+'h3m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),label(3.4,7.25,'до 2',2.3),renderTileIcon(doc,'material',{x:s.x+6.2,y:s.y+4.8,size:3.2,ink,surface}),label(11.55,7.25,'$0',2.3));
+    target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='influence-in-slot'){
+    const cx=s.x+s.w/2,cy=s.y+s.h/2;
+    const formula=e(doc,'g',{'data-worker-formula':'influence'});formula.append(e(doc,'text',{x:cx-4.7,y:cy+.8,'font-size':2.2,'text-anchor':'middle',fill:ink,'font-weight':'bold'},'$1'),e(doc,'path',{d:'M'+(cx-2.1)+' '+cy+'h3m-.8 -.8l.8 .8-.8 .8',fill:'none',stroke:ink,'stroke-width':.3,'stroke-linejoin':'round'}),e(doc,'text',{x:cx+2.1,y:cy+.8,'font-size':2.3,'text-anchor':'middle',fill:ink},'+'),renderTileIcon(doc,'influence',{x:cx+3.3,y:cy-1.6,size:3.2,ink,surface}));target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   else{target.append(e(doc,'circle',{cx:s.x+s.w/2,cy:s.y+3,r:1.1,fill:ink,opacity:.55}));target.append(e(doc,'path',{d:'M'+(s.x+s.w/2-1.3)+' '+(s.y+4.5)+'h2.6l1 2.5h-4.6Z',fill:ink,opacity:.55}));}
+  }else if(used){
+   target.append(e(doc,'rect',{x:s.x+(s.w-REVIEW_DIMENSIONS.cube)/2+.125,y:s.y+(s.h-REVIEW_DIMENSIONS.cube)/2+.125,width:REVIEW_DIMENSIONS.cube-.25,height:REVIEW_DIMENSIONS.cube-.25,rx:.3,fill:storage?RESOURCE_COLORS[['Lumber','Masonry','Steel'][i%3]]:color,stroke:'#20282C','stroke-width':.25,'stroke-linejoin':'round','data-placed':'cube'}));
+  }else if(!goods&&!storage)icon(materialIconId(s.resource),s.x+(s.w-6)/2,s.y+(s.h-6)/2,6);
+ });
+ g.append(root);return true;
+}
++layout.ownerPrice,3.5);
+    block('owner-bundle','passive');target.append(e(doc,'path',{d:'M'+(x-9)+' '+(y+9)+'v1h18v-1 M'+x+' '+(y+10)+'v-2',fill:'none',stroke:ink,'stroke-width':.25,'stroke-linejoin':'round','stroke-linecap':'round'}));
+   }else{block('owner-price','passive');text(x,d*.62+13.2,'Owner 
+   // G4.2: shared trigger right, upper paid influence, lower free cash.
+   block('press-newspaper','passive');icon('newspaper',d*.756,d*.64,d*.114);
+   block('press-influence-choice','passive');text(d*.396,d*.736,'−$2',d*.065);text(d*.516,d*.734,'→',d*.052);text(d*.58,d*.734,'+',d*.05);icon('influence',d*.608,d*.668,d*.074);
+   block('press-choice-divider','passive');text(d*.5,d*.79,'или',d*.037);target.append(e(doc,'path',{d:'M'+d*.32+' '+d*.776+'H'+d*.44+' M'+d*.56+' '+d*.776+'H'+d*.68,stroke:STYLE.divider,'stroke-width':.18,fill:'none'}));
+   block('press-cash-choice','passive');text(d*.5,d*.87,'+$2',d*.07);
+  }
+  if(layout.bakery){
+   const row={'data-align-row':'bakery','data-row-x':d/2,'data-row-y':d*.60,'data-row-gap':d*.016};
+   block('bakery-quick','quick',row);icon('quick',0,0,d*.078);
+   block('bakery-cost','quick',row);text(0,0,'−',d*.05,'start');
+   block('bakery-wood','quick',row);icon('lumber',0,0,d*.078);
+   block('bakery-arrow','quick',row);text(0,0,'→',d*.056,'start');
+   block('bakery-reward','quick',row);text(0,0,'$7 / +VP',d*.05,'start');
+   block('bakery-year','quick',row);icon('year',0,0,d*.078);
+  }
+  if(view.catalog.acceptsContraband){block('contraband-receive','passive');icon('contraband-receive',d*.43,d*(layout.wideShop?.66:.755),d*.14);}
+  if(layout.action&&!layout.action.endsWith('-in-slot')){
+   const worker=slots.find(x=>x.kind==='worker'),left=worker.x-1.2,right=worker.x+worker.w+1.2,top=d*.48,bottom=worker.y+worker.h+1;
+   block('action-frame','action',{'data-frame-for':'main'});target.append(e(doc,'rect',{x:left,y:top,width:right-left,height:bottom-top,rx:1,stroke:ink,'stroke-width':.35,'stroke-linejoin':'round',fill:ink,'fill-opacity':.06,'data-action-frame':layout.action}));
+   const cx=worker.x+worker.w/2,y=top+3.65;
+   if(layout.action==='commission'){
+    block('action-cost','action',{'data-action-group':'main'});icon('project',cx-6.5,y-2.8,3.5);block('action-arrow','action',{'data-action-group':'main'});arrow(cx-2.1,y-1,3.5);block('action-result','action',{'data-action-group':'main'});text(cx+4.7,y,'$4',2.8);
+   }else{
+    // Explicit upper limit; zero is the material price, not transport.
+    block('action-cost','action',{'data-action-group':'main'});text(cx-6.1,y,'$1',2.15);block('action-arrow','action',{'data-action-group':'main'});arrow(cx-4.0,y-.9,1.9);
+    block('action-limit','action',{'data-action-group':'main'});text(cx-.35,y,'≤2',2.05);
+    block('action-material','action',{'data-action-group':'main'});icon('material',cx+1.35,y-2.7,2.8);
+    block('action-result','action',{'data-action-group':'main'});text(cx+6.05,y,'$0',2.15);
+   }
+  }
+  if(layout.passive==='new-type'){
+   const row={'data-align-row':'new-type','data-row-x':d/2,'data-row-y':d*.58,'data-row-gap':d*.021};
+   block('passive-condition','passive',row);target.setAttribute('transform','translate('+d*.16+' '+d*.594+')');text(0,0,'Новый тип',d*.043,'start');
+   block('passive-completion','passive',row);target.setAttribute('transform','translate('+d*.40+' '+d*.542+')');icon('completion',0,0,d*.08);
+   block('passive-location','passive',row);target.setAttribute('transform','translate('+d*.498+' '+d*.594+')');text(0,0,'в районе',d*.043,'start');
+   block('passive-result','passive',row);target.setAttribute('transform','translate('+d*.71+' '+d*.598+')');text(0,0,'+3$',d*.061,'start');
+  }
+ }
+ const delivered=[...view.delivered];
+ slots.forEach((s,i)=>{
+  const worker=s.kind==='worker',stock=s.kind==='stock',goods=s.kind==='goods'||stock,storage=s.kind==='storage',color=worker||storage?ink:RESOURCE_COLORS[s.resource];
+  block('component-'+i,worker?'action':goods||storage?'storage':'materials',worker?{'data-action-group':'main'}:{});
+  const used=filled||(!worker&&!goods&&delivered.includes(s.resource));
+  if(!worker&&!goods&&delivered.includes(s.resource))delivered.splice(delivered.indexOf(s.resource),1);
+  const neutral=!worker&&!goods;
+  target.append(e(doc,'rect',{x:s.x+.175,y:s.y+.175,width:s.w-.35,height:s.h-.35,rx:.45,stroke:neutral?STYLE.cellEdge:stock&&!layout.bakery?ink:color,'stroke-width':.35,'stroke-linejoin':'round','stroke-dasharray':worker?'1.5 .9':'none',fill:neutral?(storage?STYLE.storageFill:STYLE.materialFill):goods?color:'none','fill-opacity':goods?.12:1,'data-component-slot':s.kind,'data-slot-index':i,'data-width-mm':s.w,'data-height-mm':s.h,...(s.resource?{'data-resource':s.resource}:{})}));
+  if(stock){const size=layout.bakery?3.8:Math.min(4.5,s.w-2);icon(layout.bakery?'lumber':'production',s.x+(s.w-size)/2,s.y+(s.h-size)/2,size);}
+  if(neutral){const inset=STYLE.cellInsetMm;target.append(e(doc,'rect',{x:s.x+inset,y:s.y+inset,width:s.w-2*inset,height:s.h-2*inset,rx:.28,fill:'none',stroke:STYLE.cellInset,'stroke-width':.18,'stroke-linejoin':'round','data-cell-inset':'true'}));}
+  if(worker){
+   if(layout.action==='bank-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'bank'});
+    formula.append(e(doc,'text',{x:s.x+3.9,y:s.y+5.5,'font-size':2.9,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},'+$5'),renderTileIcon(doc,'income',{x:s.x+7.5,y:s.y+1.9,size:5.12,ink,surface,value:'−1'}));
+    target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='land-contract-in-slot'||layout.action==='advertising-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':layout.action==='land-contract-in-slot'?'land-contract':'advertising'}),label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
+    if(layout.action==='land-contract-in-slot')formula.append(label(7,2.7,'След. участок',1.65),renderTileIcon(doc,'land',{x:s.x+4,y:s.y+2.9,size:6,ink,surface,value:'−$2'}));
+    else formula.append(label(3.1,5.3,'$2',2.4),e(doc,'path',{d:'M'+(s.x+5.3)+' '+(s.y+4.5)+'h2.4m-.75-.75l.75.75-.75.75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),renderTileIcon(doc,'income',{x:s.x+8,y:s.y+2.1,size:4.8,ink,surface,value:'+2'}));
+    target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='commission-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'commission'}),cx=s.x+s.w/2,cy=s.y+s.h/2;
+    formula.append(renderTileIcon(doc,'project',{x:cx-5.4,y:cy-1.75,size:3.5,ink,surface}),e(doc,'path',{d:'M'+(cx-1.1)+' '+cy+'h3m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),e(doc,'text',{x:cx+4.3,y:cy+.9,'font-size':2.8,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},'$4'));
+    target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='procurement-in-slot'){
+    const formula=e(doc,'g',{'data-worker-formula':'procurement'});
+    const label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
+    formula.append(label(5,3.5,'$1',2.5),e(doc,'path',{d:'M'+(s.x+7.5)+' '+(s.y+2.6)+'h3m-.75 -.75l.75 .75-.75 .75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),label(3.4,7.25,'до 2',2.3),renderTileIcon(doc,'material',{x:s.x+6.2,y:s.y+4.8,size:3.2,ink,surface}),label(11.55,7.25,'$0',2.3));
+    target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(layout.action==='influence-in-slot'){
+    const cx=s.x+s.w/2,cy=s.y+s.h/2;
+    const formula=e(doc,'g',{'data-worker-formula':'influence'});formula.append(e(doc,'text',{x:cx-4.7,y:cy+.8,'font-size':2.2,'text-anchor':'middle',fill:ink,'font-weight':'bold'},'$1'),e(doc,'path',{d:'M'+(cx-2.1)+' '+cy+'h3m-.8 -.8l.8 .8-.8 .8',fill:'none',stroke:ink,'stroke-width':.3,'stroke-linejoin':'round'}),e(doc,'text',{x:cx+2.1,y:cy+.8,'font-size':2.3,'text-anchor':'middle',fill:ink},'+'),renderTileIcon(doc,'influence',{x:cx+3.3,y:cy-1.6,size:3.2,ink,surface}));target.append(formula);
+    if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   }else if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
+   else{target.append(e(doc,'circle',{cx:s.x+s.w/2,cy:s.y+3,r:1.1,fill:ink,opacity:.55}));target.append(e(doc,'path',{d:'M'+(s.x+s.w/2-1.3)+' '+(s.y+4.5)+'h2.6l1 2.5h-4.6Z',fill:ink,opacity:.55}));}
+  }else if(used){
+   target.append(e(doc,'rect',{x:s.x+(s.w-REVIEW_DIMENSIONS.cube)/2+.125,y:s.y+(s.h-REVIEW_DIMENSIONS.cube)/2+.125,width:REVIEW_DIMENSIONS.cube-.25,height:REVIEW_DIMENSIONS.cube-.25,rx:.3,fill:storage?RESOURCE_COLORS[['Lumber','Masonry','Steel'][i%3]]:color,stroke:'#20282C','stroke-width':.25,'stroke-linejoin':'round','data-placed':'cube'}));
+  }else if(!goods&&!storage)icon(materialIconId(s.resource),s.x+(s.w-6)/2,s.y+(s.h-6)/2,6);
+ });
+ g.append(root);return true;
+}
++layout.ownerPrice,3);}
+  }
   if(layout.pressChoice){
    // G4.2: shared trigger right, upper paid influence, lower free cash.
    block('press-newspaper','passive');icon('newspaper',d*.756,d*.64,d*.114);
