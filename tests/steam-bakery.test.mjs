@@ -27,7 +27,7 @@ function finishYear(s){
 
 test('steam bread bakery is one single-type industrial card with approved recipe and base income',()=>{
  const p=G.projectById(G.BREAD_FACTORY_ID);
- assert.equal(p.name,'Паровая хлебопекарная фабрика');
+ assert.equal(p.name,'Паровая пекарня');
  assert.deepEqual(p.types,['Промышленное']);
  assert.deepEqual(p.materials,['Lumber','Lumber','Masonry','Steel']);
  assert.equal(p.open,5);assert.equal(p.income,1);assert.equal(p.prestige,1);
