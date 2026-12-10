@@ -2,7 +2,7 @@
 import {PLAYTEST_COMPOSITION} from './physical-playtest-composition-data.js';
 export const PANEL_COUNTER_SCALE=.86;
 export const PANEL_COUNTER_DY=-16.5;
-export const PANEL_STATUS_DY=13;
+export const PANEL_STATUS_DY=11.5;
 export const PANEL_WORKER_SCALE=.25;
 export const PANEL_EVENT_SCALE=.24;
 export const PANEL_WORKER_STEP=9.5;
