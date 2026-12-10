@@ -126,9 +126,11 @@ test('stage6 full 90-plot stress city with stock and nine workers at Civic',asyn
  await capture(page,'04-full-90');
 });
 test('stage6 resources, distributed representatives and newspaper aid',async({page})=>{
- const s=fill(game(),60,true);
+ const s=fill(game(),60,true);s.newsCurrentIds=['E03'];s.newsE03Aid={round:s.round,claims:[]};
  let i=0;s.players.forEach(p=>p.workers.forEach(w=>{w.districtId=districts[i++%districts.length].id;}));
- await open(page,s);await validate(page);
+ await open(page,s);
+ await expect(page.locator('[data-playtest-event-kind="e03"]')).toHaveCount(2);
+ await validate(page);
  await capture(page,'05-resources-workers');
 });
 for(const viewport of [{width:390,height:844},{width:932,height:430}]){
