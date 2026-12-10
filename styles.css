@@ -3545,3 +3545,20 @@ body.physical-playtest .plot-slot.selectable polygon{pointer-events:all;cursor:p
 body.physical-playtest .plot-slot.selectable:hover polygon,body.physical-playtest .plot-slot.selected polygon{fill:#f9edab;stroke:#695733;stroke-width:2.8}
 body.physical-playtest .full-sf-map .district-meta{font-size:10px!important;stroke-width:2.6px!important}
 body.physical-playtest .full-sf-map .construction-token rect{stroke-width:2}
+
+/* Stage 5: scope to the hybrid tile surface. Legacy token CSS must NOT
+   recolor artwork or its component cells. */
+.game-construction-token{cursor:pointer;pointer-events:all}
+.game-tile-hit{fill:transparent;stroke:none;pointer-events:all}
+.game-tile-face{pointer-events:none}
+.game-tile-face .physical-tile .slot-hole,.game-tile-face .physical-tile .slot-guide{stroke:#786639;stroke-width:.12;fill:#d6cdbb}
+.game-tile-face .physical-tile .corner-face>.tile{stroke:#786639;stroke-width:.15}
+.game-tile-face .physical-tile .owner-symbol{text-anchor:middle;font-weight:bold}
+.game-tile-face .physical-tile .tile-title{font-weight:bold}
+.game-tile-face .physical-tile .physical-icon text{pointer-events:none}
+.game-construction-token.source-available>.game-tile-hit,.game-construction-token.delivery-drop-available>.game-tile-hit{stroke:#f8e27d;stroke-width:3}
+.game-construction-token.delivery-drop-focused>.game-tile-hit,.game-construction-token.focus-pulse>.game-tile-hit{stroke:#fff1a2;stroke-width:4}
+.game-tile-inspector{border:1px solid #bcae97;border-radius:10px;padding:8px;margin:6px 0 12px;background:#f4ead5;font-size:12px}
+.game-tile-inspector>b{display:block;color:#544a39;font-size:11px}
+.game-tile-inspector>svg{display:block;width:min(100%,290px);height:auto;aspect-ratio:1;margin:8px auto}
+.game-tile-inspector p{margin:4px 0;color:#3c352b;line-height:1.35}
