@@ -3600,3 +3600,37 @@ body.physical-playtest #playtestEventLayer .f02-map-marker circle{filter:none}
 body.physical-playtest .map-zoom-controls{display:inline-flex!important}
 body.physical-playtest .city-board-scroll.detail{overflow:auto;max-width:100%}
 body.physical-playtest .city-board-scroll.detail .city-board.full-sf-map{width:2304px!important;max-width:none!important;height:auto!important;max-height:none!important}
+
+/* E6.2 uses vector land, not an invisible hit layer on top of a raster.
+   Match the older !important cascade explicitly, preserving interaction states. */
+body.physical-playtest .full-sf-map .district path{fill:#dfd1b4!important;stroke:#8d8066!important;stroke-width:1.6!important;opacity:1!important;vector-effect:non-scaling-stroke}
+body.physical-playtest .full-sf-map .district.special-zone path{fill:#bcc4ac!important;stroke:#7d8c77!important}
+body.physical-playtest .full-sf-map .district.blocked-zone path{fill:#b9b7a5!important}
+body.physical-playtest .full-sf-map .district.passage-zone path{fill:#b1c29e!important}
+body.physical-playtest .full-sf-map .district.worker-reachable path{fill:#d7dab9!important;stroke:#4f8161!important;stroke-width:2.4!important}
+body.physical-playtest .full-sf-map .district.worker-origin path{fill:#e2d4a9!important;stroke:#b38b40!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.move-target path,
+body.physical-playtest .full-sf-map .district.build-ok path{fill:#c4d2aa!important;stroke:#4f8161!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.build-blocked path{fill:#d8b8a7!important;stroke:#a54038!important;stroke-width:2.4!important}
+body.physical-playtest .full-sf-map .district.build-dim path{fill:#d4c8b3!important;stroke:#a89c83!important}
+body.physical-playtest .full-sf-map .district.delivery-route path{fill:#c8d7ba!important;stroke:#557d69!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.delivery-next path{fill:#c3d6af!important;stroke:#5b9968!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.delivery-current path{fill:#aac69b!important;stroke:#245d42!important;stroke-width:3.5!important}
+body.physical-playtest .full-sf-map .district.delivery-blocked path{opacity:.7!important}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-watch path{fill:#e2d3a0!important}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-warning path{fill:#e1b284!important}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-critical path{fill:#dba092!important}
+body.physical-playtest .full-sf-map .district.selected path{stroke:#655238!important;stroke-width:3.5!important}
+body.physical-playtest .full-sf-map .district.h01-infected path{stroke:#b04b61!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map .district.c01-threat path{stroke:#ac4235!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map .district.h01-infected.h01-protected path,
+body.physical-playtest .full-sf-map .district.c01-threat.c01-protected path{stroke:#2f976c!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map.news-map .district.news-threat path{stroke:#d94831!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map.news-map .district.news-protected path{stroke:#30b377!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map .playtest-district-summary .district-meta{font:800 7px/1 system-ui,sans-serif!important;dominant-baseline:central;stroke:none!important;pointer-events:none}
+body.physical-playtest .full-sf-map .playtest-special-name{font:800 9px/1 system-ui,sans-serif!important;dominant-baseline:central;pointer-events:none}
+body.physical-playtest .playtest-label-hit{fill:transparent;stroke:none;pointer-events:all!important;cursor:pointer}
+body.physical-playtest .playtest-district-summary:focus-visible .playtest-label-hit{stroke:#655238;stroke-width:1}
+body.physical-playtest .city-board-scroll:not(.detail) .city-board.full-sf-map{width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:1536/1024!important;display:block}
+body.physical-playtest .city-board-scroll:not(.detail){display:block!important;overflow:hidden!important;padding-left:0!important;padding-right:0!important}
+body.physical-playtest .city-board-scroll.detail{display:block!important;overflow:auto!important}
