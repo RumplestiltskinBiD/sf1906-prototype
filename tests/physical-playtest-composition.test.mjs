@@ -65,7 +65,9 @@ test('worst-case nine representatives and eight independent event markers remain
    items.push({id:'counter',...counterBox(q.x,q.y,{width:COUNTER_WIDTH*q.scale,height:COUNTER_HEIGHT*q.scale})});
   }
   const [sx,sy]=panelStatusPosition(d.id);
-  items.push({id:'status',x:sx-42,y:sy-11-8,width:84,height:10});
+  // Stage 6 status text uses dominant-baseline:central and the actual
+  // interactive rect is centred on the status anchor.
+  items.push({id:'status',x:sx-42,y:sy-11-5,width:84,height:10});
   for(let i=0;i<9;i++){
    const [x,y]=panelWorkerPosition(d.id,i,9),r=18*PANEL_WORKER_SCALE;
    items.push({id:'worker'+i,x:x-r,y:y-11-r,width:2*r,height:2*r});
