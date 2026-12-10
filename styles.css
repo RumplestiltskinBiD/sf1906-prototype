@@ -3499,3 +3499,24 @@ body.delivery-route-build #deliveryRouteLayer *{
  .goal-advance-btn,.research-forecast-shortcut{min-height:44px}
  .research-logistics{padding:8px}
 }
+
+/* Physical playtest stage 3 — temporary D10 groups, not production sizes. */
+.district-counter-legend[hidden]{display:none}
+.district-counter-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;background:#efe6d8;border-bottom:1px solid #c5b79f;color:#3b352b;font-size:11px;font-weight:750}
+.district-counter-legend>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.district-counter-legend>span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid #524a3d;background:#b88d3c}
+.district-counter-legend>span:nth-child(2)::before{background:#a34436}
+.district-counter-legend>span:nth-child(3)::before{background:#666e72}
+.district-counter-legend small{font-size:10px;font-weight:500}
+#districtCounterLayer,#districtCounterLayer *{pointer-events:none}
+#districtCounterLayer .district-counter-back{fill:#f4ead5;stroke:#615b50;stroke-width:1.5}
+#districtCounterLayer [data-counter-placement="margin"] .district-counter-back{stroke-dasharray:3 2}
+#districtCounterLayer .district-counter-name{font:800 9px/1 system-ui,sans-serif;fill:#332d24;text-anchor:middle;stroke:none}
+#districtCounterLayer .counter-die{stroke:#3e3931;stroke-width:1.1;stroke-linejoin:round}
+#districtCounterLayer .counter-facets{fill:none;stroke:#2a2520;stroke-width:.7;opacity:.38;stroke-linejoin:round}
+#districtCounterLayer .counter-slot{fill:#e2d7bf;stroke-width:1.2;stroke-dasharray:2.4 1.6}
+#districtCounterLayer .counter-number{font:900 16px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-anchor:middle;stroke:none}
+@media(max-width:640px),(max-height:500px) and (max-width:960px){
+  .district-counter-legend{font-size:10px;gap:5px;padding:4px 6px}
+  .district-counter-legend small{font-size:9px}
+}
