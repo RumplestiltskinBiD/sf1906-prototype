@@ -4130,7 +4130,11 @@ const label=!PHYSICAL_PLAYTEST&&riskViewActive&&risk?`У ${riskDisplay(risk.eart
 if(PHYSICAL_PLAYTEST){
  const special=d.buildable===false;
  const status=special?(d.passable===false?'CLOSED':'PASSAGE · NO BUILD'):used+'/'+ds.sites+(tags?' · '+tags:'');
- return `<g class="playtest-district-summary" data-playtest-district-label="${d.id}" role="button" tabindex="0" aria-label="Выбрать район ${d.name}">${special?`<text class="playtest-special-name" x="${x}" y="${y-10}">${shortDistrictName(d.id)}</text>`:''}<text class="${klass}" x="${x}" y="${y}">${status}</text><title>${d.name} · ${status}</title></g>`;
+ // Explicit hit surface: legacy .district-meta disables pointer events.
+ // Text is optically centred in its reserved row, not inherited from the
+ // raster map's baseline/font styling.
+ const hitY=special?y-16:y-5,hitHeight=special?21:10;
+ return `<g class="playtest-district-summary" data-playtest-district-label="${d.id}" role="button" tabindex="0" aria-label="Выбрать район ${d.name}"><rect class="playtest-label-hit" x="${x-42}" y="${hitY}" width="84" height="${hitHeight}" rx="2"/>${special?`<text class="playtest-special-name" x="${x}" y="${y-10}">${shortDistrictName(d.id)}</text>`:''}<text class="${klass}" x="${x}" y="${y}"${status.length>16?' textLength="80" lengthAdjust="spacingAndGlyphs"':''}>${status}</text><title>${d.name} · ${status}</title></g>`;
 }
 return `<text class="${klass}" x="${x}" y="${y}">${label}</text>`;
 }).join('');
