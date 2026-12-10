@@ -1,6 +1,7 @@
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
 import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
+import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
 export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES} from './research-state.js';
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
@@ -559,6 +560,34 @@ export function resolveReinforcementChoice(state,constructionId,reinforce){
   return {...result,constructionId,reinforced:reinforce,remainingChoices:pending.length};
 }
 
+// The same nominal contribution is used at completion, removal and in diagnostics.
+function constructionRiskDelta(state,construction){
+  const base=projectRisk(construction.projectId);
+  const protection=fireServiceProtection(state,construction.projectId);
+  const fire=protection?-protection:constructionFireRisk(construction);
+  const reinforcement=construction.earthquakeReinforcement>0&&base.earthquake>0
+    ?Math.min(base.earthquake,construction.earthquakeReinforcement):0;
+  return {earthquake:base.earthquake-reinforcement,fire:fire-(construction.fireSafetyModernized&&fire>0?1:0)};
+}
+function boundedRiskEnabled(state){return state?.districtRiskModel===DISTRICT_RISK_MODEL;}
+function applyRiskEffect(state,districtId,delta){
+  return boundedRiskEnabled(state)?changeDistrictRiskCounters(state,districtId,delta):null;
+}
+function modernizeFireRisk(state,construction){
+  if(construction.fireSafetyModernized)return;
+  construction.fireSafetyModernized=true;
+  applyRiskEffect(state,construction.districtId,{fire:-1});
+}
+// Explicit opt-in; legacy saves and the existing UI are not switched until 2C.
+// For a legacy snapshot this necessarily loses its old hidden reserve/overflow.
+export function enableBoundedDistrictRisks(state){
+  if(boundedRiskEnabled(state))return initializeDistrictRiskCounters(state);
+  const initial=Object.fromEntries(DISTRICTS.map(d=>{
+    const risk=districtRisk(state,d.id);
+    return [d.id,{fire:risk.fire.raw,earthquake:risk.earthquake.raw}];
+  }));
+  return initializeDistrictRiskCounters(state,initial);
+}
 export function districtRisk(state,districtId){
   const district=districtById(districtId);
   if(!district)return null;
@@ -568,15 +597,18 @@ export function districtRisk(state,districtId){
   if(earthquakeBase||fireBase)sources.push({kind:'base',label:'Базовая уязвимость района',earthquake:earthquakeBase,fire:fireBase});
   for(const construction of state?.constructions||[]){
     if(construction.districtId!==districtId||construction.status!=='complete')continue;
-    const base=projectRisk(construction.projectId);
-    const protection=fireServiceProtection(state,construction.projectId);
-    const fire=protection?-protection:constructionFireRisk(construction);
-    const reinforcement=construction.earthquakeReinforcement>0&&base.earthquake>0
-      ?Math.min(base.earthquake,construction.earthquakeReinforcement):0;
-    const delta={earthquake:base.earthquake-reinforcement,fire:fire-(construction.fireSafetyModernized&&fire>0?1:0)};
+    const delta=constructionRiskDelta(state,construction);
+    const reinforcement=construction.earthquakeReinforcement>0&&projectRisk(construction.projectId).earthquake>0;
     if(!delta.earthquake&&!delta.fire)continue;
     const project=projectById(construction.projectId);
     sources.push({kind:'project',constructionId:construction.id,projectId:construction.projectId,ownerId:construction.playerId,label:(project?.name||construction.projectId)+(construction.fireSafetyModernized?' · 🛡 Модернизировано':'')+(reinforcement?' · Сейсмоукрепление':''),earthquake:delta.earthquake,fire:delta.fire});
+  }
+  if(boundedRiskEnabled(state)){
+    const actual=readDistrictRiskCounters(state,districtId);
+    return {districtId,model:DISTRICT_RISK_MODEL,
+      earthquake:{raw:actual.earthquake,net:actual.earthquake,level:riskLevel(actual.earthquake),base:earthquakeBase},
+      fire:{raw:actual.fire,net:actual.fire,level:riskLevel(actual.fire),base:fireBase},
+      sources};
   }
   const projectSources=sources.filter(x=>x.kind==='project');
   const earthquakeNet=earthquakeBase+projectSources.reduce((sum,x)=>sum+x.earthquake,0);
@@ -585,14 +617,14 @@ export function districtRisk(state,districtId){
   const fireRaw=Math.max(0,fireNet);
   return {districtId,earthquake:{raw:earthquakeRaw,net:earthquakeNet,level:riskLevel(earthquakeRaw),base:earthquakeBase},fire:{raw:fireRaw,net:fireNet,level:riskLevel(fireRaw),base:fireBase},sources};
 }
-export function districtRiskPreview(state,districtId,projectId){
+export function districtRiskPreview(state,districtId,projectId,{reinforce=false}={}){
   const before=districtRisk(state,districtId);
   if(!before)return null;
-  const baseDelta=projectRisk(projectId);
-  const protection=fireServiceProtection(state,projectId);
-  const delta={earthquake:baseDelta.earthquake,fire:protection?-protection:baseDelta.fire};
-  const earthquakeRaw=Math.max(0,(before.earthquake.net??before.earthquake.raw)+delta.earthquake);
-  const fireRaw=Math.max(0,(before.fire.net??before.fire.raw)+delta.fire);
+  const effect=reinforce?activeCompletionReinforcement(state):null;
+  const delta=constructionRiskDelta(state,{projectId,earthquakeReinforcement:effect?.earthquakeDeltaReduction||0});
+  const bounded=boundedRiskEnabled(state)?previewDistrictRiskChange(state,districtId,delta):null;
+  const earthquakeRaw=bounded?bounded.after.earthquake:Math.max(0,(before.earthquake.net??before.earthquake.raw)+delta.earthquake);
+  const fireRaw=bounded?bounded.after.fire:Math.max(0,(before.fire.net??before.fire.raw)+delta.fire);
   return {before,delta,after:{earthquake:{raw:earthquakeRaw,level:riskLevel(earthquakeRaw)},fire:{raw:fireRaw,level:riskLevel(fireRaw)}}};
 }
 
@@ -1145,8 +1177,15 @@ export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
   player.prestige+=(card.sponsorReward?.vp||0);
   const influence=moveInfluence(state,playerId,card.sponsorReward?.influence||0);
   ensureResearchState(state);
+  const stations=boundedRiskEnabled(state)&&card.effect?.type==='citywide-firehouse-upgrade'
+    ?(state.constructions||[]).filter(c=>c.status==='complete'&&fireServiceProtection(state,c.projectId)>0)
+      .map(c=>({construction:c,protection:fireServiceProtection(state,c.projectId)})):[];
   Object.assign(state.research[researchId],
     {status:'funded',holderId:playerId,fundedRound:state.round});
+  for(const {construction,protection} of stations){
+    const delta=protection-fireServiceProtection(state,construction.projectId);
+    if(delta)applyRiskEffect(state,construction.districtId,{fire:delta});
+  }
   if(card.effect?.type==='reveal-next-year-logistics-supply')
     state.researchLogisticsForecast=forecast;
   // Every affected district was checked before payment. The canonical land
@@ -1400,7 +1439,7 @@ export function resolveCriminalAction(state,playerId,{mode,workerId=null,arrestW
     gainedSuspicion:!caught,arrested:caught,workerId:offenderId,effect,arrest};
 }
 
-export function createInitialState({rng=Math.random}={}){
+export function createInitialState({rng=Math.random,boundedDistrictRisks=false}={}){
   const pool=createProjectCardPool({rng});
   const market=pool.splice(0,5).map(emptyMarketCard);
   const starterDraftHands=[
@@ -1524,6 +1563,7 @@ export function createInitialState({rng=Math.random}={}){
     log:[{msg:'Началась тестовая партия v0.44 City Hall Goals. В City Hall каждый игрок может взять до 1 городской цели; выполненные цели отчитываются в начале следующего года.','cls':'accent'}],
     finished:false
   };
+  if(boundedDistrictRisks)enableBoundedDistrictRisks(state);
   // Materials are generated at their original point in setup; only then
   // is the affected port determined and its real cargo redistributed.
   if(newsCurrentIds[0]==='F03')applyF03PortFire(state,{rng});
@@ -1870,6 +1910,7 @@ export function upgradeWagonBoarding(state,playerId,constructionId){
   if(state.players[playerId].capital<WAGON_UPGRADE_PRICE)return {ok:false,reason:'capital'};
   state.players[playerId].capital-=WAGON_UPGRADE_PRICE;
   con.wagonLevel=level+1;
+  applyRiskEffect(state,con.districtId,{fire:1});
   con.wagonUpgradedRound=state.round;
   logEvent(state,`${state.players[playerId].name} расширяет вагонный пансион в ${districtById(con.districtId).name} до уровня ${con.wagonLevel}: −$${WAGON_UPGRADE_PRICE}, доход +$1/год, П +1. Быстрое действие без рабочего.`,'accent');
   return {ok:true,level:con.wagonLevel,cost:WAGON_UPGRADE_PRICE};
@@ -2033,7 +2074,11 @@ export function beginConstruction(state,playerId,projectId,districtId,{redevelop
   const consumed=consumeMainAction(state,playerId,districtId);
   if(!consumed.ok)return consumed;
   const former=check.redevelopment?state.constructions.find(c=>c.id===redevelopId):null;
-  if(former){former.status='redeveloped';former.redevelopedRound=state.round;former.redevelopedInto=state.nextConstructionId||1;}
+  if(former){
+    const removed=constructionRiskDelta(state,former);
+    former.status='redeveloped';former.redevelopedRound=state.round;former.redevelopedInto=state.nextConstructionId||1;
+    applyRiskEffect(state,districtId,{fire:-removed.fire,earthquake:-removed.earthquake});
+  }
   const construction={
     id:`C${state.nextConstructionId||1}`,
     playerId,projectId,districtId,
@@ -2305,6 +2350,7 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
   construction.materialsDelivered=[...(project.materials||[])];
   construction.status='complete';
   construction.completedRound=state.round;
+  applyRiskEffect(state,construction.districtId,constructionRiskDelta(state,construction));
   if(project.id==='chinese_herbal_pharmacy'){
     // One immutable bonus per completed building, frozen now rather than
     // recalculated when medical institutions appear or disappear later.
@@ -3252,7 +3298,7 @@ export function useFirehouseAction(state,playerId,firehouseId,kind,targetId){
   if(kind==='upgrade'){
     const target=targets[0];
     state.players[playerId].capital-=fee;
-    target.fireSafetyModernized=true;
+    modernizeFireRisk(state,target);
     completeF04NoticeFromModernization(state,target.id);
     impacts.push({playerId,cost:fee,paid:fee,incomePenalty:0,influenceDelta:0,constructionIds:[target.id]});
   }else{
@@ -3268,7 +3314,7 @@ export function useFirehouseAction(state,playerId,firehouseId,kind,targetId){
       impacts.push({playerId:pid,cost:due,paid,incomePenalty:shortfall?1:0,
         influenceDelta:influence.steps,constructionIds:owned.map(c=>c.id)});
     }
-    for(const c of targets){c.fireSafetyModernized=true;completeF04NoticeFromModernization(state,c.id);}
+    for(const c of targets){modernizeFireRisk(state,c);completeF04NoticeFromModernization(state,c.id);}
   }
   state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
   state.actionSpaceOccupancy[firehouseId]=playerId;
@@ -4073,7 +4119,7 @@ export function resolveF04Notice(state,playerId,method,arrestWorkerId=null){
     const action=consumeMainAction(state,playerId);
     if(!action.ok)return action;
     state.players[playerId].capital-=4;
-    target.fireSafetyModernized=true;
+    modernizeFireRisk(state,target);
     n.status='closed';n.method='urgent';
     logEvent(state,state.players[playerId].name+' устраняет нарушение по F04 за $4: «'+
       (projectById(target.projectId)?.name||target.projectId)+'», личный П −1.','accent');
