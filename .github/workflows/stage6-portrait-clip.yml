@@ -1,0 +1,22 @@
+name: Stage 6 portrait footprint retry
+on:
+  push:
+    branches: [experiment/qa-stage6-portrait-clip-20261210]
+jobs:
+  portrait:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/physical-playtest-composition.e2e.spec.mjs --grep "stage6 mobile 390x844"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage6-portrait-final
+          path: |
+            artifacts/stage6/
+            test-results/
