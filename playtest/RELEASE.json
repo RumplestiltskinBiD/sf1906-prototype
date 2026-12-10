@@ -1,0 +1,9 @@
+{
+  "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
+  "experimentalCommit": "e28422bfcab8c94d69f293fc6b9b8d485e96e380",
+  "sourcePR": 277,
+  "entry": "index.html?playtest=physical",
+  "normalModeRedirect": "../",
+  "fullCorePassed": 1050,
+  "fullBrowserPassed": 753
+}

@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SF1906 — Physical Map Lab · 40 мм</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#e9eff4;background:#0a111c;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0}
+header{padding:16px 22px;border-bottom:1px solid #344456;background:#111e2c}
+h1{font-size:19px;margin:0 0 4px}
+header p{margin:0;color:#bdcad5;font-size:13px}
+a{color:#95d7e8}
+.workspace{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:calc(100vh - 80px)}
+aside{padding:16px 16px 32px;border-right:1px solid #344456;overflow-y:auto;max-height:calc(100vh - 80px)}
+section{margin-bottom:18px}
+h2{font-size:15px;margin:0 0 9px;color:#fafafa}
+small,.sub{font-size:12px;color:#b7c6d2}
+button,select,input{font:inherit}
+button,select{color:#f0f6fa;background:#203447;border:1px solid #4c6373;border-radius:8px;padding:9px 10px;cursor:pointer}
+button:hover{background:#2d5164}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #b0d9e5;outline-offset:1px}
+button.primary{background:#137c93;border-color:#4ba8bc}
+button.danger{background:#51313c}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.controls>*{flex:1 1 auto}
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+.field label{font-size:13px}
+.field select,.field input[type="number"]{max-width:150px}
+#districtList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#districtList button{text-align:left;padding:7px;font-size:11px;display:flex;justify-content:space-between;gap:5px}
+#districtList button.current{border-color:#ffd486;box-shadow:inset 0 0 0 1px #ffd486}
+#districtList button.problem{color:#ffc0b8}
+#stats{padding:10px 12px;background:#192b3c;border-radius:9px;font-size:13px;line-height:1.6}
+#stats strong{font-size:16px}
+#notice{min-height:19px;color:#9be2c6;font-size:12px}
+#jsonArea{width:100%;min-height:90px;resize:vertical;font-family:ui-monospace,monospace;color:#dce8ee;background:#081521;border:1px solid #526475;border-radius:8px;padding:8px;font-size:11px}
+.map-panel{min-width:0;background:#182736;display:flex;flex-direction:column}
+.map-toolbar{padding:10px 15px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:#152230;border-bottom:1px solid #344456;font-size:13px}
+.map-scroll{overflow:auto;flex:1;min-height:500px;min-width:0}
+#boardSizeBadge{font-size:18px;font-weight:750;color:#f7dfab;font-variant-numeric:tabular-nums;white-space:nowrap}
+.board-measure{display:grid;grid-template-columns:46px max-content;grid-template-rows:34px max-content;width:max-content;padding:8px 14px 14px 4px;gap:0}
+.measure-width,.measure-height{position:relative;color:#f7dfab;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+.measure-width{grid-column:2;grid-row:1;display:flex;justify-content:center;align-items:flex-start;padding-top:1px}
+.measure-height{grid-column:1;grid-row:2;display:flex;justify-content:flex-start;align-items:center}
+.measure-height span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.measure-width::before{content:"";position:absolute;left:0;right:0;bottom:6px;height:1px;background:currentColor}
+.measure-width::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:9px;border-left:1px solid currentColor;border-right:1px solid currentColor}
+.measure-height::before{content:"";position:absolute;top:0;bottom:0;right:6px;width:1px;background:currentColor}
+.measure-height::after{content:"";position:absolute;top:0;bottom:0;right:2px;width:9px;border-top:1px solid currentColor;border-bottom:1px solid currentColor}
+.board-measure #mapSvg{grid-column:2;grid-row:2}
+#mapSvg{display:block;max-width:none;background:#90b5b7;touch-action:none}
+#regionLayer .region path{fill:rgba(255,255,255,.001);stroke:#688a88;stroke-opacity:.15;stroke-width:3;pointer-events:visiblePainted;vector-effect:non-scaling-stroke}
+#regionLayer .region.current path{fill:rgba(255,216,126,.12);stroke:#ffd486;stroke-width:5;stroke-opacity:1}
+#regionLayer .region:hover path{stroke:#9bdef0;stroke-opacity:1}
+.slot{cursor:grab;touch-action:none}
+.slot:active{cursor:grabbing}
+#holeClearance{width:95px;color:#e9eff4;background:#081521;border:1px solid #526475;border-radius:5px;padding:6px}
+#mapSvg .slot .corner-face .tile{stroke:none}
+#mapSvg .slot.selected .slot-hole:not(.slot-hole-conflict){stroke:#137c93;stroke-width:3}
+#ownershipPreview{width:100%;max-height:220px;background:#142533;border-radius:8px}
+#ownerGeometryStatus{white-space:pre-line}
+#ownerGeometryStatus.warning{color:#ffc0b8}
+#slotRotation{width:100%;accent-color:#55c3d4}
+#slotRotation:disabled,.rotate-controls button:disabled{opacity:.4}
+.slot.problem .tile{stroke:#ee5446;stroke-width:5;stroke-dasharray:7 4}
+.slot.selected .tile{stroke:#137c93;stroke-width:5}
+.slot.selected.problem .tile{stroke:#ee5446}
+.legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px;color:#cbd5df}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.instructions{background:#172b3b;border:1px solid #425568;border-radius:9px;padding:12px;line-height:1.5;font-size:12px}
+.instructions p{margin:0 0 8px}
+#selectedInfo{padding:10px;background:#233647;border-radius:8px;font-size:12px;line-height:1.5}
+.file-label{display:inline-block;color:#f0f6fa;background:#203447;border:1px solid #4c6373;border-radius:8px;padding:9px 10px;cursor:pointer}
+#projectSelect,#labMode{width:100%;max-width:100%;font-size:12px}
+#iconLegend{--sample-size:5mm;margin-top:10px}
+#iconLegend .icon-group{margin:10px 0}
+#iconLegend .icon-group-title{font-size:12px;font-weight:700;margin:8px 0;color:#dbe5ec}
+#iconLegend .icon-entry{display:grid;grid-template-columns:minmax(32px,auto) minmax(0,1fr);align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #3c5365}
+#iconLegend .icon-sample{display:flex;align-items:center;justify-content:center;width:calc(var(--sample-size) + 10px);min-width:32px;min-height:32px;padding:4px;background:#f0dfbd;border-radius:4px}
+#iconLegend .icon-sample svg{width:var(--sample-size);height:var(--sample-size);flex:none}
+#iconLegend .icon-desc{font-size:11px;color:#b8cbd6;line-height:1.35;overflow-wrap:anywhere}
+#iconLegend .icon-name{font-size:12px;font-weight:600}
+#iconLegend[data-paper="white"] .icon-sample{background:white}
+#iconLegend[data-paper="dark"] .icon-sample{background:#22323c}
+
+#projectPreview{background:#202f3f;border:1px solid #3c5365;border-radius:8px;padding:10px;font-size:12px;line-height:1.5;white-space:pre-line}
+#selectedInfo{white-space:pre-line}
+#mapSvg.build-mode .slot{cursor:pointer}
+#mapSvg.build-mode .slot.build-available .tile{stroke:#149e7f;stroke-width:4}
+
+@media(max-width:900px){.workspace{grid-template-columns:1fr}aside{max-height:none;border-right:0;border-bottom:1px solid #344456}.map-scroll{min-height:520px}}
+#boardEditor input[type=number]{width:100px;background:#081521;color:#e9eff4;border:1px solid #526475;border-radius:5px;padding:6px}
+#boardEditor select{max-width:165px}
+#mapSvg.schematic #regionLayer .region path{fill:#d4dfcf;stroke:#526d6a;stroke-width:1.5;stroke-opacity:1}
+#mapSvg.schematic #regionLayer .region.current path{fill:#e9d9a8;stroke:#997b32}
+#districtLabels text{fill:#233e43;font-size:14px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#e3e9dc;stroke-width:3px;pointer-events:none}
+#vertexLayer circle{fill:#fff;stroke:#137c93;stroke-width:2;cursor:move;vector-effect:non-scaling-stroke}
+#frameZones,#foldLayer{pointer-events:none}
+#foldEditor input[type=number],#manufacturingEditor input[type=number]{max-width:100px;background:#081521;color:#e9eff4;border:1px solid #526475;border-radius:5px;padding:6px}
+#foldSummary{white-space:pre-line;line-height:1.5}
+#foldSummary.warning{color:#ffc0b8}
+#manufacturingSummary,#materialSummary{white-space:pre-line;line-height:1.5;overflow-wrap:anywhere}
+#manufacturingSummary.warning{color:#ffc0b8}
+#manufacturingDetails{max-height:270px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+#mapSvg .slot .slot-hole.manufacturing-warning,#mapSvg #nodeLayer .node.manufacturing-warning rect{stroke:#d84783;stroke-width:3;vector-effect:non-scaling-stroke}
+#foldLayer .fold-hinge{stroke:#925d18;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#foldLayer .fold-cut{stroke:#a32935;stroke-width:2;vector-effect:non-scaling-stroke}
+#foldLayer .fold-overlay{fill:none;stroke:#417e73;stroke-dasharray:3 4;stroke-width:1;vector-effect:non-scaling-stroke}
+#foldLayer .fold-label{font-size:12px;fill:#14232d;paint-order:stroke;stroke:#fff;stroke-width:2px}
+.slot .slot-hole.fold-conflict,#nodeLayer .node.fold-conflict rect{stroke:#a32935;stroke-width:4;vector-effect:non-scaling-stroke}
+#nodeLayer .node{cursor:grab}
+#nodeLayer .node rect{fill:#f1e5be;stroke:#6c5632;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#nodeLayer .node.problem rect{stroke:#e64e3e;stroke-width:3}
+#nodeLayer text{font-weight:700;fill:#42351f;text-anchor:middle;pointer-events:none}
+</style>
+<link rel="stylesheet" href="./physical-tile.css">
+</head>
+<body>
+<header>
+<h1>San Francisco 1906 · лаборатория физических строительных мест</h1>
+<p>Отдельный редактор. Оригинальная карта V8 и редактируемая схема районов. На основную игру и её сохранения не влияет.</p>
+</header>
+<div class="workspace">
+<aside>
+<section class="instructions">
+<p><b>Форма и размер:</b> переключай все 79 участков между квадратом, шестиугольником и восьмиугольником, меняй размер шагом 1 мм: центры и координаты сохраняются. <b>Расстановка:</b> перетаскивай участки, а в режиме многоугольников — поворачивай каждый отдельно с шагом 1°.</p><p><b>Пробное владение:</b> на шести-/восьмиугольном здании один срез вершины открывает цвет владельца, напечатанный под тайлом. Угол участка и положение выемки относительно него независимы. Это визуальный тест без денег, рабочих и логистики.</p>
+<p><b>Передать расстановку:</b> нажми «Скачать JSON» и прикрепи полученный файл в чат. Файл содержит координаты всех мест, не только снимок экрана.</p>
+<p><b>Важно:</b> масштаб карты — гипотеза физической печати; на экране 40 мм не означает 40 экранных миллиметров.</p>
+</section>
+<section>
+<h2>Масштаб настольной карты</h2>
+<div class="field"><label for="boardWidth">Ширина поля, см</label><select id="boardWidth"><option>70</option><option selected>80</option><option>90</option><option>100</option><option>110</option><option>120</option></select></div>
+<div class="field"><label for="boardWidthExact">Точная ширина, см</label><input id="boardWidthExact" type="number" min="50" max="150" step="1" value="110"></div>
+<div class="field"><label for="boardHeightExact">Высота поля, см</label><input id="boardHeightExact" type="number" min="35" max="120" step="1" value="73.333"></div>
+<div class="controls"><button id="autoHeight">Высота 2:3</button><button id="presetScythe">80 × 60 см</button><button id="preset90">90 × 60 см</button></div>
+<div class="field"><label for="zoom">Зум просмотра</label><input id="zoom" type="range" min="50" max="210" step="10" value="80"><output id="zoomValue">80%</output></div>
+<p class="sub" id="dimensions">110 × 73,3 см · габарит 40 × 40 мм · зазор 2 мм</p>
+<div class="field"><label for="tileShape">Форма всех мест</label><select id="tileShape"><option value="square">Квадрат</option><option value="hex">Шестиугольник</option><option value="oct">Восьмиугольник</option></select></div>
+<div class="field"><label for="tileSize">Размер выбранной формы, мм</label><input id="tileSize" type="number" min="25" max="70" step="1" value="40" aria-label="Размер тайла в миллиметрах"></div>
+<div class="controls"><button id="tileSizeDown" type="button" aria-label="Уменьшить размер на 1 мм">− 1 мм</button><button id="tileSizeUp" type="button" aria-label="Увеличить размер на 1 мм">+ 1 мм</button></div>
+<input id="tileSizeRange" type="range" min="25" max="70" step="1" value="40" aria-label="Размер всех тайлов выбранной формы в миллиметрах" style="width:100%;accent-color:#55c3d4">
+<p class="sub">Размер общий для всех мест выбранной формы, от 25 до 70 мм, шаг 1 мм. У квадрата это сторона, у многоугольника — расстояние между противоположными вершинами (диаметр описанной окружности). Для каждой формы размер запоминается отдельно. Центры всех 79 мест остаются неподвижными; при увеличении фигуры возможны красные предупреждения о пересечениях.</p>
+<h2>Посадочное отверстие</h2>
+<div class="field"><label for="holeClearance">Допуск на грань, мм</label><input id="holeClearance" type="number" min="0" max="1" step="0.1" value="0.5"></div>
+<p class="sub" id="holeDimensions"></p>
+<p class="sub">Сплошной внешний контур — отверстие, пунктир внутри пустого места — габарит тайла. Допуск отсчитывается перпендикулярно грани. Нулевой допуск — только для сравнения. Проверка сгибов — в разделе «Складное поле». Производственные перемычки — в разделе производственных ограничений.</p>
+</section>
+<section id="boardEditor">
+<h2>Композиция поля</h2>
+<p class="sub">Масштаб города и рамка независимы от размера тайлов. Обрезка не удаляет участки. При редактировании контуров лучше включить чистую схему: оригинальная иллюстрация не деформируется.</p>
+<div class="field"><label for="mapMagnification">Масштаб города, %</label><input id="mapMagnification" type="number" min="60" max="220" step="1" value="100"></div>
+<div class="field"><label for="frameX">Сдвиг рамки X, мм</label><input id="frameX" type="number" min="-500" max="1500" step="1" value="0"></div>
+<div class="field"><label for="frameY">Сдвиг рамки Y, мм</label><input id="frameY" type="number" min="-500" max="1500" step="1" value="0"></div>
+<div class="controls"><button id="fitBuildings">Обрамить все участки</button><button id="resetFrame">Сброс рамки</button></div>
+<div class="field"><label for="mapBackground">Фон</label><select id="mapBackground"><option value="original">Историческая карта</option><option value="schematic">Чистая схема</option></select></div>
+<div class="field"><label for="showLabels">Названия на чистой схеме</label><input id="showLabels" type="checkbox" checked></div>
+<div class="field"><label for="zoneTop">Резерв сверху, мм</label><input id="zoneTop" type="number" min="0" max="150" step="1" value="0"></div>
+<div class="field"><label for="zoneRight">Резерв справа, мм</label><input id="zoneRight" type="number" min="0" max="150" step="1" value="0"></div>
+<div class="field"><label for="zoneBottom">Резерв снизу, мм</label><input id="zoneBottom" type="number" min="0" max="150" step="1" value="0"></div>
+<div class="field"><label for="zoneLeft">Резерв слева, мм</label><input id="zoneLeft" type="number" min="0" max="150" step="1" value="0"></div>
+<p class="sub">Полосы — только резерв для треков, легенды и служебных зон. Оранжевая разметка не является готовой шкалой.</p>
+<div id="foldEditor">
+<h2>Складное поле · эксперимент</h2>
+<div class="field"><label for="foldEnabled">Показать и проверять швы</label><input id="foldEnabled" type="checkbox"></div>
+<div class="field"><label for="foldPreset">Сетка панелей</label><select id="foldPreset"><option value="2x2">2 × 2</option><option value="3x2">3 × 2</option><option value="4x2">4 × 2</option><option value="4x3">4 × 3</option></select></div>
+<div class="controls"><button id="presetFold84">84 × 56 см / 6 панелей</button><button id="resetFoldLines">Равные панели</button></div>
+<div id="foldLineControls"></div>
+<div class="field"><label for="foldSpine">Колонка поперечных шарниров</label><select id="foldSpine"></select></div>
+<div class="field"><label for="foldGuard">Защита с каждой стороны, мм</label><input id="foldGuard" type="number" min="0" max="12" step="1"></div>
+<div class="field"><label for="foldBase">Основание, мм</label><input id="foldBase" type="number" min="1" max="2.5" step="0.1"></div>
+<div class="field"><label for="foldTop">Верхний слой, мм</label><input id="foldTop" type="number" min="0.5" max="2" step="0.1"></div>
+<div class="field"><label for="foldBoxW">Внутр. ширина коробки, мм</label><input id="foldBoxW" type="number" min="150" max="600" step="1"></div>
+<div class="field"><label for="foldBoxH">Внутр. длина коробки, мм</label><input id="foldBoxH" type="number" min="150" max="600" step="1"></div>
+<div class="field"><label for="foldBoxDepth">Доступная высота под поле, мм</label><input id="foldBoxDepth" type="number" min="10" max="200" step="1"></div>
+<p id="foldSummary" class="sub" role="status"></p>
+<p class="sub">Пунктир охры — шарниры; красная сплошная — разрезы; полосы — защита; зелёный пунктир — границы верхних накладок. Размеры линий отсчитываются от края рамки. Все панели соединены по дереву шарниров. Это номинальная схема, а не проверенная кинематика или чертёж фабрики. При неравных панелях размеры стопки не гарантированы.</p>
+</div>
+<div id="manufacturingEditor">
+<h2>Производственные ограничения · эксперимент</h2>
+<p class="sub">6 мм — предварительная проверка, не утверждённая норма для двухслойного поля. Отдельно проверяем отверстия, а не только габариты тайлов.</p>
+<div class="field"><label for="manufacturingHighlight">Подсветить риски на карте (розовый)</label><input type="checkbox" id="manufacturingHighlight"></div>
+<div class="field"><label for="mfgWeb">Перемычка отверстие–отверстие, мм</label><input type="number" id="mfgWeb" min="0" max="20" step="0.5"></div>
+<div class="field"><label for="mfgEdge">До края поля / верхней накладки, мм</label><input type="number" id="mfgEdge" min="0" max="20" step="0.5"></div>
+<div class="field"><label for="mfgNodeGap">Зазор до площадок логистики, мм</label><input type="number" id="mfgNodeGap" min="0" max="20" step="0.5"></div>
+<p class="sub">При включённых швах край верхней накладки учитывает защитную полосу, плюс этот отступ. Логистика — зоны компонентов, не обязательно высечка. Проверяются и скрытые зоны.</p>
+<p id="manufacturingSummary" class="sub" role="status"></p>
+<details><summary>Проблемные пары и расстояния</summary><pre id="manufacturingDetails"></pre></details>
+<h2>Картон и вес · расчёт</h2>
+<div class="field"><label for="mfgDensity">Плотность картона, кг/м³</label><input type="number" id="mfgDensity" min="400" max="1200" step="10"></div>
+<div class="field"><label for="mfgTileThickness">Толщина тайла, мм</label><input type="number" id="mfgTileThickness" min="1" max="3" step="0.1"></div>
+<div class="field"><label for="mfgTileCount">Тайлов в комплекте (гипотеза)</label><input type="number" id="mfgTileCount" min="1" max="500" step="1"></div>
+<div class="field"><label for="mfgSheetW">Лист высечки, ширина, мм</label><input type="number" id="mfgSheetW" min="100" max="600" step="1"></div>
+<div class="field"><label for="mfgSheetH">Лист высечки, высота, мм</label><input type="number" id="mfgSheetH" min="100" max="600" step="1"></div>
+<div class="field"><label for="mfgSheetWeb">Лист: между ножами, мм</label><input type="number" id="mfgSheetWeb" min="0" max="20" step="0.5"></div>
+<div class="field"><label for="mfgSheetEdge">Лист: от края, мм</label><input type="number" id="mfgSheetEdge" min="0" max="25" step="0.5"></div>
+<p id="materialSummary" class="sub" role="status"></p>
+<p class="sub">Толщина основания и накладки — в разделе складывания. Вес без печати, клея, шарниров и упаковки. Расход листов — консервативные прямоугольные ячейки одного контура, без оптимизации гексами. 110 тайлов — гипотеза, не утверждённый BOM. При выключенных швах расчёт цельной накладки. При пересечении отверстий точный нетто-вес не выводится. Это не котировка.</p>
+<button id="resetManufacturing" type="button">Сброс производственных настроек</button>
+</div>
+<h2>Контуры районов</h2>
+<div class="field"><label for="editDistrict">Район (все 21)</label><select id="editDistrict"></select></div>
+<div class="field"><label for="editVertices">Править вершины мышью</label><input type="checkbox" id="editVertices"></div>
+<div class="field"><label for="moveDistrictSlots">Перемещать участки и логистику района</label><input type="checkbox" id="moveDistrictSlots" checked></div>
+<div class="field"><label for="districtStep">Шаг перемещения, мм</label><input id="districtStep" type="number" min="1" max="50" value="5"></div>
+<div class="controls"><button id="districtLeft">←</button><button id="districtUp">↑</button><button id="districtDown">↓</button><button id="districtRight">→</button></div>
+<div class="controls"><button id="districtNarrow">Уже −5%</button><button id="districtWider">Шире +5%</button><button id="districtShorter">Ниже −5%</button><button id="districtTaller">Выше +5%</button></div>
+<div class="controls"><button id="resetDistrict">Сброс контура района</button><button id="resetContours">Сброс всех контуров</button></div>
+<p class="sub">Редактируются только визуальные полигоны. Соседство игры неизменно; общие границы соседей автоматически не сшиваются. Сброс контура не возвращает передвинутые тайлы.</p>
+<h2>Логистика и служебные объекты</h2>
+<div class="field"><label for="showNodes">Показать площадки логистики</label><input id="showNodes" type="checkbox"></div>
+<div class="field"><label for="editNode">Объект</label><select id="editNode"></select></div>
+<div class="field"><label for="nodeX">Центр X, мм карты</label><input id="nodeX" type="number" step="1"></div>
+<div class="field"><label for="nodeY">Центр Y, мм карты</label><input id="nodeY" type="number" step="1"></div>
+<div class="field"><label for="nodeW">Ширина, мм</label><input id="nodeW" type="number" min="10" max="120" step="1"></div>
+<div class="field"><label for="nodeH">Высота, мм</label><input id="nodeH" type="number" min="10" max="120" step="1"></div>
+<div class="controls"><button id="resetNode">Сброс объекта</button></div>
+<p class="sub">Пять узлов и три нейтральных поставщика из игрового реестра. Прямоугольники — черновые зоны под компоненты; перетаскивай их или меняй размеры. Идентичность и район в правилах не меняются. Координаты отсчитываются от исходной карты, не рамки.</p>
+<h2>Обозначение владельца</h2>
+<div class="field"><label for="ownershipCut">Форма тайла</label><select id="ownershipCut"><option value="corner">Срез вершины</option><option value="notch">V-выемка (архивный тест)</option></select></div>
+<div class="field"><label for="cornerCutMm">Срез вдоль грани, мм</label><input id="cornerCutMm" type="number" min="3" max="12" step="1" value="8"></div>
+<p class="sub" id="effectiveCut"></p>
+<svg id="ownershipPreview" viewBox="0 0 250 150" role="img" aria-label="Две стороны тайла и обозначение владельца"></svg>
+<p id="ownerGeometryStatus" class="sub" role="status"></p>
+<p class="sub">Срез используется и для извлечения. Отдельная выемка не добавлена. Символы 1–5 и Н — пробное дублирование цвета. Проверяется боковой люфт при фиксированной ориентации; физическое вращение, печатные допуски и удобство извлечения требуют образца.</p>
+<div class="controls"><button id="loadHexLayout">Открыть исходные HEX 50 мм / 110 см</button></div>
+</section>
+<section>
+<h2>Проверка расположения</h2>
+<div id="stats"></div>
+<p id="notice" role="status" aria-live="polite"></p>
+<div class="legend"><span><i class="swatch" style="background:#d6dfdf"></i>пусто</span><span><i class="swatch" style="background:#cba767"></i>стройка</span><span><i class="swatch" style="background:#f0dfbd"></i>готово</span><span><i class="swatch" style="background:#ee5446"></i>ошибка</span></div>
+</section>
+<section>
+<h2>Режимы</h2>
+<div class="field"><label for="labMode">На карте</label><select id="labMode"><option value="layout">Размещать слоты</option><option value="build">Строить тайлы</option></select></div>
+<div class="field"><label for="slotRotation">Угол выбранного места</label><output id="angleValue">0°</output></div>
+<input id="slotRotation" type="range" min="0" max="359" step="1" value="0" aria-label="Поворот выбранного места, градусы">
+<div class="controls rotate-controls"><button id="rotateLeft" type="button">↺ −5°</button><button id="rotateRight" type="button">↻ +5°</button><button id="rotateReset" type="button">Сброс 0°</button></div>
+<p class="sub">Поворот места: произвольный угол (шаг 1°). Положение выемки здания для владельца: отдельный поворот на 60° или 45°.</p>
+<div class="controls"><button id="loadAuthorLayout">Восстановить авторскую схему 110 см</button></div>
+<h2>Редактирование</h2>
+<div class="field"><label for="focusDistrict">Район</label><select id="focusDistrict"></select></div>
+<div id="selectedInfo">Выбери участок на карте.</div>
+<section>
+<h2>Тест зданий на тайлах</h2>
+<div class="field"><label for="ownerSelect">Игрок</label><select id="ownerSelect"><option value="0">Синий</option><option value="1">Красный</option><option value="2">Зелёный</option><option value="3">Фиолетовый</option><option value="4">Жёлтый</option><option value="5">Нейтральный (серый)</option></select></div>
+<label for="projectSelect" class="sub">Здание из настоящего игрового каталога</label>
+<select id="projectSelect"></select>
+<div id="projectPreview">Загрузка проектов…</div>
+<p><a href="physical-tile-lab.html" style="color:#dbe5ec">Лаборатория согласованных тайлов · размеры и печать</a></p>
+<details id="iconLegendDetails">
+ <summary>Библиотека иконок · черновик (этап 4)</summary>
+ <p class="sub">Один словарь для материалов, товаров, экономики, рисков, действий и типов зданий. Пиктограммы одноцветные: значение не зависит от цвета. Это варианты оформления, не новые правила. Размеры в браузере номинальные; для проверки печатать образцы 1:1.</p>
+ <div class="field"><label for="iconSampleSize">Размер образца, мм</label><select id="iconSampleSize"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="8">8</option></select></div>
+ <div class="field"><label for="iconPaper">Фон</label><select id="iconPaper"><option value="card">Картон</option><option value="white">Белый</option><option value="dark">Тёмный</option></select></div>
+ <div id="iconLegend" data-paper="card"></div>
+ <p class="sub">Числа и знаки (например −1, +2, 0) задаются отдельно от символа. Разовые, годовые и условные эффекты не выводятся автоматически из названия действия. Полная разметка сторон — этапы 5–8.</p>
+</details>
+<div class="controls">
+<button id="markBuilding" class="primary">Начать стройку</button><button id="deliverOne">Привезти 1 материал</button><button id="deliverAll">Привезти все материалы</button><button id="markComplete">Перевернуть тайл</button><button id="markEmpty">Освободить</button><button id="changeDemoOwner" type="button">Сменить владельца (тест)</button>
+</div>
+<small>Тестовая доставка добавляет материалы по порядку и переворачивает тайл. Это не игровая логистика. Цветной угол у квадрата остаётся заглушкой; у многоугольников срез вершины открывает обозначение владельца. V-выемка сохранена только для сравнения; физическая пригодность среза ещё не подтверждена.</small>
+</section>
+<p class="sub">Стрелки перемещают выбранное место на 1 мм (Shift — 5 мм) в режиме расстановки. Угол — ползунком либо кнопками ±5°.</p>
+<div class="controls"><button id="seedDistrict">Авторазместить район</button><button id="seedAll" class="danger">Сбросить все места</button></div>
+<div class="controls"><button id="fillAll">Показать полную застройку</button><button id="emptyAll">Показать пустые</button></div>
+</section>
+<section>
+<h2>Районы · количество мест</h2>
+<div id="districtList"></div>
+</section>
+<section>
+<h2>Передача и восстановление координат</h2>
+<div class="controls"><button id="download" class="primary">Скачать JSON</button><button id="copyJson">Копировать JSON</button></div>
+<div class="controls"><label class="file-label">Загрузить JSON <input id="loadFile" type="file" accept="application/json,.json" hidden></label><button id="applyJson">Применить JSON ниже</button></div>
+<textarea id="jsonArea" aria-label="Импорт и экспорт JSON" placeholder="Сюда можно вставить сохранённый JSON, затем нажать «Применить»."></textarea>
+<p class="sub">JSON сохраняет 79 координат, форму, размеры всех трёх форм, индивидуальные повороты, тестовые здания и необязательный boardFrame (рамка, контуры, площадки логистики и резервы). Старые файлы без размеров открываются с исходными 40 мм. Для переноса на другое устройство экспортируй JSON.</p>
+</section>
+</aside>
+<main class="map-panel">
+<div class="map-toolbar"><div><b>Карта V8</b> · редактирование 79 участков</div><div><span class="sub">Физический размер поля</span> <strong id="boardSizeBadge">110 × 73,3 см</strong></div><div id="selectedDistrictLabel">Inner Sunset</div></div>
+<div class="map-scroll" id="mapScroll">
+<div class="board-measure"><div class="measure-width" aria-hidden="true"><span id="boardWidthRuler">110 см</span></div><div class="measure-height" aria-hidden="true"><span id="boardHeightRuler">73,3 см</span></div>
+<svg id="mapSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" aria-label="Редактор 79 квадратных, шестиугольных или восьмиугольных строительных мест Сан-Франциско" role="img">
+<image id="originalMapImage" href="./assets/v8-map.webp?v=028" x="0" y="0" width="1536" height="1024" preserveAspectRatio="none" pointer-events="none"/>
+<g transform="translate(0 -11)">
+<g id="regionLayer"><g class="region" data-region="presidio"><path d="M 464 57 L 501 88 L 520 93 L 557 108 L 572 104 L 621 88 L 645 138 L 648 153 L 661 165 L 657 185 L 643 197 L 618 212 L 609 228 L 610 276 L 588 263 L 535 261 L 457 265 L 433 262 L 375 271 L 299 268 L 278 248 L 324 217 L 333 185 L 355 164 L 368 133 L 383 54 L 409 61 L 429 68 L 464 57 Z"/></g>
+<g class="region" data-region="marina"><path d="M 657 110 L 660 125 L 644 138 L 645 152 L 659 163 L 711 163 L 744 167 L 820 155 L 797 86 L 753 89 L 687 102 L 657 110 Z"/></g>
+<g class="region" data-region="northbeach"><path d="M 984 158 L 891 179 L 888 192 L 857 195 L 840 157 L 819 156 L 798 83 L 831 74 L 859 73 L 881 77 L 906 86 L 936 101 L 961 118 L 993 140 L 1039 174 L 1066 215 L 1038 234 L 984 158 Z"/></g>
+<g class="region" data-region="chinatown"><path d="M 1019 254 L 1035 233 L 984 161 L 889 178 L 889 194 L 855 197 L 862 226 L 884 266 L 1019 254 Z"/></g>
+<g class="region" data-region="pacific"><path d="M 661 166 L 662 180 L 653 185 L 656 194 L 642 197 L 638 206 L 617 213 L 609 234 L 611 278 L 650 296 L 890 287 L 840 154 L 747 167 L 710 161 L 661 166 Z"/></g>
+<g class="region" data-region="financial"><path d="M 1154 343 L 1122 285 L 1070 214 L 1036 234 L 1020 254 L 885 268 L 891 295 L 926 293 L 932 304 L 963 324 L 1009 378 L 1028 381 L 1154 343 Z"/></g>
+<g class="region" data-region="soma"><path d="M 868 472 L 985 354 L 1008 377 L 1030 381 L 1154 344 L 1167 377 L 1175 401 L 1179 444 L 1188 499 L 1203 545 L 1089 572 L 960 628 L 897 505 L 868 472 Z"/></g>
+<g class="region" data-region="civic"><path d="M 736 464 L 734 554 L 759 561 L 975 343 L 955 317 L 929 305 L 924 291 L 892 293 L 883 286 L 789 293 L 790 317 L 736 464 Z"/></g>
+<g class="region" data-region="western"><path d="M 530 423 L 525 265 L 581 264 L 607 279 L 648 299 L 789 293 L 792 318 L 753 422 L 607 429 L 604 418 L 530 423 Z"/></g>
+<g class="region" data-region="innerrichmond"><path d="M 523 262 L 351 275 L 345 407 L 525 392 L 523 262 Z"/></g>
+<g class="region" data-region="outerrichmond"><path d="M 348 274 L 348 405 L 177 427 L 143 441 L 143 409 L 131 391 L 135 375 L 129 363 L 117 350 L 125 333 L 138 323 L 163 315 L 171 301 L 180 295 L 190 266 L 210 264 L 214 273 L 246 268 L 262 249 L 279 248 L 300 267 L 348 274 Z"/></g>
+<g class="region" data-region="haight"><path d="M 594 586 L 732 553 L 735 468 L 752 420 L 606 429 L 604 475 L 582 482 L 563 495 L 542 512 L 541 575 L 594 586 Z"/></g>
+<g class="region" data-region="innersunset"><path d="M 394 577 L 542 576 L 593 583 L 593 653 L 569 660 L 485 660 L 473 664 L 462 674 L 460 685 L 444 693 L 446 709 L 432 719 L 416 716 L 408 731 L 393 738 L 392 719 L 394 577 Z"/></g>
+<g class="region" data-region="sunset"><path d="M 320 856 L 340 845 L 378 747 L 390 740 L 393 576 L 184 574 L 146 602 L 152 629 L 151 649 L 159 659 L 159 677 L 163 710 L 173 802 L 196 818 L 209 842 L 287 840 L 320 856 Z"/></g>
+<g class="region" data-region="mission"><path d="M 768 567 L 867 474 L 899 506 L 927 556 L 959 622 L 945 683 L 946 763 L 825 769 L 781 767 L 678 737 L 649 715 L 633 678 L 616 658 L 593 655 L 592 586 L 732 551 L 761 559 L 768 567 Z"/></g>
+<g class="region" data-region="missionbay"><path d="M 1237 706 L 1232 607 L 1202 543 L 1090 571 L 964 629 L 951 687 L 951 704 L 1076 734 L 1083 711 L 1200 707 L 1218 717 L 1237 706 Z"/></g>
+<g class="region" data-region="potrero"><path d="M 1177 980 L 1235 924 L 1233 778 L 1224 744 L 1240 734 L 1237 706 L 1221 718 L 1193 707 L 1082 712 L 1078 733 L 952 702 L 946 764 L 952 824 L 1002 909 L 1042 931 L 1068 929 L 1107 920 L 1177 980 Z"/></g>
+<g class="region" data-region="noe"><path d="M 585 877 L 598 852 L 601 816 L 613 811 L 615 772 L 598 744 L 543 740 L 524 712 L 512 703 L 509 682 L 491 662 L 566 663 L 593 654 L 634 679 L 641 702 L 647 716 L 668 727 L 684 741 L 731 753 L 736 845 L 742 865 L 740 907 L 703 901 L 665 907 L 659 898 L 637 899 L 620 886 L 585 877 Z"/></g>
+<g class="region" data-region="bernal"><path d="M 740 909 L 743 866 L 736 848 L 732 752 L 779 766 L 826 770 L 944 767 L 949 920 L 868 959 L 841 965 L 815 958 L 791 938 L 762 928 L 740 909 Z"/></g>
+<g class="region" data-region="park"><path d="M 130 454 L 117 500 L 138 545 L 146 602 L 183 574 L 540 580 L 546 512 L 582 483 L 606 474 L 604 415 L 529 420 L 525 388 L 445 401 L 405 396 L 179 424 L 142 439 L 130 454 Z"/></g>
+<g class="region" data-region="twinpeaks"><path d="M 414 904 L 357 846 L 340 845 L 376 748 L 392 736 L 407 734 L 416 718 L 431 718 L 443 710 L 441 691 L 458 683 L 472 662 L 487 659 L 510 678 L 515 704 L 526 712 L 543 739 L 595 747 L 615 770 L 610 813 L 601 823 L 598 853 L 585 878 L 520 886 L 495 902 L 414 904 Z"/></g></g>
+<g id="districtLabels"></g><g id="slotLayer"></g><g id="nodeLayer"></g><g id="vertexLayer"></g>
+</g>
+<g id="frameZones"></g><g id="foldLayer"></g>
+</svg>
+</div>
+</div>
+</main>
+</div>
+<script type="module">
+import {SLOT_DISTRICTS as DISTRICTS,SLOT_COUNT as TOTAL,REFERENCE_TILE_MM as TILE_MM,SHAPE_SIDES,DEFAULT_CLEARANCE_MM,validClearance,legacyCenter,readSlotRegistry,regularVertices,holeDiameterMm,slotGeometry,polygonOverlap,pointEdgeDistanceSq,holeConflicts,OWNERS,ownershipGeometry} from './physical-map-geometry.js';
+import {defaultFold,readFold,changeFoldPreset,foldLayout,foldConflicts} from './physical-map-folds.js';
+import {DEFAULT_MANUFACTURING,MANUFACTURING_FIELDS,readManufacturing,manufacturingDiagnostics,tileMaterial} from './physical-map-manufacturing.js';
+import {svgElement,vertexString,drawCornerMarks,renderPhysicalTile} from './physical-tile-renderer.js';
+import {TILE_ICONS,TILE_ICON_GROUPS,renderTileIcon} from './physical-tile-icons.js';
+import {emptyDemo,readDemoRecord,writeDemoRecord,startDemo,finishDemo,supplyDemo,changeDemoOwner,demoTileView} from './physical-map-demo.js';
+'use strict';
+const MIN_TILE_MM=25,MAX_TILE_MM=70,GAP_MM=2,VB_WIDTH=1536,VB_HEIGHT=1024,STORAGE_KEY='sf1906_physical_map_lab_v1';
+const HEX_LAYOUT_URL='./docs/PHYSICAL_MAP_LAYOUT_110CM_HEX50_USER_2026-11-24.json';
+const AUTHOR_LAYOUT_URL='./docs/PHYSICAL_MAP_LAYOUT_110CM_USER_2026-11-24.json';
+let projectCatalog=[],projectById=new Map(),mode='layout',tileShape='square',tileSizesMm={square:TILE_MM,hex:TILE_MM,oct:TILE_MM};
+const OWNER_COUNT=OWNERS.length;
+const $=id=>document.getElementById(id);
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const round=x=>Math.round(x*1000)/1000;
+let boardWidthMm=1100,zoom=80,selectedDistrict='innersunset',selectedId='innersunset-1',slots=[],drag=null;
+const pathById=Object.fromEntries(DISTRICTS.map(d=>[d.id,document.querySelector('[data-region="'+d.id+'"] path')]));
+const originalContours=Object.fromEntries(Object.entries(pathById).map(([id,p])=>[id,p.getAttribute('d')]));
+const originalPoints=Object.fromEntries(Object.entries(originalContours).map(([id,d])=>[id,Array.from(d.matchAll(/[ML]\s*([-\d.]+)\s+([-\d.]+)/g),m=>[Number(m[1]),Number(m[2])])]));
+const defaultFrame=()=>({heightMm:null,magnification:100,xMm:0,yMm:0,background:'original',labels:true,zones:{top:0,right:0,bottom:0,left:0},contours:{},showNodes:false,nodes:{},cut:'corner',cornerMm:8,clearanceMm:DEFAULT_CLEARANCE_MM,fold:defaultFold(),manufacturing:readManufacturing()});
+let demoState=new Map();
+const demoFor=t=>demoState.get(t.id)??emptyDemo();
+const viewFor=t=>demoTileView(t,demoFor(t),projectById);
+let frame=defaultFrame(),editId='innersunset',vertexDrag=null,nodeDrag=null,nodeCatalog=[],editNodeId=null;
+function boardHeight(){return frame.heightMm??boardWidthMm*VB_HEIGHT/VB_WIDTH}
+function unitsPerMm(){return VB_WIDTH/boardWidthMm*100/frame.magnification}
+function viewport(){const u=unitsPerMm();return {x:frame.xMm*u,y:frame.yMm*u,w:boardWidthMm*u,h:boardHeight()*u}}
+function contourPoints(id){return frame.contours[id]??originalPoints[id]}
+function applyContours(){
+ for(const [id,path] of Object.entries(pathById)){const p=frame.contours[id];path.setAttribute('d',p?'M '+p.map(v=>v.join(' ')).join(' L ')+' Z':originalContours[id]);}
+}
+function readFrame(data){
+ const f=defaultFrame();if(data===undefined)return f;
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Некорректная композиция поля');
+ const num=(key,lo,hi,fallback)=>{const v=data[key]??fallback;if(!Number.isFinite(v)||v<lo||v>hi)throw Error('Некорректная композиция: '+key);return v};
+ f.heightMm=data.heightMm==null?null:num('heightMm',350,1200,0);
+ f.magnification=num('magnification',60,220,100);f.xMm=num('xMm',-500,1500,0);f.yMm=num('yMm',-500,1500,0);
+ if(data.background!==undefined&&!['original','schematic'].includes(data.background))throw Error('Неизвестный фон');
+ f.background=data.background??'original';f.labels=data.labels!==false;
+ for(const k of Object.keys(f.zones)){const v=data.zones?.[k]??0;if(!Number.isFinite(v)||v<0||v>150)throw Error('Некорректная зона: '+k);f.zones[k]=v}
+ for(const [id,p] of Object.entries(data.contours??{})){
+  if(!Object.hasOwn(originalPoints,id)||!Array.isArray(p)||p.length!==originalPoints[id].length||p.some(v=>!Array.isArray(v)||v.length!==2||v.some(n=>!Number.isFinite(n)||Math.abs(n)>10000)))throw Error('Некорректный контур '+id);
+  f.contours[id]=p.map(v=>[...v]);
+ }
+ f.showNodes=data.showNodes===true;
+ for(const [id,p] of Object.entries(data.nodes??{})){
+  if(!nodeCatalog.some(n=>n.id===id)||!p||typeof p!=='object'||!['x','y','w','h'].every(k=>Number.isFinite(p[k]))||Math.abs(p.x)>10000||Math.abs(p.y)>10000||p.w<10||p.w>120||p.h<10||p.h>120)throw Error('Некорректная площадка '+id);
+  f.nodes[id]={x:p.x,y:p.y,w:p.w,h:p.h};
+ }
+ if(data.cut!==undefined&&!['notch','corner'].includes(data.cut))throw Error('Неизвестная выемка');
+ f.cut=data.cut??'corner';f.cornerMm=num('cornerMm',3,12,8);f.clearanceMm=num('clearanceMm',0,1,DEFAULT_CLEARANCE_MM);f.fold=readFold(data.fold);f.manufacturing=readManufacturing(data.manufacturing);return f;
+}
+function syncFrame(){
+ $('boardWidthExact').value=round(boardWidthMm/10);$('boardHeightExact').value=round(boardHeight()/10);
+ $('mapMagnification').value=frame.magnification;$('frameX').value=round(frame.xMm);$('frameY').value=round(frame.yMm);
+ $('mapBackground').value=frame.background;$('showLabels').checked=frame.labels;
+ for(const k of Object.keys(frame.zones))$('zone'+k[0].toUpperCase()+k.slice(1)).value=frame.zones[k];
+ $('showNodes').checked=frame.showNodes;syncNode();
+ syncFold();syncManufacturing();$('holeClearance').value=frame.clearanceMm;$('ownershipCut').value=frame.cut;$('cornerCutMm').value=frame.cornerMm;$('cornerCutMm').disabled=frame.cut!=='corner';
+}
+function currentFold(){return foldLayout(boardWidthMm,boardHeight(),frame.fold)}
+function foldDiagnostics(){
+ const layout=currentFold(),v=viewport(),u=unitsPerMm();
+ const mm=polygon=>polygon.map(p=>({x:(p.x-v.x)/u,y:(p.y-v.y)/u}));
+ // Include all infrastructure regardless of whether the layer is shown.
+ const conflicts=foldConflicts(layout,[...slots.map(t=>({id:t.id,kind:'slot',polygon:mm(worldVertices(t))})),...nodeCatalog.map(n=>({id:n.id,kind:'node',polygon:mm(nodePoly(n))}))]);
+ return {layout,conflicts};
+}
+const manufacturingControls=[['mfgWeb','webMm'],['mfgEdge','edgeMm'],['mfgNodeGap','nodeGapMm'],['mfgDensity','density'],['mfgTileThickness','tileThicknessMm'],['mfgTileCount','tileCount'],['mfgSheetW','sheetW'],['mfgSheetH','sheetH'],['mfgSheetWeb','sheetWebMm'],['mfgSheetEdge','sheetEdgeMm']];
+function syncManufacturing(){
+ $('manufacturingHighlight').checked=frame.manufacturing.highlight;
+ for(const [id,key] of manufacturingControls)$(id).value=frame.manufacturing[key];
+}
+function applyManufacturing(next){try{frame.manufacturing=readManufacturing(next);syncManufacturing();persist();render()}catch(e){syncManufacturing();notice(e.message)}}
+function currentManufacturing(folds=foldDiagnostics()){
+ const v=viewport(),u=unitsPerMm(),mm=polygon=>polygon.map(p=>({x:(p.x-v.x)/u,y:(p.y-v.y)/u}));
+ const result=manufacturingDiagnostics({width:boardWidthMm,height:boardHeight(),layout:folds.layout,zones:frame.zones,config:frame.manufacturing,
+ entries:slots.map(t=>({id:t.id,polygon:mm(worldVertices(t))})),nodes:nodeCatalog.map(n=>({id:n.id,polygon:mm(nodePoly(n))}))});
+ const tiles=tileMaterial({shape:tileShape,sizeMm:tileSizesMm[tileShape],cut:frame.cut,cutMm:frame.cornerMm,config:frame.manufacturing});
+ return {...result,foldConflicts:folds.conflicts,tiles,boardAndTilesG:result.boardMaterial.netG===null?null:result.boardMaterial.netG+tiles.netG};
+}
+function renderManufacturing(report){
+ const f=frame.manufacturing,fmt=v=>v===null?'—':round(v)+' мм',area=v=>v===null?'—':(v/1e6).toFixed(3)+' м²',mass=v=>v===null?'—':round(v)+' г';
+ const b=report.boardMaterial,t=report.tiles,seamSlots=report.foldConflicts.filter(x=>x.kind==='slot'),seamNodes=report.foldConflicts.filter(x=>x.kind==='node');
+ const bad=report.badSlots.length||report.badNodes.length||report.foldConflicts.length;
+ $('manufacturingSummary').textContent=[
+  'Перемычки < '+f.webMm+' мм / касания: '+report.pairs.length+' пар · минимум '+fmt(report.minimumWebMm),
+  'До края поля: '+report.edges.length+' мест · минимум '+fmt(report.minimumEdgeMm),
+  'До края накладки: '+(frame.fold.enabled?report.panelEdges.length+' мест · минимум '+fmt(report.minimumPanelEdgeMm):'швы выключены'),
+  'Резервные зоны: '+report.reserves.length+' мест · '+report.nodeReserves.length+' логистических площадок',
+  'Швы: '+(frame.fold.enabled?seamSlots.length+' мест · '+seamNodes.length+' площадок':'проверка выключена'),
+  'Логистика: '+report.logistics.length+' пар с отверстиями · '+report.nodePairs.length+' пар площадок · '+report.nodeEdges.length+' у края',
+  bad?'Есть риски по выбранным порогам.':'По активным проверкам рисков не найдено; это не допуск к производству.'
+ ].join('\n');
+ $('manufacturingSummary').classList.toggle('warning',!!bad);
+ const pairs=(title,rows)=>rows.length?[title,...rows.map(p=>p.ids.join(' ↔ ')+' : '+fmt(p.distanceMm)+(p.overlap?' (пересечение)':''))]:[];
+ const single=(title,rows)=>rows.length?[title,...rows.map(p=>p.id+(p.panel?' / '+p.panel:'')+' : '+fmt(p.distanceMm))]:[];
+ $('manufacturingDetails').textContent=[
+ ...pairs('Между отверстиями',report.pairs),...single('Край поля',report.edges),...single('Край накладки',report.panelEdges),
+ ...pairs('Отверстия / логистика',report.logistics),...pairs('Площадки логистики',report.nodePairs),...single('Край / логистика',report.nodeEdges),
+ ...(report.reserves.length||report.nodeReserves.length?['Резервы: '+[...report.reserves,...report.nodeReserves].join(', ')]:[]),
+ ...report.foldConflicts.map(p=>p.id+' / швы: '+p.seamIds.join(', '))
+ ].join('\n')||'Нет конфликтов по активным проверкам.';
+ $('materialSummary').textContent=[
+ 'Основание: '+area(b.grossBaseMm2)+' · '+mass(b.baseG),
+ 'Верх до высечки: '+area(b.grossTopMm2)+' · '+mass(b.grossTopG),
+ 'Верх после высечки: '+area(b.topNetMm2)+' · '+mass(b.netTopG),
+ 'Картон поля до высечки: '+mass(b.grossG),
+ 'Картон поля нетто: '+mass(b.netG)+(b.netG===null?' (пересечение отверстий)':''),
+ 'Тайлы ('+f.tileCount+' шт.): '+mass(t.netG)+(t.exact?'':' (верхняя оценка без V-среза)'),
+ 'Листы тайлов: '+(t.sheets===null?'тайл не помещается':t.sheets+' × '+t.perSheet+' мест · '+area(t.grossMm2)+' · '+mass(t.grossG)),
+ 'Поле + тайлы нетто: '+mass(report.boardAndTilesG),
+ 'Поле + листы до высечки: '+mass(t.grossG===null?null:b.grossG+t.grossG)
+ ].join('\n');
+}
+function syncFold(){
+ const f=frame.fold;
+ $('foldEnabled').checked=f.enabled;$('foldPreset').value=f.preset;
+ for(const [id,key] of [['foldGuard','guardMm'],['foldBase','baseMm'],['foldTop','topMm'],['foldBoxW','boxW'],['foldBoxH','boxH'],['foldBoxDepth','boxDepth']])$(id).value=f[key];
+ const spine=$('foldSpine');spine.replaceChildren();
+ for(let i=0;i<=f.x.length;i++)spine.add(new Option('Колонка '+(i+1),String(i)));
+ spine.value=String(f.spine);
+ const controls=$('foldLineControls');controls.replaceChildren();
+ for(const axis of ['x','y'])for(let i=0;i<f[axis].length;i++){
+  const field=document.createElement('div');field.className='field';
+  const id='foldLine-'+axis+'-'+i,label=document.createElement('label'),input=document.createElement('input'),length=axis==='x'?boardWidthMm:boardHeight();
+  label.htmlFor=id;label.textContent=(axis==='x'?'Вертикаль ':'Горизонталь ')+(i+1)+', мм';
+  input.id=id;input.type='number';input.step='0.1';input.value=round(f[axis][i]*length);
+  input.min=round(((f[axis][i-1]??0)+.05)*length);input.max=round(((f[axis][i+1]??1)-.05)*length);
+  input.onchange=()=>{const next=structuredClone(frame.fold),value=Number(input.value);if(!input.value.trim()||!Number.isFinite(value)){syncFold();return}next[axis][i]=value/length;applyFold(next)};
+  field.append(label,input);controls.append(field);
+ }
+}
+function applyFold(next){try{frame.fold=readFold(next);commitFrame()}catch(e){syncFold();notice(e.message)}}
+function renderFold(diagnostics){
+ const {layout,conflicts}=diagnostics,f=layout.config,layer=$('foldLayer'),v=viewport(),u=unitsPerMm();
+ layer.replaceChildren();
+ const {w,h,depth}=layout.stack,slotsBad=conflicts.filter(c=>c.kind==='slot'),nodesBad=conflicts.filter(c=>c.kind==='node');
+ $('foldSummary').textContent=layout.panels.length+' панелей · '+(layout.regular?'равные панели':'неравные панели')+'\nМакс. панель: '+round(w)+' × '+round(h)+' мм\nНоминальная стопка: '+round(w)+' × '+round(h)+' × '+round(depth)+' мм\nКоробка: '+(layout.fitsNominal?'номинально помещается':'не помещается по номиналу')+'; без припусков на шарниры.\n'+(f.enabled?'Конфликты: '+slotsBad.length+' мест, '+nodesBad.length+' площадок логистики (включая скрытые).':'Проверка швов выключена.')+(!layout.regular?'\nНеравные панели: складывание не подтверждено.':'');
+ $('foldSummary').classList.toggle('warning',!layout.fitsNominal||!layout.regular||conflicts.length>0);
+ if(!f.enabled)return;
+ for(const p of layout.panels){
+  const o=p.overlay;
+  layer.append(element('rect',{x:v.x+o.x*u,y:v.y+o.y*u,width:o.w*u,height:o.h*u,class:'fold-overlay','data-panel':p.id}));
+  layer.append(element('text',{x:v.x+(p.x+4)*u,y:v.y+(p.y+7)*u,class:'fold-label'},p.id));
+ }
+ for(const seam of layout.seams){
+  const vert=seam.axis==='x',x=v.x+(vert?seam.at:seam.from)*u,y=v.y+(vert?seam.from:seam.at)*u,length=(seam.to-seam.from)*u,guard=f.guardMm*u;
+  if(guard>0)layer.append(element('rect',{x:vert?x-guard:x,y:vert?y:y-guard,width:vert?guard*2:length,height:vert?length:guard*2,fill:'#ce704b','fill-opacity':.18}));
+  layer.append(element('line',{x1:x,y1:y,x2:vert?x:x+length,y2:vert?y+length:y,class:'fold-'+seam.kind,'data-seam':seam.id}));
+ }
+}
+function updateBoardView(){
+ const v=viewport();$('mapSvg').setAttribute('viewBox',[v.x,v.y,v.w,v.h].join(' '));
+ $('mapSvg').classList.toggle('schematic',frame.background==='schematic');
+ $('originalMapImage').style.display=frame.background==='original'?'':'none';
+ updateScale();
+}
+function nodeValue(n){return frame.nodes[n.id]??{x:n.x,y:n.y,w:32,h:18}}
+function nodePoly(n){const p=nodeValue(n),u=unitsPerMm(),w=p.w*u/2,h=p.h*u/2;return [{x:p.x-w,y:p.y-h-11},{x:p.x+w,y:p.y-h-11},{x:p.x+w,y:p.y+h-11},{x:p.x-w,y:p.y+h-11}]}
+function syncNode(){const n=nodeCatalog.find(n=>n.id===editNodeId);if(!n)return;const p=nodeValue(n),u=unitsPerMm();$('nodeX').value=round(p.x/u);$('nodeY').value=round(p.y/u);$('nodeW').value=p.w;$('nodeH').value=p.h}
+function nodeProblems(){if(!frame.showNodes)return {edge:[],reserved:[],collisions:[]};
+ const v=viewport(),u=unitsPerMm(),z=frame.zones,edge=[],reserved=[],collisions=new Set(),polys=nodeCatalog.map(nodePoly),buildings=slots.map(worldVertices);
+ for(let i=0;i<polys.length;i++){const p=polys[i],id=nodeCatalog[i].id;
+  if(p.some(q=>q.x<v.x||q.y<v.y||q.x>v.x+v.w||q.y>v.y+v.h))edge.push(id);
+  else if(p.some(q=>q.x<v.x+z.left*u||q.x>v.x+v.w-z.right*u||q.y<v.y+z.top*u||q.y>v.y+v.h-z.bottom*u))reserved.push(id);
+  if(buildings.some(b=>polygonOverlap(p,b)))collisions.add(id);
+  for(let j=0;j<i;j++)if(polygonOverlap(p,polys[j])){collisions.add(id);collisions.add(nodeCatalog[j].id)}
+ }return {edge,reserved,collisions:[...collisions]};
+}
+function renderNodes(foldBad=new Set(),manufacturingBad=new Set()){
+ const layer=$('nodeLayer');layer.replaceChildren();layer.style.pointerEvents=mode==='layout'?'':'none';if(!frame.showNodes)return;
+ const issues=nodeProblems(),bad=new Set([...issues.edge,...issues.reserved,...issues.collisions]);
+ for(const n of nodeCatalog){const p=nodeValue(n),u=unitsPerMm(),w=p.w*u,h=p.h*u;
+  const g=element('g',{'data-node-id':n.id,class:'node'+(bad.has(n.id)?' problem':'')+(foldBad.has(n.id)?' fold-conflict':'')+(manufacturingBad.has(n.id)?' manufacturing-warning':'')});
+  g.append(element('rect',{x:p.x-w/2,y:p.y-h/2,width:w,height:h,rx:2}));
+  g.append(element('text',{x:p.x,y:p.y,'font-size':Math.min(u*3.4,w/Math.max(5,n.shortName.length)*1.4)},n.shortName));
+  g.append(element('title',{},n.name+' · '+n.districtId));layer.append(g);
+ }
+}
+function renderBoardParts(folds,manufacturingBadNodes){
+ const labelLayer=$('districtLabels'),vertices=$('vertexLayer'),zones=$('frameZones');
+ labelLayer.replaceChildren();vertices.replaceChildren();zones.replaceChildren();renderNodes(new Set(folds.conflicts.filter(c=>c.kind==='node').map(c=>c.id)),manufacturingBadNodes);renderFold(folds);
+ if(frame.background==='schematic'&&frame.labels)for(const d of DISTRICTS){const b=pathById[d.id].getBBox();labelLayer.append(element('text',{x:b.x+b.width/2,y:b.y+15},d.name))}
+ if($('editVertices').checked)contourPoints(editId).forEach(([x,y],i)=>vertices.append(element('circle',{cx:x,cy:y,r:5,'data-vertex':i})));
+ const v=viewport(),u=unitsPerMm(),z=frame.zones;
+ for(const [x,y,w,h] of [[v.x,v.y,v.w,z.top*u],[v.x+v.w-z.right*u,v.y,z.right*u,v.h],[v.x,v.y+v.h-z.bottom*u,v.w,z.bottom*u],[v.x,v.y,z.left*u,v.h]])if(w>0&&h>0)zones.append(element('rect',{x,y,width:w,height:h,fill:'#d6a352','fill-opacity':.23,stroke:'#b37626','stroke-dasharray':'5 4'}));
+}
+function commitFrame(){applyContours();syncFrame();updateBoardView();persist();render()}
+function setBoardSize(w,h){boardWidthMm=clamp(w,500,1500);frame.heightMm=h==null?null:clamp(h,350,1200);
+ if(!$('boardWidth').querySelector('option[value="'+boardWidthMm/10+'"]'))$('boardWidth').add(new Option(String(boardWidthMm/10),String(boardWidthMm/10)));
+ $('boardWidth').value=String(boardWidthMm/10);commitFrame();
+}
+function changeDistrict(dx,dy,sx=1,sy=1){
+ const p=contourPoints(editId),xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+ const transform=(x,y)=>[round(cx+(x-cx)*sx+dx),round(cy+(y-cy)*sy+dy)];
+ frame.contours[editId]=p.map(([x,y])=>transform(x,y));
+ if($('moveDistrictSlots').checked){
+  for(const t of slots.filter(t=>t.districtId===editId)){const a=sizeSvg()/2;const [x,y]=transform(t.x+a,t.y+a);t.x=round(x-a);t.y=round(y-a)}
+  for(const n of nodeCatalog.filter(n=>n.districtId===editId)){const p=nodeValue(n),[x,y]=transform(p.x,p.y);frame.nodes[n.id]={...p,x,y}}
+ }
+ commitFrame();
+}
+function physicalGeometry(t){return slotGeometry({record:t,shape:tileShape,sizeMm:tileSizesMm[tileShape],clearanceMm:frame.clearanceMm,unitsPerMm:unitsPerMm(),angle:t.rotation||0})}
+function worldVertices(t){return physicalGeometry(t).hole.map(p=>({x:p.x,y:p.y-11}))}
+function holeValidation(){const entries=slots.map(t=>({id:t.id,districtId:t.districtId,...physicalGeometry(t)}));const result=holeConflicts(entries);const outside=entries.filter(e=>!polygonInsideDistrict(e.districtId,e.hole,e.center)).map(e=>e.id);return {pairs:result.pairs,outside,minimumMm:result.minimum===null?null:result.minimum/unitsPerMm()};}
+function frameProblems(){const v=viewport(),u=unitsPerMm(),z=frame.zones,edge=[],reserved=[];
+ for(const t of slots){const p=worldVertices(t);if(p.some(q=>q.x<v.x||q.y<v.y||q.x>v.x+v.w||q.y>v.y+v.h))edge.push(t.id);
+ else if(p.some(q=>q.x<v.x+z.left*u||q.x>v.x+v.w-z.right*u||q.y<v.y+z.top*u||q.y>v.y+v.h-z.bottom*u))reserved.push(t.id)}
+ return {edge,reserved};
+}
+function fitBuildings(){const u=unitsPerMm(),p=[...slots.flatMap(worldVertices),...(frame.showNodes?nodeCatalog.flatMap(nodePoly):[])],pad=5;
+ const minX=Math.min(...p.map(q=>q.x))/u-pad-frame.zones.left,minY=Math.min(...p.map(q=>q.y))/u-pad-frame.zones.top;
+ const maxX=Math.max(...p.map(q=>q.x))/u+pad+frame.zones.right,maxY=Math.max(...p.map(q=>q.y))/u+pad+frame.zones.bottom;
+ // Preserve physical scale while changing the frame, including the legacy anchor.
+ const newW=clamp(Math.ceil(maxX-minX),500,1500),newH=clamp(Math.ceil(maxY-minY),350,1200),newMag=VB_WIDTH/newW/u*100;
+ if(newMag<60||newMag>220||maxX-minX>1500||maxY-minY>1200){notice('Невозможно обрамить в пределах настроек');return}
+ frame.magnification=newMag;frame.xMm=clamp(minX,-500,1500);frame.yMm=clamp(minY,-500,1500);setBoardSize(newW,newH);
+ notice('Рамка охватывает строительные места с резервами. Проверь отдельно логистику и контуры районов.');
+}
+function cornerModel(owner=0,angle=0){
+ return ownershipGeometry({shape:tileShape,sizeMm:tileSizesMm[tileShape],cutMm:frame.cornerMm,clearanceMm:frame.clearanceMm,owner,angle});
+}
+function effectiveCornerMm(){return cornerModel().cutMm}
+function renderOwnershipPreview(t){
+ const preview=$('ownershipPreview'),status=$('ownerGeometryStatus');preview.replaceChildren();
+ if(tileShape==='square'||frame.cut!=='corner'){status.textContent='Срез вершины проверяется в режиме шести-/восьмиугольника.';status.classList.remove('warning');return}
+ const d=t?demoFor(t):null,owner=d&&d.status!=='empty'?d.owner:Number($('ownerSelect').value),model=cornerModel(owner),scale=90/model.holeMm;
+ for(const [i,vertices] of [model.vertices,model.backVertices].entries()){
+  const cx=i?185:65,cy=58,g=element('g');
+  const points=poly=>vertexString(poly.map(p=>({x:cx+p.x*scale,y:cy+p.y*scale})));
+  g.append(element('polygon',{points:points(model.hole),fill:'#bac9c3',stroke:'#67877f'}));
+  drawCornerMarks(g,model,scale,cx,cy);
+  g.append(element('polygon',{points:points(vertices),fill:i?'#f0dfbd':'#cba767','data-preview-side':i?'back':'front'}));
+  g.append(element('text',{x:cx,y:cy,'text-anchor':'middle','font-size':11,fill:'#243744'},i?'Здание':'Стройка'));
+  g.append(element('text',{x:cx,y:cy+15,'text-anchor':'middle','font-size':10,fill:'#243744'},OWNERS[owner].name));
+  preview.append(g);
+ }
+ preview.append(element('text',{x:125,y:129,'text-anchor':'middle','font-size':10,fill:'#e9eff4'},'Обе стороны · один владелец'));
+ status.textContent='Срез: глубина '+round(model.depthMm)+' мм · ширина '+round(model.widthMm)+' мм.\nДиаметр метки: '+round(model.marks[owner].radius*2)+' мм · максимальный боковой люфт ≤ '+round(model.translationBoundMm)+' мм.\n'+(model.safe?'Геометрически: выбранная метка открыта, остальные скрыты при боковом люфте.':'Недостаточный запас для уверенного различения меток: увеличь срез или уменьши допуск.');
+ status.classList.toggle('warning',!model.safe);
+}
+
+// Canonical saved x/y are the upper-left of the ORIGINAL 40 mm square.
+ // Display every new size around the same historical center, without moving any saved coordinate.
+function sizeSvg(){return unitsPerMm()*TILE_MM}
+function currentSizeSvg(){return unitsPerMm()*tileSizesMm[tileShape]}
+function actualSlotOrigin(t){const center=legacyCenter(t,unitsPerMm()),half=currentSizeSvg()/2;return {x:center.x-half,y:center.y-half}}
+function gapSvg(){return unitsPerMm()*GAP_MM}
+function normalizeAngle(value){return ((Math.round(value)%360)+360)%360}
+function tileVertices(t,s){
+ return tileShape==='square'
+  ?[{x:0,y:0},{x:s,y:0},{x:s,y:s},{x:0,y:s}]
+  :regularVertices(SHAPE_SIDES[tileShape],s,t.rotation||0);
+}
+function polygonInsideDistrict(districtId,vertices,center){
+ const path=pathById[districtId];if(!path)return false;
+ const samples=[center];
+ for(let i=0;i<vertices.length;i++){
+  const a=vertices[i],b=vertices[(i+1)%vertices.length];
+  for(const p of [a,{x:(a.x+b.x)/2,y:(a.y+b.y)/2}])
+   samples.push({x:p.x*.992+center.x*.008,y:p.y*.992+center.y*.008});
+ }
+ return samples.every(p=>typeof path.isPointInFill==='function'?path.isPointInFill(p):pointInBBox(path,p));
+}
+function insideSlot(t,s){
+ const origin=actualSlotOrigin(t);
+ if(tileShape==='square')return inside(t.districtId,origin.x,origin.y,s);
+ return polygonInsideDistrict(t.districtId,tileVertices(t,s).map(p=>({x:p.x+origin.x,y:p.y+origin.y})),{x:origin.x+s/2,y:origin.y+s/2});
+}
+function shapePairViolatesGap(a,b,gap){
+ const bbox=p=>({minX:Math.min(...p.map(v=>v.x)),maxX:Math.max(...p.map(v=>v.x)),
+  minY:Math.min(...p.map(v=>v.y)),maxY:Math.max(...p.map(v=>v.y))});
+ const aa=bbox(a),bb=bbox(b);
+ if(aa.minX>=bb.maxX+gap-.12||bb.minX>=aa.maxX+gap-.12||
+    aa.minY>=bb.maxY+gap-.12||bb.minY>=aa.maxY+gap-.12)return false;
+ if(polygonOverlap(a,b))return true;
+ const sq=(gap-.12)**2;
+ for(const [first,second] of [[a,b],[b,a]])for(const p of first)for(let i=0;i<second.length;i++)
+  if(pointEdgeDistanceSq(p,second[i],second[(i+1)%second.length])<sq)return true;
+ return false;
+}
+function variantLayouts(n){
+ const G=(...cells)=>cells;
+ if(n===2)return [G([0,0],[1,0]),G([0,0],[0,1])];
+ if(n===3)return [G([0,0],[1,0],[0,1]),G([0,0],[1,0],[1,1]),G([0,0],[0,1],[1,1]),G([1,0],[0,1],[1,1]),G([0,0],[1,0],[2,0]),G([0,0],[0,1],[0,2])];
+ if(n===4)return [G([0,0],[1,0],[0,1],[1,1]),G([0,0],[1,0],[2,0],[3,0]),G([0,0],[0,1],[0,2],[0,3])];
+ if(n===5)return [G([0,0],[1,0],[2,0],[0,1],[1,1]),G([0,0],[1,0],[2,0],[1,1],[2,1]),G([0,0],[1,0],[0,1],[1,1],[0,2]),G([0,0],[1,0],[0,1],[1,1],[1,2])];
+ if(n===6)return [G([0,0],[1,0],[2,0],[0,1],[1,1],[2,1]),G([0,0],[1,0],[0,1],[1,1],[0,2],[1,2])];
+ return [Array.from({length:n},(_,i)=>[i,0])];
+}
+function inside(id,x,y,s){
+ const path=pathById[id];
+ if(!path)return false;
+ const inset=Math.max(.9,s*.035);
+ const coords=[[inset,inset],[s-inset,inset],[inset,s-inset],[s-inset,s-inset],[s/2,s/2],[s/2,inset],[s/2,s-inset],[inset,s/2],[s-inset,s/2]];
+ let good=0;
+ for(const p of coords){
+   const pt={x:x+p[0],y:y+p[1]};
+   if(typeof path.isPointInFill==='function'?path.isPointInFill(pt):pointInBBox(path,pt))good++;
+ }
+ return good===coords.length;
+}
+function pointInBBox(path,p){const b=path.getBBox();return p.x>=b.x&&p.x<=b.x+b.width&&p.y>=b.y&&p.y<=b.y+b.height}
+function placementScore(id,coords,s){
+ const path=pathById[id],b=path.getBBox();
+ let misses=0,centerX=0,centerY=0;
+ for(const [x,y] of coords){if(!inside(id,x,y,s))misses++;centerX+=x+s/2;centerY+=y+s/2;}
+ centerX/=coords.length;centerY/=coords.length;
+ return misses*100000+Math.hypot(centerX-(b.x+b.width/2),centerY-(b.y+b.height/2));
+}
+function autoDistrict(id){
+ const d=DISTRICTS.find(d=>d.id===id);if(!d||!d.slots)return;
+ const s=sizeSvg(),step=s+gapSvg(),bbox=pathById[id].getBBox();
+ let best=null,bestScore=Infinity;
+ for(const form of variantLayouts(d.slots)){
+  const maxX=Math.max(...form.map(c=>c[0])),maxY=Math.max(...form.map(c=>c[1]));
+  const w=s+maxX*step,h=s+maxY*step;
+  const baseX=bbox.x+(bbox.width-w)/2,baseY=bbox.y+(bbox.height-h)/2;
+  const candidatesX=new Set([baseX,bbox.x,bbox.x+bbox.width-w]);
+  const candidatesY=new Set([baseY,bbox.y,bbox.y+bbox.height-h]);
+  for(let k=-8;k<=8;k++){candidatesX.add(baseX+k*step/5);candidatesY.add(baseY+k*step/5)}
+  for(const x of candidatesX)for(const y of candidatesY){
+    const placed=form.map(([cx,cy])=>[x+cx*step,y+cy*step]);
+    const score=placementScore(id,placed,s);
+    if(score<bestScore){bestScore=score;best=placed;}
+  }
+ }
+ for(const t of slots.filter(t=>t.districtId===id))demoState.delete(t.id);
+ slots=slots.filter(t=>t.districtId!==id);
+ (best||[]).forEach(([x,y],i)=>{const key=id+'-'+(i+1);slots.push({id:key,districtId:id,n:i+1,x:round(x),y:round(y),rotation:0});demoState.set(key,emptyDemo(i%OWNER_COUNT));});
+}
+function autoAll(){
+ slots=[];demoState.clear();for(const d of DISTRICTS)if(d.slots)autoDistrict(d.id);
+}
+function validation(){
+ const s=currentSizeSvg(),gap=gapSvg(),flag=new Set(),outside=new Set(),pairs=new Set();
+ const poly=tileShape!=='square';
+ for(const t of slots)if(!insideSlot(t,s)){flag.add(t.id);outside.add(t.id)}
+ const shapes=poly?slots.map(t=>{const o=actualSlotOrigin(t);return tileVertices(t,s).map(p=>({x:p.x+o.x,y:p.y+o.y}))}):null;
+ for(let i=0;i<slots.length;i++)for(let j=i+1;j<slots.length;j++){
+  const a=slots[i],b=slots[j];
+  const overlap=poly?shapePairViolatesGap(shapes[i],shapes[j],gap)
+   :Math.abs(a.x-b.x)<s+gap-.12&&Math.abs(a.y-b.y)<s+gap-.12;
+  if(overlap){flag.add(a.id);flag.add(b.id);pairs.add(a.id+'|'+b.id)}
+ }
+ return {flag,outside,pairs};
+}
+const element=(...args)=>svgElement(document,...args);
+function render(){
+ const folds=foldDiagnostics(),foldBad=new Set(folds.conflicts.filter(c=>c.kind==='slot').map(c=>c.id)),mfg=currentManufacturing(folds),mfgBad=new Set(frame.manufacturing.highlight?mfg.badSlots:[]);
+ const s=currentSizeSvg(),problem=validation(),frameIssues=frameProblems(),holes=holeValidation(),holeBad=new Set(holes.pairs.flatMap(p=>p.ids)),holeOutside=new Set(holes.outside),layer=$('slotLayer'),frag=document.createDocumentFragment();
+ const poly=tileShape!=='square';
+ for(const t of slots){
+  const bad=problem.flag.has(t.id)||holeBad.has(t.id)||holeOutside.has(t.id)||foldBad.has(t.id)||frameIssues.edge.includes(t.id)||frameIssues.reserved.includes(t.id),sel=t.id===selectedId;
+  const view=viewFor(t);
+  const className=[bad?'problem':'',sel?'selected':'',mode==='build'&&view.status==='empty'?'build-available':''].filter(Boolean).join(' ');
+  const holeClass=[holeBad.has(t.id)||holeOutside.has(t.id)?'slot-hole-conflict':'',foldBad.has(t.id)?'fold-conflict':'',mfgBad.has(t.id)?'manufacturing-warning':''].filter(Boolean).join(' ');
+  const g=renderPhysicalTile(document,{view,geometry:physicalGeometry(t),shape:tileShape,sizeMm:tileSizesMm[tileShape],unitsPerMm:unitsPerMm(),rotation:t.rotation||0,
+   cut:frame.cut,cutMm:frame.cornerMm,clearanceMm:frame.clearanceMm,className,holeClass,warning:bad,reviewed:false});
+  frag.append(g);
+ }
+ layer.replaceChildren(frag);renderBoardParts(folds,new Set(frame.manufacturing.highlight?mfg.badNodes:[]));renderManufacturing(mfg);
+ $('mapSvg').classList.toggle('build-mode',mode==='build');
+ for(const d of DISTRICTS){const g=document.querySelector('[data-region="'+d.id+'"]');if(g)g.classList.toggle('current',d.id===selectedDistrict)}
+ const byDistrict={};for(const id of problem.flag){const k=slots.find(s=>s.id===id)?.districtId;if(k)byDistrict[k]=(byDistrict[k]||0)+1}
+ const occupied=slots.filter(t=>demoFor(t).status!=='empty').length,done=slots.filter(t=>demoFor(t).status==='complete').length;
+ $('stats').innerHTML='<strong>'+slots.length+' / '+TOTAL+'</strong> мест · '+boardWidthMm/10+' × '+round(boardHeight()/10)+' см<br>'+
+  '<b>'+occupied+' занято · '+done+' готово</b><br><b style="color:'+(problem.flag.size?'#ffb0a6':'#9be2c6')+'">'+problem.flag.size+' проблемных мест</b> · за контуром: '+problem.outside.size+' · пересечений: '+problem.pairs.size+'<br>За краем поля: '+frameIssues.edge.length+' · в резерве: '+frameIssues.reserved.length+'<br>Отверстия: '+holes.pairs.length+' пар пересекаются/касаются · за контуром '+holes.outside.length+' · мин. перемычка '+(holes.minimumMm===null?'—':round(holes.minimumMm)+' мм')+(frame.showNodes?'<br>Логистика: за краем '+nodeProblems().edge.length+' · в резерве '+nodeProblems().reserved.length+' · наложения '+nodeProblems().collisions.length:'')+(frame.fold.enabled?'<br>Конфликт со швами: '+foldBad.size+' участков · '+folds.conflicts.filter(c=>c.kind==='node').length+' логистика':'');
+ $('dimensions').textContent=(boardWidthMm/10)+' × '+round(boardHeight()/10)+' см · размер '+tileSizesMm[tileShape]+' мм · зазор '+GAP_MM+' мм · '+
+  ({square:'квадрат',hex:'шестиугольник',oct:'восьмиугольник'}[tileShape]);
+ $('holeDimensions').textContent='Тайл '+tileSizesMm[tileShape]+' мм · отверстие '+round(holeDiameterMm(tileShape,tileSizesMm[tileShape],frame.clearanceMm))+' мм · допуск '+frame.clearanceMm+' мм на грань.';
+ $('tileShape').value=tileShape;
+ $('tileSize').value=String(tileSizesMm[tileShape]);
+ $('tileSizeRange').value=String(tileSizesMm[tileShape]);
+ $('tileSizeDown').disabled=tileSizesMm[tileShape]===MIN_TILE_MM;
+ $('tileSizeUp').disabled=tileSizesMm[tileShape]===MAX_TILE_MM;
+ $('effectiveCut').textContent=frame.cut==='corner'&&poly?'Фактический срез: '+round(effectiveCornerMm())+' мм вдоль грани (ограничен длиной грани). Для квадрата не применяется.':'';
+ $('selectedDistrictLabel').textContent=DISTRICTS.find(x=>x.id===selectedDistrict)?.name+' · '+(byDistrict[selectedDistrict]||0)+' проблемных мест';
+ for(const b of document.querySelectorAll('#districtList button')){const id=b.dataset.districtId;b.classList.toggle('current',id===selectedDistrict);b.classList.toggle('problem',!!byDistrict[id])}
+ $('focusDistrict').value=selectedDistrict;
+ const t=slots.find(x=>x.id===selectedId),d=t?demoFor(t):null,p=projectById.get(d?.projectId);
+ $('selectedInfo').textContent=t?('Участок '+t.id+' · '+({empty:'свободен',under:'стройка',complete:'готово'}[d.status])+
+  (p?'\n'+p.name+' · материалы '+(d.delivered?.length||0)+'/'+p.materials.length:'')+
+  '\nЦентр (SVG-слой карты): '+round(legacyCenter(t,unitsPerMm()).x/unitsPerMm())+' × '+round(legacyCenter(t,unitsPerMm()).y/unitsPerMm())+' мм'+
+  '\nПоворот места: '+(t.rotation||0)+'°'+(problem.flag.has(t.id)?'\n⚠ Конфликт/граница':'')):'Выбери место';
+ renderOwnershipPreview(t);$('changeDemoOwner').disabled=!t||d.status==='empty';
+ const allowRotate=!!t&&poly&&mode==='layout';
+ $('slotRotation').value=String(t?.rotation||0);$('slotRotation').disabled=!allowRotate;
+ $('angleValue').textContent=(t?.rotation||0)+'°';
+ for(const id of ['rotateLeft','rotateRight','rotateReset'])$(id).disabled=!allowRotate;
+}
+function persist(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot()))}catch(e){notice('Не удалось сохранить в браузере: '+e.message)}
+}
+function notice(msg){$('notice').textContent=msg}
+function snapshot(){
+ const districts={};
+ for(const d of DISTRICTS)if(d.slots)districts[d.id]=slots.filter(x=>x.districtId===d.id).sort((a,b)=>a.n-b.n).map(t=>({
+ slot:t.n,x:round(t.x),y:round(t.y),rotation:t.rotation||0,...writeDemoRecord(demoFor(t))
+}));
+ return {schema:'sf1906-physical-slot-layout-v1',boardViewBox:[1536,1024],boardWidthMm,tileMm:TILE_MM,gapMm:GAP_MM,tileShape,tileSizesMm:{...tileSizesMm},boardFrame:structuredClone(frame),districts};
+}
+function applySnapshot(data){
+ if(!data||data.schema!=='sf1906-physical-slot-layout-v1'||data.tileMm!==TILE_MM||!Number.isFinite(data.boardWidthMm)||data.boardWidthMm<500||data.boardWidthMm>1500)throw Error('Неверная версия, размер или масштаб файла');
+ const importedFrame=readFrame(data.boardFrame);
+ const importedShape=data.tileShape??'square';
+ if(!Object.prototype.hasOwnProperty.call(SHAPE_SIDES,importedShape))throw Error('Неизвестная форма тайла');
+ const importedSizes={square:TILE_MM,hex:TILE_MM,oct:TILE_MM};
+ if(data.tileSizesMm!==undefined){
+  if(!data.tileSizesMm||typeof data.tileSizesMm!=='object'||Array.isArray(data.tileSizesMm))throw Error('Некорректные размеры форм');
+  for(const shape of Object.keys(SHAPE_SIDES)){
+   const value=data.tileSizesMm[shape]??TILE_MM;
+   if(!Number.isInteger(value)||value<MIN_TILE_MM||value>MAX_TILE_MM)throw Error('Некорректный размер тайла: '+shape);
+   importedSizes[shape]=value;
+  }
+ }
+ const next=[],nextDemo=new Map();
+ const importedRegistry=readSlotRegistry(data.districts,VB_WIDTH/data.boardWidthMm*100/importedFrame.magnification);
+ for(const entry of importedRegistry){
+   const item=entry.record;
+   const project=projectById.get(item.projectId);
+   next.push({id:entry.id,districtId:entry.districtId,n:entry.ordinal,x:item.x,y:item.y,rotation:Number.isFinite(item.rotation)?normalizeAngle(item.rotation):0});
+   nextDemo.set(entry.id,readDemoRecord(item,project));
+ }
+ boardWidthMm=data.boardWidthMm;tileShape=importedShape;tileSizesMm=importedSizes;slots=next;demoState=nextDemo;frame=importedFrame;applyContours();syncFrame();
+ if(!$('boardWidth').querySelector('option[value="'+boardWidthMm/10+'"]'))$('boardWidth').add(new Option(String(boardWidthMm/10),String(boardWidthMm/10)));
+ $('boardWidth').value=String(boardWidthMm/10);
+ updateBoardView();persist();render();notice('Координаты загружены. Проверь красные предупреждения.');
+}
+function updateScale(){
+ $('mapSvg').style.width=(boardWidthMm/1100*VB_WIDTH*zoom/100)+'px';
+ $('mapSvg').style.height=(boardHeight()/1100*VB_WIDTH*zoom/100)+'px';
+ const formatCm=mm=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(mm/10);
+ const w=formatCm(boardWidthMm),h=formatCm(boardHeight());
+ $('boardWidthRuler').textContent=w+' см';
+ $('boardHeightRuler').textContent=h+' см';
+ $('boardSizeBadge').textContent=w+' × '+h+' см';
+ $('zoomValue').textContent=zoom+'%';
+}
+function activeSlot(){return slots.find(s=>s.id===selectedId)}
+function setTileSize(value){
+ const n=Number(value);
+ if(String(value).trim()===''||!Number.isInteger(n)){render();notice('Введи целое количество миллиметров');return false}
+ tileSizesMm[tileShape]=clamp(n,MIN_TILE_MM,MAX_TILE_MM);
+ persist();render();
+ notice('Размер '+tileSizesMm[tileShape]+' мм для '+({square:'квадрата',hex:'шестиугольника',oct:'восьмиугольника'}[tileShape])+
+  '. Центры и координаты не изменились; проверь пересечения.');
+ return true;
+}
+function rotateSelected(degrees,absolute=false){
+ const t=activeSlot();
+ if(mode!=='layout'||tileShape==='square'||!t){notice('Выбери многоугольный участок в режиме расстановки');return}
+ t.rotation=normalizeAngle(absolute?degrees:(t.rotation||0)+degrees);
+ persist();render();
+}
+function mapPoint(event){
+ const svg=$('mapSvg'),pt=svg.createSVGPoint();
+ pt.x=event.clientX;pt.y=event.clientY;
+ const m=svg.getScreenCTM();
+ if(!m)return null;
+ const p=pt.matrixTransform(m.inverse());
+ return {x:p.x,y:p.y+11};
+}
+function selectDistrict(id){
+ if(!DISTRICTS.some(d=>d.id===id&&d.slots))return;
+ selectedDistrict=id;selectedId=slots.find(s=>s.districtId===id)?.id||null;render();
+}
+function initList(){
+ const active=DISTRICTS.filter(d=>d.slots);
+ $('districtList').innerHTML='';
+ $('focusDistrict').innerHTML='';
+ for(const d of active){
+  const option=new Option(d.name+' ('+d.slots+')',d.id);$('focusDistrict').add(option);
+  const btn=document.createElement('button');btn.dataset.districtId=d.id;btn.textContent=d.name+' · '+d.slots;
+  btn.addEventListener('click',()=>selectDistrict(d.id));$('districtList').append(btn);
+ }
+ $('focusDistrict').addEventListener('change',e=>selectDistrict(e.target.value));
+}
+async function loadAuthorLayout(){
+ const res=await fetch(AUTHOR_LAYOUT_URL,{cache:'no-store'});
+ if(!res.ok)throw Error('Ошибка загрузки авторской схемы: '+res.status);
+ applySnapshot(await res.json());
+}
+async function initCatalog(){
+ const data=await import('./game-core.js');
+ nodeCatalog=[...data.LOGISTICS_NODES,...data.NEUTRAL_MATERIAL_SUPPLIERS];editNodeId=nodeCatalog[0]?.id;
+ for(const n of nodeCatalog)$('editNode').add(new Option(n.shortName,n.id));
+ projectCatalog=[...data.PROJECTS,...data.STANDARD_PROJECTS];
+ projectById=new Map(projectCatalog.map(p=>[p.id,p]));
+ const market=document.createElement('optgroup');market.label='Рыночные проекты';
+ const standard=document.createElement('optgroup');standard.label='Стандартные проекты';
+ for(const p of projectCatalog)(p.standard?standard:market).append(new Option(p.name,p.id));
+ $('projectSelect').append(market,standard);
+ $('projectSelect').value=projectCatalog[0]?.id||'';
+ $('projectSelect').addEventListener('change',projectPreview);
+ projectPreview();
+}
+function projectPreview(){
+ const p=projectById.get($('projectSelect').value);
+ $('projectPreview').textContent=p?p.name+' · '+p.types.join(' + ')+
+ '\nМатериалы: '+p.materials.join(', ')+
+ '\nНачальная ставка: $'+p.open+' · Income: '+p.income+' · VP: '+p.prestige+
+ '\nЭффект: '+p.effect+
+ (p.actionName&&p.actionName!=='—'?'\nДействие: '+p.actionName:'')
+ :'Проект не выбран';
+}
+function placeProject(t=activeSlot()){
+ if(!t||demoFor(t).status!=='empty'){notice('Выбери свободный слот');return false}
+ const p=projectById.get($('projectSelect').value),next=startDemo(demoFor(t),p,Number($('ownerSelect').value));
+ if(!next){notice('Проект не найден');return false}
+ demoState.set(t.id,next);persist();render();notice('Тестовая стройка: '+p.name);return true;
+}
+function supplyMaterial(all=false){
+ const t=activeSlot(),d=t?demoFor(t):null,p=projectById.get(d?.projectId);
+ if(!d||d.status!=='under'||!p){notice('Выбери стройку с проектом');return false}
+ const next=supplyDemo(d,p,all);if(!next)return false;
+ demoState.set(t.id,next);
+ notice(next.status==='complete'?'Последняя условная поставка — тайл перевёрнут (без игровых выплат)':'Материал доставлен: '+next.delivered.length+'/'+p.materials.length);
+ persist();render();return true;
+}
+function initIconLegend(){
+ const legend=$('iconLegend');
+ for(const group of TILE_ICON_GROUPS){
+  const section=document.createElement('div');section.className='icon-group';
+  const heading=document.createElement('div');heading.className='icon-group-title';heading.textContent=group.label;section.append(heading);
+  for(const icon of TILE_ICONS.filter(i=>i.group===group.id)){
+   const entry=document.createElement('div');entry.className='icon-entry';entry.dataset.iconId=icon.id;
+   const sample=document.createElement('div');sample.className='icon-sample';sample.append(renderTileIcon(document,icon.id,{surface:'#f0dfbd'}));
+   const info=document.createElement('div'),name=document.createElement('div'),desc=document.createElement('div');
+   name.className='icon-name';name.textContent=icon.label;desc.className='icon-desc';desc.textContent=icon.description;
+   info.append(name,desc);entry.append(sample,info);section.append(entry);
+  }
+  legend.append(section);
+ }
+ $('iconSampleSize').onchange=e=>legend.style.setProperty('--sample-size',e.target.value+'mm');
+ $('iconPaper').onchange=e=>{legend.dataset.paper=e.target.value;const surface={card:'#f0dfbd',white:'#FFFFFF',dark:'#22323c'}[e.target.value];for(const row of legend.querySelectorAll('[data-icon-id]')){const sample=row.querySelector('.icon-sample');sample.replaceChildren(renderTileIcon(document,row.dataset.iconId,{surface,ink:e.target.value==='dark'?'#f7f3e8':'#202b32'}));}};
+}
+async function init(){
+ initIconLegend();
+ initList();for(const d of DISTRICTS)$('editDistrict').add(new Option(d.name,d.id));$('editDistrict').value=editId;await initCatalog();
+ let restored=false;
+ try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){applySnapshot(JSON.parse(raw));restored=true}}catch(e){notice('Старое сохранение не загружено: '+e.message)}
+ if(!restored){try{await loadAuthorLayout();notice('Открыта авторская расстановка 110 см')}
+  catch(e){autoAll();persist();render();notice('Авторская схема недоступна: показан черновой автогрид')}}
+ syncFrame();updateBoardView();
+ $('boardWidth').addEventListener('change',e=>{
+   const n=Number(e.target.value)*10;if(!Number.isFinite(n))return;
+   setBoardSize(n,frame.heightMm);
+ });
+ $('boardWidthExact').onchange=e=>{const v=Number(e.target.value);if(v>=50&&v<=150)setBoardSize(v*10,frame.heightMm);else syncFrame()};
+ $('boardHeightExact').onchange=e=>{const v=Number(e.target.value);if(v>=35&&v<=120)setBoardSize(boardWidthMm,v*10);else syncFrame()};
+ $('autoHeight').onclick=()=>setBoardSize(boardWidthMm,null);
+ $('presetScythe').onclick=()=>setBoardSize(800,600);$('preset90').onclick=()=>setBoardSize(900,600);
+ for(const [id,k,lo,hi] of [['mapMagnification','magnification',60,220],['frameX','xMm',-500,1500],['frameY','yMm',-500,1500],['cornerCutMm','cornerMm',3,12]])$(id).onchange=e=>{const v=Number(e.target.value);if(v>=lo&&v<=hi){frame[k]=v;commitFrame()}else syncFrame()};
+ for(const k of Object.keys(frame.zones))$('zone'+k[0].toUpperCase()+k.slice(1)).onchange=e=>{const v=Number(e.target.value);if(v>=0&&v<=150){frame.zones[k]=v;commitFrame()}else syncFrame()};
+ $('mapBackground').onchange=e=>{frame.background=e.target.value;if(frame.background==='schematic')frame.showNodes=true;commitFrame()};
+ $('showLabels').onchange=e=>{frame.labels=e.target.checked;commitFrame()};
+ $('showNodes').onchange=e=>{frame.showNodes=e.target.checked;commitFrame()};
+ $('editNode').onchange=e=>{editNodeId=e.target.value;syncNode()};
+ for(const [id,k] of [['nodeX','x'],['nodeY','y'],['nodeW','w'],['nodeH','h']])$(id).onchange=e=>{const n=nodeCatalog.find(n=>n.id===editNodeId),v=Number(e.target.value);if(!n||!Number.isFinite(v)){syncNode();return}const p={...nodeValue(n)};p[k]=k==='x'||k==='y'?clamp(v*unitsPerMm(),-10000,10000):clamp(v,10,120);frame.nodes[n.id]=p;commitFrame()};
+ $('resetNode').onclick=()=>{delete frame.nodes[editNodeId];commitFrame()};
+ $('holeClearance').onchange=e=>{const v=Number(e.target.value);if(e.target.value.trim()!==''&&validClearance(v)){frame.clearanceMm=v;commitFrame()}else{syncFrame();notice('Допуск должен быть от 0 до 1 мм')}};
+ $('manufacturingHighlight').onchange=e=>applyManufacturing({...frame.manufacturing,highlight:e.target.checked});
+ for(const [id,key] of manufacturingControls)$(id).onchange=e=>{if(e.target.value.trim()===''){syncManufacturing();return}applyManufacturing({...frame.manufacturing,[key]:Number(e.target.value)})};
+ $('resetManufacturing').onclick=()=>applyManufacturing({...DEFAULT_MANUFACTURING});
+ $('foldEnabled').onchange=e=>applyFold({...frame.fold,enabled:e.target.checked});
+ $('foldPreset').onchange=e=>applyFold(changeFoldPreset(frame.fold,e.target.value));
+ $('resetFoldLines').onclick=()=>applyFold(changeFoldPreset(frame.fold,frame.fold.preset));
+ $('presetFold84').onclick=()=>{frame.fold=changeFoldPreset({...frame.fold,enabled:true},'3x2');setBoardSize(840,560)};
+ $('foldSpine').onchange=e=>applyFold({...frame.fold,spine:Number(e.target.value)});
+ for(const [id,key] of [['foldGuard','guardMm'],['foldBase','baseMm'],['foldTop','topMm'],['foldBoxW','boxW'],['foldBoxH','boxH'],['foldBoxDepth','boxDepth']])$(id).onchange=e=>{if(e.target.value.trim()===''){syncFold();return}applyFold({...frame.fold,[key]:Number(e.target.value)})};
+ $('ownershipCut').onchange=e=>{frame.cut=e.target.value;commitFrame()};
+ $('resetFrame').onclick=()=>{frame.heightMm=null;frame.magnification=100;frame.xMm=0;frame.yMm=0;frame.zones=defaultFrame().zones;commitFrame()};
+ $('fitBuildings').onclick=fitBuildings;
+ $('editDistrict').onchange=e=>{editId=e.target.value;render()};
+ $('editVertices').onchange=e=>{if(e.target.checked){frame.background='schematic';frame.showNodes=true;commitFrame()}else render()};
+ for(const [id,x,y] of [['districtLeft',-1,0],['districtRight',1,0],['districtUp',0,-1],['districtDown',0,1]])$(id).onclick=()=>{const d=clamp(Number($('districtStep').value)||5,1,50)*unitsPerMm();changeDistrict(x*d,y*d)};
+ for(const [id,x,y] of [['districtNarrow',.95,1],['districtWider',1.05,1],['districtShorter',1,.95],['districtTaller',1,1.05]])$(id).onclick=()=>changeDistrict(0,0,x,y);
+ $('resetDistrict').onclick=()=>{delete frame.contours[editId];commitFrame()};
+ $('resetContours').onclick=()=>{if(confirm('Сбросить изменённые контуры? Позиции тайлов сохранятся.')){frame.contours={};commitFrame()}};
+ $('loadHexLayout').onclick=async()=>{if(!confirm('Заменить текущий черновик исходным HEX 50 мм? Сначала сохрани JSON.'))return;try{const res=await fetch(HEX_LAYOUT_URL,{cache:'no-store'});if(!res.ok)throw Error('Ошибка '+res.status);applySnapshot(await res.json());notice('Исходная схема HEX 50 мм восстановлена')}catch(e){notice(e.message)}};
+ $('zoom').addEventListener('input',e=>{zoom=Number(e.target.value);updateScale()});
+ $('tileShape').onchange=e=>{tileShape=e.target.value;drag=null;persist();render();
+  notice('Форма изменена для всех 79 мест. Координаты, индивидуальные размеры и углы сохранены.')};
+ $('tileSize').onchange=e=>setTileSize(e.target.value);
+ $('tileSizeRange').oninput=e=>setTileSize(e.target.value);
+ $('tileSizeDown').onclick=()=>setTileSize(tileSizesMm[tileShape]-1);
+ $('tileSizeUp').onclick=()=>setTileSize(tileSizesMm[tileShape]+1);
+ $('slotRotation').oninput=e=>rotateSelected(Number(e.target.value),true);
+ $('rotateLeft').onclick=()=>rotateSelected(-5);
+ $('rotateRight').onclick=()=>rotateSelected(5);
+ $('rotateReset').onclick=()=>rotateSelected(0,true);
+ const svg=$('mapSvg');
+ svg.addEventListener('pointerdown',e=>{
+   const vertex=e.target.closest?.('[data-vertex]');
+   if(vertex&&$('editVertices').checked){vertexDrag={pointerId:e.pointerId,id:editId,index:Number(vertex.dataset.vertex)};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+   const node=e.target.closest?.('[data-node-id]');
+   if(node&&mode==='layout'){const n=nodeCatalog.find(n=>n.id===node.dataset.nodeId),p=mapPoint(e);if(n&&p){const q=nodeValue(n);editNodeId=n.id;$('editNode').value=n.id;nodeDrag={pointerId:e.pointerId,id:n.id,dx:q.x-p.x,dy:q.y-p.y};svg.setPointerCapture(e.pointerId);e.preventDefault();return}}
+   const g=e.target.closest?.('[data-slot-id]');
+   if(!g){
+     const region=e.target.closest?.('[data-region]');
+     if(region)selectDistrict(region.dataset.region);
+     return;
+   }
+   const t=slots.find(s=>s.id===g.dataset.slotId),point=mapPoint(e);
+   if(!t||!point)return;
+   selectedId=t.id;selectedDistrict=t.districtId;
+   if(mode==='build'){if(demoFor(t).status==='empty')placeProject(t);else render();e.preventDefault();return}
+   drag={pointerId:e.pointerId,id:t.id,offsetX:t.x-point.x,offsetY:t.y-point.y};
+   svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing';render();e.preventDefault();
+ });
+ svg.addEventListener('pointermove',e=>{
+  if(nodeDrag&&nodeDrag.pointerId===e.pointerId){const p=mapPoint(e),n=nodeCatalog.find(n=>n.id===nodeDrag.id);if(p&&n){frame.nodes[n.id]={...nodeValue(n),x:round(p.x+nodeDrag.dx),y:round(p.y+nodeDrag.dy)};syncNode();render();e.preventDefault()}return}
+  if(vertexDrag&&vertexDrag.pointerId===e.pointerId){const p=mapPoint(e);if(!p)return;const pts=contourPoints(vertexDrag.id).map(v=>[...v]);const old=pts[vertexDrag.index];for(let i=0;i<pts.length;i++)if(pts[i][0]===old[0]&&pts[i][1]===old[1])pts[i]=[round(p.x),round(p.y)];frame.contours[vertexDrag.id]=pts;applyContours();render();e.preventDefault();return}
+  if(!drag||drag.pointerId!==e.pointerId)return;
+  const point=mapPoint(e),t=slots.find(s=>s.id===drag.id);
+  if(!point||!t)return;
+  t.x=round(point.x+drag.offsetX);t.y=round(point.y+drag.offsetY);
+  render();e.preventDefault();
+ });
+ function finish(e){if(nodeDrag&&nodeDrag.pointerId===e.pointerId){nodeDrag=null;persist();render();return}if(vertexDrag&&vertexDrag.pointerId===e.pointerId){vertexDrag=null;persist();render();return}if(!drag||drag.pointerId!==e.pointerId)return;drag=null;svg.style.cursor='';persist();render();}
+ svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);
+ window.addEventListener('keydown',e=>{
+  if(mode!=='layout'||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement?.tagName))return;
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  const t=activeSlot();if(!dir||!t)return;
+  const mm=e.shiftKey?5:1,delta=unitsPerMm()*mm;
+  t.x=round(t.x+dir[0]*delta);t.y=round(t.y+dir[1]*delta);
+  persist();render();e.preventDefault();
+ });
+ $('labMode').onchange=e=>{mode=e.target.value;drag=null;render();notice(mode==='build'?'Нажми на свободное место, чтобы начать стройку':'Места можно перемещать и поворачивать')};
+ $('loadAuthorLayout').onclick=async()=>{if(!confirm('Восстановить авторскую схему? Текущая расстановка и тестовые здания заменятся — сначала экспортируй JSON.'))return;
+  try{const savedShape=tileShape,savedSizes={...tileSizesMm};await loadAuthorLayout();tileShape=savedShape;tileSizesMm=savedSizes;persist();render();
+    notice('Авторская геометрия восстановлена; выбранная форма и размеры сохранены, углы сброшены')}catch(e){notice(e.message)}};
+ $('ownerSelect').onchange=()=>renderOwnershipPreview(activeSlot());
+ $('changeDemoOwner').onclick=()=>{const t=activeSlot(),next=t?changeDemoOwner(demoFor(t),Number($('ownerSelect').value)):null;if(!next)return;demoState.set(t.id,next);persist();render();notice('Владелец тестового тайла изменён; участок и материалы сохранены')};
+ $('markBuilding').onclick=()=>placeProject();
+ $('deliverOne').onclick=()=>supplyMaterial(false);
+ $('deliverAll').onclick=()=>supplyMaterial(true);
+ $('markComplete').onclick=()=>{const t=activeSlot(),next=t?finishDemo(demoFor(t)):null;if(!next){notice('Нужно сначала начать стройку');return;}demoState.set(t.id,next);persist();render();notice('Тайл перевёрнут (визуальный тест)')};
+ $('markEmpty').onclick=()=>{const t=activeSlot();if(!t)return;demoState.set(t.id,emptyDemo(demoFor(t).owner));persist();render();notice('Место освобождено')};
+ $('seedDistrict').onclick=()=>{if(confirm('Заменить вручную выбранные координаты в районе '+selectedDistrict+'?')){autoDistrict(selectedDistrict);persist();render();notice('Район авторазмещён как черновик')}};
+ $('seedAll').onclick=()=>{if(confirm('Сбросить все 79 позиций? Все ручные перемещения в браузере будут потеряны. Сначала скачай JSON, если они нужны.')){autoAll();persist();render();notice('Все районы авторазмещены заново')}};
+ $('fillAll').onclick=()=>{for(const t of slots){demoState.set(t.id,{status:'complete',projectId:$('projectSelect').value,owner:t.n%OWNER_COUNT,delivered:[]})}persist();render();notice('Показана полная застройка выбранным типом для теста')};
+ $('emptyAll').onclick=()=>{for(const t of slots){demoState.set(t.id,emptyDemo(demoFor(t).owner))}persist();render()};
+ $('download').onclick=()=>{
+   const json=JSON.stringify(snapshot(),null,2),blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download='sf1906-slot-layout-'+tileSizesMm[tileShape]+'mm-'+tileShape+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   notice('JSON сохранён. Прикрепи файл в чат.');
+ };
+ $('copyJson').onclick=async()=>{
+  const txt=JSON.stringify(snapshot(),null,2);
+  $('jsonArea').value=txt;
+  try{await navigator.clipboard.writeText(txt);notice('JSON скопирован')}catch(e){$('jsonArea').focus();$('jsonArea').select();notice('JSON подготовлен в поле ниже — скопируй вручную')}
+ };
+ $('applyJson').onclick=()=>{try{applySnapshot(JSON.parse($('jsonArea').value))}catch(e){notice('Ошибка JSON: '+e.message)}};
+ $('loadFile').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{applySnapshot(JSON.parse(await file.text()))}catch(err){notice('Ошибка файла: '+err.message)}
+  e.target.value='';
+ });
+ window.__physicalMapLab={snapshot,validation:()=>({outside:[...validation().outside],overlaps:validation().pairs.size,pairIds:[...validation().pairs],...frameProblems(),nodes:nodeProblems(),holes:holeValidation(),folds:foldDiagnostics().conflicts}),folds:foldDiagnostics,manufacturing:()=>currentManufacturing(),
+ selectDistrict,slots:()=>slots.map(x=>({...x,...demoFor(x),delivered:[...demoFor(x).delivered]})),slotRecords:()=>slots.map(x=>({...x})),tileView:id=>{const t=slots.find(x=>x.id===id);return t?viewFor(t):null},shape:()=>tileShape,rotateSelected,
+ board:()=>({widthMm:boardWidthMm,heightMm:boardHeight(),unitsPerMm:unitsPerMm(),viewport:viewport()}),
+ vertices:(id)=>{const t=slots.find(x=>x.id===id);return t?tileVertices(t,currentSizeSvg()):null},size:()=>tileSizesMm[tileShape],sizes:()=>({...tileSizesMm}),
+ ownership:(id)=>{const t=slots.find(x=>x.id===id);return t&&tileShape!=='square'&&frame.cut==='corner'?cornerModel(demoFor(t).owner,t.rotation||0):null},
+ geometry:(id)=>{const t=slots.find(x=>x.id===id);return t?physicalGeometry(t):null},
+ placeProject,supplyMaterial,projectCatalog:()=>projectCatalog.map(p=>p.id)};
+}
+init();
+</script>
+</body>
+</html>

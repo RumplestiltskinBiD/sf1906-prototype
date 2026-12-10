@@ -1,0 +1,47 @@
+name: Stage 8 publication smoke
+on:
+  push:
+    branches: ['publish/physical-playtest-v1']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify unchanged stable root and exact experimental runtime blobs
+        run: |
+          git fetch origin main experiment/physical-playtest-v1
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readFileSync} from 'node:fs';
+          const manifest=JSON.parse(readFileSync('playtest/RELEASE.json'));
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const files=(ref)=>git('ls-tree','-r','--name-only',ref).split('\n');
+          for(const f of files(manifest.stableCommit)){
+            if(f.startsWith('.github/')||f.startsWith('tests/'))continue;
+            assert.equal(git('rev-parse',manifest.stableCommit+':'+f),git('rev-parse','HEAD:'+f),'stable file changed '+f);
+          }
+          for(const f of files(manifest.experimentalCommit)){
+            if(f==='index.html'||!(f.startsWith('assets/')||(!f.includes('/')&&/\.(js|css|html)$/.test(f))))continue;
+            assert.equal(git('rev-parse',manifest.experimentalCommit+':'+f),git('rev-parse','HEAD:playtest/'+f),'experimental file changed '+f);
+          }
+          console.log('PASS stable snapshot and experimental runtime file identity');
+          JS
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Serve actual publication tree under GitHub Pages project prefix
+        run: |
+          mkdir -p /tmp/sf1906-pages/sf1906-prototype
+          git archive HEAD | tar -x -C /tmp/sf1906-pages/sf1906-prototype
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory /tmp/sf1906-pages >/tmp/sf1906-pages.log 2>&1 &
+          for n in {1..20}; do curl -fsS http://127.0.0.1:4173/sf1906-prototype/ >/dev/null && break; sleep 1; done
+          node tests/stage8-publication-check.mjs
