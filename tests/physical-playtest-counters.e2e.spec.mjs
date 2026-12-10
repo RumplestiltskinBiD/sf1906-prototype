@@ -34,7 +34,7 @@ async function checkGroups(page,s){
 async function checkCollisions(page){
  const collisions=await page.evaluate(()=>{
   const groupRects=[...document.querySelectorAll('#districtCounterLayer .district-counter-back')].map(e=>e.getBoundingClientRect());
-  const other=[...document.querySelectorAll('#districtMetaLayer > *, #supplyNodeLayer > *, #constructionLayer > *, #workerLayer > *, #e03TokenLayer > *, #callBuildingNode')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+  const other=[...document.querySelectorAll('#districtMetaLayer > *, #plotSlotLayer > *, #supplyNodeLayer > *, #constructionLayer > *, #workerLayer > *, #e03TokenLayer > *, #callBuildingNode')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
   const hits=(a,b)=>a.left<b.right-.25&&a.right>b.left+.25&&a.top<b.bottom-.25&&a.bottom>b.top+.25;
   return groupRects.flatMap((r,i)=>[
    ...groupRects.slice(0,i).flatMap((q,j)=>hits(r,q)?['group '+i+'/'+j]:[]),
