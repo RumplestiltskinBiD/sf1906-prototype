@@ -3469,6 +3469,20 @@
       "iterations": 240,
       "success": 29,
       "partial": 21
+    },
+    {
+      "dia": 50,
+      "profile": "geography-crossfold",
+      "iterations": 150,
+      "success": 0,
+      "partial": 20
+    },
+    {
+      "dia": 55,
+      "profile": "geography-crossfold",
+      "iterations": 150,
+      "success": 0,
+      "partial": 18
     }
   ]
 }
