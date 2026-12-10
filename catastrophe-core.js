@@ -18,6 +18,20 @@ const isPlayable=id=>DISTRICT_IDS.includes(id);
 export const eastToWest=(a,b)=>(CENTERS[b]?.[0]||0)-(CENTERS[a]?.[0]||0)
   ||(CENTERS[a]?.[1]||0)-(CENTERS[b]?.[1]||0)||a.localeCompare(b);
 
+// Lossless handoff only; no new Phase II rule implied. Keep this envelope
+// distinct from the old simulator's node input (which restores protection).
+export function boundedPhaseIIHandoff(game){
+  if(game?.districtRiskModel!=='bounded-v1')throw new Error('Expected bounded-v1 Phase I state');
+  const districts=Object.fromEntries(DISTRICT_IDS.map(id=>{
+    const r=districtRisk(game,id);
+    const stations=(game.constructions||[]).filter(c=>c.districtId===id
+      &&c.status==='complete'&&fireServiceProtection(game,c.projectId)>0)
+      .map(c=>({id:c.id,projectId:c.projectId,protection:fireServiceProtection(game,c.projectId)}));
+    return [id,{z:r.earthquake.raw,p:r.fire.raw,stations}];
+  }));
+  return {model:'bounded-phase2-handoff-v1',protectionAlreadyApplied:true,districts};
+}
+
 export function fromGame(game=createInitialState({rng:()=>0.5})){
   // The legacy adapter restores permanent station protection. Bounded risks
   // have no such reserve; importing them here would invent fire risk.
@@ -51,6 +65,8 @@ export function preset(key='three'){
 }
 
 export function begin(input,custom={}){
+  if(input?.model==='bounded-phase2-handoff-v1')
+    throw new Error('Bounded Phase II handoff requires an approved simulation contract');
   const config={...RULES,...custom};
   if(!(Number.isInteger(config.damage)&&config.damage>=1&&Number.isInteger(config.collapse)&&config.collapse>config.damage&&Number.isInteger(config.ignition)&&config.ignition>=1&&Number.isInteger(config.spread)&&config.spread>=1&&Number.isInteger(config.damageFire)&&config.damageFire>=0))
     throw Error('Invalid catastrophe configuration');
