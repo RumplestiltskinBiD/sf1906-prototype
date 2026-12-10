@@ -1,0 +1,38 @@
+name: Stage 8 live Pages verification
+on:
+  push:
+    branches: ['experiment/qa-stage8-live-pages']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read current Pages source (no settings changes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{html_url,build_type,source,status}'; then
+            echo "Pages configuration read successfully"
+          else
+            echo "Pages configuration not readable by workflow token"
+          fi
+      - name: Verify actual public URLs and published files
+        run: |
+          set -euo pipefail
+          root="https://rumplestiltskinbid.github.io/sf1906-prototype"
+          curl -fsSL --max-time 25 "$root/" -o /tmp/stable.html
+          cmp -s /tmp/stable.html index.html || { echo "Stable root differs from expected main snapshot"; exit 1; }
+          echo "PASS stable public root matches main snapshot"
+          curl -fsSL --max-time 25 "$root/playtest/RELEASE.json" -o /tmp/release.json
+          cmp -s /tmp/release.json playtest/RELEASE.json || { echo "Wrong experimental release"; exit 1; }
+          for f in index.html app.js styles.css game-core.js; do
+            curl -fsSL --max-time 25 "$root/playtest/$f" -o "/tmp/live-$f"
+            cmp -s "/tmp/live-$f" "playtest/$f" || { echo "Public file mismatch: $f"; exit 1; }
+          done
+          echo "PASS live experimental runtime matches the verified publication snapshot"
+          echo "PUBLIC URL: $root/playtest/index.html?playtest=physical"
