@@ -74,6 +74,7 @@ test('worker movement still uses the canonical district graph on the new geometr
  // Use a real visible point of the path, not its bounding-box centre (a
  // concave district's centre can be water or another interactive object).
  const path=page.locator('[data-district="soma"] path');
+ await path.scrollIntoViewIfNeeded();
  const pt=await path.evaluate(el=>{
   const b=el.getBoundingClientRect();
   for(let y=b.top+4;y<b.bottom-4;y+=4)for(let x=b.left+4;x<b.right-4;x+=4){
