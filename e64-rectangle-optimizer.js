@@ -157,4 +157,38 @@ function verifyGeo(l){
  return {errors:err,counts,links:links.length}
 }
 
-export {solve,verify,options,quality,solveGeo,verifyGeo};
+function grouped50(iterations,seed){
+ const random=rnd(seed),dia=50,opts=Object.fromEntries(defs.map(d=>[d.id,options(d,dia)]));
+ // Keep large-scale geography: no northern district can drift to the south,
+ // and western/eastern districts stay in their natural columns.
+ const allowed={presidio:[0],marina:[1],northbeach:[2],chinatown:[2,1],pacific:[1,0],financial:[2],soma:[2,5],civic:[1,4],western:[0,1],innerrichmond:[0],outerrichmond:[0],haight:[1,3,4],innersunset:[3,4],sunset:[3],mission:[4,5],missionbay:[5,2],potrero:[5],noe:[4,3],bernal:[4,5],park:[0,3],twinpeaks:[3,4]};
+ const desired={presidio:[200,85],marina:[425,75],northbeach:[690,75],chinatown:[690,170],pacific:[460,160],financial:[800,205],soma:[740,300],civic:[510,270],western:[370,245],innerrichmond:[200,200],outerrichmond:[85,200],haight:[365,340],innersunset:[225,390],sunset:[90,455],mission:[550,390],missionbay:[780,365],potrero:[790,500],noe:[405,495],bernal:[580,520],park:[150,275],twinpeaks:[265,525]};
+ let best=null,success=0,partial=0;
+ for(let attempt=0;attempt<iterations;attempt++){
+  let free=PANELS.map((f,i)=>({...f,panel:i})),placed=[];
+  const order=defs.map(d=>({d,k:(Math.sqrt(opts[d.id][0].w*opts[d.id][0].h)*(.65+random()*.7))+ (allowed[d.id].length===1?35:0)+(d.slots===0?45:0)})).sort((a,b)=>b.k-a.k).map(x=>x.d);
+  for(const d of order){
+   const t=desired[d.id];let pick=null;
+   for(const v of opts[d.id])for(const box of free){
+    if(!allowed[d.id].includes(box.panel)||v.w>box.w+1e-7||v.h>box.h+1e-7)continue;
+    const clamp=(a,b,c)=>Math.max(b,Math.min(c,a));
+    const xx=[box.x,box.x+box.w-v.w,clamp(t[0]-v.w/2,box.x,box.x+box.w-v.w)];
+    const yy=[box.y,box.y+box.h-v.h,clamp(t[1]-v.h/2,box.y,box.y+box.h-v.h)];
+    for(const x of xx)for(const y of yy){let r={id:d.id,x,y,w:v.w,h:v.h,items:v.items};let c=center(r),geo=Math.hypot(c[0]-t[0],c[1]-t[1]),adj=0,dir=0;
+      for(const p of placed)if(d.adjacent.includes(p.id)){adj+=dist(r,p);let pc=center(p),pt=desired[p.id];dir+=1-((pc[0]-c[0])*(pt[0]-t[0])+(pc[1]-c[1])*(pt[1]-t[1]))/(Math.hypot(pc[0]-c[0],pc[1]-c[1])*Math.hypot(pt[0]-t[0],pt[1]-t[1])||1);}
+      let ratio=Math.max(v.w/v.h,v.h/v.w);
+      let score=geo*(.65+random()*.35)+adj*.65+dir*24+Math.min(box.w-v.w,box.h-v.h)*.9+Math.max(0,ratio-2)*18+v.w*v.h*.001+random()*30;
+      if(!pick||score<pick.score)pick={r,score};
+    }
+   }
+   if(!pick)break;placed.push(pick.r);
+   free=splitFree(free,pick.r).map(f=>({...f,panel:PANELS.findIndex(p=>encloses(p,f))}));
+  }
+  partial=Math.max(partial,placed.length);if(placed.length!==defs.length)continue;
+  success++;let q=quality(placed),score=q.geo*1.6+q.adj*1.4+q.direction*120;
+  if(!best||score<best.score)best={dia,profile:'geography-regional',score,blocks:placed,quality:q};
+ }
+ return {dia,profile:'geography-regional',iterations,success,partial,best}
+}
+
+export {solve,verify,options,quality,solveGeo,verifyGeo,grouped50};
