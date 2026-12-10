@@ -83,7 +83,7 @@ export function tileDetailText(view){
   info.push('VP '+(view.live.vp??view.catalog.baseVP??'—'));
   if(view.live.stockKind==='goods')info.push('Приём товаров '+view.live.goodsUsed+'/'+view.live.capacity);
   else if(stock)info.push('Запас '+stock.length+'/'+view.live.capacity+(stock.length?' · '+stock.join(', '):''));
-  if(view.live.hasAction)info.push(view.live.occupantId==null?'Действие свободно':'Действие использовано: '+OWNERS[view.live.occupantId]?.name);
+  if(view.live.hasAction)info.push(view.live.occupantId==null?'Ячейка действия не занята':'Действие использовано: '+OWNERS[view.live.occupantId]?.name);
  }
  return info.join(' · ');
 }
