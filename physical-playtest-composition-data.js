@@ -1,256 +1,256 @@
-// Stage 6 fixed digital placement: conservative boxes, unchanged plot positions and E6.2 geometry.
+// Stage 6: fixed digital envelopes, compact in-district panels where feasible.
 export const PLAYTEST_COMPOSITION = {
   "panels": [
     {
-      "id": "sunset",
-      "x": 427.65,
-      "y": 657.43,
-      "width": 104,
-      "height": 86,
-      "external": false,
-      "anchor": [
-        419.65,
-        667.43
-      ]
-    },
-    {
-      "id": "soma",
-      "x": 1280.08,
-      "y": 530.65,
-      "width": 104,
-      "height": 86,
-      "external": false,
-      "anchor": [
-        1280.08,
-        531.65
-      ]
-    },
-    {
-      "id": "mission",
-      "x": 1026,
-      "y": 667.29,
-      "width": 104,
-      "height": 86,
-      "external": false,
-      "anchor": [
-        1028,
-        669.29
-      ]
-    },
-    {
-      "id": "twinpeaks",
-      "x": 576.4,
-      "y": 815.08,
-      "width": 96,
-      "height": 46,
-      "external": false,
-      "anchor": [
-        576.4,
-        815.08
-      ]
-    },
-    {
       "id": "presidio",
-      "x": 544.13,
-      "y": 236.41,
-      "width": 96,
+      "x": 538.133,
+      "y": 231.413,
+      "width": 90,
       "height": 46,
       "external": false,
       "anchor": [
-        543.13,
-        235.41
-      ]
-    },
-    {
-      "id": "park",
-      "x": 564.08,
-      "y": 529.05,
-      "width": 96,
-      "height": 46,
-      "external": false,
-      "anchor": [
-        563.08,
-        530.05
-      ]
-    },
-    {
-      "id": "northbeach",
-      "x": 1022,
-      "y": 101,
-      "width": 104,
-      "height": 86,
-      "external": true,
-      "anchor": [
-        1021.69,
-        183.33
-      ]
-    },
-    {
-      "id": "marina",
-      "x": 794,
-      "y": 125,
-      "width": 104,
-      "height": 86,
-      "external": true,
-      "anchor": [
-        791.03,
-        209.43
+        540.133,
+        233.413
       ]
     },
     {
       "id": "pacific",
-      "x": 902,
-      "y": 107,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "x": 828.773,
+      "y": 277.573,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        826.77,
-        272.57
-      ]
-    },
-    {
-      "id": "chinatown",
-      "x": 1130,
-      "y": 125,
-      "width": 104,
-      "height": 86,
-      "external": true,
-      "anchor": [
-        1037.4,
-        287.69
+        821.773,
+        292.573
       ]
     },
     {
       "id": "financial",
-      "x": 1322,
-      "y": 269,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "x": 1235.12,
+      "y": 367.187,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        1253.12,
-        342.19
+        1224.12,
+        359.187
       ]
     },
     {
-      "id": "innerrichmond",
-      "x": 350,
-      "y": 233,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "id": "soma",
+      "x": 1137.08,
+      "y": 516.653,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        484.93,
-        361.56
-      ]
-    },
-    {
-      "id": "outerrichmond",
-      "x": 242,
-      "y": 275,
-      "width": 104,
-      "height": 86,
-      "external": true,
-      "anchor": [
-        363.08,
-        363.76
+        1162.08,
+        532.653
       ]
     },
     {
       "id": "civic",
-      "x": 1238,
-      "y": 179,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "x": 987.013,
+      "y": 397.893,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        1010.01,
-        392.89
+        987.013,
+        424.893
       ]
     },
     {
       "id": "western",
-      "x": 686,
-      "y": 119,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "x": 699.053,
+      "y": 422.413,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        707.05,
-        422.41
+        697.053,
+        398.413
+      ]
+    },
+    {
+      "id": "innerrichmond",
+      "x": 516.933,
+      "y": 406.56,
+      "width": 90,
+      "height": 76,
+      "external": false,
+      "anchor": [
+        538.933,
+        388.56
+      ]
+    },
+    {
+      "id": "outerrichmond",
+      "x": 345.08,
+      "y": 368.76,
+      "width": 90,
+      "height": 76,
+      "external": false,
+      "anchor": [
+        345.08,
+        390.76
       ]
     },
     {
       "id": "haight",
-      "x": 686,
-      "y": 941,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "x": 762.827,
+      "y": 557.48,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        750.83,
-        542.48
+        781.827,
+        537.48
       ]
     },
     {
-      "id": "innersunset",
-      "x": 398,
-      "y": 911,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "id": "sunset",
+      "x": 291.653,
+      "y": 732.427,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        518.57,
-        649.13
+        346.653,
+        731.427
+      ]
+    },
+    {
+      "id": "mission",
+      "x": 990,
+      "y": 674.293,
+      "width": 90,
+      "height": 76,
+      "external": false,
+      "anchor": [
+        989,
+        672.293
       ]
     },
     {
       "id": "missionbay",
-      "x": 1472,
-      "y": 641,
-      "width": 104,
-      "height": 86,
-      "external": true,
+      "x": 1336.8,
+      "y": 658.413,
+      "width": 90,
+      "height": 76,
+      "external": false,
       "anchor": [
-        1334.8,
-        653.41
-      ]
-    },
-    {
-      "id": "noe",
-      "x": 794,
-      "y": 959,
-      "width": 104,
-      "height": 86,
-      "external": true,
-      "anchor": [
-        764.51,
-        860.81
-      ]
-    },
-    {
-      "id": "bernal",
-      "x": 1472,
-      "y": 857,
-      "width": 104,
-      "height": 86,
-      "external": true,
-      "anchor": [
-        1048.31,
-        886.27
+        1346.8,
+        660.413
       ]
     },
     {
       "id": "potrero",
-      "x": 1478,
-      "y": 947,
-      "width": 104,
-      "height": 86,
+      "x": 1332.533,
+      "y": 794.333,
+      "width": 90,
+      "height": 76,
+      "external": false,
+      "anchor": [
+        1318.533,
+        833.333
+      ]
+    },
+    {
+      "id": "noe",
+      "x": 776.507,
+      "y": 850.813,
+      "width": 90,
+      "height": 76,
+      "external": false,
+      "anchor": [
+        794.507,
+        837.813
+      ]
+    },
+    {
+      "id": "bernal",
+      "x": 1040.307,
+      "y": 876.267,
+      "width": 90,
+      "height": 76,
+      "external": false,
+      "anchor": [
+        991.307,
+        874.267
+      ]
+    },
+    {
+      "id": "park",
+      "x": 494.08,
+      "y": 528.053,
+      "width": 90,
+      "height": 46,
+      "external": false,
+      "anchor": [
+        495.08,
+        529.053
+      ]
+    },
+    {
+      "id": "twinpeaks",
+      "x": 570.4,
+      "y": 818.08,
+      "width": 90,
+      "height": 46,
+      "external": false,
+      "anchor": [
+        572.4,
+        818.08
+      ]
+    },
+    {
+      "id": "marina",
+      "x": 879,
+      "y": 122,
+      "width": 90,
+      "height": 76,
       "external": true,
       "anchor": [
-        1355.53,
-        909.33
+        879.027,
+        199.427
+      ]
+    },
+    {
+      "id": "northbeach",
+      "x": 1024,
+      "y": 107,
+      "width": 90,
+      "height": 76,
+      "external": true,
+      "anchor": [
+        1022.693,
+        200.333
+      ]
+    },
+    {
+      "id": "chinatown",
+      "x": 1179,
+      "y": 162,
+      "width": 90,
+      "height": 76,
+      "external": true,
+      "anchor": [
+        1115.4,
+        276.693
+      ]
+    },
+    {
+      "id": "innersunset",
+      "x": 409,
+      "y": 907,
+      "width": 90,
+      "height": 76,
+      "external": true,
+      "anchor": [
+        530.573,
+        661.133
       ]
     }
   ],
@@ -258,98 +258,138 @@ export const PLAYTEST_COMPOSITION = {
     {
       "id": "Broadway",
       "districtId": "northbeach",
-      "x": 1198,
-      "y": 420,
+      "x": 1280,
+      "y": 224,
       "box": {
-        "x": 1141,
-        "y": 390,
-        "w": 114,
+        "x": 1231,
+        "y": 195,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": true,
+      "anchor": [
+        1022.693,
+        200.333
+      ]
     },
     {
       "id": "Pacific Mail",
       "districtId": "soma",
-      "x": 1343,
-      "y": 610,
+      "x": 1310,
+      "y": 529,
       "box": {
-        "x": 1286,
-        "y": 580,
-        "w": 114,
+        "x": 1261,
+        "y": 500,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": false,
+      "anchor": [
+        1162.08,
+        532.653
+      ]
     },
     {
       "id": "SP Railway",
       "districtId": "soma",
-      "x": 1383,
-      "y": 430,
+      "x": 1410,
+      "y": 444,
       "box": {
-        "x": 1326,
-        "y": 400,
-        "w": 114,
+        "x": 1361,
+        "y": 415,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": true,
+      "anchor": [
+        1162.08,
+        532.653
+      ]
     },
     {
       "id": "China Basin",
       "districtId": "missionbay",
-      "x": 1393,
-      "y": 525,
+      "x": 1440,
+      "y": 539,
       "box": {
-        "x": 1336,
-        "y": 495,
-        "w": 114,
+        "x": 1391,
+        "y": 510,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": true,
+      "anchor": [
+        1346.8,
+        660.413
+      ]
     },
     {
       "id": "Union Iron",
       "districtId": "potrero",
-      "x": 1358,
-      "y": 920,
+      "x": 1470,
+      "y": 924,
       "box": {
-        "x": 1301,
-        "y": 890,
-        "w": 114,
+        "x": 1421,
+        "y": 895,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": true,
+      "anchor": [
+        1318.533,
+        833.333
+      ]
     },
     {
       "id": "Quarry",
       "districtId": "noe",
-      "x": 688,
-      "y": 840,
+      "x": 730,
+      "y": 939,
       "box": {
-        "x": 631,
-        "y": 810,
-        "w": 114,
+        "x": 681,
+        "y": 910,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": true,
+      "anchor": [
+        794.507,
+        837.813
+      ]
     },
     {
       "id": "Engle",
       "districtId": "marina",
-      "x": 748,
-      "y": 215,
+      "x": 780,
+      "y": 109,
       "box": {
-        "x": 691,
-        "y": 185,
-        "w": 114,
+        "x": 731,
+        "y": 80,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": true,
+      "anchor": [
+        879.027,
+        199.427
+      ]
     },
     {
       "id": "Axford",
       "districtId": "mission",
-      "x": 1053,
-      "y": 745,
+      "x": 850,
+      "y": 964,
       "box": {
-        "x": 996,
-        "y": 715,
-        "w": 114,
+        "x": 801,
+        "y": 935,
+        "w": 98,
         "h": 81
-      }
+      },
+      "external": true,
+      "anchor": [
+        989,
+        672.293
+      ]
     }
   ]
 };
