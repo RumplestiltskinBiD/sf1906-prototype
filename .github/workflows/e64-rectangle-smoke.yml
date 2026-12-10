@@ -1,0 +1,98 @@
+name: E6.4 rectangle lab smoke
+on:
+  push:
+    branches: ['experiment/e64-rectangle-layout']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Validate geometry and browser controls
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {chromium} from '@playwright/test';
+          import {pathToFileURL} from 'node:url';
+          import {resolve} from 'node:path';
+          const data=JSON.parse(readFileSync('e64-rectangle-results.json'));
+          const src=readFileSync('SF1906_E6_3_editor.html','utf8');
+          const start=src.indexOf('const BASE=')+11;
+          let end=src.indexOf(';const clone',start);
+          if(end<0)end=src.indexOf(';\nconst clone',start);
+          const base=JSON.parse(src.slice(start,end));
+          assert.equal(data.layouts.length,3);
+          assert.deepEqual(data.base.objects,base.objects);
+          assert.equal(base.districts.reduce((n,d)=>n+d.adjacent.length,0)/2,47);
+          const eps=1e-5,dist=(a,b)=>Math.hypot(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w),Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
+          for(const l of data.layouts){
+            assert.equal(l.blocks.length,21);
+            const items=[];
+            for(const r of l.blocks){
+              assert.ok(r.x>=25-eps&&r.y>=25-eps&&r.x+r.w<=875+eps&&r.y+r.h<=575+eps);
+              assert.equal(r.items.filter(o=>o.type===0).length,base.districts.find(d=>d.id===r.id).slots);
+              for(const o of r.items){
+                assert.ok(o.x-o.w/2>=3-eps&&o.y-o.h/2>=3-eps&&o.x+o.w/2<=r.w-3+eps&&o.y+o.h/2<=r.h-3+eps);
+                const q={id:o.id,x:r.x+o.x-o.w/2,y:r.y+o.y-o.h/2,w:o.w,h:o.h};
+                assert.ok([300,600].every(f=>q.x+q.w<=f-6+eps||q.x>=f+6-eps));
+                assert.ok(q.y+q.h<=294+eps||q.y>=306-eps);
+                if(o.type===2)assert.deepEqual([o.w,o.h].sort((a,b)=>a-b),[24,72]);
+                if(o.type===1){const orig=base.objects.find(b=>b.id===o.id);assert.equal(o.w,orig.w);assert.equal(o.h,orig.h);}
+                if(o.type===0){assert.ok(Math.abs(o.h-(l.dia+1/Math.cos(Math.PI/6)))<eps);assert.ok(Math.abs(o.w-o.h*Math.cos(Math.PI/6))<eps);}
+                items.push(q);
+              }
+            }
+            assert.deepEqual(items.map(o=>o.id).sort(),base.objects.map(o=>o.id).sort());
+            for(let i=0;i<items.length;i++)for(let j=0;j<i;j++)assert.ok(dist(items[i],items[j])>=6-eps,items[i].id+' gap '+items[j].id);
+            for(let i=0;i<l.blocks.length;i++)for(let j=0;j<i;j++){const a=l.blocks[i],b=l.blocks[j];assert.ok(a.x+a.w<=b.x+eps||b.x+b.w<=a.x+eps||a.y+a.h<=b.y+eps||b.y+b.h<=a.y+eps);}
+            console.log('PASS geometry',l.profile,'96 components, 21 districts, 6 mm gap, folds and track');
+          }
+          const browser=await chromium.launch();
+          const page=await browser.newPage({viewport:{width:1440,height:1000}});
+          let errors=[];page.on('pageerror',e=>errors.push(String(e)));
+          try{
+            await page.goto(pathToFileURL(resolve('SF1906_E6_4_rectangle_lab.html')).href);
+            await page.waitForSelector('.block[data-id="presidio"]');
+            assert.equal(await page.locator('.block').count(),21);
+            assert.equal(await page.locator('#variant option').count(),3);
+            assert.equal(await page.evaluate(()=>state.profile),'geography-sections');
+            const state=()=>page.evaluate(()=>JSON.parse(JSON.stringify(window.eval('state'))));
+            const initial=await state();
+            for(let i=0;i<3;i++){await page.selectOption('#variant',String(i));assert.equal(await page.evaluate(()=>audit().over+audit().fold+audit().out+audit().componentOut),0);}
+            await page.selectOption('#variant','0');
+            await page.selectOption('#district','presidio');
+            await page.fill('#x','-10');await page.click('#apply');
+            assert.ok(await page.evaluate(()=>audit().out)>0);
+            await page.click('#undo');assert.deepEqual(await state(),initial);
+            await page.click('#redo');assert.ok(await page.evaluate(()=>audit().out)>0);
+            await page.click('#undo');
+            const p=await page.locator('.block[data-id="presidio"]').evaluate(el=>{let b=el.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}});
+            await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move(p.x+15,p.y+6,{steps:4});await page.mouse.up();
+            assert.notDeepEqual(await state(),initial);
+            await page.click('#undo');assert.deepEqual(await state(),initial);
+            await page.selectOption('#district','marina');await page.click('#rotate');
+            assert.notDeepEqual(await state(),initial);await page.click('#undo');
+            assert.deepEqual(await state(),initial);
+            const exp=await page.evaluate(()=>JSON.stringify(exportData()));
+            assert.equal(JSON.parse(exp).adjacency.length,47);
+            await page.setInputFiles('#file',{name:'roundtrip.json',mimeType:'application/json',buffer:Buffer.from(exp)});
+            await page.waitForFunction(()=>history.length>0);
+            assert.deepEqual(await state(),initial);
+            await page.uncheck('#showLinks');await page.screenshot({path:'e64-layout.png',fullPage:true});
+            await page.check('#showLinks');await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.block').count(),21);
+            assert.deepEqual(errors,[]);
+            console.log('PASS browser controls, all three layouts, drag, rotation, undo/redo, export/import, mobile');
+          }finally{await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e64-layout-preview
+          path: e64-layout.png
