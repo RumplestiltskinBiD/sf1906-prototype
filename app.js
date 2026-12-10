@@ -112,7 +112,7 @@ function loadState(){
 try{
 let raw=localStorage.getItem(STORAGE_KEY);
 let importingLegacy=false;
-if(!raw){
+if(PHYSICAL_PLAYTEST?raw===null:!raw){
   if(PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('import')==='legacy'){
     for(const key of [STABLE_STORAGE_KEY,...STABLE_LEGACY_STORAGE_KEYS]){
       raw=localStorage.getItem(key);if(raw){importingLegacy=true;break;}
@@ -121,7 +121,7 @@ if(!raw){
     for(const key of LEGACY_STORAGE_KEYS){raw=localStorage.getItem(key);if(raw)break;}
   }
 }
-if(raw){
+if(PHYSICAL_PLAYTEST?raw!==null:!!raw){
 const parsed=JSON.parse(raw);
 if(PHYSICAL_PLAYTEST&&!importingLegacy)validateBoundedSave(parsed);
 if(PHYSICAL_PLAYTEST&&importingLegacy&&parsed.districtRiskModel!=null)
