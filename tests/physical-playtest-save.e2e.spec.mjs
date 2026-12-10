@@ -1,10 +1,13 @@
 import {test,expect} from '@playwright/test';
-import {createInitialState,projectById,districtRisk} from '../game-core.js';
+import {createInitialState,projectById,districtRisk,enableBoundedDistrictRisks} from '../game-core.js';
 
 const STABLE='sf1906_phase1_ui_v030a';
 const EXP='sf1906_physical_playtest_v1';
 const URL='/?playtest=physical';
 const IMPORT=URL+'&import=legacy';
+test.beforeEach(async({page},info)=>{
+ if(!info.title.includes('damaged'))page.on('pageerror',error=>{throw error;});
+});
 function game(){
  const s=createInitialState({rng:()=>.1});
  s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;
@@ -101,4 +104,19 @@ test('damaged experimental save fails closed instead of resetting it',async({pag
  await page.goto(URL);
  await expect(page.getByRole('heading',{name:'Не удалось открыть сохранение эксперимента'})).toBeVisible();
  expect(await raw(page,EXP)).toBe(JSON.stringify(s));
+});
+
+test('bounded construction preview clips at ten and shows no phantom overflow',async({page})=>{
+ const s=game();enableBoundedDistrictRisks(s);s.players[0].portfolio=['tenement'];
+ s.players[0].workers[0].districtId='civic';s.districts.soma.fireRisk=10;
+ await seed(page,EXP,s);await page.goto(URL);
+ await page.locator('#officeBtn').click();
+ await page.locator('[data-start-project="tenement"]').click();
+ await page.locator('[data-district="soma"]').click();
+ const preview=page.locator('#contextPanel .risk-preview-box');
+ await expect(preview).toBeVisible();
+ await expect(preview).toContainText('П 10 → 10');
+ await expect(preview).toContainText('Часть изменения теряется на границе 0–10');
+ await expect(preview).not.toContainText('overflow');
+ expect((await saved(page)).districts.soma.fireRisk).toBe(10);
 });
