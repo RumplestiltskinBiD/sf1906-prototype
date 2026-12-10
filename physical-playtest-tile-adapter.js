@@ -1,0 +1,89 @@
+// Adapter from the canonical game state to the shared, immutable tile view.
+// No new rule engine, no independent inventory and no guessed art.
+import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseStorageCapacity,warehouseInventory,
+ industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryInventory,breadInventory,beerInventory,
+ goodsBuyerCapacity,goodsBuyerUsed,contrabandSourceCapacity,contrabandInventory,canneryIncomeBonus,
+ herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js';
+import {createTileView} from './physical-tile-view.js';
+import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js';
+import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
+import {renderPhysicalTile} from './physical-tile-renderer.js';
+import {shapeVertices,OWNERS} from './physical-map-geometry.js';
+const MAIN_ACTIONS=new Set(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice']);
+const OWNER_BY_KEY=Object.freeze({blue:0,red:1,green:2,purple:3,yellow:4});
+function ownerIndex(state,id){
+ const key=state.players?.[id]?.key;
+ const owner=OWNER_BY_KEY[key];
+ if(!Number.isInteger(owner))throw Error('Unknown tile owner: '+id+'/'+key);
+ return owner;
+}
+export function tileLayoutKind(projectId){
+ return REVIEWED_TILE_LAYOUTS[projectId]&&!REVIEWED_TILE_LAYOUTS[projectId].draft?'reviewed':'provisional';
+}
+export function liveTileFacts(state,construction,project){
+ const c=construction,complete=c.status==='complete';
+ const facts={playtest:true,landChange:LAND_VALUE_COMPLETION_CHANGE[c.projectId]??0,
+   requirements:project.requires||''};
+ if(!complete)return facts;
+ // Accessors may initialize missing arrays on the provided object. Give them
+ // a shallow copy so rendering never modifies the save.
+ const copy={...c};
+ const warehouse=warehouseStorageCapacity(c),buyer=goodsBuyerCapacity(c.projectId),contraband=contrabandSourceCapacity(project);
+ let stock,capacity,stockKind='';
+ if(warehouse){stock=warehouseInventory(copy);capacity=warehouse;stockKind='storage';}
+ else if(INDUSTRIAL_PRODUCTION[c.projectId]){stock=industrialInventory(copy);capacity=industrialProductionCapacity(state,c);stockKind='stock';}
+ else if(c.projectId==='bakery'){stock=bakeryInventory(copy);capacity=1;stockKind='stock';}
+ else if(c.projectId==='brewery'){stock=beerInventory(copy);capacity=2;stockKind='stock';}
+ else if(c.projectId==='steam_bakery'){stock=breadInventory(copy);capacity=c.breadProductionQuantity??0;stockKind='stock';}
+ else if(contraband){stock=contrabandInventory(copy);capacity=contraband;stockKind='stock';}
+ else if(buyer){capacity=buyer;stockKind='goods';}
+ const hasAction=MAIN_ACTIONS.has(c.projectId)||project.researchAcquisitionSource===true;
+ const occupied=hasAction?actionSpaceOccupant(state,c.id):null;
+ return {...facts,
+  income:(project.completionIncomeByCategory?(Number.isInteger(c.fixedIncome)?c.fixedIncome:1):(project.income||0))
+    +canneryIncomeBonus(state,c)+herbalPharmacyIncomeBonus(state,c)+researchClinicIncomeBonus(state,c)
+    +(c.projectId==='wagonboarding'?Math.max(0,Math.min(3,c.wagonLevel||1)-1):0)+workforceIncomeBonus(state,c),
+  vp:(project.prestige||0)+(c.schoolHousingVpAwarded||0),
+  hasAction,actionKind:hasAction?'main':'',
+  occupantId:occupied==null?null:ownerIndex(state,occupied),
+  capacity,stockKind,stock,goodsUsed:buyer?goodsBuyerUsed(state,c):null};
+}
+export function gameTileView(state,construction){
+ const c=construction,project=projectById(c.projectId);
+ if(!project||!['under-construction','complete'].includes(c.status))throw Error('Unknown/live tile project: '+c.projectId);
+ const slot=plotByOrdinal(c.districtId,c.plotSlot);
+ if(!slot)throw Error('Missing assigned tile plot: '+c.id);
+ return createTileView({slot:{id:slot.id,n:slot.ordinal,districtId:slot.districtId},
+  building:{status:c.status==='complete'?'complete':'under',owner:ownerIndex(state,c.playerId),
+   projectId:c.projectId,constructionId:c.id,delivered:c.materialsDelivered||[]},
+  project,facts:liveTileFacts(state,c,project)});
+}
+export const NOMINAL_TILE_MM=50;
+export function renderGameTile(doc,view,{diameter=DIGITAL_TILE_DIAMETER,namespace='playtest-map'}={}){
+ // Always render the approved physical design at its nominal dimensions;
+ // a single uniform transform fits the smaller screen-only footprint.
+ const center={x:NOMINAL_TILE_MM/2,y:NOMINAL_TILE_MM/2};
+ const geometry={center,hole:shapeVertices('hex',NOMINAL_TILE_MM,center)};
+ const g=renderPhysicalTile(doc,{view,geometry,shape:'hex',sizeMm:NOMINAL_TILE_MM,
+   unitsPerMm:1,cut:'corner',cutMm:8,clearanceMm:.5,namespace,reviewed:true});
+ const outer=doc.createElementNS('http://www.w3.org/2000/svg','g');
+ outer.setAttribute('class','game-tile-face');
+ outer.setAttribute('data-game-tile-layout',tileLayoutKind(view.projectId));
+ outer.setAttribute('data-game-tile-side',view.side);
+ outer.setAttribute('data-game-tile-owner',String(view.owner));
+ outer.setAttribute('data-game-tile-project',view.projectId);
+ outer.setAttribute('transform','scale('+(diameter/NOMINAL_TILE_MM)+') translate(-25 -25)');
+ outer.append(g);return outer;
+}
+export function tileDetailText(view){
+ const stock=view.live.stock;
+ const owner=OWNERS[view.owner]?.name||'';
+ const info=[owner,view.status==='under'?'Строительство '+view.delivered.length+'/'+view.required.length:'Готово'];
+ if(view.status==='complete'){
+  info.push('VP '+(view.live.vp??view.catalog.baseVP??'—'));
+  if(view.live.stockKind==='goods')info.push('Приём товаров '+view.live.goodsUsed+'/'+view.live.capacity);
+  else if(stock)info.push('Запас '+stock.length+'/'+view.live.capacity+(stock.length?' · '+stock.join(', '):''));
+  if(view.live.hasAction)info.push(view.live.occupantId==null?'Действие свободно':'Действие использовано: '+OWNERS[view.live.occupantId]?.name);
+ }
+ return info.join(' · ');
+}
