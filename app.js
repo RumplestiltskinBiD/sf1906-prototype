@@ -1,7 +1,11 @@
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
-import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-4';
+import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-5';
 import {PLOTS,plotByOrdinal,plotPoints,districtPath,districtPolygon,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS} from './physical-playtest-map.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js';
+import {DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
+import {alignReviewedRows} from './physical-tile-layouts.js';
+import {measureTileBlocks} from './physical-tile-zones.js';
 import {
 PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
 LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,LOGISTICS_RESOURCE_WEIGHTS,CONSTRUCTION_STAGING_CAPACITY,WAREHOUSE_STORAGE_CAPACITY,DELIVERY_HAULERS,DELIVERY_EDGE_COST,generateLogisticsSupply,f03CurrentPortIncident,h04DonationOptions,donateH04,e01ContractPreview,currentE01PendingContract,chooseE01Contract,e02TradeWeekPreview,e02TradeOptions,organizeE02TradeEvent,e04StrikePreview,e04SettlementOptions,settleE04Strike,e06ReliefPreview,e06ReliefOptions,chooseE06Relief,e03AidPreview,e03WarehouseAidOptions,claimE03WarehouseAid,E03_AID_DISTRICTS,E03_AID_MATERIALS,
@@ -13,7 +17,7 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-4';
+} from './game-core.js?v=physical-playtest-5';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -27,7 +31,7 @@ if(PHYSICAL_PLAYTEST){
   document.body.classList.add('physical-playtest');
   document.title='San Francisco 1906 — Physical playtest';
   const badge=document.querySelector('.version-badge');
-  if(badge)badge.textContent='PLAYTEST · 4';
+  if(badge)badge.textContent='PLAYTEST · 5';
 }
 let state=loadState();
 let inspectedOffice=0;
@@ -4131,7 +4135,7 @@ const [cx,cy]=DISTRICT_POS[districtId]||[0,0];
 list.forEach((con,i)=>{
 const [dx,dy]=TOKEN_OFFSETS[i]||[0,34+i*12];
 const plot=PHYSICAL_PLAYTEST?plotByOrdinal(districtId,con.plotSlot):null;
-const tokenTransform=plot?'translate('+plot.x+' '+plot.y+') scale(.38)':'translate('+(cx+dx)+' '+(cy+dy+30)+')';
+const tokenTransform=plot?'translate('+plot.x+' '+plot.y+')':'translate('+(cx+dx)+' '+(cy+dy+30)+')';
 const pl=state.players[con.playerId],pr=projectById(con.projectId),prog=constructionProgress(state,con.id);
 const complete=con.status==='complete',isWarehouse=complete&&isWarehouseConstruction(con);
 const isProducer=complete&&!!INDUSTRIAL_PRODUCTION[con.projectId];
@@ -4147,6 +4151,25 @@ const dropAttr=dropAvailable?` data-delivery-drop-target="${con.id}"`:``;
 const interactionHit=whSource||plantSource||beerSource||contrabandSource
 ?'<rect class="construction-source-hit" x="-44" y="-32" width="88" height="64" rx="16"/>'
 :dropAvailable?'<rect class="construction-drop-hit" x="-46" y="-34" width="92" height="68" rx="17"/>':'';
+if(plot){
+ const v=gameTileView(state,con);
+ const tile=renderGameTile(document,v,{namespace:'game-map'});
+ const group=document.createElementNS('http://www.w3.org/2000/svg','g');
+ group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
+ group.setAttribute('transform',tokenTransform);
+ group.setAttribute('data-construction-token',con.id);
+ if(whSource)group.setAttribute('data-delivery-warehouse',con.id);
+ if(plantSource)group.setAttribute('data-delivery-industry',con.id);
+ if(beerSource)group.setAttribute('data-delivery-goods',con.id);
+ if(contrabandSource)group.setAttribute('data-delivery-contraband',con.id);
+ if(dropAvailable)group.setAttribute('data-delivery-drop-target',con.id);
+ const hit=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+ hit.setAttribute('points',plot.vertices.map(p=>(p.x-plot.x)+','+(p.y-plot.y)).join(' '));
+ hit.setAttribute('class','game-tile-hit');group.append(hit,tile);
+ const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=v.name+' · '+tileDetailText(v);group.append(title);
+ html+=group.outerHTML;
+ return;
+}
 let content='';
 if(isWarehouse||isProducer||isBeerSource||isContrabandSource){
 const inv=isWarehouse?warehouseInventory(con):isProducer?industrialInventory(con):isBeerSource?(con.projectId===BREAD_FACTORY_ID?breadInventory(con):beerInventory(con)):contrabandInventory(con),cnt=deliveryCounts(inv);
@@ -4167,6 +4190,13 @@ html+=`<g class="construction-token ${complete?'complete':'under'} token-${pl.ke
 });
 });
 layer.innerHTML=html;
+if(PHYSICAL_PLAYTEST){
+ // Reuse the laboratory row aligner. The tiny board rendering uses the
+ // local SVG bbox rather than repeatedly resizing the full board viewport.
+ for(const root of layer.querySelectorAll('[data-reviewed-layout]'))alignReviewedRows(root,r=>Array.from(r.querySelectorAll('[data-align-row]'),n=>{
+  const b=n.getBBox();return {id:n.dataset.layoutBlock,box:{x:b.x,y:b.y,w:b.width,h:b.height}};
+ }));
+}
 $$('[data-construction-token]').forEach(g=>g.onclick=e=>{
 if(['route','unload'].includes(deliveryDraft?.step)&&g.dataset.deliveryDropTarget){
 e.stopPropagation();openDeliveryTargetFromMap(g.dataset.deliveryDropTarget);return;
@@ -4255,6 +4285,22 @@ focusedHtml=`<div class="focused-object-detail"><div class="focused-object-title
 }
 const fireSource=serviceSourceText(access.fireSources),clinicSource=serviceSourceText(access.clinicSources);
 const accessHtml=`<div class="access-grid">${accessChip('RAIL',access.rail)}${accessChip('PORT',access.port)}${accessChip('FIRE',access.fire)}${accessChip('CLINIC',access.clinic)}${accessChip('POLICE',access.police)}</div>${fireSource?`<div class="access-source">Fire Protection: ${fireSource}</div>`:''}${clinicSource?`<div class="access-source">Clinic access: ${clinicSource}</div>`:''}`;
+if(PHYSICAL_PLAYTEST&&focusedHere){
+ const v=gameTileView(state,focusedHere);
+ const info=document.createElement('div');info.className='game-tile-inspector';
+ const caption=document.createElement('b');caption.textContent=tileLayoutKind(v.projectId)==='reviewed'?'Утверждённый макет · текущая сторона':'Временный макет · текущая сторона';
+ const image=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ image.setAttribute('viewBox','-26 -26 52 52');image.setAttribute('role','img');
+ image.setAttribute('aria-label',v.name+' · '+tileDetailText(v));
+ image.append(renderGameTile(document,v,{diameter:50,namespace:'game-inspect'}));
+ const desc=document.createElement('p');desc.textContent=tileDetailText(v);
+ const rules=document.createElement('p');rules.textContent=focusedHere.status==='under-construction'?(v.catalog.requires||v.live.requirements||''):(v.catalog.effect||'');
+ info.append(caption,image,desc,rules);
+ if(focusedHere.status==='complete'&&v.catalog.actionText&&v.catalog.actionText!=='—'){
+  const action=document.createElement('p');action.textContent=v.catalog.actionText;info.append(action);
+ }
+ focusedHtml+=info.outerHTML;
+}
 let workerActionHtml='';
 if(state.pendingWorkerAction?.type==='moveWorker'){
 const pid=state.pendingWorkerAction.playerId,w=activeWorker(state,pid);
@@ -4313,6 +4359,8 @@ const soilClass=districtSoilClass(d.id);
 const soilLabel=soilClass==='poor'?'Неблагоприятный грунт':soilClass==='stable'?'Устойчивый грунт':'Обычные / смешанные грунты';
 const marketStreetNote=districtHasMarketStreet(d.id)?'<div class="access-source"><b>Market Street:</b> географическая отметка магистрали для требований будущих проектов; не ускоряет передвижение представителей.</div>':'';
 panel.innerHTML=`${close}<div class="detail-type">${d.buildable===false?'SPECIAL AREA':'DISTRICT'}</div><h3>${d.name}</h3>${statsHtml}${constructionHtml}${riskPanelHtml}${focusedHtml}${tradeHtml}${e04Html}<div class="detail-section"><div class="detail-label">Доступ и городские службы</div>${d.buildable===false?'':accessHtml}${marketStreetNote}<div class="access-neighbors">Соседние доступные зоны: ${neighborNames||'нет'}</div></div><div class="detail-section"><div class="detail-label">Грунт и характер района</div><div class="detail-text"><b>${soilLabel}</b> · ${d.hint}</div></div>${workerActionHtml}<div class="detail-section"><div class="detail-label">Объекты в районе</div><div class="detail-text">${objects}</div></div><div class="district-placeholder"><b>v0.43A:</b> обычные улицы больше не являются отдельным игровым доступом. Market Street — географическое свойство, а не транспортная связь представителей; Rail/Port заданы картой.</div>`;
+const detailFace=panel.querySelector('.game-tile-inspector [data-reviewed-layout]');
+if(detailFace)alignReviewedRows(detailFace,measureTileBlocks);
 const confirmMove=$('#confirmMoveWorker');if(confirmMove)confirmMove.onclick=()=>confirmMoveWorkerInDistrict(d.id);
 const confirm=$('#confirmConstruction');if(confirm)confirm.onclick=()=>confirmConstructionInDistrict();
 $$('[data-e04-context-port]').forEach(button=>button.onclick=()=>{
