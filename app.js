@@ -1,4 +1,5 @@
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
+import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-3';
 import {
 PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
 LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,LOGISTICS_RESOURCE_WEIGHTS,CONSTRUCTION_STAGING_CAPACITY,WAREHOUSE_STORAGE_CAPACITY,DELIVERY_HAULERS,DELIVERY_EDGE_COST,generateLogisticsSupply,f03CurrentPortIncident,h04DonationOptions,donateH04,e01ContractPreview,currentE01PendingContract,chooseE01Contract,e02TradeWeekPreview,e02TradeOptions,organizeE02TradeEvent,e04StrikePreview,e04SettlementOptions,settleE04Strike,e06ReliefPreview,e06ReliefOptions,chooseE06Relief,e03AidPreview,e03WarehouseAidOptions,claimE03WarehouseAid,E03_AID_DISTRICTS,E03_AID_MATERIALS,
@@ -10,7 +11,7 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-2c';
+} from './game-core.js?v=physical-playtest-3';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -23,7 +24,7 @@ const LEGACY_STORAGE_KEYS=PHYSICAL_PLAYTEST?[]:STABLE_LEGACY_STORAGE_KEYS;
 if(PHYSICAL_PLAYTEST){
   document.title='San Francisco 1906 — Physical playtest';
   const badge=document.querySelector('.version-badge');
-  if(badge)badge.textContent='PLAYTEST · 2В';
+  if(badge)badge.textContent='PLAYTEST · 3';
 }
 let state=loadState();
 let inspectedOffice=0;
@@ -2939,7 +2940,7 @@ function renderNewProjectDecisions(){
 function render(){
 if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
 saveState();
-renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();syncMobileContext();syncMapZoom();syncUndoButton();requestAnimationFrame(syncStickyLayout);
+renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
 if(state.phase==='bids'&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
 }
 function renderTop(){
@@ -3045,7 +3046,7 @@ el.innerHTML='<div class="mobile-object-owner"><span class="player-dot '+p.key+'
 $$('[data-mobile-object]').forEach(b=>b.onclick=()=>focusConstruction(b.dataset.mobileObject));
 $('#mobileObjectsBack')?.addEventListener('click',()=>{overviewPlayerId=null;focusedConstructionId=null;renderPlayers();renderCityOverview();renderMobileObjectStrip();});
 }
-function setView(view){state.view=view;$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');saveState();renderContext();}
+function setView(view){state.view=view;$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');saveState();renderContext();renderDistrictCounters();}
 function renderViews(){
 setViewSilently(state.view||'hall');
 $('#hallView').classList.toggle('draft-mode',state.phase==='draft');
@@ -3936,6 +3937,49 @@ setTimeout(()=>$('#cityActions')?.classList.remove('ux-focus'),900);
 }
 });
 }
+// Temporary placement over the current map. Stage 4 replaces only geometry.
+function renderDistrictCounters(){
+  const layer=$('#districtCounterLayer'),legend=$('#districtCounterLegend');
+  if(!layer||!legend)return;
+  legend.hidden=!PHYSICAL_PLAYTEST;
+  if(!PHYSICAL_PLAYTEST){layer.replaceChildren();return;}
+  if(state.view!=='city')return;
+  const board=layer.ownerSVGElement,rootMatrix=board.getCTM();
+  if(!rootMatrix||!board.getBoundingClientRect().width)return;
+  const inverse=rootMatrix.inverse();
+  function mappedBox(el){
+    const b=el.getBBox(),m=el.getCTM();
+    if(!m||(!b.width&&!b.height))return null;
+    const t=inverse.multiply(m);
+    const corners=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]
+      .map(([x,y])=>new DOMPoint(x,y).matrixTransform(t));
+    const xs=corners.map(v=>v.x),ys=corners.map(v=>v.y);
+    // Include visible stroke and interaction padding.
+    return {x:Math.min(...xs)-4,y:Math.min(...ys)-4,
+      width:Math.max(...xs)-Math.min(...xs)+8,height:Math.max(...ys)-Math.min(...ys)+8};
+  }
+  const regions=DISTRICTS.filter(d=>d.buildable!==false).map(d=>{
+    const path=$('#mapDistricts [data-district="'+d.id+'"] path');
+    const nums=(path.getAttribute('d').match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
+    const polygon=[];for(let i=0;i<nums.length;i+=2)polygon.push([nums[i],nums[i+1]-11]);
+    const [x,y]=DISTRICT_POS[d.id];
+    return {id:d.id,polygon,anchor:[x,y-44]};
+  });
+  const obstacles=$('#districtMetaLayer > *, #supplyNodeLayer > *, #constructionLayer > *, #workerLayer > *, #e03TokenLayer > *, #callBuildingNode')
+    .map(mappedBox).filter(Boolean);
+  // Current map labels are baked into its raster. Reserve their central area
+  // conservatively; the named counter block is independently identifiable.
+  for(const d of DISTRICTS){
+    const [x,y]=DISTRICT_POS[d.id];
+    obstacles.push({x:x-39,y:y-25,width:78,height:16});
+  }
+  const placements=layoutDistrictCounters(regions,obstacles);
+  layer.replaceChildren(...placements.map(placement=>renderDistrictCounterGroup(document,{
+    id:placement.id,name:shortDistrictName(placement.id),
+    values:districtCounterValues(state,placement.id),placement
+  })));
+  layer.dataset.marginCount=String(placements.filter(p=>p.external).length);
+}
 function renderCity(){
 const board=$('.city-board');if(board)board.classList.toggle('risk-mode',riskViewActive);
 const riskBtn=$('#riskViewBtn');if(riskBtn){riskBtn.classList.toggle('active',riskViewActive);riskBtn.setAttribute('aria-pressed',riskViewActive?'true':'false');}
@@ -4018,8 +4062,8 @@ pending?(reachableIds.has(d.id)?(pendingCheck?'district-meta eligible':'district
 :workerAction?.type==='moveWorker'?(movementLegal?'district-meta eligible':'district-meta blocked')
 :'district-meta')+riskClass;
 const tags=[a.rail?'RL':'',a.port?'PT':'',a.fire?'FIRE':'',a.clinic?'CL':'',a.police?'POL':''].filter(Boolean).join('·');
-const normal=d.passable===false?'CLOSED':d.buildable===false?'PASSAGE · NO BUILD':`LAND ${ds.landValue} · ${used}/5${tags?` · ${tags}`:''}`;
-const label=riskViewActive&&risk?`У ${riskDisplay(risk.earthquake.raw,{compact:true})} · П ${riskDisplay(risk.fire.raw,{compact:true})}`:normal;
+const normal=d.passable===false?'CLOSED':d.buildable===false?'PASSAGE · NO BUILD':`${PHYSICAL_PLAYTEST?'':'LAND '+ds.landValue+' · '}${used}/${ds.sites}${tags?` · ${tags}`:''}`;
+const label=!PHYSICAL_PLAYTEST&&riskViewActive&&risk?`У ${riskDisplay(risk.earthquake.raw,{compact:true})} · П ${riskDisplay(risk.fire.raw,{compact:true})}`:normal;
 return `<text class="${klass}" x="${x}" y="${y}">${label}</text>`;
 }).join('');
 }
@@ -4507,8 +4551,8 @@ newsEmergencyMode=false;newsArchiveIndex=null;state.view=r.finished?'city':'hall
 showToast(r.finished?'Итоговый выпуск газеты готов':'Новый год начался · порядок хода пересчитан по Influence');
 };
 const riskViewBtn=$('#riskViewBtn');if(riskViewBtn)riskViewBtn.onclick=()=>{riskViewActive=!riskViewActive;render();showToast(riskViewActive?'Режим риска: У / П по всем районам':'Обычный вид карты');};
-const mapFit=$('#mapZoomFit');if(mapFit)mapFit.onclick=()=>{mobileMapDetail=false;syncMapZoom();};
-const mapDetail=$('#mapZoomDetail');if(mapDetail)mapDetail.onclick=()=>{mobileMapDetail=true;syncMapZoom();};
+const mapFit=$('#mapZoomFit');if(mapFit)mapFit.onclick=()=>{mobileMapDetail=false;syncMapZoom();renderDistrictCounters();};
+const mapDetail=$('#mapZoomDetail');if(mapDetail)mapDetail.onclick=()=>{mobileMapDetail=true;syncMapZoom();renderDistrictCounters();};
 $$('[data-district]').forEach(g=>g.onclick=()=>{
 const id=g.dataset.district;
 if(newsEmergencyMode){
@@ -4539,6 +4583,6 @@ return;
 if(isMobile())mobileContextOpen=true;
 render();
 });
-window.addEventListener('resize',()=>{if(!isMobile())mobileContextOpen=false;syncMobileContext();syncMapZoom();syncStickyLayout();});
+window.addEventListener('resize',()=>{if(!isMobile())mobileContextOpen=false;syncMobileContext();syncMapZoom();renderDistrictCounters();syncStickyLayout();});
 loadDevMapBackground();
 render();
