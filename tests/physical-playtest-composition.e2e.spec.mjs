@@ -59,8 +59,8 @@ async function open(page,s,viewport={width:1920,height:1200}){
 async function validate(page){
  const issues=await page.evaluate(()=>{
   const svg=document.querySelector('.city-board'),inv=svg.getCTM().inverse();
-  const bbox=el=>{
-   const b=el.getBBox(),m=inv.multiply(el.getCTM());
+  const bbox=(el,localBounds=null)=>{
+   const b=localBounds||el.getBBox(),m=inv.multiply(el.getCTM());
    const ps=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(m));
    const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y);
    return {x:Math.min(...xs),y:Math.min(...ys),r:Math.max(...xs),b:Math.max(...ys)};
@@ -70,21 +70,44 @@ async function validate(page){
   const inside=(a,b,tol=1)=>a.x>=b.x-tol&&a.y>=b.y-tol&&a.r<=b.r+tol&&a.b<=b.b+tol;
   const hit=(a,b,tol=.5)=>a.x<b.r-tol&&a.r>b.x+tol&&a.y<b.b-tol&&a.b>b.y+tol;
   const problems=[];
+  // SVG getBBox includes even clipped descendants. Audit the actual
+  // enforced clip as a conservative painted envelope, not unclipped glyphs.
+  function clipShape(el,tag){
+   const id=el.getAttribute('clip-path')?.match(/^url\(#(.+)\)$/)?.[1];
+   const clip=id&&document.getElementById(id);
+   if(!clip||clip.getAttribute('clipPathUnits')!=='userSpaceOnUse'||getComputedStyle(el).clipPath==='none'||clip.children.length!==1||clip.firstElementChild.localName!==tag){
+    problems.push('missing enforced '+tag+' clip '+(el.dataset.workerToken||el.dataset.playtestDistrictLabel));return null;
+   }
+   return clip.firstElementChild;
+  }
+  function labelEnvelope(el){
+   const clip=clipShape(el,'rect'),hit=el.querySelector('.playtest-label-hit');
+   if(!clip||!hit)return bbox(el);
+   if(['x','y','width','height'].some(k=>Number(clip.getAttribute(k))!==Number(hit.getAttribute(k))))problems.push('label clip differs from hit surface '+el.dataset.playtestDistrictLabel);
+   return bbox(hit);
+  }
+  function workerEnvelope(el){
+   const clip=clipShape(el,'circle'),circle=el.querySelector('circle');
+   if(!clip||!circle)return bbox(el);
+   const r=Number(clip.getAttribute('r')),cx=Number(clip.getAttribute('cx')),cy=Number(clip.getAttribute('cy'));
+   if(r!==18.4||cx!==0||cy!==0||Number(circle.getAttribute('r'))!==16)problems.push('unexpected representative footprint '+el.dataset.workerToken);
+   return bbox(el,{x:cx-r,y:cy-r,width:r*2,height:r*2});
+  }
   const inner=[
    ...Array.from(document.querySelectorAll('[data-counter-district] .district-counter-back'),e=>({id:e.closest('[data-counter-district]').dataset.counterDistrict,kind:'counter',...bbox(e)})),
-   ...Array.from(document.querySelectorAll('[data-playtest-district-label]'),e=>({id:e.dataset.playtestDistrictLabel,kind:'label',...bbox(e)})),
+   ...Array.from(document.querySelectorAll('[data-playtest-district-label]'),e=>({id:e.dataset.playtestDistrictLabel,kind:'label',...labelEnvelope(e)})),
    ...Array.from(document.querySelectorAll('[data-worker-token]'),e=>{
     // The title contains the district name, but mapping comes from the
     // canonical live worker records in the saved state.
     const s=JSON.parse(localStorage.getItem('sf1906_physical_playtest_v1'));
     const w=s.players[Number(e.dataset.workerPlayer)].workers.find(w=>w.id===e.dataset.workerToken);
-    return {id:w.districtId,kind:'worker '+w.id,...bbox(e)};
+    return {id:w.districtId,kind:'worker '+w.id,...workerEnvelope(e)};
    }),
    ...Array.from(document.querySelectorAll('[data-playtest-event-district]'),e=>({id:e.dataset.playtestEventDistrict,kind:e.dataset.playtestEventKind,...bbox(e)}))
   ];
   for(const [i,p] of inner.entries()){
    if(!map.has(p.id)||!inside(p,map.get(p.id)))problems.push('outside '+p.id+' '+p.kind);
-   for(const q of inner.slice(0,i))if(hit(p,q))problems.push('inner collision '+p.id+' '+p.kind+' / '+q.id+' '+q.kind);
+   for(const q of inner.slice(0,i))if(hit(p,q))problems.push('inner collision '+p.id+' '+p.kind+' / '+q.id+' '+q.kind+' '+JSON.stringify([p,q]));
   }
   const plots=Array.from(document.querySelectorAll('#plotSlotLayer [data-plot-slot]'),e=>({id:e.dataset.plotSlot,...bbox(e)}));
   const nodes=Array.from(document.querySelectorAll('#supplyNodeLayer > *'),e=>({id:e.dataset.deliveryNode||e.dataset.deliverySupplier,...bbox(e)}));
