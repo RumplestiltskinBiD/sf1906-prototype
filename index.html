@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#171b1d" />
   <title>San Francisco 1906 — v0.54.1 · Исследования R01–R08</title>
-  <link rel="stylesheet" href="./styles.css?v=0594-yard-retired" />
+  <link rel="stylesheet" href="./styles.css?v=physical-playtest-6" />
 </head>
 <body>
 <div class="app-shell">
@@ -103,6 +103,7 @@
             <span class="map-risk-controls"><button type="button" id="riskViewBtn" aria-pressed="false">РИСК</button></span>
             <span class="map-zoom-controls"><button type="button" id="mapZoomFit">ОБЗОР</button><button type="button" id="mapZoomDetail">ДЕТАЛИ</button></span>
           </div>
+          <div class="district-counter-legend" id="districtCounterLegend" hidden><span>Земля</span><span>П · пожар</span><span>У · землетрясение</span><small>0 = пустое место · на телефоне используйте «ДЕТАЛИ»</small></div>
           <div class="city-board-scroll" id="cityBoardScroll">
           <svg class="city-board full-sf-map" viewBox="0 0 1536 1024" role="img" aria-label="V8 development map Сан-Франциско с интерактивными gameplay районами и логистическими узлами">
             <image id="devMapImage" class="dev-map-image" x="0" y="0" width="1536" height="1024" preserveAspectRatio="none" pointer-events="none"></image>
@@ -131,18 +132,22 @@
               <g class="district special-zone blocked-zone" data-district="twinpeaks"><path d="M 414 904 L 357 846 L 340 845 L 376 748 L 392 736 L 407 734 L 416 718 L 431 718 L 443 710 L 441 691 L 458 683 L 472 662 L 487 659 L 510 678 L 515 704 L 526 712 L 543 739 L 595 747 L 615 770 L 610 813 L 601 823 L 598 853 L 585 878 L 520 886 L 495 902 L 414 904 Z"/></g>
             </g>
 
+            <g id="playtestCompositionLayer" pointer-events="none"></g>
+            <g id="plotSlotLayer" transform="translate(0 -11)" aria-label="Строительные участки"></g>
             <g id="districtMetaLayer" transform="translate(0 -11)"></g>
             <g id="supplyNodeLayer"></g>
             <g id="deliveryRouteLayer" transform="translate(0 -11)"></g>
             <g id="constructionLayer" transform="translate(0 -11)"></g>
             <g id="workerLayer" transform="translate(0 -11)"></g>
             <!-- E03 charity tokens above construction/worker tokens for touch hit-testing. -->
+            <g id="playtestEventLayer" transform="translate(0 -11)"></g>
             <g id="e03TokenLayer" transform="translate(0 -11)"></g>
             <!-- Neutral newspaper landmark (non-destructive overlay; location provisional). -->
             <g id="callBuildingNode" class="call-building-node" role="button" tabindex="0" aria-label="Открыть The San Francisco Call" transform="translate(1065 365)">
               <rect class="call-building-pin" x="-24" y="-14" width="48" height="28" rx="5"></rect>
               <text class="call-building-text" y="4" text-anchor="middle">CALL</text>
             </g>
+            <g id="districtCounterLayer" pointer-events="none" aria-label="Районные счётчики"></g>
           </svg>
           </div>
         </div>
@@ -202,6 +207,6 @@
 <div class="v051-decision-backdrop reinforcement-backdrop" id="reinforcementBackdrop" hidden></div>
 <section class="v051-decision-sheet reinforcement-sheet" id="reinforcementSheet" role="dialog" aria-modal="true" aria-label="R02 — выбор укрепления здания" hidden></section>
 <div class="toast" id="toast"></div>
-<script type="module" src="./app.js?v=0594-yard-retired"></script>
+<script type="module" src="./app.js?v=physical-playtest-6"></script>
 </body>
 </html>

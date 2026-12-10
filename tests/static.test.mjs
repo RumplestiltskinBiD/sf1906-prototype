@@ -15,10 +15,11 @@ test('browser entrypoints and displayed version are in sync',async()=>{
   assert.match(html,/<title>San Francisco 1906 — v0\.54\.1 · Исследования R01–R08<\/title>/);
   assert.match(html,/<span class="version-badge">v0\.54\.1<\/span>/);
   assert.match(html,/<button class="nav-btn" id="researchBtn">/);
-  assert.match(html,/app\.js\?v=0594-yard-retired/);
-  assert.match(html,/styles\.css\?v=0594-yard-retired/);
+  // Experimental branch deliberately refreshes cached assets together.
+  assert.match(html,/app\.js\?v=physical-playtest-6/);
+  assert.match(html,/styles\.css\?v=physical-playtest-6/);
   const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
-  assert.match(app,/game-core\.js\?v=0594-yard-retired/);
+  assert.match(app,/game-core\.js\?v=physical-playtest-6/);
   assert.match(app,/newspaper-cards\.js\?v=0590-research-state/);
   const core=await readFile(new URL('../game-core.js',import.meta.url),'utf8');
   assert.match(core,/newspaper-cards\.js\?v=0590-research-state/);

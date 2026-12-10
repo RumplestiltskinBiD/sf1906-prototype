@@ -4,6 +4,7 @@ import {SHAPE_SIDES,regularVertices,OWNERS,clippedCorner,ownershipGeometry} from
 import {drawReviewedTileArtwork,REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS} from './physical-tile-layouts.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {tileSafePolygon} from './physical-tile-zones.js';
+import {drawReviewedLivePieces,drawProvisionalPlaytestArtwork} from './physical-tile-playtest-artwork.js';
 import {renderTileIcon,materialIconId,categoryIconId} from './physical-tile-icons.js';
 import {BUILDING_TYPE_COLORS,categoryColors,smoothCategoryStops,categoryTextStyle} from './building-type-palette.js';
 const SVG_NS='http://www.w3.org/2000/svg';
@@ -140,7 +141,12 @@ export function renderPhysicalTile(doc,{view,geometry,shape,sizeMm,unitsPerMm,ro
      const inner=tileSafePolygon(sizeMm,STYLE.innerInset,cutMm).map(p=>({x:p.x*unitsPerMm,y:p.y*unitsPerMm}));
      face.append(element('polygon',{points:vertexString(inner),fill:'none',stroke:STYLE.borderLight,'stroke-width':STYLE.innerWidth*unitsPerMm,'stroke-linejoin':'round','pointer-events':'none','data-tile-border':'inner'}));
     }
-    if(!reviewedFit||!drawReviewedTileArtwork(artwork,view,sizeMm,{surface:colors[0],filled,unitsPerMm}))drawTileArtwork(artwork,view,s,shape,colors);
+    const drawn=reviewedFit&&drawReviewedTileArtwork(artwork,view,sizeMm,{surface:colors[0],filled,unitsPerMm});
+    if(drawn&&view.live.playtest)drawReviewedLivePieces(artwork,view,sizeMm,unitsPerMm);
+    if(!drawn){
+     if(view.live.playtest)drawProvisionalPlaytestArtwork(artwork,view,sizeMm,unitsPerMm);
+     else drawTileArtwork(artwork,view,s,shape,colors);
+    }
     face.append(artwork);
    }else drawTileArtwork(face,view,s,shape,colors);
    g.append(face);

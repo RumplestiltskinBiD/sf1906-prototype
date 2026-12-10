@@ -24,6 +24,8 @@ export function createTileView({slot,building,project=null,facts={}}){
   // null means not supplied, not zero or an invented rule. Stage 4–8 can extend
   // semantic descriptors here; core stays authoritative for all live values.
   live:freeze({income:number(facts.income),vp:number(facts.vp),occupantId:facts.occupantId??null,
-   capacity:number(facts.capacity),stock:facts.stock===undefined?null:strings(facts.stock)})
+   capacity:number(facts.capacity),stock:facts.stock===undefined?null:strings(facts.stock),
+   ...(facts.playtest===true?{playtest:true,stockKind:string(facts.stockKind),goodsUsed:number(facts.goodsUsed),
+    hasAction:facts.hasAction===true,actionKind:string(facts.actionKind),requirements:string(facts.requirements)}:{})})
  });
 }
