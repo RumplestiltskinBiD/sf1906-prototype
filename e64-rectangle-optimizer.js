@@ -104,4 +104,57 @@ function verify(layout){
  return {errors,counts,links:links.length};
 }
 
-export {solve,verify,options,quality};
+function foldOK(r){
+ for(const o of r.items){let x=r.x+o.x-o.w/2,y=r.y+o.y-o.h/2;
+ if([300,600].some(f=>x<f+6-1e-7&&x+o.w>f-6+1e-7)||y<306-1e-7&&y+o.h>294+1e-7)return false;
+ }return true
+}
+function solveGeo(dia,iterations,seed){
+ const random=rnd(seed),opts=Object.fromEntries(defs.map(d=>[d.id,options(d,dia).filter(v=>!d.slots||Math.max(v.w/v.h,v.h/v.w)<2.8)]));
+ const bounds={x:25,y:25,w:850,h:550};
+ let best=null,success=0,partial=0;
+ for(let attempt=0;attempt<iterations;attempt++){
+  let free=[bounds],placed=[];
+  const order=defs.map(d=>({d,key:(d.slots?Math.sqrt(opts[d.id][0].w*opts[d.id][0].h):115)*(0.65+random()*.7)+(d.id==='presidio'||d.id==='park'?35:0)})).sort((a,b)=>b.key-a.key).map(x=>x.d);
+  for(const d of order){
+   const t=target(d);let pick=null;
+   for(const v of opts[d.id])for(const box of free){
+    if(v.w>box.w+1e-7||v.h>box.h+1e-7)continue;
+    const clamp=(a,b,c)=>Math.max(b,Math.min(c,a));
+    const xx=[box.x,box.x+box.w-v.w,clamp(t[0]-v.w/2,box.x,box.x+box.w-v.w)];
+    const yy=[box.y,box.y+box.h-v.h,clamp(t[1]-v.h/2,box.y,box.y+box.h-v.h)];
+    // Include fold-compatible positions at component edges, not district edges.
+    for(const o of v.items){
+      for(const f of [300,600]){xx.push(f-6-o.x-o.w/2,f+6-o.x+o.w/2)}
+      yy.push(294-o.y-o.h/2,306-o.y+o.h/2)
+    }
+    const xs=[...new Set(xx.map(x=>+x.toFixed(5)))].filter(x=>x>=box.x-1e-5&&x+v.w<=box.x+box.w+1e-5),ys=[...new Set(yy.map(y=>+y.toFixed(5)))].filter(y=>y>=box.y-1e-5&&y+v.h<=box.y+box.h+1e-5);
+    // Keep exact values where rounding would cross a fold.
+    const candidatesX=[...new Set(xx)].filter(x=>x>=box.x-1e-7&&x+v.w<=box.x+box.w+1e-7),candidatesY=[...new Set(yy)].filter(y=>y>=box.y-1e-7&&y+v.h<=box.y+box.h+1e-7);
+    for(const x of candidatesX)for(const y of candidatesY){let r={id:d.id,x,y,w:v.w,h:v.h,items:v.items};if(!foldOK(r))continue;
+      let c=center(r),geo=Math.hypot(c[0]-t[0],c[1]-t[1]),adj=0,dir=0,non=0;
+      for(const p of placed){let gap=dist(r,p);if(d.adjacent.includes(p.id)){adj+=gap;let pc=center(p),pt=target(byId[p.id]);dir+=1-((pc[0]-c[0])*(pt[0]-t[0])+(pc[1]-c[1])*(pt[1]-t[1]))/(Math.hypot(pc[0]-c[0],pc[1]-c[1])*Math.hypot(pt[0]-t[0],pt[1]-t[1])||1);}else if(gap<8)non+=8-gap}
+      let score=geo*1.6+adj*.95+dir*36+non*.5+Math.min(box.w-v.w,box.h-v.h)*.28+v.w*v.h*.001+random()*(attempt%3===0?36:14);
+      if(!pick||score<pick.score)pick={r,score};
+    }
+   }
+   if(!pick)break;placed.push(pick.r);free=splitFree(free,pick.r);
+  }
+  partial=Math.max(partial,placed.length);if(placed.length!==defs.length)continue;
+  success++;let q=quality(placed),score=q.geo*1.8+q.adj*1.5+q.direction*110;
+  if(!best||score<best.score)best={dia,profile:'geography-crossfold',score,blocks:placed,quality:q};
+ }
+ return {dia,profile:'geography-crossfold',iterations,success,partial,best}
+}
+function verifyGeo(l){
+ let b=l.blocks,err=[],counts=[0,0,0],ids=[];
+ const bound={x:25,y:25,w:850,h:550};
+ for(const r of b){if(!encloses(bound,r)||!foldOK(r))err.push('board/fold '+r.id);for(const q of b)if(r.id<q.id&&overlaps(r,q))err.push('overlap '+r.id+'/'+q.id);
+ for(const o of r.items){counts[o.type]++;ids.push(o.id);let ob={x:r.x+o.x-o.w/2,y:r.y+o.y-o.h/2,w:o.w,h:o.h};if(!encloses(r,ob))err.push('outside '+o.id);
+ for(const z of r.items)if(o.id<z.id){let zb={x:r.x+z.x-z.w/2,y:r.y+z.y-z.h/2,w:z.w,h:z.h};if(dist(ob,zb)<GAP-1e-6)err.push('gap '+o.id+'/'+z.id)}
+ }}
+ if(b.length!==21||new Set(b.map(r=>r.id)).size!==21||ids.length!==96||new Set(ids).size!==96||counts.join(',')!=='70,8,18')err.push('counts');
+ return {errors:err,counts,links:links.length}
+}
+
+export {solve,verify,options,quality,solveGeo,verifyGeo};
