@@ -3483,6 +3483,13 @@
       "iterations": 150,
       "success": 0,
       "partial": 18
+    },
+    {
+      "dia": 50,
+      "profile": "geography-regional",
+      "iterations": 1250,
+      "success": 0,
+      "partial": 20
     }
   ]
 }
