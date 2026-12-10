@@ -112,6 +112,12 @@ test('wagon extension saturates; redevelopment subtracts nominal old contributio
  assert.equal(G.upgradeWagonBoarding(s,0,'W').ok,true);
  assert.equal(risks(s,'sunset').fire,10);
  s.players[0].portfolio=['speculative'];
+ const snapshot=JSON.stringify(s);
+ const preview=G.districtRiskPreview(s,'sunset','speculative',{redevelopId:'W'});
+ assert.equal(preview.afterRemoval.fire,7);
+ assert.equal(preview.after.fire.raw,8);
+ assert.equal(preview.after.earthquake.raw,1);
+ assert.equal(JSON.stringify(s),snapshot);
  const result=G.beginConstruction(s,0,'speculative','sunset',{redevelopId:'W'});
  assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.completedImmediately,true);
  assert.equal(risks(s,'sunset').fire,8,'10 minus nominal 3 plus 1');
@@ -162,4 +168,19 @@ test('legacy snapshot opts in once; reload retains stored values and rejects old
  assert.equal(risks(restored).fire,5);
  assert.throws(()=>C.fromGame(restored),/bounded-v1/);
  assert.doesNotThrow(()=>C.fromGame(game({bounded:false})));
+});
+
+test('bounded Phase II handoff preserves real P0 without restoring or reapplying station protection',()=>{
+ const s=game();
+ finish(s,'S','std_fire','civic',1);finish(s,'F','firehouse','financial',2);
+ Object.assign(s.research.R03,{status:'held',holderId:0,fundedRound:null});
+ assert.equal(G.fundResearch(s,0,'R03').ok,true);
+ const snapshot=JSON.stringify(s),handoff=C.boundedPhaseIIHandoff(s);
+ assert.equal(handoff.model,'bounded-phase2-handoff-v1');
+ assert.equal(handoff.protectionAlreadyApplied,true);
+ assert.equal(Object.keys(handoff.districts).length,18);
+ assert.deepEqual(handoff.districts.civic,{z:0,p:0,stations:[{id:'S',projectId:'std_fire',protection:2}]});
+ assert.equal(JSON.stringify(s),snapshot);
+ assert.throws(()=>C.begin(handoff),/approved simulation contract/);
+ assert.throws(()=>C.boundedPhaseIIHandoff(game({bounded:false})),/bounded-v1/);
 });
