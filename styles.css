@@ -3520,3 +3520,6 @@ body.delivery-route-build #deliveryRouteLayer *{
   .district-counter-legend{font-size:10px;gap:5px;padding:4px 6px}
   .district-counter-legend small{font-size:9px}
 }
+@media(max-width:640px),(max-height:500px) and (max-width:960px){
+  body.physical-playtest .city-board-scroll.detail .city-board.full-sf-map{width:1536px!important;max-width:none!important;height:auto!important;max-height:none!important}
+}
