@@ -3439,7 +3439,7 @@ render();
 }
 function syncMapZoom(){
 const scroll=$('#cityBoardScroll');if(!scroll)return;
-scroll.classList.toggle('detail',isMobile()&&mobileMapDetail);
+scroll.classList.toggle('detail',(isMobile()||PHYSICAL_PLAYTEST)&&mobileMapDetail);
 const fit=$('#mapZoomFit'),detail=$('#mapZoomDetail');
 if(fit)fit.classList.toggle('active',!mobileMapDetail);
 if(detail)detail.classList.toggle('active',mobileMapDetail);
