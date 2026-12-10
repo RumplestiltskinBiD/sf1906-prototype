@@ -3569,3 +3569,34 @@ body.physical-playtest .full-sf-map .construction-token rect{stroke-width:2}
   body.physical-playtest .map-zoom-controls{display:inline-flex!important}
   body.physical-playtest .city-board-scroll.detail{overflow-x:auto;overflow-y:hidden;max-width:100%;touch-action:pan-x pan-y}
 }
+
+/* Stage 6: fixed map furniture. Reserved envelopes are digital only;
+   no visible permanent representative sockets. */
+body.physical-playtest .playtest-panel-back{fill:#eee4cc;stroke:#9b8a6c;stroke-width:.7;opacity:.93}
+body.physical-playtest .playtest-panel-back.external{fill:#f4ead5;stroke-dasharray:3 2}
+body.physical-playtest .playtest-panel-link,body.physical-playtest .playtest-node-link{fill:none;stroke:#665a43;stroke-width:1.5;stroke-dasharray:4 3;opacity:.72}
+body.physical-playtest .playtest-node-link{stroke:#3e6872;stroke-dasharray:2 3}
+body.physical-playtest .playtest-panel-link-end{fill:#665a43}
+body.physical-playtest .playtest-node-link-end{fill:#3e6872}
+body.physical-playtest .playtest-district-summary{pointer-events:all;cursor:pointer}
+body.physical-playtest .playtest-district-summary .district-meta{font-size:8.5px!important;stroke-width:1.2px!important}
+body.physical-playtest .playtest-special-name{font:800 10px system-ui,sans-serif;fill:#332d24;text-anchor:middle}
+body.physical-playtest #districtCounterLayer .playtest-counter-label{pointer-events:all;cursor:pointer}
+body.physical-playtest #districtCounterLayer .playtest-counter-label:hover{fill:#6b542d;text-decoration:underline}
+body.physical-playtest .full-sf-map .worker-token text{font:900 20px/1 system-ui,sans-serif!important}
+body.physical-playtest .full-sf-map .worker-token.used{opacity:.65}
+body.physical-playtest .full-sf-map .worker-token.used circle{fill:revert!important}
+body.physical-playtest .worker-token.token-blue.used circle{fill:var(--blue)!important}
+body.physical-playtest .worker-token.token-red.used circle{fill:var(--red)!important}
+body.physical-playtest .worker-token.token-green.used circle{fill:var(--green)!important}
+body.physical-playtest .playtest-node-back{fill:#e2edeb;stroke:#54777c;stroke-width:1.2;pointer-events:none}
+body.physical-playtest .playtest-node-district{font:800 9px system-ui,sans-serif;fill:#355e66;text-anchor:middle;pointer-events:none}
+body.physical-playtest .playtest-node-overflow{font:800 8px system-ui,sans-serif;fill:#2d3633;text-anchor:middle;pointer-events:none}
+body.physical-playtest #playtestEventLayer .h01-map-marker circle,
+body.physical-playtest #playtestEventLayer .h02-map-marker circle,
+body.physical-playtest #playtestEventLayer .c01-map-marker circle,
+body.physical-playtest #playtestEventLayer .c02-map-marker circle,
+body.physical-playtest #playtestEventLayer .f02-map-marker circle{filter:none}
+body.physical-playtest .map-zoom-controls{display:inline-flex!important}
+body.physical-playtest .city-board-scroll.detail{overflow:auto;max-width:100%}
+body.physical-playtest .city-board-scroll.detail .city-board.full-sf-map{width:2304px!important;max-width:none!important;height:auto!important;max-height:none!important}
