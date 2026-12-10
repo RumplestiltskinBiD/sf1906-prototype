@@ -73,6 +73,18 @@ export function renderGameTile(doc,view,{diameter=DIGITAL_TILE_DIAMETER,namespac
  outer.setAttribute('data-game-tile-owner',String(view.owner));
  outer.setAttribute('data-game-tile-project',view.projectId);
  outer.setAttribute('transform','scale('+(diameter/NOMINAL_TILE_MM)+') translate(-25 -25)');
+ // At board scale, clip the entire visual surface to its exact hex
+ // footprint. Browser getBBox of nested rotated groups is conservative
+ // and includes clipped artwork; it is not the painted footprint.
+ if(diameter<NOMINAL_TILE_MM){
+  const ns='http://www.w3.org/2000/svg',defs=doc.createElementNS(ns,'defs'),clip=doc.createElementNS(ns,'clipPath'),poly=doc.createElementNS(ns,'polygon');
+  const id=namespace+'-'+view.slotId+'-footprint';
+  clip.setAttribute('id',id);clip.setAttribute('clipPathUnits','userSpaceOnUse');
+  poly.setAttribute('points',geometry.hole.map(p=>p.x+','+p.y).join(' '));
+  poly.setAttribute('data-game-tile-footprint','true');
+  clip.append(poly);defs.append(clip);outer.append(defs);
+  outer.setAttribute('clip-path','url(#'+id+')');
+ }
  outer.append(g);return outer;
 }
 export function tileDetailText(view){
