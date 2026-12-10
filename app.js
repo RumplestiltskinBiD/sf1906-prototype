@@ -10,7 +10,7 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=0594-yard-retired';
+} from './game-core.js?v=physical-playtest-2c';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -801,24 +801,23 @@ return `<div class="district-risk-panel">
 <details class="risk-sources"><summary>${PHYSICAL_PLAYTEST?'Номинальные вклады зданий':'Почему такие значения'}</summary>${PHYSICAL_PLAYTEST?'<div class="risk-source-empty">Вклады не суммируются заново: порядок действий и границы 0–10 меняют итог.</div>':''}${riskSourceRows(r)}</details>
 </div>`;
 }
-function constructionRiskPreviewHtml(districtId,projectId){
-const p=districtRiskPreview(state,districtId,projectId);if(!p)return '';
+function constructionRiskPreviewHtml(districtId,projectId,redevelopId=null){
+const p=districtRiskPreview(state,districtId,projectId,{redevelopId});if(!p)return '';
 const qCross=p.before.earthquake.level!==p.after.earthquake.level,fCross=p.before.fire.level!==p.after.fire.level;
 const overflow=p.after.earthquake.raw>3||p.after.fire.raw>3;
-const clipped=PHYSICAL_PLAYTEST&&(
-  p.after.earthquake.raw!==p.before.earthquake.raw+p.delta.earthquake||
-  p.after.fire.raw!==p.before.fire.raw+p.delta.fire);
-const reinforced=PHYSICAL_PLAYTEST?districtRiskPreview(state,districtId,projectId,{reinforce:true}):null;
+const clipped=PHYSICAL_PLAYTEST&&p.clipped;
+const reinforced=PHYSICAL_PLAYTEST?districtRiskPreview(state,districtId,projectId,{reinforce:true,redevelopId}):null;
 const alternative=reinforced&&reinforced.delta.earthquake!==p.delta.earthquake
   ?'<div class="risk-preview-warning">При выборе R02 (если доступно): У '+reinforced.after.earthquake.raw+' · П '+reinforced.after.fire.raw+' после завершения.</div>':'';
 const warning=PHYSICAL_PLAYTEST?(clipped?'<div class="risk-preview-warning">Часть изменения теряется на границе 0–10.</div>':'')+alternative:qCross||fCross
 ?'<div class="risk-preview-warning">⚠ После завершения проект переводит район на другой уровень риска.</div>'
 :overflow?'<div class="risk-preview-warning">Риск продолжает накапливаться выше Level III: последующие улучшения сначала должны убрать overflow.</div>':'';
 return `<div class="risk-preview-box ${qCross||fCross?'crosses-level':''}">
-<div class="risk-preview-title">ПРОГНОЗ ПОСЛЕ ЗАВЕРШЕНИЯ</div>
+<div class="risk-preview-title">${p.afterRemoval?'ПРОГНОЗ ПОСЛЕ ПЕРЕСТРОЙКИ И ЗАВЕРШЕНИЯ':'ПРОГНОЗ ПОСЛЕ ЗАВЕРШЕНИЯ'}</div>
+${p.afterRemoval?'<div class="risk-source-empty">Сразу после снятия пансиона: У '+p.afterRemoval.earthquake+' · П '+p.afterRemoval.fire+'</div>':''}
 <div class="risk-preview-grid">
-<span>У <b>${p.before.earthquake.raw}</b> <em>→</em> <b>${p.after.earthquake.raw}</b> <small>${riskRoman(p.before.earthquake.level)} → ${riskRoman(p.after.earthquake.level)}</small></span>
-<span>П <b>${p.before.fire.raw}</b> <em>→</em> <b>${p.after.fire.raw}</b> <small>${riskRoman(p.before.fire.level)} → ${riskRoman(p.after.fire.level)}</small></span>
+<span>У <b>${p.before.earthquake.raw}</b> <em>→</em> <b>${p.after.earthquake.raw}</b> ${PHYSICAL_PLAYTEST?'':'<small>'+riskRoman(p.before.earthquake.level)+' → '+riskRoman(p.after.earthquake.level)+'</small>'}</span>
+<span>П <b>${p.before.fire.raw}</b> <em>→</em> <b>${p.after.fire.raw}</b> ${PHYSICAL_PLAYTEST?'':'<small>'+riskRoman(p.before.fire.level)+' → '+riskRoman(p.after.fire.level)+'</small>'}</span>
 </div>${warning}
 </div>`;
 }
@@ -4187,7 +4186,7 @@ workerActionHtml=`<div class="construction-confirm ${canMove?'ok':'blocked'}"><d
 let constructionHtml='';
 if(state.pendingConstruction){
 const pending=state.pendingConstruction,pl=state.players[pending.playerId],pr=projectById(pending.projectId),check=constructionEligibility(state,pending.playerId,pending.projectId,d.id);
-const redeemHtml=redevelopmentOptions(pending,d.id).map(({con,check:rc})=>'<div class="redevelop-option"><b>Перестроить «Виста-дель-Мар» · уровень '+(con.wagonLevel||1)+'</b><small>Без повторной покупки земли · Lumber ×'+rc.redeemedLumber+' · 1 рабочий</small><button class="primary-btn full" data-redevelop-wagon="'+con.id+'" '+(rc.ok?'':'disabled')+'>Перестроить на этом участке</button>'+(rc.ok?'':'<small>'+rc.reasons.join(' · ')+'</small>')+'</div>').join('');
+const redeemHtml=redevelopmentOptions(pending,d.id).map(({con,check:rc})=>'<div class="redevelop-option"><b>Перестроить «Виста-дель-Мар» · уровень '+(con.wagonLevel||1)+'</b><small>Без повторной покупки земли · Lumber ×'+rc.redeemedLumber+' · 1 рабочий</small><button class="primary-btn full" data-redevelop-wagon="'+con.id+'" '+(rc.ok?'':'disabled')+'>Перестроить на этом участке</button>'+(rc.ok?'':'<small>'+rc.reasons.join(' · ')+'</small>')+(PHYSICAL_PLAYTEST&&rc.ok?constructionRiskPreviewHtml(d.id,pr.id,con.id):'')+'</div>').join('');
 const landPriceLine=check.e05Subsidy?'<span class="e05-discount-note">E05 · город оплачивает землю и оформление</span><span>Земля <b>$0</b></span><span>Стандартный проект <b>$0</b></span>':check.bureauDiscount>0?`<span>Земля <b>$${check.baseCost} → $${check.landCost}</b></span><span>Contract <b>−$${check.bureauDiscount}</b></span>`:`<span>Земля <b>$${check.landCost}</b></span>`;
 const priceLine=landPriceLine+(check.standardFee?`<span>Проект <b>$${check.standardFee}</b></span><span>Итого <b>$${check.cost}</b></span>`:check.e05Subsidy?'<span>Итого <b>$0</b></span><span>Представитель <b>1</b></span>':'<span>Представитель <b>1</b></span>');
 constructionHtml=`<div class="construction-confirm ${check.ok?'ok':'blocked'}"><div class="detail-label">Начать строительство</div><strong>${pl.name} · ${pr.name}</strong>${redeemHtml}<div class="context-requirements"><b>Требования</b><div class="requirement-chip-row">${requirementChips(pr)}</div></div>${constructionRiskPreviewHtml(d.id,pr.id)}<div class="construction-cost">${priceLine}</div>${check.ok?'<button class="primary-btn full" id="confirmConstruction">Начать строительство</button>':`<div class="eligibility-errors">${check.reasons.map(x=>`<div>• ${x}</div>`).join('')}</div>`}</div>`;
