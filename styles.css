@@ -3562,3 +3562,10 @@ body.physical-playtest .full-sf-map .construction-token rect{stroke-width:2}
 .game-tile-inspector>b{display:block;color:#544a39;font-size:11px}
 .game-tile-inspector>svg{display:block;width:min(100%,290px);height:auto;aspect-ratio:1;margin:8px auto}
 .game-tile-inspector p{margin:4px 0;color:#3c352b;line-height:1.35}
+
+/* The previous mobile-only media query omitted short landscape screens
+   (e.g. 932×430). Keep detail controls visible in the experimental mode. */
+@media(max-height:500px) and (max-width:960px){
+  body.physical-playtest .map-zoom-controls{display:inline-flex!important}
+  body.physical-playtest .city-board-scroll.detail{overflow-x:auto;overflow-y:hidden;max-width:100%;touch-action:pan-x pan-y}
+}
