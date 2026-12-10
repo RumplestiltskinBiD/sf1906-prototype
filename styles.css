@@ -3523,3 +3523,25 @@ body.delivery-route-build #deliveryRouteLayer *{
 @media(max-width:640px),(max-height:500px) and (max-width:960px){
   body.physical-playtest .city-board-scroll.detail .city-board.full-sf-map{width:1536px!important;max-width:none!important;height:auto!important;max-height:none!important}
 }
+
+/* E6.2 experimental outlines, digital hexes only. Physical dimensions are unchanged. */
+body.physical-playtest .city-board.full-sf-map{background:#a9c5c6}
+body.physical-playtest .full-sf-map .district path{fill:#dfd1b4;stroke:#8d8066;stroke-width:2}
+body.physical-playtest .full-sf-map .district.special-zone path{fill:#bcc4ac;stroke:#7d8c77;stroke-width:2}
+body.physical-playtest .full-sf-map .district.blocked-zone path{fill:#b9b7a5}
+body.physical-playtest .full-sf-map .district.passage-zone path{fill:#b1c29e}
+body.physical-playtest .full-sf-map .district.selected path{stroke:#655238;stroke-width:4}
+body.physical-playtest .full-sf-map .district.worker-reachable path{stroke:#4f8161;stroke-width:4}
+body.physical-playtest .full-sf-map .district.worker-origin path{stroke:#d7a94c;stroke-width:5}
+body.physical-playtest .full-sf-map .district.build-ok path{fill:#c4d2aa;stroke:#4f8161}
+body.physical-playtest .full-sf-map .district.build-blocked path{fill:#d8b8a7}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-watch path{fill:#e2d3a0}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-warning path{fill:#e1b284}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-critical path{fill:#dba092}
+body.physical-playtest #plotSlotLayer{pointer-events:none}
+body.physical-playtest .plot-slot polygon{fill:#f4ead5;stroke:#998668;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
+body.physical-playtest .plot-slot.occupied polygon{fill:#c6b89e}
+body.physical-playtest .plot-slot.selectable polygon{pointer-events:all;cursor:pointer}
+body.physical-playtest .plot-slot.selectable:hover polygon,body.physical-playtest .plot-slot.selected polygon{fill:#f9edab;stroke:#695733;stroke-width:2.8}
+body.physical-playtest .full-sf-map .district-meta{font-size:10px!important;stroke-width:2.6px!important}
+body.physical-playtest .full-sf-map .construction-token rect{stroke-width:2}
