@@ -2,6 +2,7 @@
 import {E62_SOURCE} from './physical-playtest-e62-source.js';
 import {PLAYTEST_LAYOUT} from './physical-playtest-layout.js';
 import {shapeVertices} from './physical-map-geometry.js';
+import {NODE_PLACEMENTS} from './physical-playtest-composition.js';
 export const MAP_UNITS_PER_MM=1536/900;
 export const DIGITAL_TILE_DIAMETER=PLAYTEST_LAYOUT.displayDiameterMm*MAP_UNITS_PER_MM;
 // Most existing SVG layers have translate(0 -11); coordinates in those
@@ -58,24 +59,5 @@ function interiorAnchor(d){
  return best;
 }
 export const PLAYTEST_DISTRICT_POS=Object.freeze(Object.fromEntries(E62_SOURCE.districts.map(d=>[d.id,interiorAnchor(d)])));
-const NODE_IDS={'Broadway':'broadway','Pacific Mail':'pacificmail','SP Railway':'southernpacific',
- 'China Basin':'chinabasin','Union Iron':'unioniron','Quarry':'gray-quarry','Engle':'engle-lumber','Axford':'axford-iron'};
-// The editor's source anchors are retained. For the temporary 90-plot variant,
-// move a marker only as far as necessary to avoid the hexes and other markers.
-// Association with a district is always from the engine's node registry.
-const markerPositions={};
-for(const o of E62_SOURCE.objects.filter(o=>o.type===1)){
- const id=NODE_IDS[o.id],origin=mapPoint(o.x,o.y,{translated:false});
- if(!id)throw Error('Unknown E6.2 node '+o.id);
- let best=null,score=Infinity;
- for(let y=44;y<970;y+=8)for(let x=45;x<1490;x+=8){
-  // Conservative footprint for the marker including name, cargo and hit area.
-  if(PLOTS.some(s=>Math.abs(s.x-x)<61&&Math.abs(s.y-11-y-10)<47))continue;
-  if(Object.values(markerPositions).some(p=>Math.abs(p[0]-x)<102&&Math.abs(p[1]-y)<80))continue;
-  const d=(x-origin[0])**2+(y-origin[1])**2;
-  if(d<score){score=d;best=[x,y];}
- }
- if(!best)throw Error('No marker location '+id);
- markerPositions[id]=Object.freeze(best);
-}
-export const PLAYTEST_NODE_POS=Object.freeze(markerPositions);
+// Stage 6 reserves the same fixed envelopes for every resource state.
+export const PLAYTEST_NODE_POS=Object.freeze(Object.fromEntries(Object.entries(NODE_PLACEMENTS).map(([id,n])=>[id,Object.freeze([n.x,n.y])])));
