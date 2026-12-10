@@ -191,4 +191,51 @@ function grouped50(iterations,seed){
  return {dia,profile:'geography-regional',iterations,success,partial,best}
 }
 
-export {solve,verify,options,quality,solveGeo,verifyGeo,grouped50};
+function regionalSections(dia,seed){
+ const random=rnd(seed),opts=Object.fromEntries(defs.map(d=>[d.id,options(d,dia)]));
+ const allowed={presidio:[0],marina:[1],northbeach:[2],chinatown:[2,1],pacific:[1,0],financial:[2],soma:[2,5],civic:[1,4],western:[0,1],innerrichmond:[0],outerrichmond:[0],haight:[1,3,4],innersunset:[3,4],sunset:[3],mission:[4,5],missionbay:[5,2],potrero:[5],noe:[4,3],bernal:[4,5],park:[0,3],twinpeaks:[3,4]};
+ const desired={presidio:[200,85],marina:[425,75],northbeach:[690,75],chinatown:[690,170],pacific:[460,160],financial:[800,205],soma:[740,300],civic:[510,270],western:[370,245],innerrichmond:[200,200],outerrichmond:[85,200],haight:[365,340],innersunset:[225,390],sunset:[90,455],mission:[550,390],missionbay:[780,365],potrero:[790,500],noe:[405,495],bernal:[580,520],park:[150,275],twinpeaks:[265,525]};
+ const bits=Object.fromEntries(defs.map((d,i)=>[d.id,1<<i]));
+ const lists=[],full=(1<<defs.length)-1;let trials=0,localSuccess=0;
+ for(let pi=0;pi<6;pi++){
+  const mandatory=defs.filter(d=>allowed[d.id].length===1&&allowed[d.id][0]===pi),optional=defs.filter(d=>allowed[d.id].length>1&&allowed[d.id].includes(pi)),p=PANELS[pi],valid=[];
+  for(let m=0;m<(1<<optional.length);m++){
+   const ds=[...mandatory,...optional.filter((_,i)=>m&(1<<i))];
+   if(ds.length>6||!ds.length||ds.reduce((a,d)=>a+opts[d.id][0].w*opts[d.id][0].h,0)>p.w*p.h+1e-6)continue;
+   const mask=ds.reduce((a,d)=>a|bits[d.id],0),candidates=[];
+   for(let it=0;it<160;it++){
+    trials++;let free=[p],placed=[];
+    const order=ds.map(d=>({d,k:Math.sqrt(opts[d.id][0].w*opts[d.id][0].h)*(.55+random()*.9)})).sort((a,b)=>b.k-a.k).map(x=>x.d);
+    for(const d of order){let pick=null,t=desired[d.id];for(const v of opts[d.id])for(const box of free){if(v.w>box.w+1e-7||v.h>box.h+1e-7)continue;
+      let xs=[box.x,box.x+box.w-v.w,Math.max(box.x,Math.min(box.x+box.w-v.w,t[0]-v.w/2))],ys=[box.y,box.y+box.h-v.h,Math.max(box.y,Math.min(box.y+box.h-v.h,t[1]-v.h/2))];
+      for(const x of xs)for(const y of ys){let r={id:d.id,x,y,w:v.w,h:v.h,items:v.items},c=center(r),geo=Math.hypot(c[0]-t[0],c[1]-t[1]),adj=0,dir=0;
+       for(const q of placed)if(d.adjacent.includes(q.id)){adj+=dist(r,q);let z=center(q),u=desired[q.id];dir+=1-((z[0]-c[0])*(u[0]-t[0])+(z[1]-c[1])*(u[1]-t[1]))/(Math.hypot(z[0]-c[0],z[1]-c[1])*Math.hypot(u[0]-t[0],u[1]-t[1])||1);}
+       let score=geo*(it%4===0?.1:.7)+adj*.6+dir*25+Math.min(box.w-v.w,box.h-v.h)*(it%4===0?2:.6)+Math.max(box.w-v.w,box.h-v.h)*.07+Math.max(0,Math.max(v.w/v.h,v.h/v.w)-2)*10+v.w*v.h*.001+random()*30;
+       if(!pick||score<pick.score)pick={r,score};
+      }
+    }if(!pick)break;placed.push(pick.r);free=splitFree(free,pick.r)}
+    if(placed.length!==ds.length)continue;
+    localSuccess++;
+    let score=placed.reduce((a,r)=>a+Math.hypot(center(r)[0]-desired[r.id][0],center(r)[1]-desired[r.id][1]),0);
+    for(let i=0;i<placed.length;i++)for(let j=0;j<i;j++)if(byId[placed[i].id].adjacent.includes(placed[j].id))score+=dist(placed[i],placed[j])*.7;
+    candidates.push({blocks:placed,score});
+   }
+   if(candidates.length){candidates.sort((a,b)=>a.score-b.score);valid.push({mask,candidates:candidates.slice(0,3)})}
+  }
+  lists.push(valid);
+ }
+ let best=null,success=0,partial=0,assignments=0;
+ function combine(i,mask,groups){
+  if(i===6){partial=Math.max(partial,groups.reduce((a,g)=>a+g.candidates[0].blocks.length,0));if(mask!==full)return;assignments++;
+   for(let t=0;t<25;t++){let blocks=groups.flatMap(g=>g.candidates[t===0?0:Math.floor(random()*g.candidates.length)].blocks),q=quality(blocks);
+    let score=q.geo*1.6+q.adj*1.4+q.direction*120;
+    success++;if(!best||score<best.score)best={dia,profile:'geography-sections',score,blocks,quality:q};
+   }return
+  }
+  for(const g of lists[i])if(!(g.mask&mask))combine(i+1,mask|g.mask,[...groups,g]);
+ }
+ combine(0,0,[]);
+ return {dia,profile:'geography-sections',iterations:trials,success,partial,best,localSuccess,assignments,feasibleGroups:lists.map(l=>l.length)}
+}
+
+export {solve,verify,options,quality,solveGeo,verifyGeo,grouped50,regionalSections};
