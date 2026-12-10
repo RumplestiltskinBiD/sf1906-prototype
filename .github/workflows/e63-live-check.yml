@@ -1,0 +1,26 @@
+name: E6.3 live editor verification
+on:
+  push:
+    branches: ['experiment/e63-map-editor']
+permissions:
+  contents: read
+  pages: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm editor public URL and compare exact bytes
+        run: |
+          set -e
+          url="https://rumplestiltskinbid.github.io/sf1906-prototype/SF1906_E6_3_editor.html"
+          for i in {1..18}; do
+            if curl -fsSL --max-time 10 "$url" -o /tmp/editor.html && cmp -s /tmp/editor.html SF1906_E6_3_editor.html; then
+              echo "PASS: public E6.3 editor matches tested source"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Public file not yet available or does not match"
+          exit 1
