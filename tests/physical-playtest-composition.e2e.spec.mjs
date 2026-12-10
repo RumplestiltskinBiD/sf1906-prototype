@@ -92,10 +92,25 @@ async function validate(page){
   for(const p of rects)for(const q of [...plots,...nodes,call])if(hit(p,q))problems.push('panel collision '+p.id+' / '+q.id);
   for(const n of nodes)for(const q of plots)if(hit(n,q))problems.push('node collision '+n.id+' / '+q.id);
   for(let i=0;i<nodes.length;i++)for(const q of [...nodes.slice(0,i),call])if(hit(nodes[i],q))problems.push('node collision '+nodes[i].id+' / '+q.id);
-  const tokens=Array.from(document.querySelectorAll('[data-construction-token]'),e=>({id:e.dataset.constructionToken,slot:e.querySelector('[data-slot-id]')?.dataset.slotId,...bbox(e)}));
-  for(const t of tokens){
-   const slot=plots.find(p=>p.id===t.slot);
-   if(!slot||!inside(t,slot,1))problems.push('tile outside slot '+t.id);
+  // A rotated nested group has a conservative un-clipped getBBox, which
+  // is not its painted outline. Verify the actual enforced clip AND hit
+  // polygons against the original slot, vertex by vertex, in root units.
+  function polygonPoints(el,transform){
+   return Array.from(el.points,p=>new DOMPoint(p.x,p.y).matrixTransform(transform));
+  }
+  function sameHex(a,b){return a.length===6&&b.length===6&&a.every(p=>b.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<.06));}
+  for(const token of document.querySelectorAll('[data-construction-token]')){
+   const id=token.dataset.constructionToken,slotId=token.querySelector('[data-slot-id]')?.dataset.slotId;
+   const slot=document.querySelector('[data-plot-slot="'+slotId+'"] polygon'),hit=token.querySelector('.game-tile-hit'),face=token.querySelector('.game-tile-face');
+   const clipId=face?.getAttribute('clip-path')?.match(/^url\(#(.+)\)$/)?.[1];
+   const clip=clipId&&document.getElementById(clipId),polygon=clip?.querySelector('[data-game-tile-footprint]');
+   if(!slot||!hit||!face||!polygon||clip.getAttribute('clipPathUnits')!=='userSpaceOnUse'||getComputedStyle(face).clipPath==='none'){
+    problems.push('missing exact clipped footprint '+id);continue;
+   }
+   const expected=polygonPoints(slot,inv.multiply(slot.getCTM()));
+   const hitPoints=polygonPoints(hit,inv.multiply(hit.getCTM()));
+   const painted=polygonPoints(polygon,inv.multiply(face.getCTM()));
+   if(!sameHex(expected,hitPoints)||!sameHex(expected,painted))problems.push('tile outside slot '+id);
   }
   return problems;
  });
@@ -104,43 +119,42 @@ async function validate(page){
 async function capture(page,name,{empty=false,mobile=false}={}){
  await mkdir(ART,{recursive:true});
  if(mobile)await page.screenshot({path:ART+'/'+name+'.png',fullPage:false,animations:'disabled'});
- else await page.locator('.city-board').screenshot({path:ART+'/'+name+'.png',animations:'disabled',...(empty?{style:'#workerLayer{visibility:hidden}'}:{})});
+ else await page.locator('.city-board').screenshot({path:ART+'/'+name+'.png',animations:'disabled',style:'.topbar,.bottom-nav,.persistent-turn-dock,#mobileActionDock{visibility:hidden!important}'+(empty?'#workerLayer{visibility:hidden!important}':'')});
 }
 test.beforeEach(async({page})=>{page.on('pageerror',error=>{throw error;});});
 test('stage6 empty board and actual first-year representatives: stable map and screenshots',async({page})=>{
- const s=game();await open(page,s);await validate(page);
+ const s=game();await open(page,s);
  await capture(page,'01-empty-board',{empty:true});
  await expect(page.locator('[data-worker-token]')).toHaveCount(9);
- await capture(page,'02-first-year');
+ await capture(page,'02-first-year');await validate(page);
  const before=await page.locator('[data-counter-district]').evaluateAll(els=>els.map(e=>e.getAttribute('transform')));
  await page.locator('#riskViewBtn').click();
  await validate(page);
  expect(await page.locator('[data-counter-district]').evaluateAll(els=>els.map(e=>e.getAttribute('transform')))).toEqual(before);
 });
 test('stage6 partially built city, mixed faces',async({page})=>{
- const s=fill(game(),45,true);await open(page,s);await validate(page);
- await capture(page,'03-partial-45');
+ const s=fill(game(),45,true);await open(page,s);
+ await capture(page,'03-partial-45');await validate(page);
 });
 test('stage6 full 90-plot stress city with stock and nine workers at Civic',async({page})=>{
- const s=fill(game(),90,true);await open(page,s);await validate(page);
- await capture(page,'04-full-90');
+ const s=fill(game(),90,true);await open(page,s);
+ await capture(page,'04-full-90');await validate(page);
 });
 test('stage6 resources, distributed representatives and newspaper aid',async({page})=>{
  const s=fill(game(),60,true);s.newsCurrentIds=['E03'];s.newsE03Aid={round:s.round,claims:[]};
  let i=0;s.players.forEach(p=>p.workers.forEach(w=>{w.districtId=districts[i++%districts.length].id;}));
  await open(page,s);
  await expect(page.locator('[data-playtest-event-kind="e03"]')).toHaveCount(2);
- await validate(page);
- await capture(page,'05-resources-workers');
+ await capture(page,'05-resources-workers');await validate(page);
 });
 for(const viewport of [{width:390,height:844},{width:932,height:430}]){
  test('stage6 mobile '+viewport.width+'x'+viewport.height+' overview and detail',async({page})=>{
-  const s=fill(game(),60,true);await open(page,s,viewport);await validate(page);
+  const s=fill(game(),60,true);await open(page,s,viewport);
   await page.locator('.city-board').scrollIntoViewIfNeeded();
-  await capture(page,'06-mobile-'+viewport.width+'-overview',{mobile:true});
-  await page.locator('#mapZoomDetail').click();await validate(page);
+  await capture(page,'06-mobile-'+viewport.width+'-overview',{mobile:true});await validate(page);
+  await page.locator('#mapZoomDetail').click();
   await page.locator('#cityBoardScroll').evaluate(el=>{el.scrollLeft=Math.round((el.scrollWidth-el.clientWidth)*.65);});
-  await capture(page,'07-mobile-'+viewport.width+'-detail',{mobile:true});
+  await capture(page,'07-mobile-'+viewport.width+'-detail',{mobile:true});await validate(page);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
  });
 }
