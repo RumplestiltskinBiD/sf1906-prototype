@@ -119,7 +119,7 @@ async function validate(page){
 async function capture(page,name,{empty=false,mobile=false}={}){
  await mkdir(ART,{recursive:true});
  if(mobile)await page.screenshot({path:ART+'/'+name+'.png',fullPage:false,animations:'disabled'});
- else await page.locator('.city-board').screenshot({path:ART+'/'+name+'.png',animations:'disabled',style:'.topbar,.bottom-nav,.persistent-turn-dock,#mobileActionDock{visibility:hidden!important}'+(empty?'#workerLayer{visibility:hidden!important}':'')});
+ else await page.locator('.city-board').screenshot({path:ART+'/'+name+'.png',animations:'disabled',style:'body *{visibility:hidden!important}body .city-board,body .city-board *{visibility:visible!important}'+(empty?'body .city-board #workerLayer,body .city-board #workerLayer *{visibility:hidden!important}':'')});
 }
 test.beforeEach(async({page})=>{page.on('pageerror',error=>{throw error;});});
 test('stage6 empty board and actual first-year representatives: stable map and screenshots',async({page})=>{
