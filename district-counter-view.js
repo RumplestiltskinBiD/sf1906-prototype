@@ -2,7 +2,7 @@
 // The values have no independent storage. Geometry is replaceable in stage 4/6.
 import {renderTileIcon} from './physical-tile-icons.js';
 export const COUNTER_WIDTH=96;
-export const COUNTER_HEIGHT=44;
+export const COUNTER_HEIGHT=48;
 export const COUNTER_TYPES=Object.freeze([
   {key:'land',label:'Стоимость земли',icon:'land',color:'#b88d3c',ink:'#302514'},
   {key:'fire',label:'Пожароопасность',icon:'fire',color:'#a34436',ink:'#ffffff'},
@@ -90,11 +90,11 @@ export function layoutDistrictCounters(regions,obstacles,{width=1536,height=1024
   for(const region of external.sort((a,b)=>a.anchor[1]-b.anchor[1]||a.id.localeCompare(b.id))){
     let best=null;
     for(const x of [railX,railX+100,railX-100]){
-      for(let y=38;y<=height-30;y+=49){
+      for(let y=38;y<=height-30;y+=53){
         const box=counterBox(x,y);
         if(box.x<0||box.x+box.width>width||
            obstacles.some(o=>boxesOverlap(box,o,3))||placed.some(p=>boxesOverlap(box,p.box,3)))continue;
-        if(regions.some(r=>within(box,r.polygon)||[[box.x,box.y],[box.x+box.width,box.y],[box.x,box.y+box.height],[box.x+box.width,box.y+box.height]].some(([px,py])=>insidePoint(px,py,r.polygon))))continue;
+        if(regions.some(r=>r.polygon.some(([px,py])=>px>=box.x&&px<=box.x+box.width&&py>=box.y&&py<=box.y+box.height)||within(box,r.polygon)||[[box.x,box.y],[box.x+box.width,box.y],[box.x,box.y+box.height],[box.x+box.width,box.y+box.height]].some(([px,py])=>insidePoint(px,py,r.polygon))))continue;
         const score=distance(x,y,region.anchor);
         if(!best||score<best.score)best={id:region.id,x,y,scale:1,box,external:true,score};
       }
@@ -110,7 +110,7 @@ export function renderDistrictCounterGroup(doc,{id,name,values,placement}){
     'aria-label':name+': земля '+values.land+', П '+values.fire+', У '+values.earthquake,
     transform:'translate('+placement.x+' '+placement.y+') scale('+placement.scale+')'});
   g.append(element(doc,'title',{},name+' · Земля '+values.land+' · П '+values.fire+' · У '+values.earthquake));
-  g.append(element(doc,'rect',{class:'district-counter-back',x:-48,y:-22,width:96,height:44,rx:5}));
+  g.append(element(doc,'rect',{class:'district-counter-back',x:-48,y:-24,width:96,height:48,rx:5}));
   // The short district label keeps a relocated group unambiguous and avoids
   // relying on the raster background or on color alone.
   g.append(element(doc,'text',{class:'district-counter-name',x:0,y:-11},name));
