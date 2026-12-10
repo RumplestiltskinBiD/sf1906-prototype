@@ -617,15 +617,27 @@ export function districtRisk(state,districtId){
   const fireRaw=Math.max(0,fireNet);
   return {districtId,earthquake:{raw:earthquakeRaw,net:earthquakeNet,level:riskLevel(earthquakeRaw),base:earthquakeBase},fire:{raw:fireRaw,net:fireNet,level:riskLevel(fireRaw),base:fireBase},sources};
 }
-export function districtRiskPreview(state,districtId,projectId,{reinforce=false}={}){
+export function districtRiskPreview(state,districtId,projectId,{reinforce=false,redevelopId=null}={}){
   const before=districtRisk(state,districtId);
   if(!before)return null;
   const effect=reinforce?activeCompletionReinforcement(state):null;
   const delta=constructionRiskDelta(state,{projectId,earthquakeReinforcement:effect?.earthquakeDeltaReduction||0});
-  const bounded=boundedRiskEnabled(state)?previewDistrictRiskChange(state,districtId,delta):null;
+  let previewState=state,removal=null;
+  if(boundedRiskEnabled(state)&&redevelopId!=null){
+    const former=(state.constructions||[]).find(c=>c.id===redevelopId&&c.districtId===districtId
+      &&c.status==='complete'&&c.projectId==='wagonboarding');
+    if(!former)return null;
+    const contribution=constructionRiskDelta(state,former);
+    // Copy only the affected district; the same transition as beginConstruction.
+    previewState={...state,districts:{...state.districts,[districtId]:{...state.districts[districtId]}}};
+    removal=changeDistrictRiskCounters(previewState,districtId,{fire:-contribution.fire,earthquake:-contribution.earthquake});
+  }
+  const bounded=boundedRiskEnabled(state)?previewDistrictRiskChange(previewState,districtId,delta):null;
   const earthquakeRaw=bounded?bounded.after.earthquake:Math.max(0,(before.earthquake.net??before.earthquake.raw)+delta.earthquake);
   const fireRaw=bounded?bounded.after.fire:Math.max(0,(before.fire.net??before.fire.raw)+delta.fire);
-  return {before,delta,after:{earthquake:{raw:earthquakeRaw,level:riskLevel(earthquakeRaw)},fire:{raw:fireRaw,level:riskLevel(fireRaw)}}};
+  const clipped=step=>!!step&&['fire','earthquake'].some(axis=>step.requested[axis]!==step.applied[axis]);
+  return {before,delta,after:{earthquake:{raw:earthquakeRaw,level:riskLevel(earthquakeRaw)},fire:{raw:fireRaw,level:riskLevel(fireRaw)}},
+    ...(bounded?{clipped:clipped(bounded)||clipped(removal),afterRemoval:removal?.after??null}:{})};
 }
 
 export function createWorkers(playerId,{districtId=STARTING_WORKER_DISTRICT}={}){
