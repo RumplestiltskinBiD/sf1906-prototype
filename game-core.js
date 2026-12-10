@@ -1,6 +1,7 @@
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
 import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
+import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
 export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES} from './research-state.js';
 
@@ -1994,7 +1995,7 @@ export function standardProjectFee(state,projectId){
   return STANDARD_PROJECT_FEE+surcharge;
 }
 
-export function constructionEligibility(state,playerId,projectId,districtId,{redevelopId=null}={}){
+export function constructionEligibility(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null}={}){
   const reasons=[];
   const former=redevelopId?(state.constructions||[]).find(c=>c.id===redevelopId):null;
   const replacing=!!(former&&former.status==='complete'&&former.projectId==='wagonboarding'&&former.playerId===playerId&&former.districtId===districtId);
@@ -2056,6 +2057,8 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
   const landCost=ds?(e05Subsidy||replacing||districtLandWaived?0:Math.max(0,ds.landValue-bureauDiscount)):0;
   const standardFee=standardProjectFee(state,projectId);
   const totalCost=landCost+standardFee;
+  const chosenPlot=boundedRiskEnabled(state)&&ds&&district?.buildable!==false?choosePlot(state,districtId,{requested:plotSlot,redevelopId:replacing?redevelopId:null}):null;
+  if(boundedRiskEnabled(state)&&ds&&district?.buildable!==false&&chosenPlot==null)reasons.push('Выбранный участок недоступен.');
   if(player&&ds&&player.capital<totalCost) reasons.push(`Не хватает капитала на землю и проект ($${totalCost}).`);
   return {
     ok:reasons.length===0,
@@ -2071,20 +2074,22 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
     redeemedLumber:replacing?Math.min(former.wagonLevel||1,(project?.materials||[]).filter(x=>x==='Lumber').length,CONSTRUCTION_STAGING_CAPACITY):0,
     landValue:ds?.landValue??0,
     access,
+    ...(boundedRiskEnabled(state)?{plotSlot:chosenPlot}:{}),
     usedSites:used,
     totalSites:ds?.sites??0,
     freeSites:Math.max(0,(ds?.sites??0)-used)
   };
 }
 
-export function beginConstruction(state,playerId,projectId,districtId,{redevelopId=null}={}){
-  const check=constructionEligibility(state,playerId,projectId,districtId,{redevelopId});
+export function beginConstruction(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null}={}){
+  const check=constructionEligibility(state,playerId,projectId,districtId,{redevelopId,plotSlot});
   if(!check.ok)return {ok:false,...check};
   const player=state.players[playerId];
   const idx=player.portfolio.indexOf(projectId);
   if(idx<0&&!isStandardProject(projectId))return {ok:false,reasons:['Проект уже недоступен.']};
   const consumed=consumeMainAction(state,playerId,districtId);
   if(!consumed.ok)return consumed;
+  if(boundedRiskEnabled(state))ensurePlotAssignments(state);
   const former=check.redevelopment?state.constructions.find(c=>c.id===redevelopId):null;
   if(former){
     const removed=constructionRiskDelta(state,former);
@@ -2094,6 +2099,7 @@ export function beginConstruction(state,playerId,projectId,districtId,{redevelop
   const construction={
     id:`C${state.nextConstructionId||1}`,
     playerId,projectId,districtId,
+    ...(boundedRiskEnabled(state)?{plotSlot:check.plotSlot}:{}),
     startedRound:state.round,
     status:'under-construction',
     materialsDelivered:Array.from({length:check.redeemedLumber||0},()=> 'Lumber'),
