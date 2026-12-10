@@ -1,0 +1,83 @@
+name: E6.3 editor smoke
+on:
+  push:
+    branches: ['experiment/e63-map-editor']
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Test editor
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from '@playwright/test';
+          import {pathToFileURL} from 'node:url';
+          import {resolve} from 'node:path';
+          const browser=await chromium.launch();
+          const page=await browser.newPage({viewport:{width:1440,height:1000}});
+          let errors=[];page.on('pageerror',e=>errors.push(String(e)));
+          try{
+            await page.goto(pathToFileURL(resolve('SF1906_E6_3_editor.html')).href);
+            await page.waitForSelector('[data-district="marina"]');
+            const get=()=>page.evaluate(()=>JSON.parse(JSON.stringify(state)));
+            const initial=await get();
+            assert.equal(initial.objects.length,96);assert.equal(initial.vertices.length,709);
+            assert.equal(await page.evaluate(()=>districts.reduce((n,d)=>n+d.adjacent.length,0)/2),47);
+            assert.equal(initial.objects.filter(o=>o.type===0).length,70);
+            await page.selectOption('#district','marina');
+            const getArea=()=>page.evaluate(()=>Math.abs(area(ring(byId.marina))));
+            const area0=await getArea();
+            await page.click('#districtGrow');
+            assert.ok(Math.abs((await getArea())/area0-1.1025)<1e-8);
+            const grown=await get();
+            for(let i=0;i<96;i++){assert.equal(grown.objects[i].w,initial.objects[i].w);assert.equal(grown.objects[i].h,initial.objects[i].h);}
+            assert.ok(grown.objects.some((o,i)=>o.district==='marina'&&o.x!==initial.objects[i].x));
+            await page.click('#undo');assert.deepEqual(await get(),initial);
+            await page.click('#redo');assert.deepEqual(await get(),grown);
+            await page.click('#districtCW');assert.ok(Math.abs((await getArea())/area0-1.1025)<1e-8);
+            await page.click('#undo');
+            await page.uncheck('#districtUniform');
+            await page.fill('#districtSX','110');await page.fill('#districtSY','90');
+            await page.fill('#districtDX','3');await page.fill('#districtDY','-2');
+            await page.click('#districtApply');assert.ok(Math.abs((await getArea())/area0-1.1025*.99)<1e-8);
+            await page.click('#undo');
+            await page.check('#districtLock');
+            assert.equal(await page.locator('#districtGrow').isDisabled(),true);
+            await page.selectOption('#district','northbeach');assert.equal(await page.locator('#districtGrow').isDisabled(),true);
+            await page.click('#districtClearLocks');
+            assert.equal(await page.locator('#districtGrow').isDisabled(),false);
+            await page.selectOption('#district','marina');
+            await page.selectOption('#zoom','district');
+            const before=await get();
+            const p=await page.locator('[data-district="marina"]').evaluate(el=>{const c=centroid(ring(byId.marina)),p=svg.createSVGPoint();p.x=c[0];p.y=c[1];const q=p.matrixTransform(svg.getScreenCTM());return {x:q.x,y:q.y};});
+            await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move(p.x+12,p.y+5,{steps:4});await page.mouse.up();
+            assert.notDeepEqual((await get()).vertices,before.vertices);
+            await page.click('#undo');assert.deepEqual(await get(),before);
+            const data=await page.evaluate(()=>JSON.stringify(exportData()));
+            assert.equal(JSON.parse(data).editorVersion,'E6.3');
+            assert.equal(JSON.parse(data).districts.length,21);
+            await page.setInputFiles('#file',{name:'roundtrip.json',mimeType:'application/json',buffer:Buffer.from(data)});
+            await page.waitForFunction(()=>document.querySelector('#message').textContent==='JSON загружен.');
+            assert.deepEqual(await get(),before);
+            await page.click('[data-mode="object"]');
+            await page.selectOption('#objectSelect','marina-scale');
+            const scale=(await get()).objects.find(o=>o.id==='marina-scale');
+            await page.click('#rotate');
+            const rotated=(await get()).objects.find(o=>o.id==='marina-scale');
+            assert.equal(scale.w,rotated.h);assert.equal(scale.h,rotated.w);
+            await page.click('#undo');
+            await page.setViewportSize({width:390,height:844});
+            await page.click('[data-mode="district"]');assert.equal(await page.locator('#districtTools').isVisible(),true);
+            assert.deepEqual(errors,[]);
+            console.log('PASS 70 slots / 47 links, scale, rotation, anisotropic transform, drag, fixed component sizes, lock, undo/redo, export/import, existing component rotation, mobile controls');
+          }finally{await browser.close();}
+          JS
