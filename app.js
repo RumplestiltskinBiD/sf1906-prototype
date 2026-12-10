@@ -4001,7 +4001,7 @@ function renderPlaytestComposition(){
   const [x,y]=linkStart(p.x,p.y,box,anchor);
   return '<path class="'+cls+'" d="M '+x+' '+y+' L '+anchor[0]+' '+anchor[1]+'"/><circle class="'+cls+'-end" cx="'+anchor[0]+'" cy="'+anchor[1]+'" r="2.2"/>';
  };
- let html='';
+ let html='<defs><clipPath id="playtest-worker-footprint" clipPathUnits="userSpaceOnUse"><circle r="18.4" cx="0" cy="0"/></clipPath></defs>';
  for(const p of PANEL_LINKS){
   const [x,y]=PLAYTEST_DISTRICT_POS[p.id];html+=path(p,[x,y-11],panelBox(p),'playtest-panel-link');
  }
@@ -4133,8 +4133,10 @@ if(PHYSICAL_PLAYTEST){
  // Explicit hit surface: legacy .district-meta disables pointer events.
  // Text is optically centred in its reserved row, not inherited from the
  // raster map's baseline/font styling.
- const hitY=special?y-16:y-5,hitHeight=special?21:10;
- return `<g class="playtest-district-summary" data-playtest-district-label="${d.id}" role="button" tabindex="0" aria-label="Выбрать район ${d.name}"><rect class="playtest-label-hit" x="${x-42}" y="${hitY}" width="84" height="${hitHeight}" rx="2"/>${special?`<text class="playtest-special-name" x="${x}" y="${y-10}">${shortDistrictName(d.id)}</text>`:''}<text class="${klass}" x="${x}" y="${y}"${status.length>16?' textLength="80" lengthAdjust="spacingAndGlyphs"':''}>${status}</text><title>${d.name} · ${status}</title></g>`;
+ const hitY=special?y-17:y-5,hitHeight=special?22:10;
+ const clipId="playtest-label-"+d.id;
+ const bounds=`x="${x-42}" y="${hitY}" width="84" height="${hitHeight}"`;
+ return `<g class="playtest-district-summary" data-playtest-district-label="${d.id}" role="button" tabindex="0" aria-label="Выбрать район ${d.name}" clip-path="url(#${clipId})"><defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect ${bounds}/></clipPath></defs><rect class="playtest-label-hit" ${bounds} rx="2"/>${special?`<text class="playtest-special-name" x="${x}" y="${y-10}">${shortDistrictName(d.id)}</text>`:''}<text class="${klass}" x="${x}" y="${y}"${status.length>16?' textLength="80" lengthAdjust="spacingAndGlyphs"':''}>${status}</text><title>${d.name} · ${status}</title></g>`;
 }
 return `<text class="${klass}" x="${x}" y="${y}">${label}</text>`;
 }).join('');
@@ -4156,7 +4158,7 @@ const [dx,dy]=WORKER_OFFSETS[i]||[0,-42-i*22];
 const [wx,wy]=PHYSICAL_PLAYTEST?panelWorkerPosition(districtId,i,items.length):[cx+dx,cy+dy];
 const isSelected=state.activeWorkerId===w.id&&currentDeveloper(state)===p.id;
 const selectable=state.phase==='development'&&!state.developmentComplete&&currentDeveloper(state)===p.id&&!w.used&&!state.activationMainActionUsed;
-workerHtml+=`<g class="worker-token token-${p.key} ${w.used?'used':''} ${isSelected?'selected':''} ${selectable?'selectable':''}" transform="translate(${wx} ${wy})${PHYSICAL_PLAYTEST?' scale('+PANEL_WORKER_SCALE+')':''}" data-worker-token="${w.id}" data-worker-player="${p.id}"><circle r="16"/><text y="4">${w.number}</text><title>${p.name} · представитель #${w.number} · ${districtById(w.districtId)?.name}${w.used?' · использован':''}</title></g>`;
+workerHtml+=`<g class="worker-token token-${p.key} ${w.used?'used':''} ${isSelected?'selected':''} ${selectable?'selectable':''}" transform="translate(${wx} ${wy})${PHYSICAL_PLAYTEST?' scale('+PANEL_WORKER_SCALE+')':''}" data-worker-token="${w.id}" data-worker-player="${p.id}"${PHYSICAL_PLAYTEST?' clip-path="url(#playtest-worker-footprint)"':''}><circle r="16"/><text y="${PHYSICAL_PLAYTEST?0:4}"${PHYSICAL_PLAYTEST?' dominant-baseline="central"':''}>${w.number}</text><title>${p.name} · представитель #${w.number} · ${districtById(w.districtId)?.name}${w.used?' · использован':''}</title></g>`;
 });
 });
 workerLayer.innerHTML=workerHtml;
