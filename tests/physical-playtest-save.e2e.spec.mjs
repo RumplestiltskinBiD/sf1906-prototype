@@ -112,7 +112,12 @@ test('bounded construction preview clips at ten and shows no phantom overflow',a
  await seed(page,EXP,s);await page.goto(URL);
  await page.locator('#officeBtn').click();
  await page.locator('[data-start-project="tenement"]').click();
- await page.locator('[data-district="soma"]').click();
+ // Stage 4: a real selectable hex now occupies the old district centre.
+ // Click the intended plot rather than forcing a click through that layer.
+ const hex=page.locator('[data-plot-slot="soma-5"]');
+ await hex.locator('polygon').click();
+ await expect(hex).toHaveClass(/selected/);
+ await expect(page.locator('#contextPanel .construction-confirm')).toContainText('участок 5');
  const preview=page.locator('#contextPanel .risk-preview-box');
  await expect(preview).toBeVisible();
  await expect(preview).toContainText('П 10 → 10');
