@@ -19,6 +19,9 @@ export const eastToWest=(a,b)=>(CENTERS[b]?.[0]||0)-(CENTERS[a]?.[0]||0)
   ||(CENTERS[a]?.[1]||0)-(CENTERS[b]?.[1]||0)||a.localeCompare(b);
 
 export function fromGame(game=createInitialState({rng:()=>0.5})){
+  // The legacy adapter restores permanent station protection. Bounded risks
+  // have no such reserve; importing them here would invent fire risk.
+  if(game?.districtRiskModel==='bounded-v1')throw new Error('Phase II import for bounded-v1 requires the stage 2C contract');
   return Object.fromEntries(DISTRICT_IDS.map(id=>{
     const r=districtRisk(game,id);
     // Phase I includes each station's own-district P reduction already.
