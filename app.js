@@ -22,6 +22,7 @@ const STORAGE_KEY=PHYSICAL_PLAYTEST?'sf1906_physical_playtest_v1':STABLE_STORAGE
 const STABLE_LEGACY_STORAGE_KEYS=['sf1906_phase1_ui_v028','sf1906_phase1_ui_v027','sf1906_phase1_ui_v026','sf1906_phase1_ui_v025','sf1906_phase1_ui_v024','sf1906_phase1_ui_v023','sf1906_phase1_ui_v022','sf1906_phase1_ui_v021','sf1906_phase1_ui_v020','sf1906_phase1_ui_v0192','sf1906_phase1_ui_v0191','sf1906_phase1_ui_v019','sf1906_phase1_ui_v018','sf1906_phase1_ui_v017','sf1906_phase1_ui_v0166','sf1906_phase1_ui_v0165'];
 const LEGACY_STORAGE_KEYS=PHYSICAL_PLAYTEST?[]:STABLE_LEGACY_STORAGE_KEYS;
 if(PHYSICAL_PLAYTEST){
+  document.body.classList.add('physical-playtest');
   document.title='San Francisco 1906 — Physical playtest';
   const badge=document.querySelector('.version-badge');
   if(badge)badge.textContent='PLAYTEST · 3';
@@ -3978,7 +3979,10 @@ function renderDistrictCounters(){
     id:placement.id,name:shortDistrictName(placement.id),
     values:districtCounterValues(state,placement.id),placement
   })));
-  layer.dataset.marginCount=String(placements.filter(p=>p.external).length);
+  const marginCount=placements.filter(p=>p.external).length;
+  layer.dataset.marginCount=String(marginCount);
+  legend.querySelector('small').textContent='0 = пустое место · на телефоне используйте «ДЕТАЛИ»'
+    +(marginCount?' · временно вынесено групп: '+marginCount:'');
 }
 function renderCity(){
 const board=$('.city-board');if(board)board.classList.toggle('risk-mode',riskViewActive);
