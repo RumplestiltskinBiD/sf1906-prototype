@@ -4,7 +4,7 @@ PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseCon
 LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,LOGISTICS_RESOURCE_WEIGHTS,CONSTRUCTION_STAGING_CAPACITY,WAREHOUSE_STORAGE_CAPACITY,DELIVERY_HAULERS,DELIVERY_EDGE_COST,generateLogisticsSupply,f03CurrentPortIncident,h04DonationOptions,donateH04,e01ContractPreview,currentE01PendingContract,chooseE01Contract,e02TradeWeekPreview,e02TradeOptions,organizeE02TradeEvent,e04StrikePreview,e04SettlementOptions,settleE04Strike,e06ReliefPreview,e06ReliefOptions,chooseE06Relief,e03AidPreview,e03WarehouseAidOptions,claimE03WarehouseAid,E03_AID_DISTRICTS,E03_AID_MATERIALS,
 isE05CivicSubsidy,projectById,projectTypes,cityGoalById,cityGoalEvaluation,cityGoalTarget,createCityGoalPool,districtById,districtAccess,districtNeighbors,districtHasMarketStreet,districtSoilClass,projectRisk,riskLevel,districtRisk,districtRiskPreview,fireServiceProtection,turnOrder,normalizeInfluenceTrack,moveInfluence,normalizeSuspicion,legalCaseOptions,settleLegalCase,changeSuspicion,arrestSanctionPreview,paidReplacementOptions,hireReplacementWorker,workerRosterPreview,annualCrimeOptions,currentAnnualCrimeAssessment,resolveAnnualCrimeAssessment,currentDeclarer,currentDeveloper,openingPrice,
 createWorkers,playerWorkers,activeWorker,jailWorker,ensureDevelopmentSlots,developmentSlotsRemaining,workerCanReachDistrict,workerReachableDistricts,selectWorker,
-createInitialState,ensureResearchState,researchCardState,researchAcquisitionSources,acquireResearch,researchFundingPreview,fundResearch,researchLogisticsForecast,researchLogisticsArrivalReport,cityGoalAdvanceOptions,claimProject,claimCityGoal,passDeclaration,beginBidding,currentBidTask,submitBid,
+createInitialState,enableBoundedDistrictRisks,ensureResearchState,researchCardState,researchAcquisitionSources,acquireResearch,researchFundingPreview,fundResearch,researchLogisticsForecast,researchLogisticsArrivalReport,cityGoalAdvanceOptions,claimProject,claimCityGoal,passDeclaration,beginBidding,currentBidTask,submitBid,
 resolveTenders,cleanupMarket,closeConstructionForUpkeep,ensureNewspaper,activeNewspaper,newsPreview,takeNewspaperEmergency,c03CurrentOffer,c03OfferPlayer,c03OfferOptions,acceptC03Offer,declineC03Offer,f01NoticeOptions,fileF01Notice,f02OperationOptions,completeF02Operation,h02Preview,h02ExpeditionOptions,completeH02Expedition,paidRoadEdgeCost,c01Preview,c01RaidOptions,completeC01Raid,c02Preview,c02ReturnOptions,returnC02Lot,h01Preview,h01ActiveIncident,h01ExpeditionOptions,completeH01Expedition,f04NoticeOptions,chooseF04Notice,resolveF04Notice,districtConstructionCount,unfinishedConstructions,constructionUpkeepDue,standardProjectFee,constructionEligibility,beginConstruction,setLandValue,
 constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bakeryFuelSources,activateBakery,completedIndustrialProducers,industrialInventory,INDUSTRIAL_PRODUCTION,industrialProductionCapacity,canneryIncomeBonus,migrateRetiredFreightYard,canCompleteConstruction,completeConstructionFromStorage,constructionReinforcementOption,currentReinforcementChoice,resolveReinforcementChoice,
 availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
@@ -13,8 +13,18 @@ activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeActio
 } from './game-core.js?v=0594-yard-retired';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
-const STORAGE_KEY='sf1906_phase1_ui_v030a';
-const LEGACY_STORAGE_KEYS=['sf1906_phase1_ui_v028','sf1906_phase1_ui_v027','sf1906_phase1_ui_v026','sf1906_phase1_ui_v025','sf1906_phase1_ui_v024','sf1906_phase1_ui_v023','sf1906_phase1_ui_v022','sf1906_phase1_ui_v021','sf1906_phase1_ui_v020','sf1906_phase1_ui_v0192','sf1906_phase1_ui_v0191','sf1906_phase1_ui_v019','sf1906_phase1_ui_v018','sf1906_phase1_ui_v017','sf1906_phase1_ui_v0166','sf1906_phase1_ui_v0165'];
+// Explicit mode, kept separate from the normal game's browser storage.
+const PLAYTEST_PARAMS=new URLSearchParams(location.search);
+const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
+const STABLE_STORAGE_KEY='sf1906_phase1_ui_v030a';
+const STORAGE_KEY=PHYSICAL_PLAYTEST?'sf1906_physical_playtest_v1':STABLE_STORAGE_KEY;
+const STABLE_LEGACY_STORAGE_KEYS=['sf1906_phase1_ui_v028','sf1906_phase1_ui_v027','sf1906_phase1_ui_v026','sf1906_phase1_ui_v025','sf1906_phase1_ui_v024','sf1906_phase1_ui_v023','sf1906_phase1_ui_v022','sf1906_phase1_ui_v021','sf1906_phase1_ui_v020','sf1906_phase1_ui_v0192','sf1906_phase1_ui_v0191','sf1906_phase1_ui_v019','sf1906_phase1_ui_v018','sf1906_phase1_ui_v017','sf1906_phase1_ui_v0166','sf1906_phase1_ui_v0165'];
+const LEGACY_STORAGE_KEYS=PHYSICAL_PLAYTEST?[]:STABLE_LEGACY_STORAGE_KEYS;
+if(PHYSICAL_PLAYTEST){
+  document.title='San Francisco 1906 — Physical playtest';
+  const badge=document.querySelector('.version-badge');
+  if(badge)badge.textContent='PLAYTEST · 2В';
+}
 let state=loadState();
 let inspectedOffice=0;
 let pendingBidReveal=false;
@@ -81,24 +91,58 @@ function retireStreetcarCardsInSave(parsed){
   }
   return newMarketSlots.size;
 }
+function freshGameState(){return createInitialState({boundedDistrictRisks:PHYSICAL_PLAYTEST});}
+function validateBoundedSave(parsed){
+  if(parsed.districtRiskModel!=='bounded-v1')throw new Error('Unsupported playtest save model');
+  const ids=Object.keys(parsed.districts||{});
+  if(ids.length!==DISTRICTS.length||DISTRICTS.some(d=>!Object.hasOwn(parsed.districts,d.id)))
+    throw new Error('Incomplete playtest district data');
+  enableBoundedDistrictRisks(parsed); // validates, never resets existing counters
+}
+function showPlaytestLoadError(error){
+  // Fail closed rather than silently overwrite the only experimental save.
+  const panel=document.createElement('main');
+  panel.style.cssText='max-width:640px;margin:40px auto;padding:24px;';
+  const h=document.createElement('h1');h.textContent='Не удалось открыть сохранение эксперимента';
+  const p=document.createElement('p');p.textContent='Сохранение не изменено. '+String(error.message||error);
+  const a=document.createElement('a');a.href=location.pathname;a.textContent='Открыть обычную игру';
+  panel.append(h,p,a);document.body.replaceChildren(panel);
+}
 function loadState(){
 try{
 let raw=localStorage.getItem(STORAGE_KEY);
+let importingLegacy=false;
 if(!raw){
-for(const key of LEGACY_STORAGE_KEYS){raw=localStorage.getItem(key);if(raw)break;}
+  if(PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('import')==='legacy'){
+    for(const key of [STABLE_STORAGE_KEY,...STABLE_LEGACY_STORAGE_KEYS]){
+      raw=localStorage.getItem(key);if(raw){importingLegacy=true;break;}
+    }
+  }else{
+    for(const key of LEGACY_STORAGE_KEYS){raw=localStorage.getItem(key);if(raw)break;}
+  }
 }
 if(raw){
 const parsed=JSON.parse(raw);
+if(PHYSICAL_PLAYTEST&&!importingLegacy)validateBoundedSave(parsed);
+if(PHYSICAL_PLAYTEST&&importingLegacy&&parsed.districtRiskModel!=null)
+  throw new Error('Ожидалось обычное сохранение без экспериментальных рисков.');
 if(['0.16.5','0.16.6','0.17','0.18','0.19','0.19.1','0.19.2','0.20','0.21','0.22','0.23','0.24','0.25','0.26','0.27','0.28','0.30a','0.43a','0.43b','0.44'].includes(parsed?.version)){
   const hadRetiredYard=Object.prototype.hasOwnProperty.call(parsed,'freightYardInventories');
   const migrated=migrateState(parsed);
-  // Persist immediately: reload and Undo must never re-credit retired cargo.
-  if(hadRetiredYard)localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
+  if(PHYSICAL_PLAYTEST){
+    if(importingLegacy)enableBoundedDistrictRisks(migrated);
+    validateBoundedSave(migrated);
+    // Write only to the isolated key; a second reload cannot replay migration.
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
+  }else if(hadRetiredYard)localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
   return migrated;
 }
+if(PHYSICAL_PLAYTEST)throw new Error('Неподдерживаемая версия сохранения');
 }
-}catch(e){}
-return createInitialState();
+}catch(e){
+  if(PHYSICAL_PLAYTEST){showPlaytestLoadError(e);throw e;}
+}
+return freshGameState();
 }
 function migrateState(parsed){
 const originalVersion=parsed.version;
@@ -598,7 +642,9 @@ function undoLastGameAction(){
 if(!undoHistory.length){showToast('Нет игровых действий для отмены');return;}
 const snapshot=undoHistory.pop();
 undoApplying=true;
-state=JSON.parse(snapshot);
+const restored=JSON.parse(snapshot);
+if(PHYSICAL_PLAYTEST)validateBoundedSave(restored);
+state=restored;
 deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;
 mobileContextOpen=false;pendingBidReveal=false;
 lastSavedSnapshot=snapshot;
@@ -713,6 +759,7 @@ return requirementParts(project).map(x=>'<span class="requirement-chip">'+x+'</s
 function riskRoman(level){return ['0','I','II','III'][Math.max(0,Math.min(3,level||0))];}
 function riskDisplay(raw,{compact=false}={}){
 const value=Math.max(0,Math.floor(Number(raw)||0)),level=riskLevel(value),overflow=Math.max(0,value-3);
+if(PHYSICAL_PLAYTEST)return compact?String(value):value+' / 10';
 if(compact)return level===0?'0':riskRoman(level)+(overflow?`+${overflow}`:'');
 return level===0?'0 · SAFE':`${value} · LEVEL ${riskRoman(level)}${overflow?` +${overflow} OVERFLOW`:''}`;
 }
@@ -746,19 +793,25 @@ const reserve=[];
 if((r.earthquake.net??r.earthquake.raw)<0)reserve.push(`У запас ${Math.abs(r.earthquake.net)}`);
 if((r.fire.net??r.fire.raw)<0)reserve.push(`П запас ${Math.abs(r.fire.net)}`);
 return `<div class="district-risk-panel">
-<div class="district-risk-head"><b>УЯЗВИМОСТЬ И ПОЖАРООПАСНОСТЬ</b><span>${reserve.length?reserve.join(' · '):'без верхнего лимита'}</span></div>
+<div class="district-risk-head"><b>УЯЗВИМОСТЬ И ПОЖАРООПАСНОСТЬ</b><span>${PHYSICAL_PLAYTEST?'0–10 · без запаса':reserve.length?reserve.join(' · '):'без верхнего лимита'}</span></div>
 <div class="district-risk-values">
 <div class="quake"><span>УЯЗВИМОСТЬ</span><strong>У ${riskDisplay(r.earthquake.raw)}</strong></div>
 <div class="fire"><span>ПОЖАРООПАСНОСТЬ</span><strong>П ${riskDisplay(r.fire.raw)}</strong></div>
 </div>
-<details class="risk-sources"><summary>Почему такие значения</summary>${riskSourceRows(r)}</details>
+<details class="risk-sources"><summary>${PHYSICAL_PLAYTEST?'Номинальные вклады зданий':'Почему такие значения'}</summary>${PHYSICAL_PLAYTEST?'<div class="risk-source-empty">Вклады не суммируются заново: порядок действий и границы 0–10 меняют итог.</div>':''}${riskSourceRows(r)}</details>
 </div>`;
 }
 function constructionRiskPreviewHtml(districtId,projectId){
 const p=districtRiskPreview(state,districtId,projectId);if(!p)return '';
 const qCross=p.before.earthquake.level!==p.after.earthquake.level,fCross=p.before.fire.level!==p.after.fire.level;
 const overflow=p.after.earthquake.raw>3||p.after.fire.raw>3;
-const warning=qCross||fCross
+const clipped=PHYSICAL_PLAYTEST&&(
+  p.after.earthquake.raw!==p.before.earthquake.raw+p.delta.earthquake||
+  p.after.fire.raw!==p.before.fire.raw+p.delta.fire);
+const reinforced=PHYSICAL_PLAYTEST?districtRiskPreview(state,districtId,projectId,{reinforce:true}):null;
+const alternative=reinforced&&reinforced.delta.earthquake!==p.delta.earthquake
+  ?'<div class="risk-preview-warning">При выборе R02 (если доступно): У '+reinforced.after.earthquake.raw+' · П '+reinforced.after.fire.raw+' после завершения.</div>':'';
+const warning=PHYSICAL_PLAYTEST?(clipped?'<div class="risk-preview-warning">Часть изменения теряется на границе 0–10.</div>':'')+alternative:qCross||fCross
 ?'<div class="risk-preview-warning">⚠ После завершения проект переводит район на другой уровень риска.</div>'
 :overflow?'<div class="risk-preview-warning">Риск продолжает накапливаться выше Level III: последующие улучшения сначала должны убрать overflow.</div>':'';
 return `<div class="risk-preview-box ${qCross||fCross?'crosses-level':''}">
@@ -4407,7 +4460,7 @@ $$('[data-land]').forEach(b=>b.onclick=()=>{const id=b.dataset.land;setLandValue
 }
 function openDrawer(id){closeMobileContext();closeDrawers();document.body.classList.add('drawer-open');$('#drawerBackdrop').classList.add('open');$('#'+id).classList.add('open');}
 function closeDrawers(){const researchWasOpen=$('#researchDrawer')?.classList.contains('open');document.body.classList.remove('drawer-open');$('#drawerBackdrop').classList.remove('open');$$('.drawer').forEach(d=>d.classList.remove('open'));if(researchWasOpen)$('#researchBtn')?.focus();}
-function newGame(){if(!confirm('Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;state=createInitialState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
+function newGame(){if(!confirm(PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.nav-btn[data-view]').forEach(b=>b.onclick=()=>{mobileContextOpen=false;state.view=b.dataset.view;render();});
 $('#officeBtn').onclick=()=>{if(state.phase==='draft'){showToast('Офисы откроются после стартового драфта');return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
