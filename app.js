@@ -3966,7 +3966,7 @@ function renderDistrictCounters(){
     const [x,y]=DISTRICT_POS[d.id];
     return {id:d.id,polygon,anchor:[x,y-44]};
   });
-  const obstacles=$('#districtMetaLayer > *, #supplyNodeLayer > *, #constructionLayer > *, #workerLayer > *, #e03TokenLayer > *, #callBuildingNode')
+  const obstacles=$$('#districtMetaLayer > *, #supplyNodeLayer > *, #constructionLayer > *, #workerLayer > *, #e03TokenLayer > *, #callBuildingNode')
     .map(mappedBox).filter(Boolean);
   // Current map labels are baked into its raster. Reserve their central area
   // conservatively; the named counter block is independently identifiable.
