@@ -1,0 +1,72 @@
+name: E6.5.1 sector viewer smoke
+on:
+  push:
+    branches: ['experiment/e65-sector-bottom-left']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Validate standalone sector viewer
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {chromium} from '@playwright/test';
+          import {pathToFileURL} from 'node:url';
+          import {resolve} from 'node:path';
+          const d=JSON.parse(readFileSync('e651-bottom-left-sector.json'));
+          assert.deepEqual(d.validation.errors,[]);
+          const ids=d.districtIds;
+          assert.equal(d.version,'E6.5.1');
+          assert.equal(d.validation.freedArea,4728.5);
+          assert.equal(d.validation.minGap>=6-1e-6,true);
+          assert.equal(d.validation.minClear>=3,true);
+          assert.equal(d.validation.unchangedOtherDistricts,true);
+          const inner=d.layout.blocks.find(b=>b.id==='innersunset');
+          const scale=inner.items.find(o=>o.id==='innersunset-scale');
+          const hex=inner.items.find(o=>o.id==='innersunset-2');
+          assert.equal(scale.x,hex.x);
+          assert.ok(scale.y>hex.y);
+          for(const b of d.previousLayout.blocks.filter(b=>!['innersunset','twinpeaks'].includes(b.id)))assert.deepEqual(d.layout.blocks.find(c=>c.id===b.id),b);
+          assert.equal(d.layout.blocks.length,21);
+          assert.equal(d.layout.blocks.flatMap(b=>b.items).length,96);
+          for(const b of d.originalLayout.blocks.filter(b=>!ids.includes(b.id)))assert.deepEqual(d.layout.blocks.find(c=>c.id===b.id),b);
+          const browser=await chromium.launch();
+          const page=await browser.newPage({viewport:{width:1440,height:1000}});
+          const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+          try{
+            await page.goto(pathToFileURL(resolve('SF1906_E6_5_1_sector4.html')).href);
+            await page.waitForSelector('[data-id="innersunset"]');
+            assert.equal(await page.locator('#map g[data-id]').count(),21);
+            assert.equal(await page.locator('#map').getAttribute('viewBox'),'0 285 310 315');
+            const after=await page.locator('[data-id="innersunset"] polygon').first().getAttribute('points');
+            await page.click('#before');
+            const before=await page.locator('[data-id="innersunset"] polygon').first().getAttribute('points');
+            assert.notEqual(after,before);
+            await page.click('#after');
+            assert.equal(await page.locator('[data-id="innersunset"] polygon').first().getAttribute('points'),after);
+            await page.click('#all');
+            assert.equal(await page.locator('#map').getAttribute('viewBox'),'0 0 900 600');
+            await page.click('#local');
+            await page.check('#links');
+            await page.uncheck('#parts');
+            await page.check('#parts');
+            await page.uncheck('#links');
+            await page.screenshot({path:'sector4-preview.png',fullPage:true});
+            assert.deepEqual(errors,[]);
+            console.log('PASS geometry data and before/after, full/sector, component and graph toggles');
+          }finally{await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sector4-preview
+          path: sector4-preview.png
