@@ -1,0 +1,5070 @@
+{
+  "schema": "sf1906-e66-sector-v1",
+  "base": {
+    "board": [
+      900,
+      600
+    ],
+    "tile": {
+      "currentMm": 50,
+      "reserveMm": 55,
+      "cutAlongEdgeMm": 8,
+      "clearanceMm": 0.5
+    },
+    "web": 6,
+    "track": {
+      "bandMm": 25,
+      "positions": 100
+    },
+    "districts": [
+      {
+        "id": "presidio",
+        "name": "Presidio",
+        "slots": 0,
+        "adjacent": [
+          "outerrichmond",
+          "innerrichmond",
+          "western",
+          "pacific",
+          "marina"
+        ],
+        "label": [
+          353.375,
+          141.25
+        ],
+        "color": "#839b7d"
+      },
+      {
+        "id": "marina",
+        "name": "Marina",
+        "slots": 2,
+        "adjacent": [
+          "presidio",
+          "pacific",
+          "northbeach"
+        ],
+        "label": [
+          503.625,
+          117.75
+        ],
+        "color": "#9cc4d5"
+      },
+      {
+        "id": "northbeach",
+        "name": "North Beach",
+        "slots": 3,
+        "adjacent": [
+          "marina",
+          "pacific",
+          "chinatown",
+          "financial"
+        ],
+        "label": [
+          622.2328431372549,
+          129.25
+        ],
+        "color": "#d9a183"
+      },
+      {
+        "id": "chinatown",
+        "name": "Chinatown",
+        "slots": 2,
+        "adjacent": [
+          "northbeach",
+          "financial",
+          "pacific"
+        ],
+        "label": [
+          644.498076923077,
+          167.5
+        ],
+        "color": "#c7887b"
+      },
+      {
+        "id": "pacific",
+        "name": "Pacific Heights",
+        "slots": 4,
+        "adjacent": [
+          "presidio",
+          "marina",
+          "northbeach",
+          "chinatown",
+          "financial",
+          "civic",
+          "western"
+        ],
+        "label": [
+          508.3903846153846,
+          167
+        ],
+        "color": "#b6c798"
+      },
+      {
+        "id": "financial",
+        "name": "Financial District",
+        "slots": 4,
+        "adjacent": [
+          "northbeach",
+          "chinatown",
+          "pacific",
+          "civic",
+          "soma"
+        ],
+        "label": [
+          697.4438775510205,
+          208.5
+        ],
+        "color": "#98b6cc"
+      },
+      {
+        "id": "soma",
+        "name": "SoMa",
+        "slots": 4,
+        "adjacent": [
+          "financial",
+          "civic",
+          "mission",
+          "missionbay"
+        ],
+        "label": [
+          702.1656600517688,
+          312
+        ],
+        "color": "#dca773"
+      },
+      {
+        "id": "civic",
+        "name": "Civic Center",
+        "slots": 4,
+        "adjacent": [
+          "pacific",
+          "western",
+          "financial",
+          "soma",
+          "haight",
+          "mission"
+        ],
+        "label": [
+          561.6528368794326,
+          281.5
+        ],
+        "color": "#e6d3a0"
+      },
+      {
+        "id": "western",
+        "name": "Western Addition",
+        "slots": 5,
+        "adjacent": [
+          "presidio",
+          "innerrichmond",
+          "pacific",
+          "civic",
+          "haight",
+          "park"
+        ],
+        "label": [
+          452.1171171171171,
+          234.25
+        ],
+        "color": "#b9a2c9"
+      },
+      {
+        "id": "innerrichmond",
+        "name": "Inner Richmond",
+        "slots": 4,
+        "adjacent": [
+          "presidio",
+          "outerrichmond",
+          "western",
+          "park"
+        ],
+        "label": [
+          310.8390151515151,
+          215.75
+        ],
+        "color": "#c5c6a9"
+      },
+      {
+        "id": "outerrichmond",
+        "name": "Outer Richmond",
+        "slots": 4,
+        "adjacent": [
+          "presidio",
+          "innerrichmond",
+          "park"
+        ],
+        "label": [
+          178.42857142857144,
+          232
+        ],
+        "color": "#cbb082"
+      },
+      {
+        "id": "haight",
+        "name": "Haight-Ashbury",
+        "slots": 5,
+        "adjacent": [
+          "park",
+          "western",
+          "civic",
+          "innersunset",
+          "mission"
+        ],
+        "label": [
+          447.67857142857144,
+          317.5
+        ],
+        "color": "#c6a477"
+      },
+      {
+        "id": "innersunset",
+        "name": "Inner Sunset",
+        "slots": 3,
+        "adjacent": [
+          "park",
+          "sunset",
+          "haight",
+          "mission",
+          "noe",
+          "twinpeaks"
+        ],
+        "label": [
+          344.52604166666663,
+          400.75
+        ],
+        "color": "#d5aa80"
+      },
+      {
+        "id": "sunset",
+        "name": "Outer Sunset",
+        "slots": 4,
+        "adjacent": [
+          "park",
+          "innersunset",
+          "twinpeaks"
+        ],
+        "label": [
+          206.52777777777777,
+          433
+        ],
+        "color": "#e5cb91"
+      },
+      {
+        "id": "mission",
+        "name": "Mission",
+        "slots": 5,
+        "adjacent": [
+          "soma",
+          "civic",
+          "haight",
+          "innersunset",
+          "noe",
+          "bernal",
+          "missionbay",
+          "potrero"
+        ],
+        "label": [
+          530.75,
+          377
+        ],
+        "color": "#c88f83"
+      },
+      {
+        "id": "missionbay",
+        "name": "Mission Bay",
+        "slots": 4,
+        "adjacent": [
+          "soma",
+          "mission",
+          "potrero"
+        ],
+        "label": [
+          741.7738636363636,
+          390.5
+        ],
+        "color": "#9dc4d8"
+      },
+      {
+        "id": "potrero",
+        "name": "Potrero",
+        "slots": 4,
+        "adjacent": [
+          "missionbay",
+          "mission",
+          "bernal"
+        ],
+        "label": [
+          743.859375,
+          501.75
+        ],
+        "color": "#82b2a1"
+      },
+      {
+        "id": "noe",
+        "name": "Noe Valley",
+        "slots": 5,
+        "adjacent": [
+          "innersunset",
+          "mission",
+          "bernal",
+          "twinpeaks"
+        ],
+        "label": [
+          465.4781746031746,
+          471.5
+        ],
+        "color": "#b1c0a3"
+      },
+      {
+        "id": "bernal",
+        "name": "Bernal Heights",
+        "slots": 4,
+        "adjacent": [
+          "mission",
+          "noe",
+          "potrero"
+        ],
+        "label": [
+          576.0635673624288,
+          507
+        ],
+        "color": "#c1b58b"
+      },
+      {
+        "id": "park",
+        "name": "Golden Gate Park",
+        "slots": 0,
+        "adjacent": [
+          "outerrichmond",
+          "innerrichmond",
+          "western",
+          "haight",
+          "innersunset",
+          "sunset"
+        ],
+        "label": [
+          248.20527859237535,
+          315
+        ],
+        "color": "#91a77e"
+      },
+      {
+        "id": "twinpeaks",
+        "name": "Twin Peaks",
+        "slots": 0,
+        "adjacent": [
+          "innersunset",
+          "sunset",
+          "noe"
+        ],
+        "label": [
+          343.7678571428571,
+          471
+        ],
+        "color": "#b9a68c"
+      }
+    ],
+    "objects": [
+      {
+        "id": "marina-1",
+        "district": "marina",
+        "type": 0,
+        "x": 512.5,
+        "y": 117.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "marina-2",
+        "district": "marina",
+        "type": 0,
+        "x": 567.5,
+        "y": 117.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "northbeach-1",
+        "district": "northbeach",
+        "type": 0,
+        "x": 705,
+        "y": 200,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "northbeach-2",
+        "district": "northbeach",
+        "type": 0,
+        "x": 567.5,
+        "y": 112.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "northbeach-3",
+        "district": "northbeach",
+        "type": 0,
+        "x": 632.5,
+        "y": 125,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "chinatown-1",
+        "district": "chinatown",
+        "type": 0,
+        "x": 640,
+        "y": 165,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "chinatown-2",
+        "district": "chinatown",
+        "type": 0,
+        "x": 695,
+        "y": 167.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "pacific-1",
+        "district": "pacific",
+        "type": 0,
+        "x": 457.5,
+        "y": 177.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "pacific-3",
+        "district": "pacific",
+        "type": 0,
+        "x": 567.5,
+        "y": 175,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "pacific-4",
+        "district": "pacific",
+        "type": 0,
+        "x": 512.5,
+        "y": 172.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "pacific-5",
+        "district": "pacific",
+        "type": 0,
+        "x": 542.5,
+        "y": 125,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "financial-1",
+        "district": "financial",
+        "type": 0,
+        "x": 647.5,
+        "y": 205,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "financial-2",
+        "district": "financial",
+        "type": 0,
+        "x": 702.5,
+        "y": 210,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "financial-3",
+        "district": "financial",
+        "type": 0,
+        "x": 757.5,
+        "y": 222.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "financial-4",
+        "district": "financial",
+        "type": 0,
+        "x": 730,
+        "y": 162.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "soma-1",
+        "district": "soma",
+        "type": 0,
+        "x": 655,
+        "y": 265,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "soma-2",
+        "district": "soma",
+        "type": 0,
+        "x": 765,
+        "y": 265,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "soma-4",
+        "district": "soma",
+        "type": 0,
+        "x": 632.5,
+        "y": 335,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "soma-5",
+        "district": "soma",
+        "type": 0,
+        "x": 670,
+        "y": 377.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "civic-1",
+        "district": "civic",
+        "type": 0,
+        "x": 530,
+        "y": 335,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "civic-3",
+        "district": "civic",
+        "type": 0,
+        "x": 512.5,
+        "y": 265,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "civic-4",
+        "district": "civic",
+        "type": 0,
+        "x": 632.5,
+        "y": 227.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "civic-5",
+        "district": "civic",
+        "type": 0,
+        "x": 567.5,
+        "y": 262.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "western-1",
+        "district": "western",
+        "type": 0,
+        "x": 447.5,
+        "y": 237.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "western-2",
+        "district": "western",
+        "type": 0,
+        "x": 502.5,
+        "y": 237.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "western-3",
+        "district": "western",
+        "type": 0,
+        "x": 540,
+        "y": 195,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "western-4",
+        "district": "western",
+        "type": 0,
+        "x": 392.5,
+        "y": 220,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "western-5",
+        "district": "western",
+        "type": 0,
+        "x": 475,
+        "y": 190,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "innerrichmond-1",
+        "district": "innerrichmond",
+        "type": 0,
+        "x": 360,
+        "y": 180,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "innerrichmond-2",
+        "district": "innerrichmond",
+        "type": 0,
+        "x": 377.5,
+        "y": 265,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "innerrichmond-3",
+        "district": "innerrichmond",
+        "type": 0,
+        "x": 332.5,
+        "y": 227.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "innerrichmond-4",
+        "district": "innerrichmond",
+        "type": 0,
+        "x": 267.5,
+        "y": 237.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "outerrichmond-2",
+        "district": "outerrichmond",
+        "type": 0,
+        "x": 152.5,
+        "y": 187.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "outerrichmond-3",
+        "district": "outerrichmond",
+        "type": 0,
+        "x": 185,
+        "y": 232.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "outerrichmond-4",
+        "district": "outerrichmond",
+        "type": 0,
+        "x": 240,
+        "y": 232.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "outerrichmond-5",
+        "district": "outerrichmond",
+        "type": 0,
+        "x": 130,
+        "y": 242.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "haight-1",
+        "district": "haight",
+        "type": 0,
+        "x": 412.5,
+        "y": 335,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "haight-2",
+        "district": "haight",
+        "type": 0,
+        "x": 435,
+        "y": 265,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "haight-3",
+        "district": "haight",
+        "type": 0,
+        "x": 357.5,
+        "y": 340,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "haight-4",
+        "district": "haight",
+        "type": 0,
+        "x": 490,
+        "y": 265,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "haight-5",
+        "district": "haight",
+        "type": 0,
+        "x": 467.5,
+        "y": 335,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "innersunset-1",
+        "district": "innersunset",
+        "type": 0,
+        "x": 332.5,
+        "y": 382.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "innersunset-2",
+        "district": "innersunset",
+        "type": 0,
+        "x": 332.5,
+        "y": 445,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "innersunset-3",
+        "district": "innersunset",
+        "type": 0,
+        "x": 387.5,
+        "y": 380,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "sunset-1",
+        "district": "sunset",
+        "type": 0,
+        "x": 162.5,
+        "y": 385,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "sunset-3",
+        "district": "sunset",
+        "type": 0,
+        "x": 227.5,
+        "y": 477.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "sunset-4",
+        "district": "sunset",
+        "type": 0,
+        "x": 172.5,
+        "y": 470,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "sunset-6",
+        "district": "sunset",
+        "type": 0,
+        "x": 205,
+        "y": 425,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "mission-1",
+        "district": "mission",
+        "type": 0,
+        "x": 545,
+        "y": 395,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "mission-2",
+        "district": "mission",
+        "type": 0,
+        "x": 517.5,
+        "y": 442.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "mission-3",
+        "district": "mission",
+        "type": 0,
+        "x": 490,
+        "y": 395,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "mission-4",
+        "district": "mission",
+        "type": 0,
+        "x": 567.5,
+        "y": 342.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "mission-5",
+        "district": "mission",
+        "type": 0,
+        "x": 435,
+        "y": 380,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "missionbay-1",
+        "district": "missionbay",
+        "type": 0,
+        "x": 737.5,
+        "y": 342.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "missionbay-2",
+        "district": "missionbay",
+        "type": 0,
+        "x": 675,
+        "y": 407.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "missionbay-4",
+        "district": "missionbay",
+        "type": 0,
+        "x": 717.5,
+        "y": 447.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "missionbay-5",
+        "district": "missionbay",
+        "type": 0,
+        "x": 820,
+        "y": 405,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "potrero-1",
+        "district": "potrero",
+        "type": 0,
+        "x": 690,
+        "y": 490,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "potrero-2",
+        "district": "potrero",
+        "type": 0,
+        "x": 800,
+        "y": 490,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "potrero-4",
+        "district": "potrero",
+        "type": 0,
+        "x": 662.5,
+        "y": 442.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "potrero-5",
+        "district": "potrero",
+        "type": 0,
+        "x": 745,
+        "y": 490,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "noe-1",
+        "district": "noe",
+        "type": 0,
+        "x": 505,
+        "y": 462.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "noe-2",
+        "district": "noe",
+        "type": 0,
+        "x": 410,
+        "y": 425,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "noe-3",
+        "district": "noe",
+        "type": 0,
+        "x": 450,
+        "y": 470,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "noe-4",
+        "district": "noe",
+        "type": 0,
+        "x": 465,
+        "y": 415,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "noe-5",
+        "district": "noe",
+        "type": 0,
+        "x": 482.5,
+        "y": 515,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "bernal-1",
+        "district": "bernal",
+        "type": 0,
+        "x": 567.5,
+        "y": 432.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "bernal-2",
+        "district": "bernal",
+        "type": 0,
+        "x": 567.5,
+        "y": 507.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "bernal-3",
+        "district": "bernal",
+        "type": 0,
+        "x": 522.5,
+        "y": 470,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "bernal-4",
+        "district": "bernal",
+        "type": 0,
+        "x": 512.5,
+        "y": 527.5,
+        "w": 48.63139720814412,
+        "h": 56.15470053837925
+      },
+      {
+        "id": "Broadway",
+        "district": "northbeach",
+        "type": 1,
+        "x": 695,
+        "y": 150,
+        "w": 48,
+        "h": 30
+      },
+      {
+        "id": "Pacific Mail",
+        "district": "soma",
+        "type": 1,
+        "x": 777.5,
+        "y": 327.5,
+        "w": 48,
+        "h": 30
+      },
+      {
+        "id": "SP Railway",
+        "district": "soma",
+        "type": 1,
+        "x": 710,
+        "y": 277.5,
+        "w": 48,
+        "h": 30
+      },
+      {
+        "id": "China Basin",
+        "district": "missionbay",
+        "type": 1,
+        "x": 792.5,
+        "y": 355,
+        "w": 48,
+        "h": 30
+      },
+      {
+        "id": "Union Iron",
+        "district": "potrero",
+        "type": 1,
+        "x": 795,
+        "y": 540,
+        "w": 48,
+        "h": 30
+      },
+      {
+        "id": "Quarry",
+        "district": "noe",
+        "type": 1,
+        "x": 432.5,
+        "y": 517.5,
+        "w": 38,
+        "h": 24
+      },
+      {
+        "id": "Engle",
+        "district": "marina",
+        "type": 1,
+        "x": 462.5,
+        "y": 125,
+        "w": 38,
+        "h": 24
+      },
+      {
+        "id": "Axford",
+        "district": "mission",
+        "type": 1,
+        "x": 572.5,
+        "y": 437.5,
+        "w": 38,
+        "h": 24
+      },
+      {
+        "id": "marina-scale",
+        "district": "marina",
+        "type": 2,
+        "x": 457.5,
+        "y": 162.5,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "northbeach-scale",
+        "district": "northbeach",
+        "type": 2,
+        "x": 552.5,
+        "y": 165,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "chinatown-scale",
+        "district": "chinatown",
+        "type": 2,
+        "x": 575,
+        "y": 165,
+        "w": 22,
+        "h": 62,
+        "layout": 0
+      },
+      {
+        "id": "pacific-scale",
+        "district": "pacific",
+        "type": 2,
+        "x": 462.5,
+        "y": 125,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "financial-scale",
+        "district": "financial",
+        "type": 2,
+        "x": 695,
+        "y": 262.5,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "soma-scale",
+        "district": "soma",
+        "type": 2,
+        "x": 705,
+        "y": 325,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "civic-scale",
+        "district": "civic",
+        "type": 2,
+        "x": 552.5,
+        "y": 210,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "western-scale",
+        "district": "western",
+        "type": 2,
+        "x": 380,
+        "y": 275,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "innerrichmond-scale",
+        "district": "innerrichmond",
+        "type": 2,
+        "x": 252.5,
+        "y": 185,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "outerrichmond-scale",
+        "district": "outerrichmond",
+        "type": 2,
+        "x": 227.5,
+        "y": 180,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "haight-scale",
+        "district": "haight",
+        "type": 2,
+        "x": 517.5,
+        "y": 347.5,
+        "w": 22,
+        "h": 62,
+        "layout": 0
+      },
+      {
+        "id": "innersunset-scale",
+        "district": "innersunset",
+        "type": 2,
+        "x": 275,
+        "y": 400,
+        "w": 22,
+        "h": 62,
+        "layout": 0
+      },
+      {
+        "id": "sunset-scale",
+        "district": "sunset",
+        "type": 2,
+        "x": 255,
+        "y": 407.5,
+        "w": 22,
+        "h": 62,
+        "layout": 0
+      },
+      {
+        "id": "mission-scale",
+        "district": "mission",
+        "type": 2,
+        "x": 625,
+        "y": 407.5,
+        "w": 22,
+        "h": 62,
+        "layout": 0
+      },
+      {
+        "id": "missionbay-scale",
+        "district": "missionbay",
+        "type": 2,
+        "x": 747.5,
+        "y": 395,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "potrero-scale",
+        "district": "potrero",
+        "type": 2,
+        "x": 772.5,
+        "y": 437.5,
+        "w": 62,
+        "h": 22,
+        "layout": 0
+      },
+      {
+        "id": "noe-scale",
+        "district": "noe",
+        "type": 2,
+        "x": 360,
+        "y": 420,
+        "w": 22,
+        "h": 62,
+        "layout": 0
+      },
+      {
+        "id": "bernal-scale",
+        "district": "bernal",
+        "type": 2,
+        "x": 625,
+        "y": 502.5,
+        "w": 22,
+        "h": 62,
+        "layout": 0
+      }
+    ]
+  },
+  "layout": {
+    "dia": 50,
+    "profile": "geography-sections",
+    "score": 187.89222172792427,
+    "blocks": [
+      {
+        "id": "western",
+        "x": 193.39745962155612,
+        "y": 91.69059892324151,
+        "w": 100.60254037844388,
+        "h": 202.3094010767585,
+        "items": [
+          {
+            "id": "western-1",
+            "district": "western",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-2",
+            "district": "western",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-3",
+            "district": "western",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-4",
+            "district": "western",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-5",
+            "district": "western",
+            "type": 0,
+            "x": 35.30127018922194,
+            "y": 163.3094010767585,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-scale",
+            "district": "western",
+            "type": 2,
+            "x": 75.4519052838329,
+            "y": 163.3094010767585,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "innerrichmond",
+        "x": 115.39745962155612,
+        "y": 25.38119784648302,
+        "w": 78,
+        "h": 268.618802153517,
+        "items": [
+          {
+            "id": "innerrichmond-1",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-2",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-3",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 152.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-4",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 210.04145188432736,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-scale",
+            "district": "innerrichmond",
+            "type": 2,
+            "x": 39,
+            "y": 253.61880215351698,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "outerrichmond",
+        "x": 35.096189432334185,
+        "y": 34.535898384862264,
+        "w": 80.30127018922194,
+        "h": 259.46410161513774,
+        "items": [
+          {
+            "id": "outerrichmond-2",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 49,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-scale",
+            "district": "outerrichmond",
+            "type": 2,
+            "x": 65.30127018922194,
+            "y": 49,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "outerrichmond-3",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 116.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-4",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 173.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-5",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 230.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ]
+      },
+      {
+        "id": "presidio",
+        "x": 193.39745962155612,
+        "y": 29.69059892324151,
+        "w": 75,
+        "h": 62,
+        "items": []
+      },
+      {
+        "id": "haight",
+        "x": 306,
+        "y": 196.84529946162075,
+        "w": 251.5063509461097,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "haight-1",
+            "district": "haight",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-2",
+            "district": "haight",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-3",
+            "district": "haight",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-4",
+            "district": "haight",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-5",
+            "district": "haight",
+            "type": 0,
+            "x": 226.35571585149873,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-scale",
+            "district": "haight",
+            "type": 2,
+            "x": 125.75317547305485,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "pacific",
+        "x": 314.79491924311225,
+        "y": 126.42264973081038,
+        "w": 279.20508075688775,
+        "h": 67.15470053837925,
+        "items": [
+          {
+            "id": "pacific-1",
+            "district": "pacific",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-3",
+            "district": "pacific",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-4",
+            "district": "pacific",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-5",
+            "district": "pacific",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-scale",
+            "district": "pacific",
+            "type": 2,
+            "x": 240.20508075688775,
+            "y": 38.57735026918962,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "chinatown",
+        "x": 493.3974596215561,
+        "y": 25,
+        "w": 100.60254037844388,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "chinatown-1",
+            "district": "chinatown",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "chinatown-2",
+            "district": "chinatown",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "chinatown-scale",
+            "district": "chinatown",
+            "type": 2,
+            "x": 50.30127018922194,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "marina",
+        "x": 364,
+        "y": 26.422649730810377,
+        "w": 122,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "marina-1",
+            "district": "marina",
+            "type": 0,
+            "x": 35.84936490538903,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "marina-2",
+            "district": "marina",
+            "type": 0,
+            "x": 86.15063509461098,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Engle",
+            "district": "marina",
+            "type": 1,
+            "x": 22,
+            "y": 82.15470053837925,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "marina-scale",
+            "district": "marina",
+            "type": 2,
+            "x": 83,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "financial",
+        "x": 759.849364905389,
+        "y": 34.535898384862264,
+        "w": 80.30127018922194,
+        "h": 259.46410161513774,
+        "items": [
+          {
+            "id": "financial-1",
+            "district": "financial",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 49,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-scale",
+            "district": "financial",
+            "type": 2,
+            "x": 65.30127018922194,
+            "y": 49,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "financial-2",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 116.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-3",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 173.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-4",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 230.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ]
+      },
+      {
+        "id": "northbeach",
+        "x": 608.9455543377233,
+        "y": 25,
+        "w": 150.9038105676658,
+        "h": 103.15470053837925,
+        "items": [
+          {
+            "id": "northbeach-1",
+            "district": "northbeach",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "northbeach-2",
+            "district": "northbeach",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "northbeach-3",
+            "district": "northbeach",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Broadway",
+            "district": "northbeach",
+            "type": 1,
+            "x": 36.4519052838329,
+            "y": 85.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "northbeach-scale",
+            "district": "northbeach",
+            "type": 2,
+            "x": 102.4519052838329,
+            "y": 85.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "soma",
+        "x": 608.9455543377233,
+        "y": 133.6905989232415,
+        "w": 150.9038105676658,
+        "h": 160.3094010767585,
+        "items": [
+          {
+            "id": "soma-1",
+            "district": "soma",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-2",
+            "district": "soma",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-4",
+            "district": "soma",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-5",
+            "district": "soma",
+            "type": 0,
+            "x": 48.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Pacific Mail",
+            "district": "soma",
+            "type": 1,
+            "x": 100.60254037844388,
+            "y": 95.73205080756887,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "SP Railway",
+            "district": "soma",
+            "type": 1,
+            "x": 36.4519052838329,
+            "y": 142.3094010767585,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "soma-scale",
+            "district": "soma",
+            "type": 2,
+            "x": 102.4519052838329,
+            "y": 142.3094010767585,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "innersunset",
+        "x": 153,
+        "y": 395,
+        "w": 141,
+        "h": 149,
+        "items": [
+          {
+            "id": "innersunset-1",
+            "district": "innersunset",
+            "type": 0,
+            "x": 41,
+            "y": 35,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innersunset-scale",
+            "district": "innersunset",
+            "type": 2,
+            "x": 92,
+            "y": 103,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "innersunset-2",
+            "district": "innersunset",
+            "type": 0,
+            "x": 92,
+            "y": 35,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innersunset-3",
+            "district": "innersunset",
+            "type": 0,
+            "x": 42,
+            "y": 93,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ],
+        "polygon": [
+          [
+            153,
+            399
+          ],
+          [
+            294,
+            395
+          ],
+          [
+            274,
+            407
+          ],
+          [
+            274,
+            457
+          ],
+          [
+            263,
+            466
+          ],
+          [
+            263,
+            544
+          ],
+          [
+            252,
+            544
+          ],
+          [
+            224,
+            540
+          ],
+          [
+            190,
+            530
+          ],
+          [
+            160,
+            516
+          ],
+          [
+            153,
+            480
+          ]
+        ]
+      },
+      {
+        "id": "sunset",
+        "x": 29,
+        "y": 398,
+        "w": 131,
+        "h": 177,
+        "items": [
+          {
+            "id": "sunset-1",
+            "district": "sunset",
+            "type": 0,
+            "x": 32,
+            "y": 41,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-3",
+            "district": "sunset",
+            "type": 0,
+            "x": 83,
+            "y": 41,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-4",
+            "district": "sunset",
+            "type": 0,
+            "x": 32,
+            "y": 99,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-6",
+            "district": "sunset",
+            "type": 0,
+            "x": 83,
+            "y": 99,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-scale",
+            "district": "sunset",
+            "type": 2,
+            "x": 62,
+            "y": 152,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ],
+        "polygon": [
+          [
+            35,
+            398
+          ],
+          [
+            153,
+            399
+          ],
+          [
+            153,
+            480
+          ],
+          [
+            160,
+            516
+          ],
+          [
+            148,
+            542
+          ],
+          [
+            143,
+            575
+          ],
+          [
+            43,
+            575
+          ],
+          [
+            35,
+            520
+          ],
+          [
+            29,
+            453
+          ]
+        ]
+      },
+      {
+        "id": "park",
+        "x": 28,
+        "y": 355,
+        "w": 266,
+        "h": 44,
+        "items": [],
+        "polygon": [
+          [
+            35,
+            365
+          ],
+          [
+            93,
+            359
+          ],
+          [
+            205,
+            358
+          ],
+          [
+            294,
+            355
+          ],
+          [
+            294,
+            395
+          ],
+          [
+            153,
+            399
+          ],
+          [
+            35,
+            398
+          ],
+          [
+            28,
+            385
+          ]
+        ]
+      },
+      {
+        "id": "twinpeaks",
+        "x": 143,
+        "y": 516,
+        "w": 120,
+        "h": 59,
+        "items": [],
+        "polygon": [
+          [
+            160,
+            516
+          ],
+          [
+            190,
+            530
+          ],
+          [
+            224,
+            540
+          ],
+          [
+            252,
+            544
+          ],
+          [
+            263,
+            544
+          ],
+          [
+            263,
+            575
+          ],
+          [
+            143,
+            575
+          ],
+          [
+            148,
+            542
+          ]
+        ]
+      },
+      {
+        "id": "noe",
+        "x": 263,
+        "y": 457,
+        "w": 193.9038105676658,
+        "h": 118,
+        "items": [
+          {
+            "id": "noe-1",
+            "district": "noe",
+            "type": 0,
+            "x": 68.15063509461095,
+            "y": 32.267949192431104,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-2",
+            "district": "noe",
+            "type": 0,
+            "x": 118.4519052838329,
+            "y": 32.267949192431104,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-3",
+            "district": "noe",
+            "type": 0,
+            "x": 168.75317547305485,
+            "y": 32.267949192431104,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-4",
+            "district": "noe",
+            "type": 0,
+            "x": 68.15063509461095,
+            "y": 89.42264973081035,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-5",
+            "district": "noe",
+            "type": 0,
+            "x": 118.4519052838329,
+            "y": 89.42264973081035,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Quarry",
+            "district": "noe",
+            "type": 1,
+            "x": 168.75317547305485,
+            "y": 89.42264973081035,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "noe-scale",
+            "district": "noe",
+            "type": 2,
+            "x": 15.5,
+            "y": 48,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ],
+        "polygon": [
+          [
+            274,
+            457
+          ],
+          [
+            456.9038105676658,
+            457
+          ],
+          [
+            456.9038105676658,
+            575
+          ],
+          [
+            263,
+            575
+          ],
+          [
+            263,
+            544
+          ],
+          [
+            263,
+            466
+          ]
+        ]
+      },
+      {
+        "id": "civic",
+        "x": 314.79491924311225,
+        "y": 306,
+        "w": 279.20508075688775,
+        "h": 67.15470053837925,
+        "items": [
+          {
+            "id": "civic-1",
+            "district": "civic",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-3",
+            "district": "civic",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-4",
+            "district": "civic",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-5",
+            "district": "civic",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-scale",
+            "district": "civic",
+            "type": 2,
+            "x": 240.20508075688775,
+            "y": 38.57735026918962,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "mission",
+        "x": 274,
+        "y": 373.15470053837925,
+        "w": 313.5063509461096,
+        "h": 122,
+        "items": [
+          {
+            "id": "mission-1",
+            "district": "mission",
+            "type": 0,
+            "x": 57.15063509461095,
+            "y": 55.267949192431104,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-2",
+            "district": "mission",
+            "type": 0,
+            "x": 107.4519052838329,
+            "y": 55.267949192431104,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-3",
+            "district": "mission",
+            "type": 0,
+            "x": 157.75317547305485,
+            "y": 55.267949192431104,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-4",
+            "district": "mission",
+            "type": 0,
+            "x": 208.05444566227675,
+            "y": 28.57735026918965,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-5",
+            "district": "mission",
+            "type": 0,
+            "x": 258.35571585149864,
+            "y": 28.57735026918965,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Axford",
+            "district": "mission",
+            "type": 1,
+            "x": 298.5063509461096,
+            "y": 100,
+            "w": 24,
+            "h": 38
+          },
+          {
+            "id": "mission-scale",
+            "district": "mission",
+            "type": 2,
+            "x": 298.5063509461096,
+            "y": 39,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ],
+        "polygon": [
+          [
+            306,
+            399
+          ],
+          [
+            456.9038105676658,
+            399
+          ],
+          [
+            456.9038105676658,
+            373.15470053837925
+          ],
+          [
+            587.5063509461096,
+            373.15470053837925
+          ],
+          [
+            587.5063509461096,
+            495.15470053837925
+          ],
+          [
+            557.5063509461096,
+            495.15470053837925
+          ],
+          [
+            557.5063509461096,
+            430.30940107675855
+          ],
+          [
+            456.9038105676658,
+            430.30940107675855
+          ],
+          [
+            456.9038105676658,
+            457
+          ],
+          [
+            274,
+            457
+          ],
+          [
+            274,
+            407
+          ],
+          [
+            294,
+            395
+          ]
+        ]
+      },
+      {
+        "id": "missionbay",
+        "x": 673.7949192431122,
+        "y": 313.42264973081035,
+        "w": 201.20508075688775,
+        "h": 103.15470053837925,
+        "items": [
+          {
+            "id": "missionbay-1",
+            "district": "missionbay",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-2",
+            "district": "missionbay",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-4",
+            "district": "missionbay",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-5",
+            "district": "missionbay",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "China Basin",
+            "district": "missionbay",
+            "type": 1,
+            "x": 61.60254037844388,
+            "y": 85.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "missionbay-scale",
+            "district": "missionbay",
+            "type": 2,
+            "x": 127.60254037844388,
+            "y": 85.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "bernal",
+        "x": 456.9038105676658,
+        "y": 430.30940107675855,
+        "w": 100.60254037844379,
+        "h": 144.69059892324145,
+        "items": [
+          {
+            "id": "bernal-1",
+            "district": "bernal",
+            "type": 0,
+            "x": 25.150635094610948,
+            "y": 28.577350269189594,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-2",
+            "district": "bernal",
+            "type": 0,
+            "x": 75.45190528383284,
+            "y": 28.577350269189594,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-3",
+            "district": "bernal",
+            "type": 0,
+            "x": 25.150635094610948,
+            "y": 85.7320508075689,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-4",
+            "district": "bernal",
+            "type": 0,
+            "x": 75.45190528383284,
+            "y": 85.7320508075689,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-scale",
+            "district": "bernal",
+            "type": 2,
+            "x": 50.301270189221896,
+            "y": 129.30940107675855,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ],
+        "polygon": [
+          [
+            456.9038105676658,
+            430.30940107675855
+          ],
+          [
+            557.5063509461096,
+            430.30940107675855
+          ],
+          [
+            557.5063509461096,
+            544.6188021535171
+          ],
+          [
+            546.2050807568877,
+            547.6188021535171
+          ],
+          [
+            546.2050807568877,
+            575
+          ],
+          [
+            456.9038105676658,
+            575
+          ]
+        ]
+      },
+      {
+        "id": "potrero",
+        "x": 706.6025403784439,
+        "y": 427.42264973081035,
+        "w": 150.9038105676658,
+        "h": 145.15470053837925,
+        "items": [
+          {
+            "id": "potrero-1",
+            "district": "potrero",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-2",
+            "district": "potrero",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-4",
+            "district": "potrero",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-5",
+            "district": "potrero",
+            "type": 0,
+            "x": 33.45190528383289,
+            "y": 106.15470053837925,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Union Iron",
+            "district": "potrero",
+            "type": 1,
+            "x": 85.60254037844386,
+            "y": 106.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "potrero-scale",
+            "district": "potrero",
+            "type": 2,
+            "x": 127.60254037844386,
+            "y": 106.15470053837925,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ]
+      }
+    ],
+    "quality": {
+      "geo": 69.926648780007,
+      "adj": 41.649537207323085,
+      "direction": 0.14750192991383956,
+      "near": 24,
+      "area": 360143.28917673236,
+      "bounds": [
+        33.94555433772322,
+        25,
+        875,
+        575
+      ]
+    },
+    "trials": 30400,
+    "success": 6900,
+    "verification": {
+      "errors": [],
+      "counts": [
+        70,
+        8,
+        18
+      ],
+      "links": 47
+    }
+  },
+  "originalLayout": {
+    "dia": 50,
+    "profile": "geography-sections",
+    "score": 187.89222172792427,
+    "blocks": [
+      {
+        "id": "western",
+        "x": 193.39745962155612,
+        "y": 91.69059892324151,
+        "w": 100.60254037844388,
+        "h": 202.3094010767585,
+        "items": [
+          {
+            "id": "western-1",
+            "district": "western",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-2",
+            "district": "western",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-3",
+            "district": "western",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-4",
+            "district": "western",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-5",
+            "district": "western",
+            "type": 0,
+            "x": 35.30127018922194,
+            "y": 163.3094010767585,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-scale",
+            "district": "western",
+            "type": 2,
+            "x": 75.4519052838329,
+            "y": 163.3094010767585,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "innerrichmond",
+        "x": 115.39745962155612,
+        "y": 25.38119784648302,
+        "w": 78,
+        "h": 268.618802153517,
+        "items": [
+          {
+            "id": "innerrichmond-1",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-2",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-3",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 152.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-4",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 210.04145188432736,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-scale",
+            "district": "innerrichmond",
+            "type": 2,
+            "x": 39,
+            "y": 253.61880215351698,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "outerrichmond",
+        "x": 35.096189432334185,
+        "y": 34.535898384862264,
+        "w": 80.30127018922194,
+        "h": 259.46410161513774,
+        "items": [
+          {
+            "id": "outerrichmond-2",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 49,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-scale",
+            "district": "outerrichmond",
+            "type": 2,
+            "x": 65.30127018922194,
+            "y": 49,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "outerrichmond-3",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 116.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-4",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 173.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-5",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 230.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ]
+      },
+      {
+        "id": "presidio",
+        "x": 193.39745962155612,
+        "y": 29.69059892324151,
+        "w": 75,
+        "h": 62,
+        "items": []
+      },
+      {
+        "id": "haight",
+        "x": 306,
+        "y": 196.84529946162075,
+        "w": 251.5063509461097,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "haight-1",
+            "district": "haight",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-2",
+            "district": "haight",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-3",
+            "district": "haight",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-4",
+            "district": "haight",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-5",
+            "district": "haight",
+            "type": 0,
+            "x": 226.35571585149873,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-scale",
+            "district": "haight",
+            "type": 2,
+            "x": 125.75317547305485,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "pacific",
+        "x": 314.79491924311225,
+        "y": 126.42264973081038,
+        "w": 279.20508075688775,
+        "h": 67.15470053837925,
+        "items": [
+          {
+            "id": "pacific-1",
+            "district": "pacific",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-3",
+            "district": "pacific",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-4",
+            "district": "pacific",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-5",
+            "district": "pacific",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-scale",
+            "district": "pacific",
+            "type": 2,
+            "x": 240.20508075688775,
+            "y": 38.57735026918962,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "chinatown",
+        "x": 493.3974596215561,
+        "y": 25,
+        "w": 100.60254037844388,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "chinatown-1",
+            "district": "chinatown",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "chinatown-2",
+            "district": "chinatown",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "chinatown-scale",
+            "district": "chinatown",
+            "type": 2,
+            "x": 50.30127018922194,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "marina",
+        "x": 364,
+        "y": 26.422649730810377,
+        "w": 122,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "marina-1",
+            "district": "marina",
+            "type": 0,
+            "x": 35.84936490538903,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "marina-2",
+            "district": "marina",
+            "type": 0,
+            "x": 86.15063509461098,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Engle",
+            "district": "marina",
+            "type": 1,
+            "x": 22,
+            "y": 82.15470053837925,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "marina-scale",
+            "district": "marina",
+            "type": 2,
+            "x": 83,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "financial",
+        "x": 759.849364905389,
+        "y": 34.535898384862264,
+        "w": 80.30127018922194,
+        "h": 259.46410161513774,
+        "items": [
+          {
+            "id": "financial-1",
+            "district": "financial",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 49,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-scale",
+            "district": "financial",
+            "type": 2,
+            "x": 65.30127018922194,
+            "y": 49,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "financial-2",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 116.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-3",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 173.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-4",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 230.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ]
+      },
+      {
+        "id": "northbeach",
+        "x": 608.9455543377233,
+        "y": 25,
+        "w": 150.9038105676658,
+        "h": 103.15470053837925,
+        "items": [
+          {
+            "id": "northbeach-1",
+            "district": "northbeach",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "northbeach-2",
+            "district": "northbeach",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "northbeach-3",
+            "district": "northbeach",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Broadway",
+            "district": "northbeach",
+            "type": 1,
+            "x": 36.4519052838329,
+            "y": 85.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "northbeach-scale",
+            "district": "northbeach",
+            "type": 2,
+            "x": 102.4519052838329,
+            "y": 85.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "soma",
+        "x": 608.9455543377233,
+        "y": 133.6905989232415,
+        "w": 150.9038105676658,
+        "h": 160.3094010767585,
+        "items": [
+          {
+            "id": "soma-1",
+            "district": "soma",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-2",
+            "district": "soma",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-4",
+            "district": "soma",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-5",
+            "district": "soma",
+            "type": 0,
+            "x": 48.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Pacific Mail",
+            "district": "soma",
+            "type": 1,
+            "x": 100.60254037844388,
+            "y": 95.73205080756887,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "SP Railway",
+            "district": "soma",
+            "type": 1,
+            "x": 36.4519052838329,
+            "y": 142.3094010767585,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "soma-scale",
+            "district": "soma",
+            "type": 2,
+            "x": 102.4519052838329,
+            "y": 142.3094010767585,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "innersunset",
+        "x": 184.84936490538902,
+        "y": 306,
+        "w": 80.30127018922194,
+        "h": 202.3094010767585,
+        "items": [
+          {
+            "id": "innersunset-1",
+            "district": "innersunset",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 49,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innersunset-scale",
+            "district": "innersunset",
+            "type": 2,
+            "x": 65.30127018922194,
+            "y": 49,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "innersunset-2",
+            "district": "innersunset",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 116.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innersunset-3",
+            "district": "innersunset",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 173.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ]
+      },
+      {
+        "id": "sunset",
+        "x": 33.94555433772322,
+        "y": 392.84529946162075,
+        "w": 150.9038105676658,
+        "h": 124.3094010767585,
+        "items": [
+          {
+            "id": "sunset-1",
+            "district": "sunset",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-3",
+            "district": "sunset",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-4",
+            "district": "sunset",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-6",
+            "district": "sunset",
+            "type": 0,
+            "x": 36.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-scale",
+            "district": "sunset",
+            "type": 2,
+            "x": 100.60254037844388,
+            "y": 95.73205080756887,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "park",
+        "x": 74.84936490538902,
+        "y": 306,
+        "w": 110,
+        "h": 42,
+        "items": []
+      },
+      {
+        "id": "twinpeaks",
+        "x": 224,
+        "y": 508.3094010767585,
+        "w": 70,
+        "h": 36,
+        "items": []
+      },
+      {
+        "id": "noe",
+        "x": 306,
+        "y": 477.84529946162075,
+        "w": 251.5063509461097,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "noe-1",
+            "district": "noe",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-2",
+            "district": "noe",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-3",
+            "district": "noe",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-4",
+            "district": "noe",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-5",
+            "district": "noe",
+            "type": 0,
+            "x": 226.35571585149873,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Quarry",
+            "district": "noe",
+            "type": 1,
+            "x": 86.75317547305485,
+            "y": 82.15470053837925,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "noe-scale",
+            "district": "noe",
+            "type": 2,
+            "x": 147.75317547305485,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "civic",
+        "x": 314.79491924311225,
+        "y": 306,
+        "w": 279.20508075688775,
+        "h": 67.15470053837925,
+        "items": [
+          {
+            "id": "civic-1",
+            "district": "civic",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-3",
+            "district": "civic",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-4",
+            "district": "civic",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-5",
+            "district": "civic",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-scale",
+            "district": "civic",
+            "type": 2,
+            "x": 240.20508075688775,
+            "y": 38.57735026918962,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "mission",
+        "x": 342.4936490538903,
+        "y": 373.15470053837925,
+        "w": 251.5063509461097,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "mission-1",
+            "district": "mission",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-2",
+            "district": "mission",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-3",
+            "district": "mission",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-4",
+            "district": "mission",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-5",
+            "district": "mission",
+            "type": 0,
+            "x": 226.35571585149873,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Axford",
+            "district": "mission",
+            "type": 1,
+            "x": 86.75317547305485,
+            "y": 82.15470053837925,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "mission-scale",
+            "district": "mission",
+            "type": 2,
+            "x": 147.75317547305485,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "missionbay",
+        "x": 673.7949192431122,
+        "y": 313.42264973081035,
+        "w": 201.20508075688775,
+        "h": 103.15470053837925,
+        "items": [
+          {
+            "id": "missionbay-1",
+            "district": "missionbay",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-2",
+            "district": "missionbay",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-4",
+            "district": "missionbay",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-5",
+            "district": "missionbay",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "China Basin",
+            "district": "missionbay",
+            "type": 1,
+            "x": 61.60254037844388,
+            "y": 85.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "missionbay-scale",
+            "district": "missionbay",
+            "type": 2,
+            "x": 127.60254037844388,
+            "y": 85.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "bernal",
+        "x": 606,
+        "y": 420.6905989232415,
+        "w": 100.60254037844388,
+        "h": 154.3094010767585,
+        "items": [
+          {
+            "id": "bernal-1",
+            "district": "bernal",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-2",
+            "district": "bernal",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-3",
+            "district": "bernal",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-4",
+            "district": "bernal",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-scale",
+            "district": "bernal",
+            "type": 2,
+            "x": 50.30127018922194,
+            "y": 139.3094010767585,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "potrero",
+        "x": 706.6025403784439,
+        "y": 427.42264973081035,
+        "w": 150.9038105676658,
+        "h": 145.15470053837925,
+        "items": [
+          {
+            "id": "potrero-1",
+            "district": "potrero",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-2",
+            "district": "potrero",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-4",
+            "district": "potrero",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-5",
+            "district": "potrero",
+            "type": 0,
+            "x": 33.45190528383289,
+            "y": 106.15470053837925,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Union Iron",
+            "district": "potrero",
+            "type": 1,
+            "x": 85.60254037844386,
+            "y": 106.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "potrero-scale",
+            "district": "potrero",
+            "type": 2,
+            "x": 127.60254037844386,
+            "y": 106.15470053837925,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ]
+      }
+    ],
+    "quality": {
+      "geo": 69.926648780007,
+      "adj": 41.649537207323085,
+      "direction": 0.14750192991383956,
+      "near": 24,
+      "area": 360143.28917673236,
+      "bounds": [
+        33.94555433772322,
+        25,
+        875,
+        575
+      ]
+    },
+    "trials": 30400,
+    "success": 6900,
+    "verification": {
+      "errors": [],
+      "counts": [
+        70,
+        8,
+        18
+      ],
+      "links": 47
+    }
+  },
+  "sector": "bottom-left-and-middle",
+  "districtIds": [
+    "sunset",
+    "innersunset",
+    "park",
+    "twinpeaks",
+    "mission",
+    "noe",
+    "bernal"
+  ],
+  "validation": {
+    "errors": [],
+    "minGap": 5.999999999999936,
+    "minClear": 2.999999999999943,
+    "objects": 96,
+    "localObjects": 28,
+    "internalLinks": [
+      [
+        "bernal",
+        "mission"
+      ],
+      [
+        "bernal",
+        "noe"
+      ],
+      [
+        "innersunset",
+        "mission"
+      ],
+      [
+        "innersunset",
+        "noe"
+      ],
+      [
+        "innersunset",
+        "park"
+      ],
+      [
+        "innersunset",
+        "sunset"
+      ],
+      [
+        "innersunset",
+        "twinpeaks"
+      ],
+      [
+        "mission",
+        "noe"
+      ],
+      [
+        "noe",
+        "twinpeaks"
+      ],
+      [
+        "park",
+        "sunset"
+      ],
+      [
+        "sunset",
+        "twinpeaks"
+      ]
+    ],
+    "externalLinks": [
+      [
+        "innersunset",
+        "haight"
+      ],
+      [
+        "mission",
+        "soma"
+      ],
+      [
+        "mission",
+        "civic"
+      ],
+      [
+        "mission",
+        "haight"
+      ],
+      [
+        "mission",
+        "missionbay"
+      ],
+      [
+        "mission",
+        "potrero"
+      ],
+      [
+        "bernal",
+        "potrero"
+      ],
+      [
+        "park",
+        "outerrichmond"
+      ],
+      [
+        "park",
+        "innerrichmond"
+      ],
+      [
+        "park",
+        "western"
+      ],
+      [
+        "park",
+        "haight"
+      ]
+    ],
+    "freedArea": 7330.639842993194,
+    "unchangedOtherDistricts": true,
+    "oldArea": 64393.966171937696,
+    "newArea": 57063.3263289445,
+    "source": "E6.5.1 verified full map"
+  },
+  "version": "E6.6.3",
+  "previousLayout": {
+    "dia": 50,
+    "profile": "geography-sections",
+    "score": 187.89222172792427,
+    "blocks": [
+      {
+        "id": "western",
+        "x": 193.39745962155612,
+        "y": 91.69059892324151,
+        "w": 100.60254037844388,
+        "h": 202.3094010767585,
+        "items": [
+          {
+            "id": "western-1",
+            "district": "western",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-2",
+            "district": "western",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-3",
+            "district": "western",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-4",
+            "district": "western",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-5",
+            "district": "western",
+            "type": 0,
+            "x": 35.30127018922194,
+            "y": 163.3094010767585,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "western-scale",
+            "district": "western",
+            "type": 2,
+            "x": 75.4519052838329,
+            "y": 163.3094010767585,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "innerrichmond",
+        "x": 115.39745962155612,
+        "y": 25.38119784648302,
+        "w": 78,
+        "h": 268.618802153517,
+        "items": [
+          {
+            "id": "innerrichmond-1",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-2",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-3",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 152.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-4",
+            "district": "innerrichmond",
+            "type": 0,
+            "x": 39,
+            "y": 210.04145188432736,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innerrichmond-scale",
+            "district": "innerrichmond",
+            "type": 2,
+            "x": 39,
+            "y": 253.61880215351698,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "outerrichmond",
+        "x": 35.096189432334185,
+        "y": 34.535898384862264,
+        "w": 80.30127018922194,
+        "h": 259.46410161513774,
+        "items": [
+          {
+            "id": "outerrichmond-2",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 49,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-scale",
+            "district": "outerrichmond",
+            "type": 2,
+            "x": 65.30127018922194,
+            "y": 49,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "outerrichmond-3",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 116.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-4",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 173.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "outerrichmond-5",
+            "district": "outerrichmond",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 230.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ]
+      },
+      {
+        "id": "presidio",
+        "x": 193.39745962155612,
+        "y": 29.69059892324151,
+        "w": 75,
+        "h": 62,
+        "items": []
+      },
+      {
+        "id": "haight",
+        "x": 306,
+        "y": 196.84529946162075,
+        "w": 251.5063509461097,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "haight-1",
+            "district": "haight",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-2",
+            "district": "haight",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-3",
+            "district": "haight",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-4",
+            "district": "haight",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-5",
+            "district": "haight",
+            "type": 0,
+            "x": 226.35571585149873,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "haight-scale",
+            "district": "haight",
+            "type": 2,
+            "x": 125.75317547305485,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "pacific",
+        "x": 314.79491924311225,
+        "y": 126.42264973081038,
+        "w": 279.20508075688775,
+        "h": 67.15470053837925,
+        "items": [
+          {
+            "id": "pacific-1",
+            "district": "pacific",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-3",
+            "district": "pacific",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-4",
+            "district": "pacific",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-5",
+            "district": "pacific",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "pacific-scale",
+            "district": "pacific",
+            "type": 2,
+            "x": 240.20508075688775,
+            "y": 38.57735026918962,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "chinatown",
+        "x": 493.3974596215561,
+        "y": 25,
+        "w": 100.60254037844388,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "chinatown-1",
+            "district": "chinatown",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "chinatown-2",
+            "district": "chinatown",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "chinatown-scale",
+            "district": "chinatown",
+            "type": 2,
+            "x": 50.30127018922194,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "marina",
+        "x": 364,
+        "y": 26.422649730810377,
+        "w": 122,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "marina-1",
+            "district": "marina",
+            "type": 0,
+            "x": 35.84936490538903,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "marina-2",
+            "district": "marina",
+            "type": 0,
+            "x": 86.15063509461098,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Engle",
+            "district": "marina",
+            "type": 1,
+            "x": 22,
+            "y": 82.15470053837925,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "marina-scale",
+            "district": "marina",
+            "type": 2,
+            "x": 83,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "financial",
+        "x": 759.849364905389,
+        "y": 34.535898384862264,
+        "w": 80.30127018922194,
+        "h": 259.46410161513774,
+        "items": [
+          {
+            "id": "financial-1",
+            "district": "financial",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 49,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-scale",
+            "district": "financial",
+            "type": 2,
+            "x": 65.30127018922194,
+            "y": 49,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "financial-2",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 116.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-3",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 173.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "financial-4",
+            "district": "financial",
+            "type": 0,
+            "x": 40.15063509461097,
+            "y": 230.8867513459481,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ]
+      },
+      {
+        "id": "northbeach",
+        "x": 608.9455543377233,
+        "y": 25,
+        "w": 150.9038105676658,
+        "h": 103.15470053837925,
+        "items": [
+          {
+            "id": "northbeach-1",
+            "district": "northbeach",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "northbeach-2",
+            "district": "northbeach",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "northbeach-3",
+            "district": "northbeach",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Broadway",
+            "district": "northbeach",
+            "type": 1,
+            "x": 36.4519052838329,
+            "y": 85.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "northbeach-scale",
+            "district": "northbeach",
+            "type": 2,
+            "x": 102.4519052838329,
+            "y": 85.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "soma",
+        "x": 608.9455543377233,
+        "y": 133.6905989232415,
+        "w": 150.9038105676658,
+        "h": 160.3094010767585,
+        "items": [
+          {
+            "id": "soma-1",
+            "district": "soma",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-2",
+            "district": "soma",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-4",
+            "district": "soma",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "soma-5",
+            "district": "soma",
+            "type": 0,
+            "x": 48.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Pacific Mail",
+            "district": "soma",
+            "type": 1,
+            "x": 100.60254037844388,
+            "y": 95.73205080756887,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "SP Railway",
+            "district": "soma",
+            "type": 1,
+            "x": 36.4519052838329,
+            "y": 142.3094010767585,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "soma-scale",
+            "district": "soma",
+            "type": 2,
+            "x": 102.4519052838329,
+            "y": 142.3094010767585,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "innersunset",
+        "x": 153,
+        "y": 395,
+        "w": 141,
+        "h": 149,
+        "items": [
+          {
+            "id": "innersunset-1",
+            "district": "innersunset",
+            "type": 0,
+            "x": 41,
+            "y": 35,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innersunset-scale",
+            "district": "innersunset",
+            "type": 2,
+            "x": 92,
+            "y": 103,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          },
+          {
+            "id": "innersunset-2",
+            "district": "innersunset",
+            "type": 0,
+            "x": 92,
+            "y": 35,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "innersunset-3",
+            "district": "innersunset",
+            "type": 0,
+            "x": 42,
+            "y": 93,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          }
+        ],
+        "polygon": [
+          [
+            153,
+            399
+          ],
+          [
+            294,
+            395
+          ],
+          [
+            274,
+            407
+          ],
+          [
+            274,
+            457
+          ],
+          [
+            263,
+            466
+          ],
+          [
+            263,
+            544
+          ],
+          [
+            252,
+            544
+          ],
+          [
+            224,
+            540
+          ],
+          [
+            190,
+            530
+          ],
+          [
+            160,
+            516
+          ],
+          [
+            153,
+            480
+          ]
+        ]
+      },
+      {
+        "id": "sunset",
+        "x": 29,
+        "y": 398,
+        "w": 131,
+        "h": 177,
+        "items": [
+          {
+            "id": "sunset-1",
+            "district": "sunset",
+            "type": 0,
+            "x": 32,
+            "y": 41,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-3",
+            "district": "sunset",
+            "type": 0,
+            "x": 83,
+            "y": 41,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-4",
+            "district": "sunset",
+            "type": 0,
+            "x": 32,
+            "y": 99,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-6",
+            "district": "sunset",
+            "type": 0,
+            "x": 83,
+            "y": 99,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "sunset-scale",
+            "district": "sunset",
+            "type": 2,
+            "x": 62,
+            "y": 152,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ],
+        "polygon": [
+          [
+            35,
+            398
+          ],
+          [
+            153,
+            399
+          ],
+          [
+            153,
+            480
+          ],
+          [
+            160,
+            516
+          ],
+          [
+            148,
+            542
+          ],
+          [
+            143,
+            575
+          ],
+          [
+            43,
+            575
+          ],
+          [
+            35,
+            520
+          ],
+          [
+            29,
+            453
+          ]
+        ]
+      },
+      {
+        "id": "park",
+        "x": 28,
+        "y": 355,
+        "w": 266,
+        "h": 44,
+        "items": [],
+        "polygon": [
+          [
+            35,
+            365
+          ],
+          [
+            93,
+            359
+          ],
+          [
+            205,
+            358
+          ],
+          [
+            294,
+            355
+          ],
+          [
+            294,
+            395
+          ],
+          [
+            153,
+            399
+          ],
+          [
+            35,
+            398
+          ],
+          [
+            28,
+            385
+          ]
+        ]
+      },
+      {
+        "id": "twinpeaks",
+        "x": 143,
+        "y": 516,
+        "w": 120,
+        "h": 59,
+        "items": [],
+        "polygon": [
+          [
+            160,
+            516
+          ],
+          [
+            190,
+            530
+          ],
+          [
+            224,
+            540
+          ],
+          [
+            252,
+            544
+          ],
+          [
+            263,
+            544
+          ],
+          [
+            263,
+            575
+          ],
+          [
+            143,
+            575
+          ],
+          [
+            148,
+            542
+          ]
+        ]
+      },
+      {
+        "id": "noe",
+        "x": 306,
+        "y": 477.84529946162075,
+        "w": 251.5063509461097,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "noe-1",
+            "district": "noe",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-2",
+            "district": "noe",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-3",
+            "district": "noe",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-4",
+            "district": "noe",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "noe-5",
+            "district": "noe",
+            "type": 0,
+            "x": 226.35571585149873,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Quarry",
+            "district": "noe",
+            "type": 1,
+            "x": 86.75317547305485,
+            "y": 82.15470053837925,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "noe-scale",
+            "district": "noe",
+            "type": 2,
+            "x": 147.75317547305485,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "civic",
+        "x": 314.79491924311225,
+        "y": 306,
+        "w": 279.20508075688775,
+        "h": 67.15470053837925,
+        "items": [
+          {
+            "id": "civic-1",
+            "district": "civic",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-3",
+            "district": "civic",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-4",
+            "district": "civic",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-5",
+            "district": "civic",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "civic-scale",
+            "district": "civic",
+            "type": 2,
+            "x": 240.20508075688775,
+            "y": 38.57735026918962,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "mission",
+        "x": 342.4936490538903,
+        "y": 373.15470053837925,
+        "w": 251.5063509461097,
+        "h": 97.15470053837925,
+        "items": [
+          {
+            "id": "mission-1",
+            "district": "mission",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-2",
+            "district": "mission",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-3",
+            "district": "mission",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-4",
+            "district": "mission",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "mission-5",
+            "district": "mission",
+            "type": 0,
+            "x": 226.35571585149873,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Axford",
+            "district": "mission",
+            "type": 1,
+            "x": 86.75317547305485,
+            "y": 82.15470053837925,
+            "w": 38,
+            "h": 24
+          },
+          {
+            "id": "mission-scale",
+            "district": "mission",
+            "type": 2,
+            "x": 147.75317547305485,
+            "y": 82.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "missionbay",
+        "x": 673.7949192431122,
+        "y": 313.42264973081035,
+        "w": 201.20508075688775,
+        "h": 103.15470053837925,
+        "items": [
+          {
+            "id": "missionbay-1",
+            "district": "missionbay",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-2",
+            "district": "missionbay",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-4",
+            "district": "missionbay",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "missionbay-5",
+            "district": "missionbay",
+            "type": 0,
+            "x": 176.05444566227678,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "China Basin",
+            "district": "missionbay",
+            "type": 1,
+            "x": 61.60254037844388,
+            "y": 85.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "missionbay-scale",
+            "district": "missionbay",
+            "type": 2,
+            "x": 127.60254037844388,
+            "y": 85.15470053837925,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "bernal",
+        "x": 606,
+        "y": 420.6905989232415,
+        "w": 100.60254037844388,
+        "h": 154.3094010767585,
+        "items": [
+          {
+            "id": "bernal-1",
+            "district": "bernal",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-2",
+            "district": "bernal",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-3",
+            "district": "bernal",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-4",
+            "district": "bernal",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 95.73205080756887,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "bernal-scale",
+            "district": "bernal",
+            "type": 2,
+            "x": 50.30127018922194,
+            "y": 139.3094010767585,
+            "w": 72,
+            "h": 24,
+            "layout": 0
+          }
+        ]
+      },
+      {
+        "id": "potrero",
+        "x": 706.6025403784439,
+        "y": 427.42264973081035,
+        "w": 150.9038105676658,
+        "h": 145.15470053837925,
+        "items": [
+          {
+            "id": "potrero-1",
+            "district": "potrero",
+            "type": 0,
+            "x": 25.15063509461097,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-2",
+            "district": "potrero",
+            "type": 0,
+            "x": 75.4519052838329,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-4",
+            "district": "potrero",
+            "type": 0,
+            "x": 125.75317547305485,
+            "y": 38.57735026918962,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "potrero-5",
+            "district": "potrero",
+            "type": 0,
+            "x": 33.45190528383289,
+            "y": 106.15470053837925,
+            "w": 44.30127018922194,
+            "h": 51.15470053837925
+          },
+          {
+            "id": "Union Iron",
+            "district": "potrero",
+            "type": 1,
+            "x": 85.60254037844386,
+            "y": 106.15470053837925,
+            "w": 48,
+            "h": 30
+          },
+          {
+            "id": "potrero-scale",
+            "district": "potrero",
+            "type": 2,
+            "x": 127.60254037844386,
+            "y": 106.15470053837925,
+            "w": 24,
+            "h": 72,
+            "layout": 0
+          }
+        ]
+      }
+    ],
+    "quality": {
+      "geo": 69.926648780007,
+      "adj": 41.649537207323085,
+      "direction": 0.14750192991383956,
+      "near": 24,
+      "area": 360143.28917673236,
+      "bounds": [
+        33.94555433772322,
+        25,
+        875,
+        575
+      ]
+    },
+    "trials": 30400,
+    "success": 6900,
+    "verification": {
+      "errors": [],
+      "counts": [
+        70,
+        8,
+        18
+      ],
+      "links": 47
+    }
+  }
+}
