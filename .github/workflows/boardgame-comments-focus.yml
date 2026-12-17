@@ -1,0 +1,56 @@
+name: Board-game comments one game at a time
+on:
+  push:
+    branches:
+      - experiment/boardgame-comment-by-game
+    paths:
+      - 'research/boardgame-comments/focus-game.txt'
+      - 'research/boardgame-comments/analyze_bgg_game.py'
+      - '.github/workflows/boardgame-comments-focus.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boardgame-comment-focus
+  cancel-in-progress: false
+
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch public Kaggle archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+            --max-time 600 --max-filesize 3000000000 --retry 1 \
+            'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' \
+            --output input.zip
+          python3 -c 'import zipfile; assert zipfile.is_zipfile("input.zip"), "Kaggle did not return a ZIP archive"'
+      - name: Aggregate every comment for the selected game
+        shell: bash
+        run: |
+          set -euo pipefail
+          game_id=$(cat research/boardgame-comments/focus-game.txt)
+          if ! [[ "$game_id" =~ ^[0-9]+$ ]]; then exit 2; fi
+          python3 research/boardgame-comments/analyze_bgg_game.py input.zip --game-id "$game_id"
+          rm -f input.zip
+          {
+            echo '### Per-game report (aggregate only)'
+            echo
+            echo '```json'
+            cat output/game_summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-focus-aggregate
+          path: output/game_summary.json
+          if-no-files-found: error
+          retention-days: 7
