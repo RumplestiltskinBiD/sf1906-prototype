@@ -1,0 +1,74 @@
+name: E6.8.17 geometry and viewer QA
+on:
+  push:
+    branches: ['experiment/e65-sector-bottom-left']
+    paths: ['e6817-western-marina-pacific.json','SF1906_E6_8_17_western_marina_pacific.html','.github/workflows/e6817-sector-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Validate geometry data and actual viewer
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {resolve} from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import {chromium} from '@playwright/test';
+          const d=JSON.parse(readFileSync('e6817-western-marina-pacific.json'));
+          const old=JSON.parse(readFileSync('e6816-haight-park-swap.json'));
+          assert.equal(d.version,'E6.8.17');
+          assert.deepEqual(d.previousLayout,old.layout);
+          assert.deepEqual(d.base,old.base);
+          const changed=['western','marina','pacific'];
+          const world=(b,i)=>[b.x+i.x,b.y+i.y];
+          const block=(l,id)=>l.blocks.find(b=>b.id===id);
+          const pos=(l,id)=>{const b=l.blocks.find(b=>b.items.some(i=>i.id===id));return world(b,b.items.find(i=>i.id===id));};
+          for(const b of old.layout.blocks.filter(b=>!changed.includes(b.id)))assert.deepEqual(block(d.layout,b.id),b);
+          for(const id of ['western-5','western-scale','marina-1','marina-2'])assert.deepEqual(pos(d.layout,id),pos(old.layout,id));
+          for(const id of ['western-1','western-2','western-3','western-4'])assert.ok(pos(d.layout,id)[0]>300&&pos(d.layout,id)[1]<300);
+          assert.ok(pos(d.layout,'Engle')[0]>pos(old.layout,'Engle')[0]);
+          assert.ok(pos(d.layout,'marina-scale')[0]>pos(old.layout,'marina-scale')[0]);
+          assert.ok(pos(d.layout,'pacific-1')[1]<pos(old.layout,'pacific-1')[1]);
+          assert.deepEqual(d.validation.errors,[]);
+          assert.equal(d.validation.internalLinks.length,38);
+          assert.equal(d.layout.blocks.flatMap(b=>b.items).length,96);
+          const browser=await chromium.launch();
+          try{
+            for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+              const page=await browser.newPage({viewport});
+              const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+              await page.goto(pathToFileURL(resolve('SF1906_E6_8_17_western_marina_pacific.html')).href);
+              await page.waitForSelector('[data-id="western"]');
+              assert.equal(await page.locator('#map g[data-id]').count(),21);
+              assert.equal(await page.locator('#map').getAttribute('viewBox'),'0 0 900 600');
+              const after=await page.locator('[data-id="western"] polygon').first().getAttribute('points');
+              await page.click('#before');
+              assert.notEqual(await page.locator('[data-id="western"] polygon').first().getAttribute('points'),after);
+              await page.click('#after');
+              assert.equal(await page.locator('[data-id="western"] polygon').first().getAttribute('points'),after);
+              await page.click('#local');
+              assert.equal(await page.locator('#map').getAttribute('viewBox'),'185 25 425 375');
+              await page.check('#links');await page.uncheck('#links');
+              await page.uncheck('#parts');await page.check('#parts');
+              await page.click('#all');
+              await page.screenshot({path:'e6817-'+viewport.width+'.png',fullPage:true});
+              assert.deepEqual(errors,[]);
+              await page.close();
+            }
+          }finally{await browser.close();}
+          console.log('PASS E6.8.17 viewer and geometry change contract');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e6817-preview
+          path: e6817-*.png
