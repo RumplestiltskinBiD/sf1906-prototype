@@ -1,0 +1,55 @@
+name: Board-game batch 32 full comment analysis
+on:
+  push:
+    branches:
+      - experiment/boardgame-comment-by-game
+    paths:
+      - 'research/boardgame-comments/batch-02-games.json'
+      - '.github/workflows/boardgame-comments-batch-02.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boardgame-comment-batch-02
+  cancel-in-progress: false
+
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch public Kaggle archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+            --max-time 600 --max-filesize 3000000000 --retry 1 \
+            'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' \
+            --output input.zip
+          python3 -c 'import zipfile; assert zipfile.is_zipfile("input.zip"), "Kaggle did not return a ZIP archive"'
+      - name: Analyze chosen editions in one archive pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/boardgame-comments/analyze_bgg_batch.py input.zip research/boardgame-comments/batch-02-games.json
+          rm -f input.zip
+          {
+            echo '### Per-game report (aggregate only)'
+            echo
+            echo '```json'
+            cat output/batch_summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-batch-02-aggregate
+          path: |
+            output/batch_summary.json
+            output/topic_counts.csv
+          if-no-files-found: error
+          retention-days: 7
