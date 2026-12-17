@@ -1,0 +1,57 @@
+name: Full board-game comment corpus
+on:
+  push:
+    branches:
+      - experiment/boardgame-comment-corpus
+    paths:
+      - 'research/boardgame-comments/corpus_bgg_comments.py'
+      - '.github/workflows/boardgame-comment-corpus.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boardgame-comment-corpus-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch BoardGameGeek Reviews archive from Kaggle
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+            --max-time 750 --max-filesize 3000000000 --retry 1 \
+            'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' \
+            --output input.zip
+          python3 -c 'import zipfile; assert zipfile.is_zipfile("input.zip"), "Kaggle did not return a ZIP archive"'
+      - name: Stream every row and build aggregate reports
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/boardgame-comments/corpus_bgg_comments.py input.zip --out output
+          rm -f input.zip
+          {
+            echo '### Full archive, aggregate statistics only'
+            echo
+            echo '```json'
+            cat output/summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-comment-corpus-aggregates
+          path: |
+            output/all_games.csv
+            output/euro_research.csv
+            output/market_priority.csv
+            output/summary.json
+          if-no-files-found: error
+          retention-days: 7
