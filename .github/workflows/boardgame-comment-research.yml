@@ -1,0 +1,88 @@
+name: Board-game comment sample
+on:
+  push:
+    branches:
+      - experiment/boardgame-comment-research
+    paths:
+      - 'research/boardgame-comments/**'
+      - '.github/workflows/boardgame-comment-research.yml'
+  workflow_dispatch:
+    inputs:
+      actual_archive:
+        description: Run against the Kaggle archive instead of synthetic test data
+        type: boolean
+        default: false
+      per_game:
+        description: Maximum comments per game on an archive run
+        type: number
+        default: 100
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comment-sample-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      USE_ARCHIVE: ${{ github.event_name == 'push' || inputs.actual_archive || false }}
+      PER_GAME: ${{ inputs.per_game || 100 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download approved public archive or prepare a synthetic fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$USE_ARCHIVE" == "true" ]]; then
+            curl --fail --silent --show-error --location \
+              --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+              --max-time 540 --max-filesize 3000000000 --retry 1 \
+              'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' \
+              --output input.zip
+            python3 -c 'import zipfile; assert zipfile.is_zipfile("input.zip"), "Kaggle did not return a ZIP archive"'
+          else
+            python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("input.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              lines = ["ID,Name,Rating,Comment"]
+              for i, title in [(224517, "Brass: Birmingham"), (251247, "Barrage"),
+                               (161533, "Lisboa"), (342942, "Ark Nova")]:
+                  lines += [f"{i},{title},{r},Synthetic test observation {r}" for r in (4, 7, 9)]
+              z.writestr("reviews.csv", "\n".join(lines))
+          PY
+          fi
+      - name: Sample and record summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          member=reviews.csv
+          if [[ "$USE_ARCHIVE" == "true" ]]; then member=bgg-26m-reviews.csv; fi
+          python3 research/boardgame-comments/sample_bgg_comments.py input.zip --member "$member" --per-game "$PER_GAME" --out output
+          python3 - <<'PY'
+          import csv, os
+          with open("output/sample_summary.csv", encoding="utf-8-sig", newline="") as src:
+              rows = list(csv.DictReader(src))
+          selected = lambda row: sum(int(row["selected_" + band]) for band in ("low", "mid", "high", "unrated"))
+          if any(not selected(row) for row in rows):
+              raise SystemExit("At least one pilot game had no eligible comments")
+          if os.environ["USE_ARCHIVE"] != "true":
+              assert len(rows) == 4 and all(selected(row) == 3 for row in rows)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              print("### " + ("Kaggle archive" if os.environ["USE_ARCHIVE"] == "true" else "Synthetic smoke test"), file=out)
+              print("| Game | Source rows | Selected |\n|---|---:|---:|", file=out)
+              for row in rows:
+                  print(f'| {row["game"]} | {row["source_rows"]} | {selected(row)} |', file=out)
+          PY
+          rm -f input.zip output/comments_sample.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comment-sample-summary
+          path: output/sample_summary.csv
+          if-no-files-found: error
+          retention-days: 7
