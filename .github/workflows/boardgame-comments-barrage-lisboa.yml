@@ -1,0 +1,53 @@
+name: Barrage and Lisboa full comment analysis
+on:
+  push:
+    branches:
+      - experiment/boardgame-comment-by-game
+    paths:
+      - 'research/boardgame-comments/analyze_barrage_lisboa.py'
+      - '.github/workflows/boardgame-comments-barrage-lisboa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boardgame-comment-barrage-lisboa
+  cancel-in-progress: false
+
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch public Kaggle archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+            --max-time 600 --max-filesize 3000000000 --retry 1 \
+            'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' \
+            --output input.zip
+          python3 -c 'import zipfile; assert zipfile.is_zipfile("input.zip"), "Kaggle did not return a ZIP archive"'
+      - name: Aggregate all comments for both games separately
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/boardgame-comments/analyze_barrage_lisboa.py input.zip
+          rm -f input.zip
+          {
+            echo '### Per-game report (aggregate only)'
+            echo
+            echo '```json'
+            cat output/pair_summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barrage-lisboa-aggregate
+          path: output/pair_summary.json
+          if-no-files-found: error
+          retention-days: 7
