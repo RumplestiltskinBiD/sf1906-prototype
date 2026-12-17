@@ -26,13 +26,13 @@ function render(){
     else if(o.type===2){h+=rect(x-o.w/2,y-o.h/2,o.w,o.h,'rx="1" fill="#f3e8d1" stroke="#796b53" stroke-width=".8"');for(let i=0;i<3;i++){let xx=x+(o.w>o.h?(i-1)*24:0),yy=y+(o.h>o.w?(i-1)*24:0);h+=rect(xx-9,yy-9,18,18,'rx="1.5" fill="'+['#d85c4a','#5b8bd9','#d7a82d'][i]+'" stroke="#52483a" stroke-width=".5"')+text(xx,yy+2.8,['П','У','З'][i],8,'fill="#302d28" font-weight="700"')}}
     else h+=rect(x-o.w/2,y-o.h/2,o.w,o.h,'rx="1" fill="#d5e8e5" stroke="#557577" stroke-width=".7"')+text(x,y+1.5,o.id,5.6,'fill="#294549"'+(o.h>o.w?' transform="rotate(-90 '+x+' '+y+')"':''));
   }
-  let c=center(b);if(!before&&active){c=b.id==='park'?[232,320]:b.id==='sunset'?[94,406]:b.id==='innersunset'?[224,402]:b.id==='mission'?[572.5,452.5]:b.id==='noe'?[285,555]:b.id==='bernal'?[507,489]:b.id==='soma'?[681,406]:b.id==='missionbay'?[682,460]:b.id==='potrero'?[680,520]:b.id==='northbeach'?[655,129]:b.id==='chinatown'?[671,180]:b.id==='financial'?[719,235]:b.id==='civic'?[548,309]:b.id==='haight'?[365,310]:b.id==='western'?[444,237]:b.id==='marina'?[470,31]:b.id==='pacific'?[455,120]:[210,557]}else c=[c[0],b.y+9];
+  let c=center(b);if(!before&&active){c=b.id==='park'?[232,320]:b.id==='sunset'?[94,406]:b.id==='innersunset'?[224,402]:b.id==='mission'?[572.5,452.5]:b.id==='noe'?[285,555]:b.id==='bernal'?[507,489]:b.id==='soma'?[681,406]:b.id==='missionbay'?[682,460]:b.id==='potrero'?[680,520]:b.id==='northbeach'?[655,129]:b.id==='chinatown'?[671,180]:b.id==='financial'?[719,235]:b.id==='civic'?[548,309]:b.id==='haight'?[365,310]:b.id==='western'?[348,294]:b.id==='marina'?[450,35]:b.id==='pacific'?[455,120]:[210,557]}else c=[c[0],b.y+9];
   h+=text(c[0],c[1],d.name,!before&&['mission','noe','bernal'].includes(b.id)?5.8:active?8:7,'fill="#3e392d" font-weight="750" paint-order="stroke" stroke="#fff9e8" stroke-width="1.5"')+'</g>';
  }
  if($('source').checked&&!before)for(const b of DATA.previousLayout.blocks.filter(b=>ids.includes(b.id)))h+=polygon(box(b),'fill="none" stroke="#65558e" stroke-width=".9" stroke-dasharray="3 2" pointer-events="none"');
  if($('links').checked)for(const [a,b] of links){if(local&&!ids.includes(a)&&!ids.includes(b))continue;let p=center(byId[a]),q=center(byId[b]),internal=ids.includes(a)&&ids.includes(b);h+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="'+(internal?'#426e5c':'#ad6943')+'" stroke-width="1.25" stroke-dasharray="'+(internal?'none':'4 3')+'" opacity=".82" pointer-events="none"/>'}
  if($('folds').checked)for(const [x,y,xx,yy] of [[300,0,300,600],[600,0,600,600],[0,300,900,300]])h+='<line x1="'+x+'" y1="'+y+'" x2="'+xx+'" y2="'+yy+'" stroke="#3b4b4d" stroke-width=".9" stroke-dasharray="5 4" pointer-events="none"/>';
- if(local&&!before){h+=text(830,91,'Вода',10,'fill="#35565e"');}
+ if(local&&!before){h+=text(290,50,'Вода',10,'fill="#35565e"');}
  svg.setAttribute('viewBox',east?'490 0 410 600':local?'185 25 425 375':'0 0 900 600');svg.innerHTML=h;
  $('after').classList.toggle('active',!before);$('before').classList.toggle('active',before);$('local').classList.toggle('active',local&&!east);$('all').classList.toggle('active',!local&&!east);$('east').classList.toggle('active',east);
  $('stats').innerHTML=[[62,"Строительных участков"],[48,"Счётчика"],[8,"Логистических объектов"],[0,"Пересечений"],["6 мм","Мин. зазор"],["38/38","Внутренних связей"],["3 мм","Мин. отступ"],["13.89 мм","Pacific выше"]].map(([n,s])=>'<div class="stat"><b>'+n+'</b>'+s+'</div>').join('');
@@ -41,6 +41,6 @@ function render(){
 $('after').onclick=()=>{before=false;render()};$('before').onclick=()=>{before=true;render()};$('local').onclick=()=>{local=true;east=false;render()};$('all').onclick=()=>{local=false;east=false;render()};$('east').onclick=()=>{local=true;east=true;render()};for(const id of ['parts','links','folds','source'])$(id).onchange=render;
 function dl(n,s,t){const u=URL.createObjectURL(new Blob([s],{type:t})),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 $('json').onclick=()=>dl('SF1906_E6_8_17_western_marina_pacific.json',JSON.stringify(DATA,null,2),'application/json');
-$('svg').onclick=()=>{let s=svg.cloneNode(true);s.setAttribute('width',east?'410mm':local?'425mm':'900mm');s.setAttribute('height','600mm');dl('SF1906_E6_8_17_western_marina_pacific.svg',new XMLSerializer().serializeToString(s),'image/svg+xml')};
+$('svg').onclick=()=>{let s=svg.cloneNode(true);s.setAttribute('width',east?'410mm':local?'425mm':'900mm');s.setAttribute('height',local&&!east?'375mm':'600mm');dl('SF1906_E6_8_17_western_marina_pacific.svg',new XMLSerializer().serializeToString(s),'image/svg+xml')};
 render();
 </script></body></html>
