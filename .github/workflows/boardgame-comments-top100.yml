@@ -55,10 +55,10 @@ jobs:
               names = {key(v) for v in [title,*aliases.get(rank,[])]}
               matches = [(i,n) for i,n in rows.items() if key(n) in names and (rank not in pinned or i==pinned[rank])]
               if not matches and rank in pinned and pinned[rank] in rows:
-        matches = [(pinned[rank],rows[pinned[rank]])]
-    if not matches and rank == 44:
-        matches = [(pinned[rank],title)]
-    if len(matches) != 1:
+                  matches = [(pinned[rank],rows[pinned[rank]])]
+              if not matches and rank == 44:
+                  matches = [(pinned[rank],title)]
+              if len(matches) != 1:
                   missing.append([rank,title,matches])
                   continue
               i,n=matches[0]
