@@ -1,0 +1,55 @@
+name: Board-game aggregate synthesis
+on:
+  push:
+    branches: [experiment/boardgame-comment-by-game]
+    paths:
+      - '.github/workflows/boardgame-comment-synthesis.yml'
+      - 'research/boardgame-comments/summarize_topic_counts.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50181754234
+          name: boardgame-batch-01-aggregate
+          path: inputs/1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50185304452
+          name: boardgame-batch-02-aggregate
+          path: inputs/2
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50237593850
+          name: boardgame-batch-03-aggregate
+          path: inputs/3
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50262350049
+          name: boardgame-batch-04-aggregate
+          path: inputs/4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50282594139
+          name: boardgame-top100-aggregate
+          path: inputs/5
+      - run: python3 research/boardgame-comments/summarize_topic_counts.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-comment-synthesis
+          path: synthesis.json
+          if-no-files-found: error
+          retention-days: 7
