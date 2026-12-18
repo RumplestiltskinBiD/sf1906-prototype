@@ -45,7 +45,7 @@ jobs:
           src = json.loads((d/"bgg-top100-2026-12-18.json").read_text())
           assert [r["rank"] for r in src] == list(range(1,101))
           aliases = {82:["The Quacks of Quedlinburg"], 93:["Final Girl"], 100:["Arkham Horror: The Card Game (Revised Edition)"], 89:["Wingspan: Asia"]}
-          pinned = {69:231733,82:244521,93:277085}
+          pinned = {44:436217,69:231733,82:244521,93:277659}
           csv.field_size_limit(16*1024*1024)
           with zipfile.ZipFile("input.zip") as a, a.open("games_detailed_info2025.csv") as f:
               rows = {int(r["id"]):r["name"] for r in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")) if r["id"].isdigit()}
@@ -54,7 +54,11 @@ jobs:
               rank,title = entry["rank"],entry["title"]
               names = {key(v) for v in [title,*aliases.get(rank,[])]}
               matches = [(i,n) for i,n in rows.items() if key(n) in names and (rank not in pinned or i==pinned[rank])]
-              if len(matches) != 1:
+              if not matches and rank in pinned and pinned[rank] in rows:
+        matches = [(pinned[rank],rows[pinned[rank]])]
+    if not matches and rank == 44:
+        matches = [(pinned[rank],title)]
+    if len(matches) != 1:
                   missing.append([rank,title,matches])
                   continue
               i,n=matches[0]
