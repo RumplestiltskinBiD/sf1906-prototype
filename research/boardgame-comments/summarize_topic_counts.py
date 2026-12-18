@@ -5,7 +5,7 @@ groups = {}
 all_games = {}
 for i in range(1,6):
     by_id = defaultdict(dict)
-    with Path(f"inputs/{i}/topic_counts.csv").open(encoding="utf-8-sig", newline="") as f:
+    with next(Path(f"inputs/{i}").rglob("topic_counts.csv")).open(encoding="utf-8-sig", newline="") as f:
         for r in csv.DictReader(f):
             gid = int(r["game_id"])
             t = r["topic"]
