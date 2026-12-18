@@ -1,0 +1,75 @@
+name: Board-game remaining curated cohort analysis
+on:
+  push:
+    branches:
+      - experiment/boardgame-comment-by-game
+    paths:
+      - 'research/boardgame-comments/original-curated-cohorts.json'
+      - '.github/workflows/boardgame-comments-batch-04.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boardgame-comment-batch-04
+  cancel-in-progress: false
+
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch public Kaggle archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+            --max-time 600 --max-filesize 3000000000 --retry 1 \
+            'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' \
+            --output input.zip
+          python3 -c 'import zipfile; assert zipfile.is_zipfile("input.zip"), "Kaggle did not return a ZIP archive"'
+      - name: Analyze chosen editions in one archive pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, io, json, unicodedata, zipfile
+          from pathlib import Path
+          d = Path("research/boardgame-comments")
+          def key(s):
+              return "".join(c for c in unicodedata.normalize("NFKC",s).casefold() if c.isalnum())
+          groups = {}
+          for group, names in json.loads((d/"original-curated-cohorts.json").read_text()).items():
+              for name in names:
+                  groups.setdefault(key(name),set()).add(group)
+          seen = {int(g[0]) for i in range(1,4) for g in json.loads((d/f"batch-{i:02}-games.json").read_text())}
+          csv.field_size_limit(16*1024*1024)
+          with zipfile.ZipFile("input.zip") as a, a.open("games_detailed_info2025.csv") as f:
+              rows = {int(r["id"]):r["name"] for r in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")) if r["id"].isdigit() and r["type"].casefold()=="boardgame" and key(r["name"]) in groups}
+          todo = [[i,title,"; ".join(sorted(groups[key(title)]))] for i,title in sorted(rows.items()) if i not in seen]
+          assert todo and len(todo)==len({r[0] for r in todo})
+          Path("remaining.json").write_text(json.dumps(todo, ensure_ascii=False))
+          print(json.dumps({"curated_metadata":len(rows),"already_covered":len(rows.keys() & seen),"remaining_candidates":len(todo)},ensure_ascii=False))
+          PY
+          python3 research/boardgame-comments/analyze_bgg_batch.py input.zip remaining.json
+          rm -f input.zip
+          {
+            echo '### Per-game report (aggregate only)'
+            echo
+            echo '```json'
+            cat output/batch_summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-batch-04-aggregate
+          path: |
+            output/batch_summary.json
+            output/topic_counts.csv
+            remaining.json
+          if-no-files-found: error
+          retention-days: 7
