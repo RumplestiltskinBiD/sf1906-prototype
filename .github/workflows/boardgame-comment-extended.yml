@@ -1,0 +1,44 @@
+name: Board-game extended topic screen
+on:
+  push:
+    branches: [experiment/boardgame-comment-by-game]
+    paths:
+      - '.github/workflows/boardgame-comment-extended.yml'
+      - 'research/boardgame-comments/analyze_bgg_extended.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50262350049
+          name: boardgame-batch-04-aggregate
+          path: inputs/4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50282594139
+          name: boardgame-top100-aggregate
+          path: inputs/5
+      - name: Fetch and scan the historic archive
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 600 --max-filesize 3000000000 --retry 1 'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' --output input.zip
+          python3 research/boardgame-comments/analyze_bgg_extended.py
+          rm -f input.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-comment-extended-aggregate
+          path: |
+            output/topic_counts.csv
+            output/extended_summary.json
+          if-no-files-found: error
+          retention-days: 7
