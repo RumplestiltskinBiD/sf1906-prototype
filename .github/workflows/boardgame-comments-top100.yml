@@ -1,0 +1,84 @@
+name: Board-game Top 100 snapshot analysis
+on:
+  push:
+    branches:
+      - experiment/boardgame-comment-by-game
+    paths:
+      - 'research/boardgame-comments/bgg-top100-2026-12-18.json'
+      - '.github/workflows/boardgame-comments-top100.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boardgame-comment-top100
+  cancel-in-progress: false
+
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch public Kaggle archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+            --max-time 600 --max-filesize 3000000000 --retry 1 \
+            'https://www.kaggle.com/api/v1/datasets/download/jvanelteren/boardgamegeek-reviews' \
+            --output input.zip
+          python3 -c 'import zipfile; assert zipfile.is_zipfile("input.zip"), "Kaggle did not return a ZIP archive"'
+      - name: Analyze chosen editions in one archive pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, io, json, unicodedata, zipfile
+          from pathlib import Path
+          d = Path("research/boardgame-comments")
+          def key(s):
+              return "".join(c for c in unicodedata.normalize("NFKC",s).casefold() if c.isalnum())
+          src = json.loads((d/"bgg-top100-2026-12-18.json").read_text())
+          assert [r["rank"] for r in src] == list(range(1,101))
+          aliases = {82:["The Quacks of Quedlinburg"], 93:["Final Girl"], 100:["Arkham Horror: The Card Game (Revised Edition)"], 89:["Wingspan: Asia"]}
+          pinned = {69:231733,82:244521,93:277085}
+          csv.field_size_limit(16*1024*1024)
+          with zipfile.ZipFile("input.zip") as a, a.open("games_detailed_info2025.csv") as f:
+              rows = {int(r["id"]):r["name"] for r in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")) if r["id"].isdigit()}
+          out, missing, name_map = [], [], []
+          for entry in src:
+              rank,title = entry["rank"],entry["title"]
+              names = {key(v) for v in [title,*aliases.get(rank,[])]}
+              matches = [(i,n) for i,n in rows.items() if key(n) in names and (rank not in pinned or i==pinned[rank])]
+              if len(matches) != 1:
+                  missing.append([rank,title,matches])
+                  continue
+              i,n=matches[0]
+              out.append([i,n,f"BGG top 100 #{rank}"])
+              name_map.append([rank,title,i,n])
+          assert len({r[0] for r in out})==len(out)
+          Path("top100-selection.json").write_text(json.dumps(out,ensure_ascii=False))
+          print(json.dumps({"top100_snapshot_size":len(src),"metadata_matches":len(out),"missing":missing,"name_map":name_map},ensure_ascii=False))
+          PY
+          python3 research/boardgame-comments/analyze_bgg_batch.py input.zip top100-selection.json
+          rm -f input.zip
+          {
+            echo '### Per-game report (aggregate only)'
+            echo
+            echo '```json'
+            cat output/batch_summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-top100-aggregate
+          path: |
+            output/batch_summary.json
+            output/topic_counts.csv
+            top100-selection.json
+          if-no-files-found: error
+          retention-days: 7
