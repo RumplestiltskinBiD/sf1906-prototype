@@ -1,0 +1,25 @@
+name: E6.12 northeast shoreline geometry and comparison QA
+on:
+  push:
+    branches: ['experiment/e65-sector-bottom-left']
+    paths: ['e612-*.json','e612-*.mjs','SF1906_E6_12_northeast_water.html','.github/workflows/e612-northeast-water-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node e612-geography-qa.mjs
+      - run: node e612-viewer-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e612-map-renders
+          path: e612-*.png

@@ -1,0 +1,7 @@
+# E6.12 — northeast shoreline reserve
+
+Base E6.11 (1d0558a75eafe0cb2dcc3cf1fdc131a58330623f). North Beach touched the 25 mm top score frame. The first 20 mm of land were moved down so the northeast now has a minimum 20 mm water strip and is level with Marina. The five North Beach objects (including Broadway), and three Chinatown objects move down exactly 20 mm. Four Financial plots and its counter block are repacked within the top-right fold section; the southeast Financial/SoMa junction is lowered 8 mm. This is not a rigid translation of the entire right half, because the horizontal fold and the already occupied lower edge constrain such a move. SoMa objects, Mission Bay, Potrero, and all southern reserve objects stay fixed. All 15 other district blocks are identical. Pacific and Civic shared borders are adjusted without touching their objects.
+
+Geometry QA: all 70 slots, 8 logistics objects, 18 scales, 47 links without new shared borders; 6 mm gap, 3 mm clearance, fold bands, single coastline; 4 ports exactly 3 mm from open water. Broadway moves with its coast; the other 3 port faces and world coordinates are unchanged. Only 13 of 96 physical objects moved; no rotations or size changes. Browser viewer presents the full map, same-scale before-after and a zoomed northeast comparison, with components visible by default and optional moved-component / old coastline overlays.
+
+E6.11 remains available.
