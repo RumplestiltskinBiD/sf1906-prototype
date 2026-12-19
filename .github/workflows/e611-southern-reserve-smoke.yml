@@ -1,0 +1,25 @@
+name: E6.11 southern reserve geometry and comparison QA
+on:
+  push:
+    branches: ['experiment/e65-sector-bottom-left']
+    paths: ['e611-*.json','e611-*.mjs','SF1906_E6_11_southern_reserve.html','.github/workflows/e611-southern-reserve-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node e611-geography-qa.mjs
+      - run: node e611-viewer-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e611-map-renders
+          path: e611-*.png
