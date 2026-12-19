@@ -1,0 +1,125 @@
+name: E6.8.22 geometry and viewer QA
+on:
+  push:
+    branches: ['experiment/e65-sector-bottom-left']
+    paths: ['e6822-marina-coast.json','SF1906_E6_8_22_marina_coast.html','.github/workflows/e6822-sector-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Validate geometry data and actual viewer
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {resolve} from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import {chromium} from '@playwright/test';
+          const d=JSON.parse(readFileSync('e6822-marina-coast.json'));
+          const old=JSON.parse(readFileSync('e6821-inner-richmond-across-fold.json'));
+          assert.equal(d.version,'E6.8.22');
+          assert.deepEqual(d.previousLayout,old.layout);
+          assert.deepEqual(d.base,old.base);
+          const changed=['marina','pacific'];
+          const world=(b,i)=>[b.x+i.x,b.y+i.y];
+          const block=(l,id)=>l.blocks.find(b=>b.id===id);
+          const pos=(l,id)=>{const b=l.blocks.find(b=>b.items.some(i=>i.id===id));return world(b,b.items.find(i=>i.id===id));};
+          for(const b of old.layout.blocks.filter(b=>!changed.includes(b.id)))assert.deepEqual(block(d.layout,b.id),b);
+          const pb=block(d.layout,'pacific'), mb=block(d.layout,'marina');
+          for(const i of block(old.layout,'pacific').items){
+            assert.ok(pos(d.layout,i.id).every((v,k)=>Math.abs(v-pos(old.layout,i.id)[k])<1e-6));
+            const j=pb.items.find(x=>x.id===i.id);
+            assert.deepEqual([j.w,j.h,j.type,j.district],[i.w,i.h,i.type,i.district]);
+          }
+          for(const i of mb.items){
+            assert.ok(Math.abs(pos(d.layout,i.id)[1]-93.95854811567261)<1e-6);
+            assert.ok(pos(d.layout,i.id)[1]>pos(old.layout,i.id)[1]);
+            const j=block(old.layout,'marina').items.find(x=>x.id===i.id);
+            assert.deepEqual([i.w,i.h,i.type,i.district],[j.w,j.h,j.type,j.district]);
+          }
+          const checkGeometry = o => {
+            const EPS=1e-6,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);
+            function pd(p,a,b){let dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return dist(p,[a[0]+t*dx,a[1]+t*dy]);}
+            function sd(a,b,c,d){if(cross(a,b,c)*cross(a,b,d)<-EPS&&cross(c,d,a)*cross(c,d,b)<-EPS)return 0;return Math.min(pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b));}
+            function inside(q,p,strict=false){if(edges(p).some(([a,b])=>pd(q,a,b)<EPS))return !strict;let v=false;for(const [a,b] of edges(p))if((a[1]>q[1])!==(b[1]>q[1])&&q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])v=!v;return v;}
+            function poly(i){if(i.type===0){const r=i.h/2;return Array.from({length:6},(_,k)=>[i.x+r*Math.cos((-90+k*60)*Math.PI/180),i.y+r*Math.sin((-90+k*60)*Math.PI/180)]);}return [[i.x-i.w/2,i.y-i.h/2],[i.x+i.w/2,i.y-i.h/2],[i.x+i.w/2,i.y+i.h/2],[i.x-i.w/2,i.y+i.h/2]];}
+            function edgegap(a,b){return Math.min(...edges(a).flatMap(([s,t])=>edges(b).map(([u,v])=>sd(s,t,u,v))));}
+            function gap(a,b){if(inside(a[0],b)||inside(b[0],a))return 0;return edgegap(a,b);}
+            function shared(a,b){for(const [s,t] of edges(a))for(const [u,v] of edges(b)){if(Math.abs(cross(s,t,u))>EPS||Math.abs(cross(s,t,v))>EPS)continue;let k=Math.abs(t[0]-s[0])>Math.abs(t[1]-s[1])?0:1;let ov=Math.min(Math.max(s[k],t[k]),Math.max(u[k],v[k]))-Math.max(Math.min(s[k],t[k]),Math.min(u[k],v[k]));if(ov>EPS)return true;}return false;}
+            const box=b=>b.polygon||[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];
+            function overlap(a,b){return a.some(q=>inside(q,b,true))||b.some(q=>inside(q,a,true))||edges(a).some(([s,t])=>edges(b).some(([u,v])=>cross(s,t,u)*cross(s,t,v)<-EPS&&cross(u,v,s)*cross(u,v,t)<-EPS))||edges(a).some(([s,t])=>inside([(s[0]+t[0])/2,(s[1]+t[1])/2],b,true))||edges(b).some(([s,t])=>inside([(s[0]+t[0])/2,(s[1]+t[1])/2],a,true));}
+            const blocks=o.layout.blocks, by=Object.fromEntries(blocks.map(b=>[b.id,b])), all=blocks.flatMap(b=>b.items.map(i=>({...i,x:i.x+b.x,y:i.y+b.y}))), active=new Set(o.districtIds), errors=[];let minGap=Infinity,minClear=Infinity;const changed=['marina','pacific'];for(let i=0;i<all.length;i++){const a=all[i],p=poly(a);for(let j=i+1;j<all.length;j++){const b=all[j];let g=gap(p,poly(b));minGap=Math.min(g,minGap);if(g<6-EPS)errors.push(['gap',a.id,b.id,g]);}if(active.has(a.district)){let bp=box(by[a.district]),c=edgegap(p,bp);minClear=Math.min(minClear,c);if(c<3-EPS||p.some(q=>!inside(q,bp)))errors.push(['clear',a.id,c]);}if((a.district==='marina'||a.district==='pacific')&&([294,594].some(x=>a.x+a.w/2>x+EPS&&a.x-a.w/2<x+12-EPS)||a.y+a.h/2>294+EPS&&a.y-a.h/2<306-EPS))errors.push(['fold',a.id]);}
+            for(const id of changed)for(const b of blocks.filter(x=>x.id!==id)){if(overlap(box(by[id]),box(b)))errors.push(['district overlap',id,b.id]);}
+            const edgesAll=o.base.districts.flatMap(d=>d.adjacent.filter(n=>d.id<n).map(n=>[d.id,n])),internalLinks=edgesAll.filter(([a,b])=>active.has(a)&&active.has(b)),externalLinks=edgesAll.filter(([a,b])=>active.has(a)!==active.has(b));
+            for(const [a,b] of edgesAll.filter(([a,b])=>active.has(a)&&active.has(b)))if(!shared(box(by[a]),box(by[b])))errors.push(['link',a,b]);
+            const missingExternalLinks=externalLinks.filter(([a,b])=>!shared(box(by[a]),box(by[b])));
+            const extra=[];for(const id of changed)for(const b of blocks.filter(x=>x.id!==id))if(shared(box(by[id]),box(b))&&!edgesAll.some(([a,c])=>a===id&&c===b.id||c===id&&a===b.id))extra.push([id,b.id]);return {errors,minGap,minClear,objects:all.length,localObjects:all.filter(i=>active.has(i.district)).length,internalLinks,externalLinks,missingExternalLinks,extra};
+          };
+          const computed=checkGeometry(d);
+          assert.deepEqual(computed.errors,[]);
+          assert.deepEqual(computed.extra,[]);
+          assert.equal(computed.objects,96);
+          assert.equal(computed.internalLinks.length,40);
+          assert.ok(computed.minGap>=6-1e-6);
+          assert.ok(computed.minClear>=3-1e-6);
+          assert.deepEqual(computed.missingExternalLinks,checkGeometry(old).missingExternalLinks);
+          assert.equal(mb.items.length,4);
+          const north=Math.min(...mb.polygon.map(p=>p[1]));
+          const right=mb.polygon.find(p=>p[0]===606)[1];
+          assert.ok(north-25>=40);
+          assert.ok(right-25>=53);
+          assert.ok(Math.abs(north-65.38119784648299)<1e-6);
+          assert.ok(Math.abs(right-78.95854811567261)<1e-6);
+          const newBoundary=Math.max(...mb.polygon.map(p=>p[1]));
+          const pacificTileTop=Math.min(...pb.items.filter(i=>i.type===0).map(i=>pb.y+i.y-i.h/2));
+          assert.ok(Math.abs(pacificTileTop-newBoundary-3)<1e-6);
+          assert.equal(d.validation.pacificComponentsUnchanged,true);
+          assert.equal(d.validation.marinaAndPacificInternalLinksPreserved,true);
+          assert.equal(d.validation.changedComponentsFoldClear,true);
+          assert.deepEqual(d.validation.errors,[]);
+          assert.equal(d.validation.internalLinks.length,40);
+          assert.equal(d.layout.blocks.flatMap(b=>b.items).length,96);
+          const browser=await chromium.launch();
+          try{
+            for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+              const page=await browser.newPage({viewport});
+              const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+              await page.goto(pathToFileURL(resolve('SF1906_E6_8_22_marina_coast.html')).href);
+              await page.waitForSelector('[data-id="marina"]');
+              assert.equal(await page.locator('#map g[data-id]').count(),21);
+              assert.equal(await page.locator('#map').getAttribute('viewBox'),'0 0 900 600');
+              const renderedCounters=page.locator('[data-id="marina"] rect[width="72"][height="24"]');
+              assert.equal(await renderedCounters.count(),1);
+              assert.ok(Math.abs(Number(await renderedCounters.getAttribute('x'))-522)<1e-6);
+              assert.ok(Math.abs(Number(await renderedCounters.getAttribute('y'))-81.95854811567261)<1e-6);
+              const after=await page.locator('[data-id="marina"] polygon').first().getAttribute('points');
+              await page.click('#before');
+              assert.notEqual(await page.locator('[data-id="marina"] polygon').first().getAttribute('points'),after);
+              await page.click('#after');
+              assert.equal(await page.locator('[data-id="marina"] polygon').first().getAttribute('points'),after);
+              await page.click('#local');
+              assert.equal(await page.locator('#map').getAttribute('viewBox'),'105 25 505 375');
+              assert.ok(await page.locator('[data-id="marina"]').isVisible());
+              await page.check('#links');await page.uncheck('#links');
+              await page.uncheck('#parts');await page.check('#parts');
+              await page.click('#all');
+              await page.screenshot({path:'e6822-'+viewport.width+'.png',fullPage:true});
+              assert.deepEqual(errors,[]);
+              await page.close();
+            }
+          }finally{await browser.close();}
+          console.log('PASS E6.8.22 viewer and geometry change contract');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e6822-preview
+          path: e6822-*.png
