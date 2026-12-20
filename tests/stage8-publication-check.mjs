@@ -105,12 +105,17 @@ try{
     assert.equal(await read(p,STABLE),snapshots[STABLE]);assert.equal(await read(p,EXP),snapshots[EXP]);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=1));
     if(viewport.width===1440){
+      await p.locator('#districtCounterLayer [data-counter-district="civic"] .e614-counter-hit').click();
+      const sites=p.locator('#contextPanel .district-stats div').filter({hasText:'ПЛОЩАДКИ'}).locator('strong');
+      assert.equal(await sites.innerText(),'0 / 4','live context card uses E6.14 capacity, not the old hardcoded 5');
       await p.locator('#officeBtn').click();await p.locator('[data-start-project="tenement"]').click();
       const p6=p.locator('[data-plot-slot="sunset-6"]');await p6.locator('polygon').click();
       await p.locator('#confirmConstruction').click();
       const newState=JSON.parse(await read(p,E614_KEY));assert.equal(newState.constructions[0].plotSlot,6);assert.equal(newState.constructions[0].districtId,'sunset');
       await p.reload();await p.waitForFunction(()=>document.querySelector('[data-plot-slot="sunset-6"]')?.classList.contains('occupied'));
       assert.equal(JSON.parse(await read(p,E614_KEY)).constructions[0].plotSlot,6);
+      await p.locator('#districtCounterLayer [data-counter-district="sunset"] .e614-counter-hit').click();
+      assert.equal(await sites.innerText(),'1 / 4');
       assert.equal(await read(p,STABLE),snapshots[STABLE]);assert.equal(await read(p,EXP),snapshots[EXP]);
     }
     console.log('PASS E6.14 nested Pages path '+viewport.width+'x'+viewport.height+' — exact approved SVG, 70 plots, 54 counters, 8 suppliers, separate saves');

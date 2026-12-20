@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "28d6401a017ffb4c8595a83e6d8fcaba57843149",
+  "experimentalCommit": "9ae9c4afbfd9283871756ddb121ea8a606f06ee1",
   "sourcePR": 277,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -13,7 +13,10 @@
   "adjacencyCount": 47,
   "fullCorePassed": 1055,
   "fullBrowserPassed": 758,
-  "targetedE614BrowserPassed": 5,
-  "qaRun": 50653046392,
-  "industryRun": 50653046373
+  "targetedE614BrowserPassed": 6,
+  "qaRun": 50668545611,
+  "industryRun": 50668545626,
+  "fullBrowserCommit": "28d6401a017ffb4c8595a83e6d8fcaba57843149",
+  "baselineQaRun": 50653046392,
+  "releaseNote": "Stage 8 inspection-card fix: display actual district capacity. Full gameplay/browser baseline passed; latest patch QA tracked by qaRun."
 }

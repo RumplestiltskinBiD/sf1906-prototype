@@ -35,8 +35,8 @@ jobs:
           }
           const approved=execFileSync('git',['show',manifest.experimentalCommit+':index.html'],{encoding:'utf8'});
           const published=readFileSync('playtest/index.html','utf8');
-          const old='<script type="module" src="./app.js?v=physical-playtest-e614"></script>';
-          const guard="<script type=\"module\">\n  // Publication-only guard: never run the experimental branch in normal save mode.\n  if (new URLSearchParams(location.search).get('playtest') === 'physical') {\n    import('./app.js?v=physical-playtest-e614');\n  } else {\n    location.replace('../');\n  }\n</script>";
+          const old='<script type="module" src="./app.js?v=physical-playtest-e614-r2"></script>';
+          const guard="<script type=\"module\">\n  // Publication-only guard: never run the experimental branch in normal save mode.\n  if (new URLSearchParams(location.search).get('playtest') === 'physical') {\n    import('./app.js?v=physical-playtest-e614-r2');\n  } else {\n    location.replace('../');\n  }\n</script>";
           assert.ok(approved.includes(old));
           assert.equal(published,approved.replace(old,guard),'publication index may differ only by the isolation guard');
           assert.equal(manifest.entry,'index.html?playtest=physical&layout=e614');
