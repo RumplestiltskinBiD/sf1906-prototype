@@ -32,9 +32,9 @@ export function initialWorkerPoint(districtId,index,count,placed){
 }
 export function workerTransform(point){return 'translate('+point[0]+' '+point[1]+') scale('+WORKER_SCALE+')';}
 
-// Pointer capture permits a peek even when the finger leaves the tile or
-// district. For a loose representative only a centre inside its district is
-// accepted. Cancellation always restores the original position.
+// Mouse/pen use pointer capture; direct touch events prevent the scrollable
+// map from turning a token gesture into page panning. A loose representative
+// accepts only centres inside its district. A peek is always reversible.
 export function bindWorkerDrag(node,{home,districtId,anchored,canDrag,onDrop,onActivate}){
  let drag=null;
  const layer=node.parentNode;
@@ -44,37 +44,60 @@ export function bindWorkerDrag(node,{home,districtId,anchored,canDrag,onDrop,onA
   if(!matrix)return null;
   try{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());return [p.x,p.y];}catch{return null;}
  };
- function finish(e,cancelled=false){
-  if(!drag||e.pointerId!==drag.id)return;
-  const current=drag;drag=null;
-  node.classList.remove('dragging');
-  if(cancelled||anchored||!current.moved)transform(home);
-  else{home=current.last;transform(home);onDrop(home);}
-  if(node.hasPointerCapture(e.pointerId))node.releasePointerCapture(e.pointerId);
-  e.stopPropagation();
-  if(!cancelled&&!current.moved)onActivate();
+ function begin(e,id,kind){
+  if(drag||!canDrag())return false;
+  const p=toLayer(e);if(!p)return false;
+  drag={id,kind,x:e.clientX,y:e.clientY,offset:[home[0]-p[0],home[1]-p[1]],last:home,moved:false};
+  return true;
  }
- node.addEventListener('pointerdown',e=>{
-  if(drag||!e.isPrimary||e.button!==0||!canDrag())return;
-  const p=toLayer(e);if(!p)return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,offset:[home[0]-p[0],home[1]-p[1]],last:home,moved:false};
-  // Keep the lifted marker on top of all other visual pieces.
-  layer.append(node);node.setPointerCapture(e.pointerId);
-  e.stopPropagation();
- });
- node.addEventListener('pointermove',e=>{
-  if(!drag||e.pointerId!==drag.id)return;
-  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<(e.pointerType==='touch'?6:4))return;
+ function move(e,id,kind){
+  if(!drag||drag.id!==id||drag.kind!==kind)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<(kind==='touch'?6:4))return;
   drag.moved=true;node.classList.add('dragging');
   const p=toLayer(e);if(!p)return;
   const q=[p[0]+drag.offset[0],p[1]+drag.offset[1]];
   if(anchored||canPlaceWorker(districtId,q)){drag.last=q;transform(q);}
+ }
+ function finish(id,kind,cancelled=false){
+  if(!drag||id!==drag.id||kind!==drag.kind)return;
+  const current=drag;drag=null;
+  node.classList.remove('dragging');
+  if(cancelled||anchored||!current.moved)transform(home);
+  else{home=current.last;transform(home);onDrop(home);}
+  if(kind==='pointer'&&node.hasPointerCapture(id))node.releasePointerCapture(id);
+  if(!cancelled&&!current.moved)onActivate();
+ }
+ node.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||!begin(e,e.pointerId,'pointer'))return;
+  layer.append(node);node.setPointerCapture(e.pointerId);
   e.stopPropagation();
  });
- node.addEventListener('pointerup',e=>finish(e));
- node.addEventListener('pointercancel',e=>finish(e,true));
- node.addEventListener('lostpointercapture',e=>finish(e,true));
- // Pointer-up is the sole path for pointer taps. A keyboard/programmatic
+ node.addEventListener('pointermove',e=>{
+  if(!drag||drag.kind!=='pointer'||drag.id!==e.pointerId)return;
+  move(e,e.pointerId,'pointer');e.stopPropagation();
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])node.addEventListener(type,e=>{
+  if(!drag||drag.kind!=='pointer'||drag.id!==e.pointerId)return;
+  e.stopPropagation();finish(e.pointerId,'pointer',type!=='pointerup');
+ });
+ // A touch sequence keeps its original target even when the marker moves;
+ // avoid reparenting it mid-gesture or relying on SVG implicit capture.
+ const touchById=list=>Array.from(list).find(t=>drag?.kind==='touch'&&drag.id===t.identifier);
+ node.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1)return;
+  const t=e.changedTouches[0];if(!t||!begin(t,t.identifier,'touch'))return;
+  e.preventDefault();e.stopPropagation();
+ },{passive:false});
+ node.addEventListener('touchmove',e=>{
+  const t=touchById(e.changedTouches);if(!t)return;
+  e.preventDefault();e.stopPropagation();
+  move(t,t.identifier,'touch');
+ },{passive:false});
+ for(const type of ['touchend','touchcancel'])node.addEventListener(type,e=>{
+  const t=touchById(e.changedTouches);if(!t)return;
+  e.preventDefault();e.stopPropagation();finish(t.identifier,'touch',type==='touchcancel');
+ },{passive:false});
+ // Taps are handled by the corresponding drag path; keyboard/programmatic
  // click activates only, and a completed drag never falls through to the city.
  node.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0&&!drag&&canDrag())onActivate();});
  node.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&canDrag()){e.preventDefault();e.stopPropagation();onActivate();}});

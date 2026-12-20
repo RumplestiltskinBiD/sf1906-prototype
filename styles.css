@@ -3657,7 +3657,7 @@ body.physical-e614 #districtCounterLayer .e614-counter-hit{pointer-events:all}
 body.physical-e614 #workerLayer .e614-worker{
   pointer-events:all;touch-action:none;cursor:grab;user-select:none;opacity:1;
 }
-body.physical-e614 #workerLayer .e614-worker circle{stroke:#fff4e4;stroke-width:1.6}
+body.physical-e614 #workerLayer .e614-worker circle{stroke:#fff4e4;stroke-width:1.6;touch-action:none}
 body.physical-e614 #workerLayer .e614-worker text{font-size:15px!important;font-weight:900;pointer-events:none}
 body.physical-e614 #workerLayer .e614-worker.used{opacity:.9}
 body.physical-e614 #workerLayer .e614-worker.used.token-blue circle{fill:var(--blue)!important}

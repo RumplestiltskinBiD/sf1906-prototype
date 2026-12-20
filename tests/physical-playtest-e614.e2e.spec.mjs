@@ -111,9 +111,14 @@ test('district inspection reports the actual capacity and free sites for all 18 
 
 const withoutDisplay=s=>{const {e614WorkerPositions,...game}=s;return game;};
 async function center(locator){
- await locator.scrollIntoViewIfNeeded();
- const b=await locator.boundingBox();expect(b).not.toBeNull();
- return {x:b.x+b.width/2,y:b.y+b.height/2};
+ // Centre in view rather than just barely intersecting a scroll container;
+ // verify that sticky HUD and other tokens do not intercept the real gesture.
+ await locator.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+ const circle=locator.locator('circle');
+ const b=await circle.boundingBox();expect(b).not.toBeNull();
+ const point={x:b.x+b.width/2,y:b.y+b.height/2};
+ expect(await locator.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),point),'worker centre must be hittable').toBe(true);
+ return point;
 }
 async function dragTarget(page,district,start){
  const {districtPolygon}=await import('../physical-playtest-e614-map.js');
@@ -192,8 +197,13 @@ for(const viewport of [{width:390,height:844},{width:932,height:430}]){
   const loose=page.locator('[data-worker-token="'+w.id+'"]'),locked=page.locator('[data-worker-token="'+bound.id+'"]');
   const before=await saved(page),a=await center(loose),b=await dragTarget(page,'sunset',a);
   const home=await loose.getAttribute('transform');
-  await touch('touchStart',a);await touch('touchMove',b);await touch('touchEnd');
+  const scrollBefore=await page.evaluate(()=>[scrollX,scrollY,document.querySelector('.city-board-scroll').scrollLeft]);
+  await touch('touchStart',a);
+  for(let i=1;i<=5;i++)await touch('touchMove',{x:a.x+(b.x-a.x)*i/5,y:a.y+(b.y-a.y)*i/5});
   await expect(loose).not.toHaveAttribute('transform',home);
+  await touch('touchEnd');
+  await expect(loose).not.toHaveAttribute('transform',home);
+  expect(await page.evaluate(()=>[scrollX,scrollY,document.querySelector('.city-board-scroll').scrollLeft])).toEqual(scrollBefore);
   expect(withoutDisplay(await saved(page))).toEqual(withoutDisplay(before));
   const p=await center(locked),anchor=await locked.getAttribute('transform');
   await touch('touchStart',p);await touch('touchMove',{x:p.x+24,y:p.y-20});
