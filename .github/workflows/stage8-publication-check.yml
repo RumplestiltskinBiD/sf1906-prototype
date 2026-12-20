@@ -27,14 +27,21 @@ jobs:
           const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
           const files=(ref)=>git('ls-tree','-r','--name-only',ref).split('\n');
           for(const f of files(manifest.stableCommit)){
-            if(f.startsWith('.github/')||f.startsWith('tests/'))continue;
             assert.equal(git('rev-parse',manifest.stableCommit+':'+f),git('rev-parse','HEAD:'+f),'stable file changed '+f);
           }
           for(const f of files(manifest.experimentalCommit)){
-            if(f==='index.html'||!(f.startsWith('assets/')||(!f.includes('/')&&/\.(js|css|html)$/.test(f))))continue;
+            if(f==='index.html'||!(f.startsWith('assets/')||f.startsWith('maps/')||(!f.includes('/')&&/\.(js|css|html)$/.test(f))))continue;
             assert.equal(git('rev-parse',manifest.experimentalCommit+':'+f),git('rev-parse','HEAD:playtest/'+f),'experimental file changed '+f);
           }
-          console.log('PASS stable snapshot and experimental runtime file identity');
+          const approved=execFileSync('git',['show',manifest.experimentalCommit+':index.html'],{encoding:'utf8'});
+          const published=readFileSync('playtest/index.html','utf8');
+          const old='<script type="module" src="./app.js?v=physical-playtest-e614"></script>';
+          const guard="<script type=\"module\">\n  // Publication-only guard: never run the experimental branch in normal save mode.\n  if (new URLSearchParams(location.search).get('playtest') === 'physical') {\n    import('./app.js?v=physical-playtest-e614');\n  } else {\n    location.replace('../');\n  }\n</script>";
+          assert.ok(approved.includes(old));
+          assert.equal(published,approved.replace(old,guard),'publication index may differ only by the isolation guard');
+          assert.equal(manifest.entry,'index.html?playtest=physical&layout=e614');
+          assert.equal(manifest.plotCount,70);
+          console.log('PASS stable snapshot and byte-identical experimental runtime, including both approved map files and the guarded entrypoint');
           JS
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium

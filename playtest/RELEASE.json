@@ -1,9 +1,19 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "e28422bfcab8c94d69f293fc6b9b8d485e96e380",
+  "experimentalCommit": "28d6401a017ffb4c8595a83e6d8fcaba57843149",
   "sourcePR": 277,
-  "entry": "index.html?playtest=physical",
+  "mapVersion": "E6.14-test.1",
+  "entry": "index.html?playtest=physical&layout=e614",
+  "legacyEntry": "index.html?playtest=physical",
   "normalModeRedirect": "../",
-  "fullCorePassed": 1050,
-  "fullBrowserPassed": 753
+  "storageKey": "sf1906_physical_playtest_e614_v1",
+  "legacyStorageKey": "sf1906_physical_playtest_v1",
+  "plotCount": 70,
+  "districtCount": 21,
+  "adjacencyCount": 47,
+  "fullCorePassed": 1055,
+  "fullBrowserPassed": 758,
+  "targetedE614BrowserPassed": 5,
+  "qaRun": 50653046392,
+  "industryRun": 50653046373
 }

@@ -3634,3 +3634,21 @@ body.physical-playtest .playtest-district-summary:focus-visible .playtest-label-
 body.physical-playtest .city-board-scroll:not(.detail) .city-board.full-sf-map{width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:1536/1024!important;display:block}
 body.physical-playtest .city-board-scroll:not(.detail){display:block!important;overflow:hidden!important;padding-left:0!important;padding-right:0!important}
 body.physical-playtest .city-board-scroll.detail{display:block!important;overflow:auto!important}
+/* Approved E6.14 board remains visible at its exact scale. Only gameplay
+   highlights and live components overlay the immutable board SVG. */
+body.physical-e614 .full-sf-map .district path{fill-opacity:0;stroke-opacity:0}
+body.physical-e614 .full-sf-map .district:is(.selected,.worker-reachable,.worker-origin,.move-target,.build-ok,.build-blocked,.build-dim,.delivery-route,.delivery-next,.delivery-current,.delivery-blocked,.h01-infected,.c01-threat,.news-threat,.news-protected) path,
+body.physical-e614 .full-sf-map.risk-mode .district:is(.risk-watch,.risk-warning,.risk-critical) path{fill-opacity:.29;stroke-opacity:1}
+body.physical-e614 .plot-slot polygon{fill-opacity:0;stroke-opacity:0}
+body.physical-e614 .plot-slot.selectable polygon{stroke-opacity:1}
+body.physical-e614 .plot-slot.selectable:hover polygon,body.physical-e614 .plot-slot.selected polygon{fill-opacity:.72;stroke-opacity:1}
+body.physical-e614 .full-sf-map .e614-counter-group{pointer-events:all;cursor:pointer}
+body.physical-e614 .e614-counter-group text{pointer-events:none;stroke:none}
+body.physical-e614 .e614-counter-group:focus-visible .e614-counter-hit{stroke:#302517;stroke-width:1.3}
+body.physical-e614 .e614-node-box{fill:#d2e7e5;stroke:#547273;stroke-width:.75}
+body.physical-e614 .e614-node.source-available .e614-node-box{pointer-events:all;cursor:pointer;stroke:#14704a;stroke-width:1.5}
+body.physical-e614 .e614-node.f03-port-closed .e614-node-box{fill:#f4c7ba;stroke:#a54038}
+body.physical-e614 .e614-node text{pointer-events:none;fill:#273e40;stroke:none}
+body.physical-e614 .e614-node .node-resource{stroke-width:.4}
+body.physical-e614 .full-sf-map .playtest-district-summary .district-meta{font-size:8px!important;fill:#302b24!important}
+body.physical-e614 #districtCounterLayer .e614-counter-hit{pointer-events:all}

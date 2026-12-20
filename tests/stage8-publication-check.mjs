@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { createInitialState } from '../game-core.js';
+import { createInitialState as createPlaytestState } from '../playtest/game-core.js';
+import { createHash } from 'node:crypto';
 
 const ROOT='http://127.0.0.1:4173/sf1906-prototype/';
 const PREVIEW=ROOT+'playtest/index.html?playtest=physical';
+const E614=PREVIEW+'&layout=e614';
+const E614_KEY='sf1906_physical_playtest_e614_v1';
 const STABLE='sf1906_phase1_ui_v030a';
 const EXP='sf1906_physical_playtest_v1';
 const browser=await chromium.launch();
@@ -36,11 +40,26 @@ try{
   await page.waitForFunction(()=>document.querySelector('.version-badge')?.textContent.includes('PLAYTEST'));
   assert.equal(await read(page,STABLE),stable);
   const beforeStableReturn=await read(page,EXP);
+  await page.goto(E614);
+  await page.waitForFunction(()=>document.querySelector('.version-badge')?.textContent.includes('E6.14-test.1'));
+  await page.waitForFunction(k=>localStorage.getItem(k)!==null,E614_KEY);
+  const e614=JSON.parse(await read(page,E614_KEY));
+  assert.equal(e614.physicalLayout,'E6.14-test.1');
+  assert.equal(Object.values(e614.districts).reduce((n,d)=>n+d.sites,0),70);
+  assert.equal(await read(page,EXP),beforeStableReturn);
+  assert.equal(await read(page,STABLE),stable);
+  const newSave=await read(page,E614_KEY);
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('.version-badge')?.textContent.includes('E6.14-test.1'));
+  assert.equal(await read(page,EXP),beforeStableReturn);
+  assert.equal(await read(page,STABLE),stable);
+  assert.equal(JSON.parse(await read(page,E614_KEY)).physicalLayout,'E6.14-test.1');
   await page.goto(ROOT+'playtest/index.html');
   await page.waitForURL(ROOT);
   assert.equal(await read(page,EXP),beforeStableReturn);
   assert.equal(await read(page,STABLE),stable);
-  console.log('PASS stable root, fresh preview, reload, no-query redirect, isolated browser saves');
+  assert.ok(newSave);assert.ok(await read(page,E614_KEY));
+  console.log('PASS stable root, fresh E6.2 and E6.14 previews, reload, no-query redirect, three isolated saves');
   await c.close();
   for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
     const c=await browser.newContext({viewport});
@@ -56,6 +75,45 @@ try{
     const x=JSON.parse(await read(p,EXP));assert.equal(x.districtRiskModel,'bounded-v1');
     assert.equal(x.players[0].capital,50);
     console.log('PASS nested Pages path '+viewport.width+'x'+viewport.height+' — 90 plots, 54 counters, 8 suppliers, separate saves');
+    await c.close();
+  }
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+    const c=await browser.newContext({viewport});
+    const p=await c.newPage();monitor(p);
+    const s=createPlaytestState({rng:()=>.1,boundedDistrictRisks:true,physicalLayout:'E6.14-test.1'});
+    if(s.newsH02Incident)s.newsH02Incident.resolvedRound=s.round;
+    s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;
+    s.developmentSlotsUsed=[0,0,0];s.activationMainActionUsed=false;
+    s.newsCurrentIds=['H03'];s.newsF04Notices=null;s.newsE01Contracts=null;s.newsLastResolvedRound=0;
+    s.players.forEach(p=>{p.capital=50;});s.constructions=[];
+    s.players[0].portfolio=['tenement'];s.players[0].workers[0].districtId='sunset';s.activeWorkerId=s.players[0].workers[0].id;
+    const old=createPlaytestState({rng:()=>.1,boundedDistrictRisks:true});
+    const snapshots={[STABLE]:JSON.stringify(seed),[EXP]:JSON.stringify(old),[E614_KEY]:JSON.stringify(s)};
+    await p.addInitScript(snapshots=>{for(const [k,v] of Object.entries(snapshots))if(localStorage.getItem(k)===null)localStorage.setItem(k,v);},snapshots);
+    const map=ROOT+'playtest/maps/SF1906_E6_14_test1.svg';
+    const mapResponse=p.waitForResponse(r=>r.url()===map&&r.ok());
+    await p.goto(E614);
+    await p.waitForFunction(()=>document.querySelectorAll('#plotSlotLayer [data-plot-slot]').length===70);
+    const asset=await mapResponse;
+    assert.equal(createHash('sha256').update(await asset.body()).digest('hex'),'5b67bc2b5182b2a500cb943a5fe82a467880ace3e9572e5c682cd75563527402');
+    assert.match(await p.locator('.version-badge').innerText(),/E6.14-test.1/);
+    assert.equal(await p.locator('#plotSlotLayer [data-plot-district="twinpeaks"]').count(),0);
+    assert.equal(await p.locator('#districtCounterLayer [data-counter-kind]').count(),54);
+    assert.equal(await p.locator('#mapDistricts [data-district]').count(),21);
+    assert.equal(await p.locator('#supplyNodeLayer [data-delivery-node]').count(),5);
+    assert.equal(await p.locator('#supplyNodeLayer [data-delivery-supplier]').count(),3);
+    assert.equal(await read(p,STABLE),snapshots[STABLE]);assert.equal(await read(p,EXP),snapshots[EXP]);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=1));
+    if(viewport.width===1440){
+      await p.locator('#officeBtn').click();await p.locator('[data-start-project="tenement"]').click();
+      const p6=p.locator('[data-plot-slot="sunset-6"]');await p6.locator('polygon').click();
+      await p.locator('#confirmConstruction').click();
+      const newState=JSON.parse(await read(p,E614_KEY));assert.equal(newState.constructions[0].plotSlot,6);assert.equal(newState.constructions[0].districtId,'sunset');
+      await p.reload();await p.waitForFunction(()=>document.querySelector('[data-plot-slot="sunset-6"]')?.classList.contains('occupied'));
+      assert.equal(JSON.parse(await read(p,E614_KEY)).constructions[0].plotSlot,6);
+      assert.equal(await read(p,STABLE),snapshots[STABLE]);assert.equal(await read(p,EXP),snapshots[EXP]);
+    }
+    console.log('PASS E6.14 nested Pages path '+viewport.width+'x'+viewport.height+' — exact approved SVG, 70 plots, 54 counters, 8 suppliers, separate saves');
     await c.close();
   }
   assert.deepEqual(errors,[]);

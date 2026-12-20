@@ -7,6 +7,7 @@ import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseSt
 import {createTileView} from './physical-tile-view.js';
 import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js';
 import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
+import {usesE614,E614_ORDINALS} from './physical-playtest-e614-state.js';
 import {renderPhysicalTile} from './physical-tile-renderer.js';
 import {shapeVertices,OWNERS} from './physical-map-geometry.js';
 const MAIN_ACTIONS=new Set(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice']);
@@ -51,7 +52,7 @@ export function liveTileFacts(state,construction,project){
 export function gameTileView(state,construction){
  const c=construction,project=projectById(c.projectId);
  if(!project||!['under-construction','complete'].includes(c.status))throw Error('Unknown/live tile project: '+c.projectId);
- const slot=plotByOrdinal(c.districtId,c.plotSlot);
+ const slot=usesE614(state)?(E614_ORDINALS[c.districtId]?.includes(c.plotSlot)?{id:c.districtId+'-'+c.plotSlot,districtId:c.districtId,ordinal:c.plotSlot}:null):plotByOrdinal(c.districtId,c.plotSlot);
  if(!slot)throw Error('Missing assigned tile plot: '+c.id);
  return createTileView({slot:{id:slot.id,n:slot.ordinal,districtId:slot.districtId},
   building:{status:c.status==='complete'?'complete':'under',owner:ownerIndex(state,c.playerId),
@@ -59,7 +60,7 @@ export function gameTileView(state,construction){
   project,facts:liveTileFacts(state,c,project)});
 }
 export const NOMINAL_TILE_MM=50;
-export function renderGameTile(doc,view,{diameter=DIGITAL_TILE_DIAMETER,namespace='playtest-map'}={}){
+export function renderGameTile(doc,view,{diameter=DIGITAL_TILE_DIAMETER,namespace='playtest-map',clip=false}={}){
  // Always render the approved physical design at its nominal dimensions;
  // a single uniform transform fits the smaller screen-only footprint.
  const center={x:NOMINAL_TILE_MM/2,y:NOMINAL_TILE_MM/2};
@@ -76,7 +77,7 @@ export function renderGameTile(doc,view,{diameter=DIGITAL_TILE_DIAMETER,namespac
  // At board scale, clip the entire visual surface to its exact hex
  // footprint. Browser getBBox of nested rotated groups is conservative
  // and includes clipped artwork; it is not the painted footprint.
- if(diameter<NOMINAL_TILE_MM){
+ if(clip||diameter<NOMINAL_TILE_MM){
   const ns='http://www.w3.org/2000/svg',defs=doc.createElementNS(ns,'defs'),clip=doc.createElementNS(ns,'clipPath'),poly=doc.createElementNS(ns,'polygon');
   const id=namespace+'-'+view.slotId+'-footprint';
   clip.setAttribute('id',id);clip.setAttribute('clipPathUnits','userSpaceOnUse');
