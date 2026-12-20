@@ -104,6 +104,10 @@ try{
     assert.equal(await p.locator('#supplyNodeLayer [data-delivery-supplier]').count(),3);
     assert.equal(await read(p,STABLE),snapshots[STABLE]);assert.equal(await read(p,EXP),snapshots[EXP]);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=1));
+    const worker=p.locator('[data-worker-token="'+s.players[0].workers[0].id+'"]');
+    assert.equal(await p.locator('[data-worker-token]').count(),9);
+    const diameter=await worker.evaluate(el=>Number(el.querySelector('circle').getAttribute('r'))*2*el.transform.baseVal.getItem(1).matrix.a/(1536/900));
+    assert.ok(Math.abs(diameter-12)<.00001);
     if(viewport.width===1440){
       await p.locator('#districtCounterLayer [data-counter-district="civic"] .e614-counter-hit').click();
       const sites=p.locator('#contextPanel .district-stats div').filter({hasText:'ПЛОЩАДКИ'}).locator('strong');

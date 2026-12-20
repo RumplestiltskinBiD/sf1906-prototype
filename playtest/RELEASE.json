@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "9ae9c4afbfd9283871756ddb121ea8a606f06ee1",
+  "experimentalCommit": "d89fb8a40631215e7ea4e0f149ac9a88606eca9d",
   "sourcePR": 277,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -11,12 +11,12 @@
   "plotCount": 70,
   "districtCount": 21,
   "adjacencyCount": 47,
-  "fullCorePassed": 1055,
-  "fullBrowserPassed": 758,
-  "targetedE614BrowserPassed": 6,
-  "qaRun": 50668545611,
-  "industryRun": 50668545626,
-  "fullBrowserCommit": "28d6401a017ffb4c8595a83e6d8fcaba57843149",
-  "baselineQaRun": 50653046392,
-  "releaseNote": "Stage 8 inspection-card fix: display actual district capacity. Full gameplay/browser baseline passed; latest patch QA tracked by qaRun."
+  "fullCorePassed": 1057,
+  "fullBrowserPassed": 759,
+  "targetedE614BrowserPassed": 11,
+  "qaRun": 50684206816,
+  "industryRun": 50684206843,
+  "fullBrowserCommit": "9ae9c4afbfd9283871756ddb121ea8a606f06ee1",
+  "baselineQaRun": 50668545611,
+  "releaseNote": "E6.14-r3: 12 mm draggable district representatives and liftable action-space visitors. Latest source core/static 1057/1057, targeted browser 11/11 (incl. direct touch both viewports) and industrial regression passed. Previous complete browser baseline 759/759; current full QA still running at publication candidate. Stable root, approved maps and save isolation unchanged."
 }
