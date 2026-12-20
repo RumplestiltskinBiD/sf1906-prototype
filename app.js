@@ -1,10 +1,11 @@
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
-import {PLOTS,plotByOrdinal,plotPoints,districtPath,districtPolygon,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS} from './physical-playtest-map.js';
+import * as legacyPhysicalMap from './physical-playtest-map.js';
+import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
 import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js';
-import {DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
-import {PANELS,NODE_PLACEMENTS,PANEL_LINKS,NODE_LINKS,panel,panelBox,nodeBox,linkStart,panelCounterPlacement,panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE} from './physical-playtest-composition.js';
+import * as legacyComposition from './physical-playtest-composition.js';
+const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
 import {alignReviewedRows} from './physical-tile-layouts.js';
 import {measureTileBlocks} from './physical-tile-zones.js';
 import {
@@ -18,21 +19,27 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-6';
+} from './game-core.js?v=physical-playtest-e614';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
 const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
+const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
+const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
+const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js'):null;
+const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
+const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
 const STABLE_STORAGE_KEY='sf1906_phase1_ui_v030a';
-const STORAGE_KEY=PHYSICAL_PLAYTEST?'sf1906_physical_playtest_v1':STABLE_STORAGE_KEY;
+const STORAGE_KEY=E614_MODE?'sf1906_physical_playtest_e614_v1':PHYSICAL_PLAYTEST?'sf1906_physical_playtest_v1':STABLE_STORAGE_KEY;
 const STABLE_LEGACY_STORAGE_KEYS=['sf1906_phase1_ui_v028','sf1906_phase1_ui_v027','sf1906_phase1_ui_v026','sf1906_phase1_ui_v025','sf1906_phase1_ui_v024','sf1906_phase1_ui_v023','sf1906_phase1_ui_v022','sf1906_phase1_ui_v021','sf1906_phase1_ui_v020','sf1906_phase1_ui_v0192','sf1906_phase1_ui_v0191','sf1906_phase1_ui_v019','sf1906_phase1_ui_v018','sf1906_phase1_ui_v017','sf1906_phase1_ui_v0166','sf1906_phase1_ui_v0165'];
 const LEGACY_STORAGE_KEYS=PHYSICAL_PLAYTEST?[]:STABLE_LEGACY_STORAGE_KEYS;
 if(PHYSICAL_PLAYTEST){
   document.body.classList.add('physical-playtest');
+  if(E614_MODE)document.body.classList.add('physical-e614');
   document.title='San Francisco 1906 — Physical playtest';
   const badge=document.querySelector('.version-badge');
-  if(badge)badge.textContent='PLAYTEST · 6';
+  if(badge)badge.textContent=E614_MODE?'PLAYTEST · E6.14-test.1':'PLAYTEST · 6';
 }
 let state=loadState();
 let inspectedOffice=0;
@@ -100,12 +107,14 @@ function retireStreetcarCardsInSave(parsed){
   }
   return newMarketSlots.size;
 }
-function freshGameState(){return createInitialState({boundedDistrictRisks:PHYSICAL_PLAYTEST});}
+function freshGameState(){return createInitialState({boundedDistrictRisks:PHYSICAL_PLAYTEST,physicalLayout:E614_MODE?E614_LAYOUT_ID:null});}
 function validateBoundedSave(parsed){
   if(parsed.districtRiskModel!=='bounded-v1')throw new Error('Unsupported playtest save model');
   const ids=Object.keys(parsed.districts||{});
   if(ids.length!==DISTRICTS.length||DISTRICTS.some(d=>!Object.hasOwn(parsed.districts,d.id)))
     throw new Error('Incomplete playtest district data');
+  if(E614_MODE)validateE614Layout(parsed);
+  else if(parsed.physicalLayout!=null)throw new Error('Сохранение относится к другой раскладке.');
   enableBoundedDistrictRisks(parsed); // validates, never resets existing counters
 }
 function showPlaytestLoadError(error){
@@ -123,6 +132,7 @@ let raw=localStorage.getItem(STORAGE_KEY);
 let importingLegacy=false;
 if(PHYSICAL_PLAYTEST?raw===null:!raw){
   if(PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('import')==='legacy'){
+    if(E614_MODE)throw new Error('Перенос старой партии на карту с 70 участками не поддерживается. Откройте E6.14 без import=legacy.');
     for(const key of [STABLE_STORAGE_KEY,...STABLE_LEGACY_STORAGE_KEYS]){
       raw=localStorage.getItem(key);if(raw){importingLegacy=true;break;}
     }
@@ -551,7 +561,7 @@ parsed.districts=parsed.districts||Object.fromEntries(DISTRICTS.map(d=>[d.id,{la
 DISTRICTS.forEach(d=>{
 parsed.districts[d.id]=parsed.districts[d.id]||{landValue:d.landValue,sites:d.sites,roadAccess:d.buildable!==false};
 if(parsed.districts[d.id].landValue==null)parsed.districts[d.id].landValue=d.landValue;
-parsed.districts[d.id].sites=d.sites;
+parsed.districts[d.id].sites=E614_MODE?E614_ORDINALS[d.id].length:d.sites;
 // v0.43A: ordinary streets are background city infrastructure, not a gameplay gate.
 parsed.districts[d.id].roadAccess=d.buildable!==false;
 });
@@ -3397,17 +3407,25 @@ const nodes=LOGISTICS_NODES.map(n=>{
  const ok=selecting&&stock.length,closed=n.id===closedPort;
 return '<g class="supply-node node-'+n.kind+' '+(closed?'f03-port-closed ':'')+(ok?'source-available':'')+'" transform="'+mapNodeTransform(n)+'" data-delivery-node="'+n.id+'"><title>'+n.name+(closed?' · ПОЖАР: поставки перенаправлены до конца года':'')+(PHYSICAL_PLAYTEST?' · '+stock.join(', '):'')+'</title>'+card+'<circle class="node-hit" r="36"/><circle class="node-pin" r="20"/><text class="node-code" y="4">'+logisticsKindCode(n.kind)+'</text>'+pips+'<text class="node-name" y="48">'+n.shortName+'</text><text class="node-type" y="61">'+(closed?'ПОЖАР · НЕТ ГРУЗОВ':logisticsKindLabel(n.kind))+'</text>'+(closed?'<text class="f03-fire-label" y="-26">🔥 ПОЖАР</text>':'')+districtLabel(n)+'</g>';}).join('');
 const suppliers=NEUTRAL_MATERIAL_SUPPLIERS.map(n=>'<g class="neutral-supplier-node '+materialClass(n.resource)+' '+(selecting?'source-available':'')+'" transform="'+mapNodeTransform(n)+'" data-delivery-supplier="'+n.id+'"><title>'+n.name+' · '+n.historical+' · '+materialLabel(n.resource)+' $'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource)+'</title>'+card+'<circle class="node-hit" r="34"/><rect class="supplier-pin" x="-19" y="-19" width="38" height="38" rx="9"/><text class="supplier-code" y="4">'+n.code+'</text><text class="supplier-price" y="28">$'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource)+'</text><text class="node-name" y="47">'+n.shortName+'</text><text class="node-type" y="59">'+materialLabel(n.resource)+' · всегда</text>'+districtLabel(n)+'</g>').join('');
-layer.innerHTML=nodes+suppliers;
+if(E614_MODE){
+ const render=e614Components.renderE614Node;
+ layer.replaceChildren(...LOGISTICS_NODES.map(n=>render(document,n,{stock:supply[n.id]||[],selecting:selecting&&(supply[n.id]||[]).length>0,closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)})),
+ ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>render(document,n,{supplier:true,selecting,price:purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource),resourceClass:materialClass(n.resource)})));
+}else layer.innerHTML=nodes+suppliers;
 $$('[data-delivery-node]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'node',id:g.dataset.deliveryNode});});
 $$('[data-delivery-supplier]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'supplier',id:g.dataset.deliverySupplier});});
 }
 function loadDevMapBackground(){
 const image=$('#devMapImage');if(!image)return;
 if(PHYSICAL_PLAYTEST){
- image.setAttribute('display','none');
+ if(E614_MODE){
+  image.setAttribute('href','./maps/SF1906_E6_14_test1.svg');
+  image.removeAttribute('display');
+  image.closest('svg').setAttribute('aria-label','San Francisco 1906 · E6.14-test.1');
+ }else image.setAttribute('display','none');
  $$('[data-district]').forEach(g=>g.querySelector('path').setAttribute('d',districtPath(g.dataset.district)));
  // Move the unrelated newspaper landmark away from the packed land.
- $('#callBuildingNode')?.setAttribute('transform','translate(1470 42) scale(.8)');
+ $('#callBuildingNode')?.setAttribute('transform',E614_MODE?'translate(1465 110) scale(.8)':'translate(1470 42) scale(.8)');
  renderPlaytestComposition();
 }else image.setAttribute('href','./assets/v8-map.webp?v=028');
 }
@@ -3978,6 +3996,17 @@ function renderDistrictCounters(){
  legend.hidden=!PHYSICAL_PLAYTEST;
  if(!PHYSICAL_PLAYTEST){layer.replaceChildren();return;}
  if(state.view!=='city')return;
+ if(E614_MODE){
+  layer.replaceChildren(...DISTRICTS.filter(d=>d.buildable!==false).map(d=>{
+   const g=e614Components.renderE614Counters(document,d.id,d.name,districtCounterValues(state,d.id));
+   g.addEventListener('click',e=>{e.stopPropagation();handleMapDistrictClick(d.id);});
+   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();handleMapDistrictClick(d.id);}});
+   return g;
+  }));
+  layer.dataset.marginCount='0';
+  legend.querySelector('small').textContent='0 = пустое место · нажмите район или свободный участок';
+  return;
+ }
  const placements=DISTRICTS.filter(d=>d.buildable!==false).map(d=>panelCounterPlacement(d.id));
  layer.replaceChildren(...placements.map(placement=>{
   const group=renderDistrictCounterGroup(document,{
@@ -4002,6 +4031,7 @@ function renderPlaytestComposition(){
   return '<path class="'+cls+'" d="M '+x+' '+y+' L '+anchor[0]+' '+anchor[1]+'"/><circle class="'+cls+'-end" cx="'+anchor[0]+'" cy="'+anchor[1]+'" r="2.2"/>';
  };
  let html='<defs><clipPath id="playtest-worker-footprint" clipPathUnits="userSpaceOnUse"><circle r="18.4" cx="0" cy="0"/></clipPath></defs>';
+ if(E614_MODE){layer.innerHTML=html;return;}
  for(const p of PANEL_LINKS){
   const [x,y]=PLAYTEST_DISTRICT_POS[p.id];html+=path(p,[x,y-11],panelBox(p),'playtest-panel-link');
  }
@@ -4133,10 +4163,10 @@ if(PHYSICAL_PLAYTEST){
  // Explicit hit surface: legacy .district-meta disables pointer events.
  // Text is optically centred in its reserved row, not inherited from the
  // raster map's baseline/font styling.
- const hitY=special?y-17:y-5,hitHeight=special?22:10;
+ const hitY=E614_MODE?y-5:special?y-17:y-5,hitHeight=E614_MODE?10:special?22:10;
  const clipId="playtest-label-"+d.id;
- const bounds=`x="${x-42}" y="${hitY}" width="84" height="${hitHeight}"`;
- return `<g class="playtest-district-summary" data-playtest-district-label="${d.id}" role="button" tabindex="0" aria-label="Выбрать район ${d.name}" clip-path="url(#${clipId})"><defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect ${bounds}/></clipPath></defs><rect class="playtest-label-hit" ${bounds} rx="2"/>${special?`<text class="playtest-special-name" x="${x}" y="${y-10}">${shortDistrictName(d.id)}</text>`:''}<text class="${klass}" x="${x}" y="${y}"${status.length>16?' textLength="80" lengthAdjust="spacingAndGlyphs"':''}>${status}</text><title>${d.name} · ${status}</title></g>`;
+ const bounds=`x="${x-(E614_MODE?13:42)}" y="${hitY}" width="${E614_MODE?26:84}" height="${hitHeight}"`;
+ return `<g class="playtest-district-summary" data-playtest-district-label="${d.id}" role="button" tabindex="0" aria-label="Выбрать район ${d.name}" clip-path="url(#${clipId})"><defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect ${bounds}/></clipPath></defs><rect class="playtest-label-hit" ${bounds} rx="2"/>${special&&!E614_MODE?`<text class="playtest-special-name" x="${x}" y="${y-10}">${shortDistrictName(d.id)}</text>`:''}<text class="${klass}" x="${x}" y="${y}"${!E614_MODE&&status.length>16?' textLength="80" lengthAdjust="spacingAndGlyphs"':''}>${E614_MODE?(special?(d.passable===false?'×':'↔'):used+'/'+ds.sites):status}</text><title>${d.name} · ${status}</title></g>`;
 }
 return `<text class="${klass}" x="${x}" y="${y}">${label}</text>`;
 }).join('');
@@ -4198,7 +4228,7 @@ const interactionHit=whSource||plantSource||beerSource||contrabandSource
 :dropAvailable?'<rect class="construction-drop-hit" x="-46" y="-34" width="92" height="68" rx="17"/>':'';
 if(plot){
  const v=gameTileView(state,con);
- const tile=renderGameTile(document,v,{namespace:'game-map'});
+ const tile=renderGameTile(document,v,{namespace:'game-map',diameter:DIGITAL_TILE_DIAMETER,clip:true});
  const group=document.createElementNS('http://www.w3.org/2000/svg','g');
  group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
  group.setAttribute('transform',tokenTransform);

@@ -1,6 +1,7 @@
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
 import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
+import {E614_LAYOUT_ID,initializeE614Layout} from './physical-playtest-e614-state.js';
 import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
 export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES} from './research-state.js';
@@ -1452,7 +1453,7 @@ export function resolveCriminalAction(state,playerId,{mode,workerId=null,arrestW
     gainedSuspicion:!caught,arrested:caught,workerId:offenderId,effect,arrest};
 }
 
-export function createInitialState({rng=Math.random,boundedDistrictRisks=false}={}){
+export function createInitialState({rng=Math.random,boundedDistrictRisks=false,physicalLayout=null}={}){
   const pool=createProjectCardPool({rng});
   const market=pool.splice(0,5).map(emptyMarketCard);
   const starterDraftHands=[
@@ -1577,6 +1578,10 @@ export function createInitialState({rng=Math.random,boundedDistrictRisks=false}=
     finished:false
   };
   if(boundedDistrictRisks)enableBoundedDistrictRisks(state);
+  if(physicalLayout!==null){
+    if(physicalLayout!==E614_LAYOUT_ID)throw Error('Unknown physical layout');
+    initializeE614Layout(state);
+  }
   // Materials are generated at their original point in setup; only then
   // is the affected port determined and its real cargo redistributed.
   if(newsCurrentIds[0]==='F03')applyF03PortFire(state,{rng});

@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import * as G from '../game-core.js';
+import {boundedPhaseIIHandoff,fromGame} from '../catastrophe-core.js';
+import {E614} from '../physical-playtest-e614-data.js';
+import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from '../physical-playtest-e614-state.js';
+import {PLOTS,plotByOrdinal,districtPolygon,COUNTERS,NODE_PLACEMENTS,panelWorkerPosition,panelStatusPosition,panelEventPosition,EVENT_KINDS} from '../physical-playtest-e614-map.js';
+import {MAP_UNITS_PER_MM as U,pointInPolygon,polygonEdgeDistance} from '../physical-playtest-map.js';
+import {gameTileView} from '../physical-playtest-tile-adapter.js';
+import {choosePlot,ensurePlotAssignments} from '../physical-plot-state.js';
+
+const bytes=readFileSync(new URL('../maps/e614-test1.json',import.meta.url));
+const approved=JSON.parse(bytes);
+test('E6.14 is the byte-identical approved JSON and render, not redrawn or merged from test.2',()=>{
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'21f5e710a5be3674e0ab1cc28df937ca764f295cc988d0ecd90fdbbd2fd2c44d');
+ assert.equal(E614.sha256,createHash('sha256').update(bytes).digest('hex'));
+ assert.equal(createHash('sha256').update(readFileSync(new URL('../maps/SF1906_E6_14_test1.svg',import.meta.url))).digest('hex'),'5b67bc2b5182b2a500cb943a5fe82a467880ace3e9572e5c682cd75563527402');
+ assert.deepEqual(E614.board,[900,600]);assert.equal(approved.layout.dia,50);
+ assert.equal(PLOTS.length,70);assert.equal(new Set(PLOTS.map(p=>p.id)).size,70);
+ assert.equal(Object.keys(COUNTERS).length,18);assert.equal(Object.keys(NODE_PLACEMENTS).length,8);
+ assert.deepEqual(E614.uniqueTile,approved.uniqueTile);assert.equal(E614.uniqueTile.printed,false);
+ assert.equal(E614_ORDINALS.twinpeaks.length,0);
+ const raw=approved.layout.blocks.flatMap(b=>b.items.map(i=>({...i,x:b.x+i.x,y:b.y+i.y})));
+ assert.deepEqual(E614.items,raw);
+ for(const d of E614.districts){
+  assert.deepEqual(d.polygon,approved.layout.blocks.find(b=>b.id===d.id).polygon);
+  assert.deepEqual([...d.adjacent].sort(),G.districtNeighbors(d.id).sort());
+  assert.equal(E614_ORDINALS[d.id].length,d.slots);
+ }
+ assert.equal(E614.districts.reduce((n,d)=>n+d.adjacent.length,0)/2,47);
+ for(const slot of PLOTS){
+  const i=raw.find(i=>i.id===slot.id);assert.equal(slot.x,i.x*U);assert.equal(slot.y,i.y*U+11);
+  const poly=districtPolygon(i.district);
+  for(const v of slot.vertices){assert.ok(pointInPolygon([v.x,v.y],poly),slot.id);assert.ok(polygonEdgeDistance([v.x,v.y],poly)>=2.999*U,slot.id);}
+  assert.equal(plotByOrdinal(slot.districtId,slot.ordinal),slot);
+ }
+});
+function state(id='sunset'){
+ const s=G.createInitialState({rng:()=>.1,boundedDistrictRisks:true,physicalLayout:E614_LAYOUT_ID});
+ s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;
+ s.developmentSlotsUsed=[0,0,0];s.activationMainActionUsed=false;
+ s.newsCurrentIds=['H03'];s.newsF04Notices=null;s.newsE01Contracts=null;
+ s.players.forEach(p=>{p.capital=100;p.portfolio=[];p.workersLeft=3;p.workers.forEach(w=>{w.used=false;w.jailed=false;w.districtId=id;});});
+ s.activeWorkerId=s.players[0].workers[0].id;s.players[0].portfolio=['tenement'];return s;
+}
+function built(districtId,plotSlot,id=districtId+'-'+plotSlot){return {id,districtId,plotSlot,projectId:'tenement',playerId:0,status:'complete',startedRound:1,completedRound:1,materialsDelivered:[...G.projectById('tenement').materials],warehouseInventory:[]};}
+test('70 physical slots are actual rule capacity; sparse printed IDs are preserved',()=>{
+ const s=state();
+ assert.equal(Object.values(s.districts).reduce((n,d)=>n+d.sites,0),70);
+ assert.equal(Object.values(G.createInitialState({boundedDistrictRisks:true}).districts).reduce((n,d)=>n+d.sites,0),90);
+ assert.equal(Object.values(G.createInitialState().districts).reduce((n,d)=>n+d.sites,0),90);
+ assert.deepEqual(E614_ORDINALS.sunset,[1,3,4,6]);assert.deepEqual(E614_ORDINALS.outerrichmond,[2,3,4,5]);
+ assert.equal(choosePlot(s,'outerrichmond'),2);assert.equal(choosePlot(s,'sunset',{requested:2}),null);
+ const before=JSON.stringify(s);assert.equal(G.beginConstruction(s,0,'tenement','sunset',{plotSlot:2}).ok,false);assert.equal(JSON.stringify(s),before);
+ const r=G.beginConstruction(s,0,'tenement','sunset',{plotSlot:6});
+ assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.construction.plotSlot,6);
+ const saved=JSON.parse(JSON.stringify(s));validateE614Layout(saved);assert.equal(ensurePlotAssignments(saved),false);
+ assert.equal(choosePlot(saved,'sunset',{requested:6}),null);assert.equal(choosePlot(saved,'sunset',{redevelopId:r.construction.id}),6);
+});
+test('every one of 70 occupied plots counts once and removed plots never become phantom capacity',()=>{
+ const s=state();s.constructions=PLOTS.map(p=>built(p.districtId,p.ordinal));
+ validateE614Layout(s);assert.equal(ensurePlotAssignments(s),false);
+ for(const c of s.constructions)assert.equal(gameTileView(s,c).slotId,c.id);
+ for(const d of G.DISTRICTS){
+  assert.equal(G.districtConstructionCount(s,d.id),s.districts[d.id].sites);assert.equal(choosePlot(s,d.id),null);
+ }
+ const save=JSON.parse(JSON.stringify(s));save.constructions.find(c=>c.districtId==='sunset').plotSlot=2;
+ assert.throws(()=>ensurePlotAssignments(save),/Invalid\/duplicate plot/);
+ s.districts.sunset.sites=5;assert.throws(()=>validateE614Layout(s),/вместимость/);
+});
+test('E6.14 uses existing bounded risk and Phase II handoff; old simulation still refuses unsupported import',()=>{
+ const s=state('civic');s.districts.civic.fireRisk=7;s.districts.civic.earthquakeRisk=4;
+ const snapshot=JSON.stringify(s),handoff=boundedPhaseIIHandoff(s);
+ assert.equal(handoff.districts.civic.p,7);assert.equal(handoff.districts.civic.z,4);
+ assert.throws(()=>fromGame(s),/stage 2C/);assert.equal(JSON.stringify(s),snapshot);
+});
+test('all representative and event hit anchors stay on the correct land and avoid the printed folds',()=>{
+ for(const d of E614.districts){
+  const p=districtPolygon(d.id),a=[panelStatusPosition(d.id)];
+  if(!['presidio','twinpeaks'].includes(d.id))for(let i=0;i<9;i++)a.push(panelWorkerPosition(d.id,i,9));
+  if(d.slots||d.id==='park')for(const kind of EVENT_KINDS)a.push(panelEventPosition(d.id,kind));
+  for(const [x,y] of a){assert.ok(pointInPolygon([x,y],p),d.id);assert.ok([300,600].every(f=>Math.abs(x/U-f)>=6),d.id);assert.ok(Math.abs((y-11)/U-300)>=6,d.id);}
+  assert.equal(new Set(a.map(x=>x.join(','))).size,a.length);
+ }
+});
