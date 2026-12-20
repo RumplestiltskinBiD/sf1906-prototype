@@ -19,7 +19,7 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-e614-r2';
+} from './game-core.js?v=physical-playtest-e614-r3';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -28,6 +28,7 @@ const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
 const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js'):null;
+const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r3'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
 const STABLE_STORAGE_KEY='sf1906_phase1_ui_v030a';
@@ -633,7 +634,7 @@ document.body.classList.toggle('context-open',open);
 function gameplayFingerprint(source){
 const {
 view,selectedDistrictId,selectedProjectId,selectedMarketUid,
-pendingConstruction,pendingWorkerAction,activeWorkerId,
+pendingConstruction,pendingWorkerAction,activeWorkerId,e614WorkerPositions,
 ...gameplay
 }=source||{};
 return JSON.stringify(gameplay);
@@ -643,8 +644,20 @@ const btn=$('#undoBtn');if(!btn)return;
 btn.disabled=undoHistory.length===0;
 btn.title=undoHistory.length?'Отменить последнее игровое действие':'Нет действий для отмены';
 }
+function pruneE614WorkerPositions(){
+ if(!E614_MODE||!state.e614WorkerPositions)return;
+ const positions=state.e614WorkerPositions;
+ if(typeof positions!=='object'||Array.isArray(positions)){delete state.e614WorkerPositions;return;}
+ const workers=new Map(state.players.flatMap(p=>p.workers.filter(w=>!w.jailed).map(w=>[w.id,w])));
+ const occupied=new Set(state.constructions.map(c=>e614Workers.occupyingWorker(state,c)?.id).filter(Boolean));
+ for(const id of Object.keys(positions)){
+  const w=workers.get(id);
+  if(!w||occupied.has(id)||!e614Workers.savedWorkerPoint(positions,w))delete positions[id];
+ }
+}
 function saveState(){
 if(PHYSICAL_PLAYTEST)ensurePlotAssignments(state);
+pruneE614WorkerPositions();
 const serialized=JSON.stringify(state);
 const fingerprint=gameplayFingerprint(state);
 if(!undoApplying&&fingerprint!==lastSavedFingerprint){
@@ -3069,7 +3082,7 @@ el.innerHTML='<div class="mobile-object-owner"><span class="player-dot '+p.key+'
 $$('[data-mobile-object]').forEach(b=>b.onclick=()=>focusConstruction(b.dataset.mobileObject));
 $('#mobileObjectsBack')?.addEventListener('click',()=>{overviewPlayerId=null;focusedConstructionId=null;renderPlayers();renderCityOverview();renderMobileObjectStrip();});
 }
-function setView(view){state.view=view;$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');saveState();renderContext();renderDistrictCounters();}
+function setView(view){state.view=view;$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');saveState();renderContext();renderDistrictCounters();if(E614_MODE&&view==='city')renderE614Workers();}
 function renderViews(){
 setViewSilently(state.view||'hall');
 $('#hallView').classList.toggle('draft-mode',state.phase==='draft');
@@ -4177,7 +4190,7 @@ if(PHYSICAL_PLAYTEST)meta.querySelectorAll('[data-playtest-district-label]').for
 }
 renderPlotSlots();
 const workerLayer=$('#workerLayer');
-if(workerLayer){
+if(workerLayer&&!E614_MODE){
 const grouped={};
 state.players.forEach(p=>playerWorkers(state,p.id).filter(w=>!w.jailed).forEach(w=>(grouped[w.districtId] ||= []).push({p,w})));
 let workerHtml='';
@@ -4285,7 +4298,87 @@ $$('[data-delivery-industry]').forEach(g=>g.onclick=e=>{e.stopPropagation();choo
 $$('[data-delivery-goods]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'goods',id:g.dataset.deliveryGoods});});
 $$('[data-delivery-contraband]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'contraband',id:g.dataset.deliveryContraband});});
 }
+if(E614_MODE)renderE614Workers();
 renderDeliveryRouteOverlay();
+}
+function renderE614Workers(){
+ const layer=$('#workerLayer');if(!layer)return;
+ const svg=layer.ownerSVGElement;
+ // Unlike the physical board, SVG paint order could otherwise bury a
+ // manually moved representative under a counter. Leave all tiles intact.
+ if(svg.lastElementChild!==layer)svg.append(layer);
+ layer.replaceChildren();
+ const targeting=!!(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction);
+ layer.classList.toggle('e614-worker-pass-through',targeting);
+ const {occupyingWorker,initialWorkerPoint,savedWorkerPoint,workerTransform,bindWorkerDrag}=e614Workers;
+ const locked=new Map(),legacy=[];
+ const tiles=new Map(Array.from(document.querySelectorAll('#constructionLayer [data-construction-token]'),el=>[el.dataset.constructionToken,el]));
+ for(const c of state.constructions){
+  const pid=actionSpaceOccupant(state,c.id),tile=tiles.get(c.id);
+  if(pid==null||!tile||c.status!=='complete'||!state.players[pid])continue;
+  const marker=tile.querySelector('[data-live-piece="action-marker"]');
+  const plot=plotByOrdinal(c.districtId,c.plotSlot);if(!plot)continue;
+  let home=[plot.x,plot.y];
+  if(marker){
+   // Anchor to the real printed action cell, including the tile's rotation.
+   const r=marker.getBBox(),m=marker.getCTM(),l=layer.getCTM();
+   if(m&&l)try{
+    const p=new DOMPoint(r.x+r.width/2,r.y+r.height/2).matrixTransform(m).matrixTransform(l.inverse());
+    if(Number.isFinite(p.x)&&Number.isFinite(p.y))home=[p.x,p.y];
+   }catch{}
+   marker.setAttribute('visibility','hidden');
+  }
+  const actual=occupyingWorker(state,c);
+  if(actual)locked.set(actual.id,{home,construction:c});
+  else legacy.push({p:state.players[pid],home,construction:c});
+ }
+ function makeToken({p,w,home,construction}){
+  const anchored=!!construction,districtId=construction?.districtId||w.districtId;
+  const selectable=!!w&&state.phase==='development'&&!state.developmentComplete&&currentDeveloper(state)===p.id&&!w.used&&!state.activationMainActionUsed;
+  const selected=w&&state.activeWorkerId===w.id&&currentDeveloper(state)===p.id;
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  const cls='worker-token e614-worker token-'+p.key+(w?.used||anchored?' used':'')+(selected?' selected':'')+(selectable?' selectable':'');
+  g.setAttribute('class',cls);g.setAttribute('transform',workerTransform(home));
+  g.dataset.workerPlayer=p.id;g.dataset.workerDistrict=districtId;
+  if(w)g.dataset.workerToken=w.id;
+  if(anchored){
+   g.dataset.workerBuilding=construction.id;
+   if(!w)g.dataset.legacyOccupiedWorker='true';
+  }
+  const desc=p.name+' · '+(w?'представитель #'+w.number:'занято (номер не записан)')+' · '+districtById(districtId)?.name
+    +(anchored?' · отведите для чтения тайла, отпустите для возврата':' · перетащите внутри района');
+  g.setAttribute('aria-label',desc);if(selectable){g.setAttribute('role','button');g.setAttribute('tabindex','0');}
+  const circle=document.createElementNS(g.namespaceURI,'circle');circle.setAttribute('r','16');
+  const label=document.createElementNS(g.namespaceURI,'text');label.setAttribute('dominant-baseline','central');label.setAttribute('y','0');label.textContent=w?w.number:'•';
+  const title=document.createElementNS(g.namespaceURI,'title');title.textContent=desc;
+  g.append(circle,label,title);layer.append(g);
+  bindWorkerDrag(g,{home,districtId,anchored,canDrag:()=>!targeting,
+   onDrop:point=>{
+    if(!w||anchored)return;
+    state.e614WorkerPositions=state.e614WorkerPositions||{};
+    state.e614WorkerPositions[w.id]={districtId,point};saveState();
+   },
+   onActivate:()=>{
+    if(!selectable)return;
+    const r=selectWorker(state,p.id,w.id);if(!r.ok)return;
+    state.pendingConstruction=null;state.pendingWorkerAction=null;render();
+   }
+  });
+ }
+ const groups={};
+ state.players.forEach(p=>playerWorkers(state,p.id).filter(w=>!w.jailed).forEach(w=>(groups[w.districtId] ||= []).push({p,w})));
+ for(const [districtId,items] of Object.entries(groups)){
+  const free=items.filter(({w})=>!locked.has(w.id));
+  const placed=free.map(({w})=>savedWorkerPoint(state.e614WorkerPositions,w)).filter(Boolean);
+  for(const [i,{p,w}] of free.entries()){
+   const saved=savedWorkerPoint(state.e614WorkerPositions,w);
+   const home=saved||initialWorkerPoint(districtId,i,free.length,placed);
+   if(!saved)placed.push(home);
+   makeToken({p,w,home});
+  }
+  for(const {p,w} of items)if(locked.has(w.id))makeToken({p,w,...locked.get(w.id)});
+ }
+ for(const item of legacy)makeToken(item);
 }
 function startConstructionFlow(playerId,projectId){
 deliveryDraft=null;

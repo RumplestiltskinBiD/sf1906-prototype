@@ -108,3 +108,112 @@ test('district inspection reports the actual capacity and free sites for all 18 
   await expect(stats.locator('div').filter({hasText:'СВОБОДНО'}).locator('strong')).toHaveText(String(capacity-used));
  }
 });
+
+const withoutDisplay=s=>{const {e614WorkerPositions,...game}=s;return game;};
+async function center(locator){
+ await locator.scrollIntoViewIfNeeded();
+ const b=await locator.boundingBox();expect(b).not.toBeNull();
+ return {x:b.x+b.width/2,y:b.y+b.height/2};
+}
+async function dragTarget(page,district,start){
+ const {districtPolygon}=await import('../physical-playtest-e614-map.js');
+ const poly=districtPolygon(district);
+ return page.evaluate(({poly,start})=>{
+  const m=document.querySelector('#workerLayer').getScreenCTM(),inverse=m.inverse();
+  function inside(p){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p.y)!==(b[1]>p.y)&&p.x<(b[0]-a[0])*(p.y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+  for(const distance of [38,26,18,12])for(let i=0;i<16;i++){
+   const x=start.x+Math.cos(i*Math.PI/8)*distance,y=start.y+Math.sin(i*Math.PI/8)*distance;
+   if(x<8||x>innerWidth-8||y<8||y>innerHeight-8)continue;
+   if(inside(new DOMPoint(x,y).matrixTransform(inverse)))return {x,y};
+  }
+  throw Error('No visible target within district');
+ },{poly,start});
+}
+async function mouseDrag(page,start,end){
+ await page.mouse.move(start.x,start.y);await page.mouse.down();
+ await page.mouse.move(end.x,end.y,{steps:5});await page.mouse.up();
+}
+test('12 mm loose representative can be dragged twice, stays within the district and persists without a game action',async({page})=>{
+ const s=game(),w=s.players[0].workers[0];w.districtId='sunset';
+ await open(page,s);
+ const token=page.locator('[data-worker-token="'+w.id+'"]');
+ const diameter=await token.evaluate(el=>Number(el.querySelector('circle').getAttribute('r'))*2*el.transform.baseVal.getItem(1).matrix.a/(1536/900));
+ expect(diameter).toBeCloseTo(12,5);
+ const before=await saved(page),initial=await token.getAttribute('transform');
+ const start=await center(token),target=await dragTarget(page,'sunset',start);
+ await mouseDrag(page,start,target);
+ const first=await token.getAttribute('transform');expect(first).not.toBe(initial);
+ const firstState=await saved(page);
+ expect(firstState.e614WorkerPositions[w.id].districtId).toBe('sunset');
+ expect(withoutDisplay(firstState)).toEqual(withoutDisplay(before));
+ const again=await center(token),target2=await dragTarget(page,'sunset',again);
+ await mouseDrag(page,again,target2);
+ const second=await token.getAttribute('transform');expect(second).not.toBe(first);
+ expect(withoutDisplay(await saved(page))).toEqual(withoutDisplay(before));
+ await page.reload();await expect(token).toHaveAttribute('transform',second);
+ const third=await center(token),outside=await page.locator('.city-board').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.left+3,y:r.top+3};});
+ await mouseDrag(page,third,outside);
+ const {canPlaceWorker}=await import('../physical-playtest-e614-workers.js');
+ expect(canPlaceWorker('sunset',(await saved(page)).e614WorkerPositions[w.id].point)).toBe(true);
+ expect(withoutDisplay(await saved(page))).toEqual(withoutDisplay(before));
+ await expect(page.locator('#undoBtn')).toBeDisabled();
+});
+test('real bank visitor is the numbered worker on the tile, temporary peek reveals formula and snaps back without releasing occupancy',async({page},info)=>{
+ const s=game(),w=s.players[0].workers[1];s.activeWorkerId=w.id;
+ s.constructions=[con('B','bank','civic',1,{owner:1})];await open(page,s);
+ const button=page.locator('[data-bank-action="B"]');await button.click();
+ const token=page.locator('[data-worker-token="'+w.id+'"]');
+ await expect(token).toHaveAttribute('data-worker-building','B');
+ await expect(token.locator('text')).toHaveText(String(w.number));
+ const state=await saved(page);
+ expect(state.actionSpaceOccupancy.B).toBe(0);expect(state.actionSpaceWorkerIds.B).toBe(w.id);
+ await expect(page.locator('[data-worker-token]')).toHaveCount(9);
+ const rect=page.locator('[data-construction-token="B"] [data-live-piece="action-marker"]');
+ await expect(rect).toHaveAttribute('visibility','hidden');
+ await expect(button).toBeDisabled();
+ const home=await token.getAttribute('transform'),p=await center(token);
+ await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move(p.x+40,p.y-30,{steps:5});
+ await expect(token).not.toHaveAttribute('transform',home);
+ await page.locator('.city-board').screenshot({path:info.outputPath('E614-bank-peek.png')});
+ await page.mouse.up();await expect(token).toHaveAttribute('transform',home);
+ expect(await saved(page)).toEqual(state);
+ await page.reload();await expect(token).toHaveAttribute('data-worker-building','B');await expect(token).toHaveAttribute('transform',home);
+ await expect(button).toBeDisabled();
+});
+for(const viewport of [{width:390,height:844},{width:932,height:430}]){
+ test('actual touch can move loose worker and peek at occupied tile '+viewport.width+'×'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);
+  const s=game(),w=s.players[0].workers[0],bound=s.players[1].workers[0];w.districtId='sunset';bound.used=true;
+  s.actionSpaceOccupancy={B:1};s.actionSpaceWorkerIds={B:bound.id};
+  s.constructions=[con('B','bank','civic',1,{owner:0})];await open(page,s);
+  const client=await page.context().newCDPSession(page);
+  await client.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  async function touch(type,p){await client.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p.x,y:p.y,id:1}]:[]});}
+  const loose=page.locator('[data-worker-token="'+w.id+'"]'),locked=page.locator('[data-worker-token="'+bound.id+'"]');
+  const before=await saved(page),a=await center(loose),b=await dragTarget(page,'sunset',a);
+  const home=await loose.getAttribute('transform');
+  await touch('touchStart',a);await touch('touchMove',b);await touch('touchEnd');
+  await expect(loose).not.toHaveAttribute('transform',home);
+  expect(withoutDisplay(await saved(page))).toEqual(withoutDisplay(before));
+  const p=await center(locked),anchor=await locked.getAttribute('transform');
+  await touch('touchStart',p);await touch('touchMove',{x:p.x+24,y:p.y-20});
+  await expect(locked).not.toHaveAttribute('transform',anchor);
+  await touch('touchEnd');await expect(locked).toHaveAttribute('transform',anchor);
+  // A cancelled gesture restores the position too.
+  await touch('touchStart',p);await touch('touchMove',{x:p.x+22,y:p.y+18});
+  await touch('touchCancel');await expect(locked).toHaveAttribute('transform',anchor);
+  expect(withoutDisplay(await saved(page))).toEqual(withoutDisplay(before));
+  await page.reload();await expect(locked).toHaveAttribute('data-worker-building','B');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+ });
+}
+test('old owner-only occupancy is shown without inventing a worker number and can be lifted',async({page})=>{
+ const s=game();s.constructions=[con('B','bank','civic',1,{owner:0})];s.actionSpaceOccupancy={B:1};
+ await open(page,s);
+ const legacy=page.locator('[data-worker-building="B"][data-legacy-occupied-worker]');
+ await expect(legacy).toHaveCount(1);await expect(legacy.locator('text')).toHaveText('•');
+ const before=await saved(page),home=await legacy.getAttribute('transform'),p=await center(legacy);
+ await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move(p.x+40,p.y-25,{steps:4});
+ await expect(legacy).not.toHaveAttribute('transform',home);await page.mouse.up();
+ await expect(legacy).toHaveAttribute('transform',home);expect(await saved(page)).toEqual(before);
+});

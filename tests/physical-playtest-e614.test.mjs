@@ -85,3 +85,41 @@ test('all representative and event hit anchors stay on the correct land and avoi
   assert.equal(new Set(a.map(x=>x.join(','))).size,a.length);
  }
 });
+
+test('E6.14 representative display records the exact occupied building visitor and resets with occupancy',()=>{
+ const s=state('civic'),bank={...built('civic',1,'BANK'),projectId:'bank',playerId:1};
+ s.constructions=[bank];
+ const visitor=s.players[0].workers[1];s.activeWorkerId=visitor.id;
+ const result=G.takeBankLoan(s,0,bank.id);
+ assert.equal(result.ok,true);assert.equal(s.actionSpaceOccupancy.BANK,0);
+ assert.equal(s.actionSpaceWorkerIds.BANK,visitor.id);
+ assert.equal(visitor.used,true);assert.equal(visitor.districtId,'civic');
+ const saved=JSON.parse(JSON.stringify(s));
+ assert.equal(saved.actionSpaceWorkerIds.BANK,visitor.id);
+ assert.equal(G.takeBankLoan(s,0,bank.id).ok,false);
+ assert.equal(s.actionSpaceWorkerIds.BANK,visitor.id);
+ s.phase='ready';assert.equal(G.resolveTenders(s,{rng:()=>.1}).ok,true);
+ assert.deepEqual(s.actionSpaceOccupancy,{});assert.deepEqual(s.actionSpaceWorkerIds,{});
+});
+test('worker display metadata is not inferred for old saves and is not added to legacy mode',async()=>{
+ const {occupyingWorker,savedWorkerPoint,canPlaceWorker,WORKER_DIAMETER_MM,WORKER_SCALE,initialWorkerPoint}=await import('../physical-playtest-e614-workers.js');
+ assert.equal(WORKER_DIAMETER_MM,12);assert.ok(Math.abs(WORKER_SCALE*32/U-12)<1e-10);
+ const s=state('civic'),bank={...built('civic',1,'BANK'),projectId:'bank',playerId:1};
+ s.constructions=[bank];s.actionSpaceOccupancy.BANK=0;s.players[0].workers[0].used=true;
+ assert.equal(occupyingWorker(s,bank),null);
+ s.actionSpaceWorkerIds={BANK:s.players[0].workers[0].id};
+ assert.equal(occupyingWorker(s,bank),s.players[0].workers[0]);
+ s.players[0].workers[0].jailed=true;assert.equal(occupyingWorker(s,bank),null);
+ const w=s.players[0].workers[1],point=panelWorkerPosition('civic',0,1);
+ assert.equal(canPlaceWorker('civic',point),true);
+ assert.deepEqual(savedWorkerPoint({[w.id]:{districtId:'civic',point}},w),point);
+ assert.equal(savedWorkerPoint({[w.id]:{districtId:'mission',point}},w),null);
+ assert.equal(savedWorkerPoint({[w.id]:{districtId:'civic',point:[0,0]}},w),null);
+ for(const d of E614.districts.filter(d=>!['presidio','twinpeaks'].includes(d.id))){
+  const points=[];for(let i=0;i<9;i++)points.push(initialWorkerPoint(d.id,i,9,points));
+  assert.ok(points.every(p=>canPlaceWorker(d.id,p)),d.id);
+ }
+ const old=state('civic');delete old.physicalLayout;old.constructions=[bank];
+ assert.equal(G.takeBankLoan(old,0,bank.id).ok,true);
+ assert.equal(old.actionSpaceOccupancy.BANK,0);assert.equal(old.actionSpaceWorkerIds,undefined);
+});

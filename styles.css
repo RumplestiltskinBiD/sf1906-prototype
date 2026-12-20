@@ -3652,3 +3652,18 @@ body.physical-e614 .e614-node text{pointer-events:none;fill:#273e40;stroke:none}
 body.physical-e614 .e614-node .node-resource{stroke-width:.4}
 body.physical-e614 .full-sf-map .playtest-district-summary .district-meta{font-size:8px!important;fill:#302b24!important}
 body.physical-e614 #districtCounterLayer .e614-counter-hit{pointer-events:all}
+
+/* E6.14: real-size visual representatives, not additional board spaces. */
+body.physical-e614 #workerLayer .e614-worker{
+  pointer-events:all;touch-action:none;cursor:grab;user-select:none;opacity:1;
+}
+body.physical-e614 #workerLayer .e614-worker circle{stroke:#fff4e4;stroke-width:1.6}
+body.physical-e614 #workerLayer .e614-worker text{font-size:15px!important;font-weight:900;pointer-events:none}
+body.physical-e614 #workerLayer .e614-worker.used{opacity:.9}
+body.physical-e614 #workerLayer .e614-worker.used.token-blue circle{fill:var(--blue)!important}
+body.physical-e614 #workerLayer .e614-worker.used.token-red circle{fill:var(--red)!important}
+body.physical-e614 #workerLayer .e614-worker.used.token-green circle{fill:var(--green)!important}
+body.physical-e614 #workerLayer .e614-worker.selected circle{stroke:#f1c66f;stroke-width:3.2}
+body.physical-e614 #workerLayer .e614-worker.dragging{cursor:grabbing;opacity:1}
+body.physical-e614 #workerLayer.e614-worker-pass-through,
+body.physical-e614 #workerLayer.e614-worker-pass-through *{pointer-events:none!important}

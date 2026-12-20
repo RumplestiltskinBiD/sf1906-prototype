@@ -1099,8 +1099,7 @@ export function acquireResearch(state,playerId,researchId,source={kind:'civic'})
   Object.assign(state.research[researchId],{status:'held',holderId:playerId,fundedRound:null});
   let ownerReward=0;
   if(point.kind==='building'){
-    state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-    state.actionSpaceOccupancy[point.constructionId]=playerId;
+    occupyActionSpace(state,point.constructionId,playerId,consumed.worker);
     if(point.ownerId!==playerId){
       ownerReward=point.ownerReward;
       if(ownerReward)state.players[point.ownerId].capital+=ownerReward;
@@ -1215,6 +1214,20 @@ export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
     landValueChanges:preview.landValueChanges};
 }
 
+// Occupancy still belongs to the player. E6.14 additionally records the
+// actual representative for presentation, without changing any rule checks.
+function occupyActionSpace(state,constructionId,playerId,worker){
+  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
+  state.actionSpaceOccupancy[constructionId]=playerId;
+  if(state.physicalLayout===E614_LAYOUT_ID){
+    state.actionSpaceWorkerIds=state.actionSpaceWorkerIds||{};
+    state.actionSpaceWorkerIds[constructionId]=worker.id;
+  }
+}
+function clearActionSpaces(state){
+  state.actionSpaceOccupancy={};
+  if(state.physicalLayout===E614_LAYOUT_ID)state.actionSpaceWorkerIds={};
+}
 export function actionSpaceOccupant(state,constructionId){
   const value=state.actionSpaceOccupancy?.[constructionId];
   return value==null?null:value;
@@ -1901,7 +1914,7 @@ export function resolveTenders(state,{rng=Math.random}={}){
   state.activationMainActionUsed=false;
   state.activeWorkerId=null;
   state.pendingWorkerAction=null;
-  state.actionSpaceOccupancy={};
+  clearActionSpaces(state);
   state.bureauOwnerRewarded={};
   logEvent(state,`City Hall завершён. Целей взято: ${goalRefresh.claims}; рынок целей обновлён. Development Phase начинает ${state.players[state.developmentPlayer].name}.`,'accent');
   return {ok:true,goalRefresh};
@@ -3201,8 +3214,7 @@ export function takeBankLoan(state,playerId,bankConstructionId){
   state.nextLoanId=(state.nextLoanId||1)+1;
   player.loans.push(loan);
   player.capital+=received;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[bankConstructionId]=playerId;
+  occupyActionSpace(state,bankConstructionId,playerId,consumed.worker);
   const owner=state.players[bank.playerId];
   if(bank.playerId!==playerId){
     owner.capital+=1;
@@ -3223,8 +3235,7 @@ export function takeBureauContract(state,playerId,bureauConstructionId){
   const consumed=consumeMainAction(state,playerId,bureau.districtId);
   if(!consumed.ok)return consumed;
   player.bureauContracts=1;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[bureauConstructionId]=playerId;
+  occupyActionSpace(state,bureauConstructionId,playerId,consumed.worker);
   const owner=state.players[bureau.playerId];
   if(bureau.playerId!==playerId&&!state.bureauOwnerRewarded?.[bureau.playerId]){
     state.bureauOwnerRewarded=state.bureauOwnerRewarded||{};
@@ -3251,8 +3262,7 @@ export function useShoppingProcurement(state,playerId,shopsConstructionId){
   player.capital-=1;
   const owner=state.players[shops.playerId];
   if(shops.playerId!==playerId)owner.capital+=1;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[shopsConstructionId]=playerId;
+  occupyActionSpace(state,shopsConstructionId,playerId,consumed.worker);
   state.procurementRemaining=2;
   state.procurementSource=shopsConstructionId;
   if(shops.playerId!==playerId){
@@ -3339,8 +3349,7 @@ export function useFirehouseAction(state,playerId,firehouseId,kind,targetId){
     }
     for(const c of targets){modernizeFireRisk(state,c);completeF04NoticeFromModernization(state,c.id);}
   }
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[firehouseId]=playerId;
+  occupyActionSpace(state,firehouseId,playerId,consumed.worker);
   const fireAfter=districtRisk(state,districtId)?.fire.raw;
   const label=districtById(districtId)?.name||districtId;
   logEvent(state,kind==='upgrade'
@@ -3400,8 +3409,7 @@ export function useHallOfJustice(state,playerId,hallId,kind,targetId,replacement
   const consumed=consumeMainAction(state,playerId,hall.districtId);
   if(!consumed.ok)return consumed;
   player.capital-=fee;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[hallId]=playerId;
+  occupyActionSpace(state,hallId,playerId,consumed.worker);
   if(kind==='register'){
     site.propertyTitleRegistered=true;
     logEvent(state,`${player.name} зарегистрировал право на «${projectById(site.projectId).name}» за $1: 1 итоговый VP даже при разрушении в 1906.${workerMovementText(consumed)}`,'good');
@@ -3442,8 +3450,7 @@ export function useCommissionHouse(state,playerId,houseConstructionId,handIndex)
   if(!consumed.ok)return consumed;
   player.portfolio.splice(handIndex,1);
   player.capital+=4;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[houseConstructionId]=playerId;
+  occupyActionSpace(state,houseConstructionId,playerId,consumed.worker);
   state.expired=state.expired||[];
   state.expired.push({uid:`COMMISSION-${state.round}-${houseConstructionId}-${state.expired.length+1}`,id});
   logEvent(state,`${player.name} перепродал «${projectById(id)?.name||id}» через Дом брокеров за $4.${workerMovementText(consumed)}`,'good');
@@ -3464,8 +3471,7 @@ export function useSocialClub(state,playerId,clubConstructionId){
   const owner=state.players[club.playerId];
   if(club.playerId!==playerId)owner.capital+=1;
   const influenceMove=moveInfluence(state,playerId,1);
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[clubConstructionId]=playerId;
+  occupyActionSpace(state,clubConstructionId,playerId,consumed.worker);
   if(club.playerId!==playerId){
     logEvent(state,`${player.name} ужинает и заводит связи в клубе игрока ${owner.name}: −$1, +1 Influence (${influenceMove.from}→${influenceMove.to}); $1 получает владелец заведения.${workerMovementText(consumed)}`,'accent');
   }else{
@@ -3486,8 +3492,7 @@ export function useAdvertisingAgency(state,playerId,agencyConstructionId){
   if(!consumed.ok)return consumed;
   player.capital-=ADVERTISING_CAMPAIGN_COST;
   player.advertisingIncomeBonus=advertisingIncomeBonus(state,playerId)+ADVERTISING_CAMPAIGN_INCOME;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[agencyConstructionId]=playerId;
+  occupyActionSpace(state,agencyConstructionId,playerId,consumed.worker);
   logEvent(state,player.name+' запускает рекламную кампанию за $'+ADVERTISING_CAMPAIGN_COST+': +'+ADVERTISING_CAMPAIGN_INCOME+' к постоянному Income игрока (всего рекламой +'+player.advertisingIncomeBonus+').'+workerMovementText(consumed),'good');
   return {ok:true,cost:ADVERTISING_CAMPAIGN_COST,incomeGain:ADVERTISING_CAMPAIGN_INCOME,totalAdvertisingIncome:player.advertisingIncomeBonus,worker:consumed.worker};
 }
@@ -3573,7 +3578,7 @@ function finishYearTransition(state,{rng=Math.random}={}){
   });
   state.developmentPlayer=null;state.developmentComplete=false;state.developmentSlotsUsed=state.players.map(()=>0);state.activationMainActionUsed=false;state.activeWorkerId=null;state.pendingWorkerAction=null;
   state.procurementRemaining=0;state.procurementSource=null;
-  state.actionSpaceOccupancy={};
+  clearActionSpaces(state);
   state.bureauOwnerRewarded={};
   state.phase=state.pendingBreadProduction.length?'bread-production':'declare';state.view='hall';state.declarationIndex=0;state.bidQueue=[];state.bidCursor=0;state.goalSessionClaims=[];
   if(state.newsCurrentIds[0]==='C03')state.newsC03Offer=createC03Offer(state);

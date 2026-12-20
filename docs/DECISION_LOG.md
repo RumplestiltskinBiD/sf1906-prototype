@@ -549,3 +549,6 @@
 
 ### 10.12.2026 — Физический плейтест, рабочая гипотеза (не main)
 После аудита автор разрешил начать эксперимент. П/У 0–10 без скрытых запасов, земля 0–6, 90 игровых участков; однократное снижение П и номинальное удаление вклада — рабочие варианты для проверки, не окончательные правила. См. [план и статус эксперимента](EXPERIMENT_PHYSICAL_PLAYTEST.md). Этап 2A — отдельный примитив состояния, ещё не подключён к игровым действиям. Катастрофа и публикация требуют отдельного согласования; merge в main запрещён без решения автора.
+
+### 20.12.2026 — E6.14-test.1: representatives sized and movable like physical pieces (approved for experiment)
+Author: 12 mm circular worker markers; free visual repositioning inside the same district, including over components. Lift a marker from an occupied building temporarily to read the tile; on release it returns automatically. No in-game move/action or vacancy on dragging. Do not recalculate geography or enforce collision-free visual packing. Track exact occupied visitor for new actions without changing the existing player occupancy rule. Implementation/revalidation in draft PR #277; see [experiment](EXPERIMENT_PHYSICAL_PLAYTEST.md).

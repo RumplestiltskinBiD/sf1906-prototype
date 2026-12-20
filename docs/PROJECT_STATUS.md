@@ -378,3 +378,6 @@
 
 ### 10.12.2026 — Физический плейтест, этап 6 (только ветка)
 Фиксированная компоновка E6.2: 90 стабильных участков, 54 счётчика (14 из 18 групп внутри, 4 снаружи), 8 узлов с канонической привязкой к району, невидимый резерв 9 представителей и жетонов, обзор/детали. Переуложены 70 экранных участков, физический размер и правила сохранены. 15 затронутых core-тестов прошли; повторный композиционный core 3/3. Последний завершённый визуальный прогон 48531346539: 6/7 E2E; остаётся portrait 390×844. Исправление ограничивает реальные рисуемые рамки подписи/представителя, целевой run 48532366361 выполняется. Получены фактические PNG восьми состояний/видов, не утверждённые производственные макеты. [Подробности](EXPERIMENT_PHYSICAL_PLAYTEST.md). Этапы 7–8 не начаты, main не изменён.
+
+### 20.12.2026 — E6.14 playtest representative UX follow-up (experimental)
+Approved larger 12 mm numbered circles, visual in-district drag and temporarily lifting occupied building workers. Stage 8 separate Pages deployment; follow-up candidate in PR #277, not merged into main. Gameplay and frozen geometry unchanged. See [experiment](EXPERIMENT_PHYSICAL_PLAYTEST.md) for precise implementation and CI status.
