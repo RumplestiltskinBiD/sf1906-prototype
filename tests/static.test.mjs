@@ -15,12 +15,12 @@ test('browser entrypoints and displayed version are in sync',async()=>{
   assert.match(html,/<title>San Francisco 1906 — v0\.54\.1 · Исследования R01–R08<\/title>/);
   assert.match(html,/<span class="version-badge">v0\.54\.1<\/span>/);
   assert.match(html,/<button class="nav-btn" id="researchBtn">/);
-  // Stage 7 deliberately invalidates all three E6.2 entry caches together.
+  // Stage 8 display fix refreshes the synchronized E6.14 entry caches.
   // The new explicit token is required (not an arbitrary version wildcard).
-  assert.match(html,/app\.js\?v=physical-playtest-e614/);
-  assert.match(html,/styles\.css\?v=physical-playtest-e614/);
+  assert.match(html,/app\.js\?v=physical-playtest-e614-r2/);
+  assert.match(html,/styles\.css\?v=physical-playtest-e614-r2/);
   const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
-  assert.match(app,/game-core\.js\?v=physical-playtest-e614/);
+  assert.match(app,/game-core\.js\?v=physical-playtest-e614-r2/);
   assert.match(app,/newspaper-cards\.js\?v=0590-research-state/);
   const core=await readFile(new URL('../game-core.js',import.meta.url),'utf8');
   assert.match(core,/newspaper-cards\.js\?v=0590-research-state/);

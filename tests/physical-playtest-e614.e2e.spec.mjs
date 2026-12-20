@@ -93,3 +93,18 @@ test('an incompatible save is rejected without replacing the saved party',async(
  await expect(page.getByRole('heading',{name:'Не удалось открыть сохранение эксперимента'})).toBeVisible();
  expect(await raw(page,KEY)).toBe(JSON.stringify(s));
 });
+
+test('district inspection reports the actual capacity and free sites for all 18 buildable districts',async({page})=>{
+ const s=game();s.constructions=[con('M1','tenement','marina',1),con('M2','tenement','marina',2)];
+ await open(page,s);
+ const counts=new Map();
+ for(const plot of PLOTS)counts.set(plot.districtId,(counts.get(plot.districtId)||0)+1);
+ expect(counts.size).toBe(18);
+ for(const [id,capacity] of counts){
+  await page.locator('#districtCounterLayer [data-counter-district="'+id+'"] .e614-counter-hit').click();
+  const used=id==='marina'?2:0;
+  const stats=page.locator('#contextPanel .district-stats');
+  await expect(stats.locator('div').filter({hasText:'ПЛОЩАДКИ'}).locator('strong')).toHaveText(used+' / '+capacity);
+  await expect(stats.locator('div').filter({hasText:'СВОБОДНО'}).locator('strong')).toHaveText(String(capacity-used));
+ }
+});
