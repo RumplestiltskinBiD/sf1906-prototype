@@ -1,0 +1,71 @@
+{
+  "source": "E6.8.24",
+  "version": "E6.14-test.1",
+  "counts": [
+    70,
+    8,
+    18
+  ],
+  "links": 47,
+  "errors": 0,
+  "extra": 0,
+  "changed": 21,
+  "moved": 96,
+  "rotated": [
+    "innerrichmond-scale",
+    "haight-scale",
+    "pacific-scale",
+    "chinatown-scale",
+    "financial-scale",
+    "northbeach-scale",
+    "soma-scale",
+    "mission-scale"
+  ],
+  "minFold": 6,
+  "minFrame": 3,
+  "minGap": 6.079562510977298,
+  "minClear": 3,
+  "twinFit": true,
+  "coastlineCycles": 1,
+  "ports": [
+    [
+      "Broadway",
+      3
+    ],
+    [
+      "Pacific Mail",
+      3
+    ],
+    [
+      "China Basin",
+      3
+    ],
+    [
+      "Union Iron",
+      3
+    ]
+  ],
+  "bottom": {
+    "sunset": {
+      "before": 13,
+      "after": 3
+    },
+    "noe": {
+      "before": 3,
+      "after": 3
+    },
+    "bernal": {
+      "before": 3.3811978464829053,
+      "after": 3.00264973081039
+    },
+    "potrero": {
+      "before": 3,
+      "after": 3
+    }
+  },
+  "topWater": 43,
+  "connections": [
+    55.71134006505925,
+    62.63177291779158
+  ]
+}
