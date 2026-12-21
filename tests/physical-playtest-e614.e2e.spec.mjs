@@ -267,7 +267,9 @@ for(const viewport of [{width:320,height:700},{width:390,height:844},{width:932,
  test('compact phone header keeps navigation controls usable at '+viewport.width+'×'+viewport.height,async({page},info)=>{
   await page.setViewportSize(viewport);
   const s=game();s.view='hall';s.constructions=[con('M1','tenement','marina',1,{status:'under-construction',delivered:[]})];
-  await open(page,s);
+  await seed(page,s);await page.goto(URL);
+  await expect(page.locator('.version-badge')).toContainText('E6.14-test.1');
+  await expect(page.locator('#hallView')).toBeVisible();
   await expect(page.locator('.brand-mobile')).toBeVisible();
   await expect(page.locator('.brand-mobile')).toHaveText('Эпицентр');
   await expect(page.locator('.brand-full')).toBeHidden();
@@ -304,6 +306,7 @@ for(const viewport of [{width:320,height:700},{width:390,height:844},{width:932,
   expect(await raw(page,KEY)).toBe(original);
   await page.screenshot({path:info.outputPath('E614-compact-header-'+viewport.width+'.png')});
   await page.locator('.nav-btn[data-view="city"]').click();
+  await expect(page.locator('#districtCounterLayer [data-counter-kind]')).toHaveCount(54);
   await expect(page.locator('.mobile-object-strip')).toBeVisible();
   await expect(page.locator('[data-mobile-object="M1"]')).toBeVisible();
   const strip=await page.locator('.mobile-object-strip').boundingBox(),hud=await page.locator('.round-hud').boundingBox(),actions=await page.locator('.top-actions').boundingBox();
