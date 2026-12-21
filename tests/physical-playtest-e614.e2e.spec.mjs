@@ -409,3 +409,33 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
  });
 }
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+ test('E614 generic foreign building visit pays owner once, leaves client price, undo and reload work '+viewport.width+'×'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);
+  const s=game();s.constructions=[con('AD','ad_agency','civic',1,{owner:1}),con('CL','club','civic',3,{owner:1})];
+  await open(page,s);
+  const hint=page.locator('.visitor-rule');
+  await expect(hint).toContainText('владельцу +$1 из банка');
+  const before=await saved(page),ad=page.locator('[data-advertising-action="AD"]');
+  await ad.click();
+  let after=await saved(page);
+  expect(after.players[0].capital).toBe(before.players[0].capital-2);
+  expect(after.players[1].capital).toBe(before.players[1].capital+1);
+  expect(after.players[0].advertisingIncomeBonus).toBe(2);
+  expect(after.actionSpaceOccupancy.AD).toBe(0);
+  expect(after.log.filter(e=>e.msg.includes('из банка за посещение'))).toHaveLength(1);
+  await expect(ad).toBeDisabled();
+  await page.locator('#undoBtn').click();
+  let undone=await saved(page);expect(undone.players.map(p=>p.capital)).toEqual(before.players.map(p=>p.capital));
+  expect(undone.actionSpaceOccupancy.AD).toBeUndefined();
+  const club=page.locator('[data-club-action="CL"]');await expect(club).toContainText('Ужин $1 в банк');await club.click();
+  after=await saved(page);expect(after.players[0].capital).toBe(before.players[0].capital-1);
+  expect(after.players[1].capital).toBe(before.players[1].capital+1);
+  expect(after.actionSpaceOccupancy.CL).toBe(0);
+  expect(after.log.filter(e=>e.msg.includes('из банка за посещение'))).toHaveLength(1);
+  await page.reload();await expect(club).toBeDisabled();
+  expect((await saved(page)).players[1].capital).toBe(after.players[1].capital);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+ });
+}

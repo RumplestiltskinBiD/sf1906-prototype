@@ -293,3 +293,77 @@ test('universal carrier only applies in E6.14, legacy pool and paid standard car
   assert.equal(G.deliveryPlanCost(old,carrierPlan(['Lumber'],{haulerId:'dray2a'})).haulerCost,0);
  }
 });
+
+function visitGame(id,owner=1){
+ const s=state('civic');
+ s.constructions=[{...built('civic',1,'VISIT'),projectId:id,playerId:owner,materialsDelivered:[...G.projectById(id).materials]}];
+ return s;
+}
+const visitCases=[
+ ['bank',s=>G.takeBankLoan(s,0,'VISIT'),5],
+ ['bureau',s=>G.takeBureauContract(s,0,'VISIT'),0],
+ ['shops',s=>{s.constructions.push({...built('civic',3,'SITE'),status:'under-construction',materialsDelivered:[]});return G.useShoppingProcurement(s,0,'VISIT');},-1],
+ ['club',s=>G.useSocialClub(s,0,'VISIT'),-1],
+ ['ad_agency',s=>G.useAdvertisingAgency(s,0,'VISIT'),-2],
+ ['commission_house',s=>G.useCommissionHouse(s,0,'VISIT',0),4],
+ ['hall_of_justice',s=>{s.constructions.push({...built('civic',3,'SITE'),projectId:'bank'});return G.useHallOfJustice(s,0,'VISIT','register','SITE');},-1],
+ ['firehouse',s=>{s.constructions.push({...built('civic',3,'SITE'),projectId:'factory'});return G.useFirehouseAction(s,0,'VISIT','upgrade','SITE');},-2],
+ ['polytechnic_campus',s=>G.acquireResearch(s,0,'R01',{kind:'building',constructionId:'VISIT'}),0]
+];
+for(const [id,visit,delta] of visitCases){
+ test('E614 common visit bonus: '+id+' pays exactly one bank dollar only for foreign main action; own cost/effect unchanged',()=>{
+  for(const owner of [0,1]){
+   const s=visitGame(id,owner),before=s.players.map(p=>p.capital);
+   const r=visit(s);assert.equal(r.ok,true,JSON.stringify(r));
+   assert.deepEqual(s.players.map(p=>p.capital),[before[0]+delta,before[1]+(owner===1?1:0),before[2]]);
+   assert.equal(s.actionSpaceOccupancy.VISIT,0);assert.equal(s.players[0].workersLeft,2);
+   const rewards=s.log.filter(e=>e.msg.includes('из банка за посещение'));
+   assert.equal(rewards.length,owner===1?1:0);
+   const copy=JSON.parse(JSON.stringify(s));validateE614Layout(copy);
+   assert.equal(copy.players[1].capital,s.players[1].capital);assert.equal(copy.actionSpaceOccupancy.VISIT,0);
+  }
+ });
+}
+test('E614 previously saved Bureau owner flag no longer blocks visit at another bureau; occupied site and failures never pay again',()=>{
+ const s=visitGame('bureau',1);s.constructions.push({...s.constructions[0],id:'SECOND',plotSlot:3});
+ s.bureauOwnerRewarded={1:true};s.actionSpaceOccupancy.VISIT=2;
+ const loaded=JSON.parse(JSON.stringify(s)),before=JSON.stringify(loaded);
+ assert.equal(G.takeBureauContract(loaded,0,'VISIT').reason,'occupied');assert.equal(JSON.stringify(loaded),before);
+ assert.equal(G.takeBureauContract(loaded,0,'SECOND').ok,true);assert.equal(loaded.players[1].capital,101);
+ assert.equal(loaded.bureauOwnerRewarded[1],true);assert.equal(loaded.actionSpaceOccupancy.SECOND,0);
+ const fresh=visitGame('ad_agency');fresh.players[0].capital=1;
+ let snap=JSON.stringify(fresh);assert.equal(G.useAdvertisingAgency(fresh,0,'VISIT').reason,'capital');assert.equal(JSON.stringify(fresh),snap);
+ fresh.players[0].capital=100;fresh.constructions[0].districtId='sunset';
+ snap=JSON.stringify(fresh);assert.equal(G.useAdvertisingAgency(fresh,0,'VISIT').reason,'worker-range');assert.equal(JSON.stringify(fresh),snap);
+ fresh.constructions[0].districtId='civic';fresh.constructions[0].status='under-construction';
+ snap=JSON.stringify(fresh);assert.equal(G.useAdvertisingAgency(fresh,0,'VISIT').reason,'no-agency');assert.equal(JSON.stringify(fresh),snap);
+});
+test('E614 ordinary movement, Civic research, passive presence and remote newspaper operation pay no visit reward',()=>{
+ const s=visitGame('bank',1);s.constructions[0].districtId='financial';
+ assert.equal(G.moveWorker(s,0,'financial').ok,true);assert.equal(s.players[1].capital,100);
+ const civic=visitGame('polytechnic_campus',1);assert.equal(G.acquireResearch(civic,0,'R01',{kind:'civic'}).ok,true);assert.equal(civic.players[1].capital,100);
+ const remote=visitGame('std_clinic',1);remote.newsH02Incident=G.createH02Incident(remote.round,()=>.4);
+ const rr=G.completeH02Expedition(remote,0,'VISIT');assert.equal(rr.ok,true,JSON.stringify(rr));assert.equal(remote.players[1].capital,100);
+});
+test('E614 physical newspaper visits F02 and E02 also pay the one common bonus without occupying ordinary space or replacing special Influence',()=>{
+ const f=visitGame('firehouse',1);if(f.newsH02Incident)f.newsH02Incident.resolvedRound=f.round;
+ f.newsCurrentIds=['F02'];f.newsLastResolvedRound=0;f.newsF02Incident={round:1,roll:1,districtId:'northbeach',firePending:true,manhuntPending:true,actions:[]};
+ const fr=G.completeF02Operation(f,0,'fire','VISIT');assert.equal(fr.ok,true,JSON.stringify(fr));assert.equal(f.players[1].capital,101);
+ assert.equal(G.actionSpaceOccupant(f,'VISIT'),null);
+ const e=visitGame('shops',1);e.newsCurrentIds=['E02'];e.newsLastResolvedRound=0;e.newsE02TradeWeek={round:e.round,events:[]};
+ const inf=e.players[1].influence,er=G.organizeE02TradeEvent(e,0,'VISIT');assert.equal(er.ok,true,JSON.stringify(er));
+ assert.equal(e.players[1].capital,101);assert.equal(e.players[1].influence,inf+1);
+ assert.equal(G.actionSpaceOccupant(e,'VISIT'),null);
+ const before=JSON.stringify(e);assert.equal(G.organizeE02TradeEvent(e,0,'VISIT').ok,false);assert.equal(JSON.stringify(e),before);
+});
+test('E614 common visit reward is not duplicated as card-specific copy; unique sale payouts and legacy card text remain',()=>{
+ const s=visitGame('bank');
+ assert.doesNotMatch(G.projectById('bank',s).limits,/чужое использование/);
+ assert.doesNotMatch(G.projectById('bureau',s).limits,/выплата владельцу/);
+ assert.doesNotMatch(G.projectById('polytechnic_campus',s).actionText,/чужой визит/);
+ assert.doesNotMatch(G.projectById('shops',s).limits,/чужой платёж/);
+ assert.match(G.projectById('shops',s).actionText,/\+\$1 владельцу/);
+ assert.match(G.projectById('club',s).actionText,/\+\$1 владельцу/);
+ assert.match(G.projectById('bank').limits,/чужое использование/);
+ assert.match(G.projectById('shops').limits,/чужой платёж/);
+});
