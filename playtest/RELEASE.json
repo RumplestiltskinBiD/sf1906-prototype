@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "a84d70659dd552309f35863fa3b64be2c069efcc",
+  "experimentalCommit": "100b0a2e9f3fece13d47e93b421352e961b1a42f",
   "sourcePR": 277,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -11,12 +11,12 @@
   "plotCount": 70,
   "districtCount": 21,
   "adjacencyCount": 47,
-  "fullCorePassed": 1060,
-  "fullBrowserPassed": 767,
-  "targetedE614BrowserPassed": 18,
-  "qaRun": 50789684491,
-  "industryRun": 50789684541,
-  "fullBrowserCommit": "f97b32e85de0080306f6b9aba3a10d0e2b54982b",
-  "baselineQaRun": 50782285739,
-  "releaseNote": "E6.14-r5: phone header displays Эпицентр, E6.14·1 and the three original controls in one row. Active construction strip appears only when needed. Desktop title, board, gameplay, and saves unchanged. Core/static 1060/1060; targeted E614 18/18; industrial regression success; previous r4 full browser 767/767; current full browser QA running."
+  "fullCorePassed": 1065,
+  "fullBrowserPassed": 771,
+  "targetedE614BrowserPassed": 22,
+  "qaRun": 50795841639,
+  "industryRun": 50795841645,
+  "fullBrowserCommit": "a84d70659dd552309f35863fa3b64be2c069efcc",
+  "baselineQaRun": 50789684491,
+  "releaseNote": "E6.14-r6: one persistent Bureau contract makes next otherwise-paid land free on successful build; fees and owner payment unchanged, existing saves compatible, contract in player resources; restored full mobile E6.14-test.1. Core/static 1065/1065; targeted E614 22/22 (desktop and both mobile orientations); industrial regression success; previous r5 full browser 771/771; current full browser QA running. No change to stable root, map, or storage keys."
 }

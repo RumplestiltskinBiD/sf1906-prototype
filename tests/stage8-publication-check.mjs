@@ -86,7 +86,7 @@ try{
     s.developmentSlotsUsed=[0,0,0];s.activationMainActionUsed=false;
     s.newsCurrentIds=['H03'];s.newsF04Notices=null;s.newsE01Contracts=null;s.newsLastResolvedRound=0;
     s.players.forEach(p=>{p.capital=50;});s.constructions=[];
-    s.players[0].portfolio=['tenement'];s.players[0].workers[0].districtId='sunset';s.activeWorkerId=s.players[0].workers[0].id;
+    s.players[0].portfolio=['tenement'];s.players[0].bureauContracts=1;s.districts.sunset.landValue=6;s.players[0].workers[0].districtId='sunset';s.activeWorkerId=s.players[0].workers[0].id;
     const old=createPlaytestState({rng:()=>.1,boundedDistrictRisks:true});
     const snapshots={[STABLE]:JSON.stringify(seed),[EXP]:JSON.stringify(old),[E614_KEY]:JSON.stringify(s)};
     await p.addInitScript(snapshots=>{for(const [k,v] of Object.entries(snapshots))if(localStorage.getItem(k)===null)localStorage.setItem(k,v);},snapshots);
@@ -97,6 +97,7 @@ try{
     const asset=await mapResponse;
     assert.equal(createHash('sha256').update(await asset.body()).digest('hex'),'5b67bc2b5182b2a500cb943a5fe82a467880ace3e9572e5c682cd75563527402');
     assert.match(await p.locator('.version-badge').innerText(),/E6.14-test.1/);
+    assert.equal(await p.locator('#playersBar [data-office="0"] [data-bureau-contract]').count(),1,'saved contract visible in published HUD');
     assert.equal(await p.locator('#plotSlotLayer [data-plot-district="twinpeaks"]').count(),0);
     assert.equal(await p.locator('#districtCounterLayer [data-counter-kind]').count(),54);
     assert.equal(await p.locator('#mapDistricts [data-district]').count(),21);
@@ -114,8 +115,9 @@ try{
       assert.equal(await sites.innerText(),'0 / 4','live context card uses E6.14 capacity, not the old hardcoded 5');
       await p.locator('#officeBtn').click();await p.locator('[data-start-project="tenement"]').click();
       const p6=p.locator('[data-plot-slot="sunset-6"]');await p6.locator('polygon').click();
+      assert.match(await p.locator('#contextPanel .construction-confirm').innerText(),/Земля: \$0 \(контракт бюро\)/);
       await p.locator('#confirmConstruction').click();
-      const newState=JSON.parse(await read(p,E614_KEY));assert.equal(newState.constructions[0].plotSlot,6);assert.equal(newState.constructions[0].districtId,'sunset');
+      const newState=JSON.parse(await read(p,E614_KEY));assert.equal(newState.players[0].capital,50);assert.equal(newState.players[0].bureauContracts,0);assert.equal(newState.constructions[0].plotSlot,6);assert.equal(newState.constructions[0].districtId,'sunset');
       await p.reload();await p.waitForFunction(()=>document.querySelector('[data-plot-slot="sunset-6"]')?.classList.contains('occupied'));
       assert.equal(JSON.parse(await read(p,E614_KEY)).constructions[0].plotSlot,6);
       await p.locator('#districtCounterLayer [data-counter-district="sunset"] .e614-counter-hit').click();

@@ -3,12 +3,12 @@
 import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseStorageCapacity,warehouseInventory,
  industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryInventory,breadInventory,beerInventory,
  goodsBuyerCapacity,goodsBuyerUsed,contrabandSourceCapacity,contrabandInventory,canneryIncomeBonus,
- herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js';
-import {createTileView} from './physical-tile-view.js';
-import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js';
+ herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=physical-playtest-e614-r6';
+import {createTileView} from './physical-tile-view.js?v=physical-playtest-e614-r6';
+import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=physical-playtest-e614-r6';
 import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
 import {usesE614,E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {renderPhysicalTile} from './physical-tile-renderer.js';
+import {renderPhysicalTile} from './physical-tile-renderer.js?v=physical-playtest-e614-r6';
 import {shapeVertices,OWNERS} from './physical-map-geometry.js';
 const MAIN_ACTIONS=new Set(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice']);
 const OWNER_BY_KEY=Object.freeze({blue:0,red:1,green:2,purple:3,yellow:4});
@@ -50,7 +50,7 @@ export function liveTileFacts(state,construction,project){
   capacity,stockKind,stock,goodsUsed:buyer?goodsBuyerUsed(state,c):null};
 }
 export function gameTileView(state,construction){
- const c=construction,project=projectById(c.projectId);
+ const c=construction,project=projectById(c.projectId,state);
  if(!project||!['under-construction','complete'].includes(c.status))throw Error('Unknown/live tile project: '+c.projectId);
  const slot=usesE614(state)?(E614_ORDINALS[c.districtId]?.includes(c.plotSlot)?{id:c.districtId+'-'+c.plotSlot,districtId:c.districtId,ordinal:c.plotSlot}:null):plotByOrdinal(c.districtId,c.plotSlot);
  if(!slot)throw Error('Missing assigned tile plot: '+c.id);
@@ -96,6 +96,7 @@ export function tileDetailText(view){
   info.push('VP '+(view.live.vp??view.catalog.baseVP??'—'));
   if(view.live.stockKind==='goods')info.push('Приём товаров '+view.live.goodsUsed+'/'+view.live.capacity);
   else if(stock)info.push('Запас '+stock.length+'/'+view.live.capacity+(stock.length?' · '+stock.join(', '):''));
+  if(view.catalog.bureauFreeLand)info.push('Контракт бюро: следующая платная земля $0');
   if(view.live.hasAction)info.push(view.live.occupantId==null?'Ячейка действия не занята':'Действие использовано: '+OWNERS[view.live.occupantId]?.name);
  }
  return info.join(' · ');

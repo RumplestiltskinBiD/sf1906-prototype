@@ -1,7 +1,7 @@
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
 import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
-import {E614_LAYOUT_ID,initializeE614Layout} from './physical-playtest-e614-state.js';
+import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
 import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
 export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES} from './research-state.js';
@@ -462,7 +462,17 @@ export function shuffle(items, rng=Math.random){
   return a;
 }
 
-export function projectById(id){return PROJECTS.find(p=>p.id===id) || STANDARD_PROJECTS.find(p=>p.id===id) || RETIRED_PROJECTS.find(p=>p.id===id) || null;}
+// Only the E6.14 test changes this existing contract; the 90-site and ordinary modes retain the legacy terms.
+const E614_BUREAU_TERMS=Object.freeze({
+  bureauFreeLand:true,
+  effect:'Контракт бюро · следующая платная земля $0',
+  actionText:'1 представитель → 1 контракт. Следующий иначе платный участок бесплатен; контракт списывается только при успешном начале стройки.',
+  limits:'Макс. 1 контракт на игрока, сохраняется между годами. Бесплатная земля не расходует его. 1 использование / здание / год; прежняя выплата владельцу за чужое посещение.'
+});
+export function projectById(id,state=null){
+  const project=PROJECTS.find(p=>p.id===id) || STANDARD_PROJECTS.find(p=>p.id===id) || RETIRED_PROJECTS.find(p=>p.id===id) || null;
+  return id==='bureau'&&state&&usesE614(state)?{...project,...E614_BUREAU_TERMS}:project;
+}
 export function projectTypes(projectOrId){
   const project=typeof projectOrId==='string'?projectById(projectOrId):projectOrId;
   return Array.isArray(project?.types)&&project.types.length?[...project.types]:[];
@@ -2071,7 +2081,7 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
   // building materials, move workers, or consume a saved Bureau contract.
   const e05Subsidy=isE05CivicSubsidy(state,projectId);
   const districtLandWaived=!!(project?.freeLandDistrict&&project.freeLandDistrict===districtId&&ds);
-  const bureauDiscount=!districtLandWaived&&!e05Subsidy&&!replacing&&player&&ds&&(player.bureauContracts||0)>0&&ds.landValue>0?Math.min(BUREAU_LAND_DISCOUNT,ds.landValue):0;
+  const bureauDiscount=!districtLandWaived&&!e05Subsidy&&!replacing&&player&&ds&&(player.bureauContracts||0)>0&&ds.landValue>0?Math.min(usesE614(state)?ds.landValue:BUREAU_LAND_DISCOUNT,ds.landValue):0;
   const landCost=ds?(e05Subsidy||replacing||districtLandWaived?0:Math.max(0,ds.landValue-bureauDiscount)):0;
   const standardFee=standardProjectFee(state,projectId);
   const totalCost=landCost+standardFee;
@@ -2129,12 +2139,12 @@ export function beginConstruction(state,playerId,projectId,districtId,{redevelop
   state.nextConstructionId=(state.nextConstructionId||1)+1;
   if(!isStandardProject(projectId))player.portfolio.splice(idx,1);
   player.capital-=check.cost;
-  if(check.bureauDiscount>0)player.bureauContracts=Math.max(0,(player.bureauContracts||0)-1);
   state.constructions=state.constructions||[];
   state.constructions.push(construction);
+  if(check.bureauDiscount>0)player.bureauContracts=Math.max(0,(player.bureauContracts||0)-1);
   state.pendingConstruction=null;
   state.selectedDistrictId=districtId;
-  const discountText=check.e05Subsidy?' (E05: город оплачивает землю и оформление)':check.districtLandWaived?' (связи в Chinatown: земля бесплатно)':check.bureauDiscount>0?` (Construction Contract −${check.bureauDiscount})`:'';
+  const discountText=check.e05Subsidy?' (E05: город оплачивает землю и оформление)':check.districtLandWaived?' (связи в Chinatown: земля бесплатно)':check.bureauDiscount>0?(usesE614(state)?' (контракт бюро)':` (Construction Contract −${check.bureauDiscount})`):'';
   logEvent(state,`${player.name} ${former?'перестраивает пансион в':'начал строительство'} «${projectById(projectId).name}» в ${districtById(districtId).name}: земля $${check.landCost}${discountText}${check.standardFee?' + стандартный проект $'+check.standardFee:''}${former?', повторно использовано Lumber ×'+check.redeemedLumber:''}.${workerMovementText(consumed)}`,'good');
   const completedImmediately=!!(former&&completeConstruction(state,construction).ok);
   return {ok:true,construction,cost:check.cost,landCost:check.landCost,standardFee:check.standardFee,bureauDiscount:check.bureauDiscount,e05Subsidy:check.e05Subsidy,worker:consumed.worker,redevelopment:!!former,redeemedLumber:check.redeemedLumber||0,completedImmediately};
@@ -3268,8 +3278,9 @@ export function takeBureauContract(state,playerId,bureauConstructionId){
     owner.capital+=1;
     logEvent(state,`${owner.name} получает $1: другой игрок использовал его Construction Bureau.`,'good');
   }
-  logEvent(state,`${player.name} получает Construction Contract: следующая платная земля дешевле до $2.${workerMovementText(consumed)}`,'accent');
-  return {ok:true,discount:BUREAU_LAND_DISCOUNT,worker:consumed.worker};
+  const freeLand=usesE614(state);
+  logEvent(state,`${player.name} получает контракт бюро: ${freeLand?'следующая платная земля $0, контракт сохраняется между годами':'следующая платная земля дешевле до $2'}.${workerMovementText(consumed)}`,'accent');
+  return freeLand?{ok:true,freeLand:true,worker:consumed.worker}:{ok:true,discount:BUREAU_LAND_DISCOUNT,worker:consumed.worker};
 }
 
 export function useShoppingProcurement(state,playerId,shopsConstructionId){
