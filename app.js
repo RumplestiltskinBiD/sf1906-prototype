@@ -16,10 +16,10 @@ createWorkers,playerWorkers,activeWorker,jailWorker,ensureDevelopmentSlots,devel
 createInitialState,enableBoundedDistrictRisks,ensureResearchState,researchCardState,researchAcquisitionSources,acquireResearch,researchFundingPreview,fundResearch,researchLogisticsForecast,researchLogisticsArrivalReport,cityGoalAdvanceOptions,claimProject,claimCityGoal,passDeclaration,beginBidding,currentBidTask,submitBid,
 resolveTenders,cleanupMarket,closeConstructionForUpkeep,ensureNewspaper,activeNewspaper,newsPreview,takeNewspaperEmergency,c03CurrentOffer,c03OfferPlayer,c03OfferOptions,acceptC03Offer,declineC03Offer,f01NoticeOptions,fileF01Notice,f02OperationOptions,completeF02Operation,h02Preview,h02ExpeditionOptions,completeH02Expedition,paidRoadEdgeCost,c01Preview,c01RaidOptions,completeC01Raid,c02Preview,c02ReturnOptions,returnC02Lot,h01Preview,h01ActiveIncident,h01ExpeditionOptions,completeH01Expedition,f04NoticeOptions,chooseF04Notice,resolveF04Notice,districtConstructionCount,unfinishedConstructions,constructionUpkeepDue,standardProjectFee,constructionEligibility,beginConstruction,setLandValue,
 constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bakeryFuelSources,activateBakery,completedIndustrialProducers,industrialInventory,INDUSTRIAL_PRODUCTION,industrialProductionCapacity,canneryIncomeBonus,migrateRetiredFreightYard,canCompleteConstruction,completeConstructionFromStorage,constructionReinforcementOption,currentReinforcementChoice,resolveReinforcementChoice,
-availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
+availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-e614-r3';
+} from './game-core.js?v=physical-playtest-e614-r4';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -28,7 +28,7 @@ const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
 const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js'):null;
-const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r3'):null;
+const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r4'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
 const STABLE_STORAGE_KEY='sf1906_phase1_ui_v030a';
@@ -1086,7 +1086,7 @@ function routeEarlyUnloadHtml(){
     for(const t of targets)html+='<button data-early-drop-target="'+t.id+'">'+(t.kind==='e03-aid'?'Фонд помощи · ':isWarehouseConstruction(t)?'Склад':'Стройка')+' · '+districtById(t.districtId)?.name+'</button>';
   }else{
     const kind=deliveryRouteTargetKind(focus);
-    html+='<strong>Разгрузить: '+districtById(focus.districtId)?.name+'</strong><div class="drop-buttons">';
+    html+='<strong>Разгрузить: '+districtById(focus.districtId)?.name+(kind==='warehouse'&&focus.status!=='complete'?' · на хранение после достройки':'')+'</strong><div class="drop-buttons">';
     for(const type of CARGO_ORDER)html+='<button data-drop-kind="'+kind+'" data-drop-id="'+focus.id+'" data-drop-type="'+type+'" '+(deliveryCanDrop(kind,focus.id,type)?'':'disabled')+'>+'+materialShort(type)+'</button>';
     html+='</div>'+(kind==='e03-aid'?e03WarehouseContributionButtons(focus.id):'')+
       '<button id="deliveryCloseTarget" class="ghost-btn">Готово</button>';
@@ -1137,7 +1137,7 @@ if(kind==='goods-sale')return con.status==='complete'&&goodsBuyerCapacity(con.pr
 if(kind==='contraband-sale')return acceptsContraband(con.projectId)&&con.status==='complete'&&type===CONTRABAND_CARGO&&!(deliveryDraft.drops||[]).some(d=>d.kind==='contraband-sale'&&d.materials?.includes(CONTRABAND_CARGO));
 if(con.playerId!==deliveryDraft.playerId||type===CONTRABAND_CARGO||PINK_GOODS.includes(type))return false;
 if(kind==='bakery')return con.projectId==='bakery'&&con.status==='complete'&&type==='Lumber'&&bakeryInventory(con).length+assigned.length<1;
-if(kind==='warehouse')return isWarehouseConstruction(con)&&con.status==='complete'&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===id)&&warehouseInventory(con).length+assigned.length<warehouseStorageCapacity(con);
+if(kind==='warehouse')return deliveryWarehouseReadyHere(con)&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===id)&&warehouseInventory(con).length+assigned.length<warehouseStorageCapacity(con);
 if(kind!=='construction'||con.status!=='under-construction')return false;
 const req=deliveryCounts(projectById(con.projectId)?.materials||[]),staged=[...(con.materialsDelivered||[]),...assigned],have=deliveryCounts(staged);
 if((have[type]||0)>=(req[type]||0))return false;
@@ -1145,13 +1145,18 @@ const candidate=[...staged,type];if(candidate.length<=CONSTRUCTION_STAGING_CAPAC
 const cc=deliveryCounts(candidate),left={...deliveryRemaining()};left[type]=Math.max(0,(left[type]||0)-1);
 return RESOURCE_ORDER.every(t=>Math.max(0,(req[t]||0)-(cc[t]||0))<=(left[t]||0));
 }
+function deliveryWarehouseReadyHere(con){
+ const at=deliveryTarget('warehouse',con.id)?.routeIndex??deliveryDraft.route.lastIndexOf(con.districtId);
+ return deliveryWarehouseReady(state,con,deliveryDraft.route,deliveryDraft.drops,at);
+}
 function deliveryRouteTargetKind(con){
 if(!con||!deliveryDraft||!deliveryDraft.route.includes(con.districtId))return null;
 if(con.kind==='e03-aid')return e03AidPreview(state).active?'e03-aid':null;
 if(con.status==='complete'&&goodsBuyerCapacity(con.projectId)>0)return 'goods-sale';
 if(con.status==='complete'&&acceptsContraband(con.projectId))return 'contraband-sale';
 if(con.playerId!==deliveryDraft.playerId)return null;
-return con.status==='under-construction'?'construction':con.projectId==='bakery'&&con.status==='complete'?'bakery':isWarehouseConstruction(con)&&con.status==='complete'&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===con.id)?'warehouse':null;
+if(deliveryWarehouseReadyHere(con)&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===con.id))return 'warehouse';
+return con.status==='under-construction'?'construction':con.projectId==='bakery'&&con.status==='complete'?'bakery':null;
 }
 function deliveryTargetKind(con){return deliveryDropPhase()?deliveryRouteTargetKind(con):null;}
 function deliveryRouteTargets(){const a=(state.constructions||[]).filter(x=>deliveryRouteTargetKind(x));
@@ -1418,7 +1423,7 @@ if(otherTargets.length){
 }else{
 let kind=deliveryRouteTargetKind(focus),label='',cap='';
 if(kind==='construction'){const pr=projectById(focus.projectId);label=pr.name;cap='Стройка '+((focus.materialsDelivered||[]).length+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/'+pr.materials.length;}
-else if(kind==='warehouse'){label='Склад';cap='На складе '+(warehouseInventory(focus).length+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/'+warehouseStorageCapacity(focus);}
+else if(kind==='warehouse'){label=focus.status==='complete'?'Склад':projectById(focus.projectId).name;cap=(focus.status==='complete'?'На складе ':'Будет достроен · хранение ')+(warehouseInventory(focus).length+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/'+warehouseStorageCapacity(focus);}
 else if(kind==='bakery'){label='Пекарня';cap='Дерево '+(bakeryInventory(focus).length+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/1';}
 else if(kind==='e03-aid'){label='Фонд помощи · '+districtById(focus.id).name;cap='2 разных материала · +$13, +2 VP, +1 Influence';}
 else if(kind==='goods-sale'){label=projectById(focus.projectId).name;cap='Розовые товары '+(goodsBuyerUsed(state,focus)+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/'+goodsBuyerCapacity(focus.projectId)+' за год · +$3 перевозчику';}
@@ -1443,7 +1448,7 @@ html+='</div><div class="delivery-cargo-status"><b>Не распределено
 for(const con of routeTargets){
 let kind=deliveryRouteTargetKind(con),label='',cap='';
 if(kind==='construction'){const pr=projectById(con.projectId);label=pr.name;cap='Стройка '+((con.materialsDelivered||[]).length+(deliveryTarget(kind,con.id)?.materials.length||0))+'/'+pr.materials.length;}
-else if(kind==='warehouse'){label='Склад';cap='На складе '+(warehouseInventory(con).length+(deliveryTarget(kind,con.id)?.materials.length||0))+'/'+warehouseStorageCapacity(con);}
+else if(kind==='warehouse'){label=con.status==='complete'?'Склад':projectById(con.projectId).name;cap=(con.status==='complete'?'На складе ':'Будет достроен · хранение ')+(warehouseInventory(con).length+(deliveryTarget(kind,con.id)?.materials.length||0))+'/'+warehouseStorageCapacity(con);}
 else if(kind==='bakery'){label='Пекарня';cap='Дерево '+(bakeryInventory(con).length+(deliveryTarget(kind,con.id)?.materials.length||0))+'/1';}
 else if(kind==='e03-aid'){label='Фонд помощи · '+districtById(con.id).name;cap='2 разных материала · +$13, +2 VP, +1 Influence';}
 else if(kind==='goods-sale'){label=projectById(con.projectId).name;cap='Розовые товары '+(goodsBuyerUsed(state,con)+(deliveryTarget(kind,con.id)?.materials.length||0))+'/'+goodsBuyerCapacity(con.projectId)+' за год · +$3 перевозчику';}

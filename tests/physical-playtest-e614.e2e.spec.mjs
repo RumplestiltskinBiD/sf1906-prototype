@@ -227,3 +227,38 @@ test('old owner-only occupancy is shown without inventing a worker number and ca
  await expect(legacy).not.toHaveAttribute('transform',home);await page.mouse.up();
  await expect(legacy).toHaveAttribute('transform',home);expect(await saved(page)).toEqual(before);
 });
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+ test('finish warehouse and store surplus in one port Delivery '+viewport.width+'×'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);
+  const s=game(),project=viewport.width===1440?'warehouse':'std_warehouse';
+  s.logisticsSupply.pacificmail=['Steel','Steel'];
+  s.constructions=[con('W',project,'soma',5,{status:'under-construction',delivered:['Lumber','Masonry']})];
+  await open(page,s);
+  const before=await saved(page);
+  await page.locator('#actionDelivery').click();
+  await page.locator('[data-delivery-node="pacificmail"] .e614-node-box').click();
+  await page.locator('[data-hauler="dray2a"]').click();
+  await page.locator('[data-load="Steel"]').click();await page.locator('[data-load="Steel"]').click();
+  await page.locator('#deliveryBeginRoute').click();
+  const tile=page.locator('[data-construction-token="W"]');
+  if(viewport.width!==1440){
+   await page.locator('#deliveryLockRoute').click();
+   await expect(tile).toHaveClass(/delivery-drop-available/);
+   await tile.locator('.game-tile-hit').click();
+  }
+  await expect(page.locator('[data-drop-kind="warehouse"][data-drop-id="W"]')).toHaveCount(0);
+  await page.locator('[data-drop-kind="construction"][data-drop-id="W"][data-drop-type="Steel"]').click();
+  await expect(page.locator('#deliveryConfirm')).toBeDisabled();
+  await expect(page.locator('[data-drop-kind="warehouse"][data-drop-id="W"][data-drop-type="Steel"]')).toBeEnabled();
+  await page.locator('[data-drop-kind="warehouse"][data-drop-id="W"][data-drop-type="Steel"]').click();
+  await expect(page.locator('#deliveryConfirm')).toBeEnabled();await page.locator('#deliveryConfirm').click();
+  const result=await saved(page);
+  expect(result.constructions[0]).toMatchObject({status:'complete',materialsDelivered:['Lumber','Masonry','Steel'],warehouseInventory:['Steel'],plotSlot:5});
+  expect(result.players[0].capital).toBe(before.players[0].capital-4);
+  expect(result.players[0].prestige).toBe(before.players[0].prestige+1);
+  expect(result.logisticsSupply.pacificmail).toEqual([]);expect(result.activationMainActionUsed).toBe(before.activationMainActionUsed);
+  await page.reload();await expect(tile.locator('[data-game-tile-side="back"]')).toHaveCount(1);
+  expect((await saved(page)).constructions[0].warehouseInventory).toEqual(['Steel']);
+ });
+}

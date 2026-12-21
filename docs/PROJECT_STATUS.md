@@ -381,3 +381,5 @@
 
 ### 20.12.2026 — E6.14 playtest representative UX follow-up (experimental)
 Approved larger 12 mm numbered circles, visual in-district drag and temporarily lifting occupied building workers. Stage 8 separate Pages deployment; follow-up candidate in PR #277, not merged into main. Gameplay and frozen geometry unchanged. See [experiment](EXPERIMENT_PHYSICAL_PLAYTEST.md) for precise implementation and CI status.
+
+**21.12.2026 · E6.14, одноразовая доставка в достраиваемый склад.** Автор утвердил возможность привезти последний недостающий материал и груз на хранение одним рейсом. Обе разновидности склада: прямое закрытие рецепта, затем обычные ячейки хранения (3/5). Общая логика и интерфейс, без миграции сохранений; публиковать как отдельный патч E6.14-r4 после профильного браузерного CI. Main не изменён.

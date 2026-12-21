@@ -2782,6 +2782,24 @@ function targetDistrictId(state,target){
   return null;
 }
 
+// A warehouse can receive storage cargo only once it is built, including a
+// direct recipe completed by this delivery at/before the storage stop. No
+// projected stock from another warehouse, or from a future stop, is counted.
+export function deliveryWarehouseReady(state,warehouse,route,drops,stop){
+  if(!warehouse||!isWarehouseConstruction(warehouse))return false;
+  if(warehouse.status==='complete')return true;
+  if(warehouse.status!=='under-construction'||!Number.isInteger(stop))return false;
+  const direct=(drops||[]).filter(d=>d?.kind==='construction'&&d.id===warehouse.id
+    &&(d.routeIndex??route.indexOf(warehouse.districtId))<=stop
+    &&Array.isArray(d.materials)).flatMap(d=>d.materials);
+  if(!direct.length||!multisetEquals([...(warehouse.materialsDelivered||[]),...direct],
+      projectById(warehouse.projectId)?.materials||[]))return false;
+  // Both current warehouse types have U=0. A future type with a pending
+  // optional reinforcement choice is not yet a guaranteed completion.
+  return !(activeCompletionReinforcement(state)&&projectRisk(warehouse.projectId).earthquake>0
+    &&!warehouse.earthquakeReinforcement);
+}
+
 export function validateDeliveryPlan(state,plan){
   if(!plan||!Number.isInteger(plan.playerId))return {ok:false,reason:'plan'};
   const player=state.players[plan.playerId];
@@ -2882,7 +2900,7 @@ export function validateDeliveryPlan(state,plan){
       warehouseDraft.set('bakery:'+bakery.id,staged);
     }else if(drop.kind==='warehouse'){
       const wh=(state.constructions||[]).find(c=>c.id===drop.id);
-      if(!wh||wh.playerId!==plan.playerId||!isWarehouseConstruction(wh)||wh.status!=='complete')return {ok:false,reason:'target'};
+      if(!wh||wh.playerId!==plan.playerId||!deliveryWarehouseReady(state,wh,route,drops,idx))return {ok:false,reason:'target'};
       if(pickups.some(p=>p.source.kind==='warehouse'&&p.source.id===wh.id))return {ok:false,reason:'same-warehouse'};
       const stored=[...(warehouseDraft.get(wh.id)||warehouseInventory(wh)),...drop.materials];
       if(drop.materials.some(t=>!(t in RESOURCE_PRICES)))return {ok:false,reason:'target-material'};
@@ -2987,7 +3005,7 @@ function executeDeliveryCore(state,plan){
   }
   if(hauler.limited){state.haulersUsed=state.haulersUsed||[];state.haulersUsed.push(hauler.id);}
   if(cost.procurementUsed)state.procurementRemaining=Math.max(0,(state.procurementRemaining||0)-cost.procurementUsed);
-  const constructionIds=[];
+  const constructionIds=[],newWarehouseDrops=[];
   for(const drop of plan.drops||[]){
     if(drop.kind==='e03-aid'){
       for(const item of drop.warehouseContributions||[]){
@@ -3027,7 +3045,9 @@ function executeDeliveryCore(state,plan){
     }else if(drop.kind==='bakery'){
       bakeryInventory(state.constructions.find(c=>c.id===drop.id)).push(...drop.materials);
     }else if(drop.kind==='warehouse'){
-      warehouseInventory(state.constructions.find(c=>c.id===drop.id)).push(...drop.materials);
+      const wh=state.constructions.find(c=>c.id===drop.id);
+      if(wh.status==='complete')warehouseInventory(wh).push(...drop.materials);
+      else newWarehouseDrops.push({wh,materials:drop.materials});
     }
   }
   state.lastDeliveryKey=currentDeliveryKey(state,plan.playerId);
@@ -3057,6 +3077,11 @@ function executeDeliveryCore(state,plan){
     const con=state.constructions.find(c=>c.id===id);
     if(completeConstruction(state,con).ok)completed.push(id);
   }
+  // Direct recipe completion was validated above; store the remaining
+  // cargo only after the normal completion hooks have created the warehouse.
+  // It cannot be used to complete itself or other projects during this trip.
+  for(const {wh,materials} of newWarehouseDrops)
+    warehouseInventory(wh).push(...materials);
   return {ok:true,cost,completed,hauler,source,
     pendingReinforcements:[...(state.pendingReinforcements||[])]};
 }
