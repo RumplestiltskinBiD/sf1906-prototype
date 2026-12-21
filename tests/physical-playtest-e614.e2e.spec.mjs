@@ -262,3 +262,61 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   expect((await saved(page)).constructions[0].warehouseInventory).toEqual(['Steel']);
  });
 }
+
+for(const viewport of [{width:320,height:700},{width:390,height:844},{width:932,height:430}]){
+ test('compact phone header keeps navigation controls usable at '+viewport.width+'×'+viewport.height,async({page},info)=>{
+  await page.setViewportSize(viewport);
+  const s=game();s.view='hall';s.constructions=[con('M1','tenement','marina',1,{status:'under-construction',delivered:[]})];
+  await open(page,s);
+  await expect(page.locator('.brand-mobile')).toBeVisible();
+  await expect(page.locator('.brand-mobile')).toHaveText('Эпицентр');
+  await expect(page.locator('.brand-full')).toBeHidden();
+  await expect(page.locator('.version-short')).toBeVisible();
+  await expect(page.locator('.version-short')).toHaveText('E6.14·1');
+  await expect(page.locator('.version-full')).toBeHidden();
+  await expect(page.locator('.mobile-object-strip')).toBeHidden();
+  const geometry=await page.evaluate(()=>{
+   const rect=sel=>{const r=document.querySelector(sel).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,cy:r.y+r.height/2};};
+   return {title:rect('.brand-mobile'),badge:rect('.version-short'),controls:['#undoBtn','#helpBtn','#settingsBtn'].map(rect),status:rect('.round-hud'),header:rect('.topbar'),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+  });
+  const {title,badge,controls,status,header,overflow}=geometry;
+  expect(overflow).toBeLessThanOrEqual(1);
+  expect(title.right).toBeLessThanOrEqual(badge.left);
+  expect(badge.right).toBeLessThanOrEqual(controls[0].left);
+  for(const button of controls){
+   expect(Math.abs(button.cy-title.cy)).toBeLessThan(3);
+   expect(button.width).toBeGreaterThanOrEqual(36);
+   expect(button.height).toBeGreaterThanOrEqual(36);
+   expect(button.right).toBeLessThanOrEqual(header.right);
+  }
+  if(viewport.width<=640){
+   expect(status.top).toBeGreaterThanOrEqual(controls[0].bottom);
+   expect(header.height).toBeLessThan(104);
+  }else expect(header.height).toBeLessThan(60);
+  const original=await raw(page,KEY);
+  await expect(page.locator('#undoBtn')).toBeDisabled();
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#toast')).toContainText('City Hall');
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('#settingsDrawer')).toHaveClass(/open/);
+  await page.locator('#settingsDrawer [data-close-drawer]').click();
+  await expect(page.locator('#settingsDrawer')).not.toHaveClass(/open/);
+  expect(await raw(page,KEY)).toBe(original);
+  await page.screenshot({path:info.outputPath('E614-compact-header-'+viewport.width+'.png')});
+  await page.locator('.nav-btn[data-view="city"]').click();
+  await expect(page.locator('.mobile-object-strip')).toBeVisible();
+  await expect(page.locator('[data-mobile-object="M1"]')).toBeVisible();
+  const strip=await page.locator('.mobile-object-strip').boundingBox(),hud=await page.locator('.round-hud').boundingBox(),actions=await page.locator('.top-actions').boundingBox();
+  expect(strip.y).toBeGreaterThanOrEqual(Math.max(hud.y+hud.height,actions.y+actions.height)-1);
+  expect(strip.width).toBeGreaterThan(viewport.width*.9);
+ });
+}
+test('E614 desktop keeps full title and playtest version',async({page})=>{
+ await page.setViewportSize({width:1366,height:768});
+ await open(page,game());
+ await expect(page.locator('.brand-full')).toBeVisible();
+ await expect(page.locator('.brand-full')).toHaveText('San Francisco 1906');
+ await expect(page.locator('.brand-mobile')).toBeHidden();
+ await expect(page.locator('.version-full')).toBeVisible();
+ await expect(page.locator('.version-short')).toBeHidden();
+});
