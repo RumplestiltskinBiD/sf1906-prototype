@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1e2b2c">
-<title>Эпицентр · UX 1 — Посещение здания</title>
-<link rel="stylesheet" href="./map-first-lab.css?v=1">
+<title>Эпицентр · UX 2 — Доставка по карте</title>
+<link rel="stylesheet" href="./map-first-lab.css?v=2">
 </head>
 <body>
 <main class="lab" id="lab">
   <header class="top">
-    <div class="brand"><h1>Эпицентр</h1><span>UX 1 · E6.14</span></div>
-    <div class="tools"><button id="undo" disabled aria-label="Отменить посещение" title="Отменить посещение">↶</button><button id="reset" title="Повторить демосценарий">Сброс</button><a class="exit" href="./?playtest=physical&amp;layout=e614" title="Вернуться в плейтест">В игру ↗</a></div>
+    <div class="brand"><h1>Эпицентр</h1><span>UX 2 · E6.14</span></div>
+    <div class="tools"><button id="undo" disabled aria-label="Отменить действие" title="Отменить действие">↶</button><button id="reset" title="Повторить демосценарий">Сброс</button><a class="exit" href="./?playtest=physical&amp;layout=e614" title="Вернуться в плейтест">В игру ↗</a></div>
   </header>
   <section id="players" class="players" aria-label="Состояние игроков"></section>
   <nav class="action-bar" aria-label="Действия">
     <div id="workers" class="workers" aria-label="Представители"></div>
     <button id="actions" class="action-list-btn" aria-pressed="false">Действия <span id="actionCount"></span></button>
-    <button id="office">Офис</button>
+    <button id="deliveryBtn">Доставка</button><button id="office">Офис</button>
   </nav>
   <div class="workspace">
     <section class="map-frame" aria-label="Игровая карта">
@@ -27,7 +27,7 @@
           <svg id="board" viewBox="0 0 1536 1024" aria-label="Карта E6.14-test.1">
             <image href="./maps/SF1906_E6_14_test1.svg" width="1536" height="1024" pointer-events="none"></image>
             <g id="districtHighlights" pointer-events="none"></g>
-            <g id="tiles"></g><g id="mapWorkers"></g>
+            <g id="deliveryDistricts"></g><g id="deliveryRoute" pointer-events="none"></g><g id="tiles"></g><g id="deliverySources"></g><g id="mapWorkers"></g>
           </svg>
         </div>
       </div>
@@ -41,6 +41,6 @@
 </main>
 <dialog id="officeDialog"><div class="dialog-head"><h2>Офис · Синий</h2><button id="officeClose" aria-label="Закрыть офис">×</button></div><div id="officeBody"></div></dialog>
 <template id="emptyContext"><div class="empty-state"><h2>Выберите здание</h2><p>Нажмите на тайл или откройте «Действия». Можно сначала выбрать представителя.</p><button class="primary" data-open-actions>Показать доступные действия</button></div></template>
-<script type="module" src="./map-first-lab.js?v=1"></script>
+<script type="module" src="./map-first-lab.js?v=2"></script>
 </body>
 </html>
