@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#171b1d" />
   <title>San Francisco 1906 — v0.54.1 · Исследования R01–R08</title>
-  <link rel="stylesheet" href="./styles.css?v=0594-yard-retired" />
+  <link rel="stylesheet" href="./styles.css?v=physical-playtest-e614-r9-cubes1" />
 </head>
 <body>
 <div class="app-shell">
   <header class="topbar">
     <div class="brand-block">
       <div class="brand-kicker">ПРОТОТИП НАСТОЛЬНОЙ ИГРЫ</div>
-      <div class="brand-line"><h1>San Francisco 1906</h1><span class="version-badge">v0.54.1</span></div>
+      <div class="brand-line"><h1><span class="brand-full">San Francisco 1906</span><span class="brand-mobile">Эпицентр</span></h1><span class="version-badge">v0.54.1</span></div>
     </div>
     <div class="round-hud" aria-label="Статус раунда">
       <div class="hud-item"><span>Раунд</span><strong id="roundStat">1 / 6</strong></div>
@@ -103,6 +103,7 @@
             <span class="map-risk-controls"><button type="button" id="riskViewBtn" aria-pressed="false">РИСК</button></span>
             <span class="map-zoom-controls"><button type="button" id="mapZoomFit">ОБЗОР</button><button type="button" id="mapZoomDetail">ДЕТАЛИ</button></span>
           </div>
+          <div class="district-counter-legend" id="districtCounterLegend" hidden><span>Земля</span><span>П · пожар</span><span>У · землетрясение</span><small>0 = пустое место · на телефоне используйте «ДЕТАЛИ»</small></div>
           <div class="city-board-scroll" id="cityBoardScroll">
           <svg class="city-board full-sf-map" viewBox="0 0 1536 1024" role="img" aria-label="V8 development map Сан-Франциско с интерактивными gameplay районами и логистическими узлами">
             <image id="devMapImage" class="dev-map-image" x="0" y="0" width="1536" height="1024" preserveAspectRatio="none" pointer-events="none"></image>
@@ -131,18 +132,22 @@
               <g class="district special-zone blocked-zone" data-district="twinpeaks"><path d="M 414 904 L 357 846 L 340 845 L 376 748 L 392 736 L 407 734 L 416 718 L 431 718 L 443 710 L 441 691 L 458 683 L 472 662 L 487 659 L 510 678 L 515 704 L 526 712 L 543 739 L 595 747 L 615 770 L 610 813 L 601 823 L 598 853 L 585 878 L 520 886 L 495 902 L 414 904 Z"/></g>
             </g>
 
+            <g id="playtestCompositionLayer" pointer-events="none"></g>
+            <g id="plotSlotLayer" transform="translate(0 -11)" aria-label="Строительные участки"></g>
             <g id="districtMetaLayer" transform="translate(0 -11)"></g>
             <g id="supplyNodeLayer"></g>
             <g id="deliveryRouteLayer" transform="translate(0 -11)"></g>
             <g id="constructionLayer" transform="translate(0 -11)"></g>
             <g id="workerLayer" transform="translate(0 -11)"></g>
             <!-- E03 charity tokens above construction/worker tokens for touch hit-testing. -->
+            <g id="playtestEventLayer" transform="translate(0 -11)"></g>
             <g id="e03TokenLayer" transform="translate(0 -11)"></g>
             <!-- Neutral newspaper landmark (non-destructive overlay; location provisional). -->
             <g id="callBuildingNode" class="call-building-node" role="button" tabindex="0" aria-label="Открыть The San Francisco Call" transform="translate(1065 365)">
               <rect class="call-building-pin" x="-24" y="-14" width="48" height="28" rx="5"></rect>
               <text class="call-building-text" y="4" text-anchor="middle">CALL</text>
             </g>
+            <g id="districtCounterLayer" pointer-events="none" aria-label="Районные счётчики"></g>
           </svg>
           </div>
         </div>
@@ -170,6 +175,20 @@
 <aside class="drawer" id="settingsDrawer" aria-label="Настройки теста">
   <div class="drawer-head"><div><div class="eyebrow">ИНСТРУМЕНТЫ ТЕСТА</div><h3>Настройки теста</h3></div><button class="close-btn" data-close-drawer>×</button></div>
   <div class="drawer-body">
+    <details id="e614CommonRules" class="common-rules" hidden>
+      <summary>Общие правила E6.14</summary>
+      <h4>Действия и посещения</h4>
+      <p>Основное действие требует представителя в своём или соседнем районе. Обычная ячейка здания используется один раз за год. За успешное основное действие в чужом готовом здании владельцу $1 из банка. Доставка, перемещение и быстрые действия эту выплату не дают. Быстрые действия выполняются в свою активацию, кроме реакций на события.</p>
+      <h4>Строительство и земля</h4>
+      <p>Цена земли от $0 до $6. До 3 материалов на незавершённой стройплощадке; завершающая доставка может привезти сверх этого лимита, если сразу завершает стройку. Можно завершать из собственного склада в этом же районе. После годового дохода $1 за каждую незавершённую стройку. При нехватке денег закрываются проекты. Не более одной пожарной, полицейской и медицинской службы каждого вида в районе (строится или готова). Контракт бюро сохраняется до успешного начала строительства на иначе платной земле; сбор оформления не отменяет.</p>
+      <h4>Товары и доставка</h4>
+      <p>Одна доставка за активацию: найм $1 за рейс, до 3 кубиков одновременно; оплата дороги, материалов, дополнительных погрузок и действующих надбавок отдельно. Розовый товар: за каждый проданный кубик перевозчику $3, производителю и получателю по $1; общий годовой лимит приёма в здании для пива и хлеба. Товар продаётся сразу, не хранится на складах. Контрабанда: 1 кубик за рейс, перевозчику $6, владельцам источника и получателя по $1; подозрение получает только перевозчик. Прочие выплаты за производство — по свойствам здания.</p>
+      <h4>Подозрение и санкции</h4>
+      <p>Успешная контрабанда и незаконная вербовка дают совершившему их игроку +1 ★ (до 3); если уже 3 ★, сначала выплата, затем арест выбранного незаключённого представителя и сброс подозрения. Арест: −3 реальных шага Влияния; если доступно меньше трёх — Влияние до 0 и −3 VP. Незаконное действие недоступно, если все представители арестованы.</p>
+      <p>Годовая проверка до дохода: 0–1 ★ — без взыскания; 2 ★ — $3 или 1 шаг Влияния; 3 ★ — $6, 2 шага Влияния или $3 и 1 шаг. При невозможности любой оплаты — арест; если все заключены — −3 VP без сброса подозрения. В 1905 дополнительно −5 VP за каждого оставшегося в заключении. Оплата годового взыскания не убирает звёзды. Уладить дело через полицию: $4 или 2 шага Влияния за −1 ★, раз в год; в год C04 — $7 или 3 шага. Нужен незаключённый представитель в зоне полиции.</p>
+      <h4>Производство и пожарные инспекции</h4>
+      <p>Паровая пекарня: в конце года каждый непроданный хлеб списывается и навсегда уменьшает годовой доход игрока на $1, включая 1905. Ночная смена удваивает доход и выпуск выбранного предприятия, но не отдельную премию за завершение жилья. Инспекция пожарной части модернизирует все здания с максимальным вкладом П ≥ 2 в выбранном районе: каждому владельцу −$3 за своё здание и −1 Влияние за инспекцию; при нехватке денег — дополнительно постоянный −$1 к доходу владельца. Добровольная модернизация снижает П здания на 1.</p>
+    </details>
     <div class="test-note">Эти кнопки нужны только для быстрых проверок баланса. В обычной игре их не будет.</div>
     <div id="debugPlayers"></div>
     <div class="drawer-actions">
@@ -202,6 +221,6 @@
 <div class="v051-decision-backdrop reinforcement-backdrop" id="reinforcementBackdrop" hidden></div>
 <section class="v051-decision-sheet reinforcement-sheet" id="reinforcementSheet" role="dialog" aria-modal="true" aria-label="R02 — выбор укрепления здания" hidden></section>
 <div class="toast" id="toast"></div>
-<script type="module" src="./app.js?v=0594-yard-retired"></script>
+<script type="module" src="./app.js?v=physical-playtest-e614-r9-cubes1"></script>
 </body>
 </html>

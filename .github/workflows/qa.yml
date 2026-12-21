@@ -29,5 +29,27 @@ jobs:
         run: npm run test:core
       - name: Early browser delivery smoke — existing brewery and new pharmacy
         run: npx playwright test tests/brewery-goods.e2e.spec.mjs tests/chinese-herbal-pharmacy.e2e.spec.mjs --grep "pink beer from brewery|purple cargo can be delivered"
+      - name: Early experimental browser smoke — physical playtest
+        if: github.head_ref == 'experiment/physical-playtest-v1'
+        run: npx playwright test tests/physical-playtest-save.e2e.spec.mjs tests/physical-playtest-counters.e2e.spec.mjs tests/physical-playtest-map.e2e.spec.mjs tests/physical-playtest-tiles.e2e.spec.mjs
       - name: Browser end-to-end tests
         run: npm run test:e2e
+  e614:
+    if: github.head_ref == 'experiment/physical-playtest-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/physical-playtest-e614.test.mjs
+      - run: npx playwright test tests/physical-playtest-e614.e2e.spec.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e614-browser-review
+          path: test-results/
+          if-no-files-found: warn

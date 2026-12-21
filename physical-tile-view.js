@@ -18,12 +18,14 @@ export function createTileView({slot,building,project=null,facts={}}){
   owner,constructionId:occupied?building?.constructionId??null:null,projectId:occupied?building?.projectId??null:null,knownProject:!!p,
   name:occupied?(p?.name||'Тестовое здание'):'Свободный участок',categories:strings(p?.types),category:string(p?.type),standard:!!p?.standard,
   required,delivered,
-  catalog:freeze({open:number(p?.open),baseIncome:number(p?.income),baseVP:number(p?.prestige),completionIncomeByCategory:p?.completionIncomeByCategory?freeze({...p.completionIncomeByCategory}):null,storageCapacity:number(p?.warehouseCapacity),acceptsContraband:!!p?.acceptsContraband,freeLandDistrict:string(p?.freeLandDistrict),accessAll:strings(p?.accessAll),firstDistrictBonus:number(p?.firstDistrictBonus),
+  catalog:freeze({...(p?.bureauFreeLand===true?{bureauFreeLand:true}:{}),open:number(p?.open),baseIncome:number(p?.income),baseVP:number(p?.prestige),completionIncomeByCategory:p?.completionIncomeByCategory?freeze({...p.completionIncomeByCategory}):null,storageCapacity:number(p?.warehouseCapacity),acceptsContraband:!!p?.acceptsContraband,freeLandDistrict:string(p?.freeLandDistrict),accessAll:strings(p?.accessAll),firstDistrictBonus:number(p?.firstDistrictBonus),
    earthquake:number(p?.risk?.earthquake),fire:number(p?.risk?.fire),landMin:number(p?.landMin),landMax:number(p?.landMax),landChange:number(facts.landChange),requires:string(p?.requires),effect:string(p?.effect),
    benefit:string(p?.benefit),actionName:string(p?.actionName),actionText:string(p?.actionText),limits:string(p?.limits)}),
   // null means not supplied, not zero or an invented rule. Stage 4–8 can extend
   // semantic descriptors here; core stays authoritative for all live values.
   live:freeze({income:number(facts.income),vp:number(facts.vp),occupantId:facts.occupantId??null,
-   capacity:number(facts.capacity),stock:facts.stock===undefined?null:strings(facts.stock)})
+   capacity:number(facts.capacity),stock:facts.stock===undefined?null:strings(facts.stock),
+   ...(facts.playtest===true?{playtest:true,stockKind:string(facts.stockKind),goodsUsed:number(facts.goodsUsed),
+    hasAction:facts.hasAction===true,actionKind:string(facts.actionKind),requirements:string(facts.requirements)}:{})})
  });
 }

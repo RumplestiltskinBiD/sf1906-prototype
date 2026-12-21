@@ -1,6 +1,9 @@
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
 import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
+import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
+import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
+import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
 export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES} from './research-state.js';
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
@@ -61,6 +64,16 @@ export const DELIVERY_HAULERS = [
   {id:'freight5',name:'Грузовая повозка',capacity:5,baseCost:3,limited:true},
   {id:'standard',name:'Обычный перевозчик',capacity:3,baseCost:3,limited:false}
 ];
+
+// E6.14 uses one unlimited carrier; the existing shared pool remains authoritative elsewhere.
+export const E614_DELIVERY_HAULER=Object.freeze({id:'standard',name:'Универсальный перевозчик',capacity:3,baseCost:1,limited:false});
+export function deliveryHaulerProfiles(state){return usesE614(state)?[E614_DELIVERY_HAULER]:DELIVERY_HAULERS;}
+export function deliveryHauler(state,id){
+  // Existing plan IDs can only refer to the same universal service in E6.14.
+  // No legacy ID (including freight5) can restore its old capacity or price.
+  if(usesE614(state))return id==null||DELIVERY_HAULERS.some(h=>h.id===id)?E614_DELIVERY_HAULER:null;
+  return DELIVERY_HAULERS.find(h=>h.id===id)||null;
+}
 
 export const LOGISTICS_NODES = [
   {id:'broadway',name:'Broadway Wharf',shortName:'Broadway Wharf',districtId:'northbeach',kind:'port',throughput:3,x:1048,y:195,weights:{Lumber:0.60,Masonry:0.30,Steel:0.10},profile:'Дерево'},
@@ -459,7 +472,71 @@ export function shuffle(items, rng=Math.random){
   return a;
 }
 
-export function projectById(id){return PROJECTS.find(p=>p.id===id) || STANDARD_PROJECTS.find(p=>p.id===id) || RETIRED_PROJECTS.find(p=>p.id===id) || null;}
+// E6.14 display copy only. Canonical project data remains the rules engine;
+// all other layouts and the print lab keep their original definitions.
+// b = unique passive/triggered benefit, a = usable action, r = special requirement.
+// General costs, yearly action-space occupancy, suspicion/sanctions and delivery
+// are in the common rules, not repeated in each project description.
+const E614_CARD_COPY=Object.freeze({
+ polytechnic_campus:{b:'При завершении: земля +1.',a:'Основное: взять 1 открытую карту исследования (R01–R08).'},
+ residential_quarter:{},
+ grand_city_square:{b:'При завершении: земля района +2.'},
+ hall_of_justice:{a:'Основное: $1 — зарегистрировать своё готовое здание с П ≤ 0 (1 VP даже при уничтожении в 1906); $2 — заменить свой недострой неначатым проектом, сохранив участок и подходящие материалы.'},
+ brewery:{b:'Выпуск: до 2 кубиков пива в год. +$1 за проданный кубик.'},
+ steam_bakery:{b:'При завершении и в начале года: выпуск 2 или 4 хлеба. +$1 за сбыт; непроданный хлеб портится.'},
+ customs_warehouse:{r:'Портовый район',b:'Запас: до 2 кубиков контрабанды в год. +$1 за проданный кубик.'},
+ chinese_herbal_pharmacy:{b:'Земля в Chinatown $0. При завершении: постоянный +1 доход, если в своём или соседнем районе есть готовая клиника/амбулатория. Принимает контрабанду: +$1 за кубик.'},
+ rare_goods_shop:{b:'При завершении: фиксированный доход +$1 за каждое другое готовое торговое здание в своём и соседних районах (все игроки). Принимает контрабанду: +$1 за кубик.'},
+ bakery:{a:'Быстрое, раз в год: 1 дерево из пекарни или своего местного склада → $7 или +1 VP. Хранит 1 дерево.'},
+ orphanage:{b:'При завершении: +1 Влияние. После катастрофы: +4 VP, если приют не уничтожен.'},
+ tenement:{},
+ speculative:{r:'Земля ≤ 2'},
+ luxury:{r:'Земля 3+ · Пожарная защита'},
+ cottages:{b:'При завершении первым готовым зданием в районе: +$2.'},
+ brickapartments:{r:'Земля 2+'},
+ shops:{r:'Земля 1+',a:'Основное: $1 → до 2 платных стройматериалов по $0 в эту активацию; нужна стройка.\nПриём 1 розового товара/год: +$1 владельцу за кубик.'},
+ hotel:{r:'Земля 3+ · Пожарная защита · Доступ к клинике'},
+ bank:{r:'Земля 2+',a:'Основное: +$5, постоянный −$1 к годовому доходу. До 2 кредитов за игру, без погашения.'},
+ club:{r:'Земля 2+',a:'Основное: $1 → +1 Влияние.\nПриём 2 розовых товаров/год: +$1 владельцу за кубик.'},
+ warehouse:{b:'Хранение 5 стройматериалов.'},
+ factory:{r:'Доступ к ж/д или порту',b:'При завершении: земля района −1.'},
+ brickworks:{b:'Запас 2 кирпича/год. $1 за кубик; владелец покупает сразу 2 за $1. За покупку соперника владельцу $1.'},
+ woodworks:{b:'+$2 за каждое новое завершённое жилое здание любого игрока в своём или соседнем районе.'},
+ foundry:{b:'Запас 1 стали/год. Цена $2; для владельца $1. При чужой покупке владельцу $1 за кубик.'},
+ cannery:{b:'Ежегодно +$1 дохода за каждое готовое жилое здание любого игрока в своём районе.'},
+ bureau:{a:'Основное: получите контракт — следующая платная земля $0. Макс. 1 контракт на игрока; не сгорает и не тратится на бесплатную землю.'},
+ ad_agency:{r:'Земля 2+',a:'Основное: $2 → +2 к постоянному годовому доходу.'},
+ insurance:{r:'Земля 2+'},
+ firehouse:{r:'Нет другой пожарной службы в районе',b:'При завершении: земля +1. Пожарная защита: свой и соседние районы.',a:'Основное: модернизация своего здания за $2 ($1 с мастерскими) или инспекция района. Радиус 1.'},
+ police:{r:'Нет другой полиции в районе',b:'При завершении: земля +1. Полиция: свой и соседние районы.'},
+ clinic:{r:'Нет другой медицинской службы в районе',b:'При завершении: земля +1. Медицина: свой и соседние районы.'},
+ school:{b:'При завершении: земля +1; +1 VP за каждое готовое жилое здание любого игрока в своём или соседнем районе (макс. +2 VP).'},
+ publicworks:{b:'При завершении: земля района +1.'},
+ wholesale_market:{b:'+$3 за новое готовое здание, впервые добавившее категорию в район (макс. $3 за здание). Приём 3 розовых товаров/год: +$1 за кубик.'},
+ commission_house:{a:'Основное: сбросьте 1 неначатый проект из руки → $4.'},
+ pub:{b:'Приём 2 розовых товаров/год: +$1 за кубик.'},
+ skyscraper:{r:'Земля 3+'},
+ wagonboarding:{r:'Outer/Inner Sunset · Outer/Inner Richmond',a:'Быстрое, раз в год: $2 → +1 уровень (до III; доход и П растут). Перестройка основным действием: земля $0, дерево по уровню.'},
+ sailorlodging:{r:'Действующий снабженческий порт в районе',b:'После портовой погрузки любого игрока: законно +$2 или незаконно +$6. Раз в год, без представителя.'},
+ press_tower:{r:'Земля 3+',b:'После годового выпуска газеты: +$2 или −$2 → +1 Влияние.'},
+ workers_complex:{r:'Своя готовая фабрика/завод без корпуса в районе',b:'При завершении привязать к своему предприятию в районе: ×2 его годовой доход и выпуск материалов. Не суммируется.'},
+ fireworkshop:{b:'При завершении: земля +1. Пожарные части в своём и соседних районах: модернизация $1 вместо $2.'},
+ std_warehouse:{b:'Хранение 3 стройматериалов.'},
+ std_fire:{r:'Нет другой пожарной службы в районе',b:'При завершении: земля +1. Пожарная защита своего района.'},
+ std_police:{r:'Нет другой полиции в районе',b:'При завершении: земля +1. Полиция своего района.'},
+ std_clinic:{r:'Нет другой медицинской службы в районе',b:'При завершении: земля +1. Медицина своего района.'},
+ streetcar:{b:'При завершении: земля района +1. Архивный объект.'}
+});
+export function projectById(id,state=null){
+  const project=PROJECTS.find(p=>p.id===id) || STANDARD_PROJECTS.find(p=>p.id===id) || RETIRED_PROJECTS.find(p=>p.id===id) || null;
+  if(!project||!state||!usesE614(state))return project;
+  const copy=E614_CARD_COPY[id];
+  if(!copy)return project;
+  const benefit=copy.b||'',actionText=copy.a||'';
+  return {...project,...(id==='bureau'?{bureauFreeLand:true}:{}),
+    requires:copy.r||'',benefit,actionName:actionText?project.actionName:'—',actionText,
+    effect:[benefit,actionText].filter(Boolean).join(' · '),limits:''};
+}
 export function projectTypes(projectOrId){
   const project=typeof projectOrId==='string'?projectById(projectOrId):projectOrId;
   return Array.isArray(project?.types)&&project.types.length?[...project.types]:[];
@@ -559,6 +636,34 @@ export function resolveReinforcementChoice(state,constructionId,reinforce){
   return {...result,constructionId,reinforced:reinforce,remainingChoices:pending.length};
 }
 
+// The same nominal contribution is used at completion, removal and in diagnostics.
+function constructionRiskDelta(state,construction){
+  const base=projectRisk(construction.projectId);
+  const protection=fireServiceProtection(state,construction.projectId);
+  const fire=protection?-protection:constructionFireRisk(construction);
+  const reinforcement=construction.earthquakeReinforcement>0&&base.earthquake>0
+    ?Math.min(base.earthquake,construction.earthquakeReinforcement):0;
+  return {earthquake:base.earthquake-reinforcement,fire:fire-(construction.fireSafetyModernized&&fire>0?1:0)};
+}
+function boundedRiskEnabled(state){return state?.districtRiskModel===DISTRICT_RISK_MODEL;}
+function applyRiskEffect(state,districtId,delta){
+  return boundedRiskEnabled(state)?changeDistrictRiskCounters(state,districtId,delta):null;
+}
+function modernizeFireRisk(state,construction){
+  if(construction.fireSafetyModernized)return;
+  construction.fireSafetyModernized=true;
+  applyRiskEffect(state,construction.districtId,{fire:-1});
+}
+// Explicit opt-in; legacy saves and the existing UI are not switched until 2C.
+// For a legacy snapshot this necessarily loses its old hidden reserve/overflow.
+export function enableBoundedDistrictRisks(state){
+  if(boundedRiskEnabled(state))return initializeDistrictRiskCounters(state);
+  const initial=Object.fromEntries(DISTRICTS.map(d=>{
+    const risk=districtRisk(state,d.id);
+    return [d.id,{fire:risk.fire.raw,earthquake:risk.earthquake.raw}];
+  }));
+  return initializeDistrictRiskCounters(state,initial);
+}
 export function districtRisk(state,districtId){
   const district=districtById(districtId);
   if(!district)return null;
@@ -568,15 +673,18 @@ export function districtRisk(state,districtId){
   if(earthquakeBase||fireBase)sources.push({kind:'base',label:'Базовая уязвимость района',earthquake:earthquakeBase,fire:fireBase});
   for(const construction of state?.constructions||[]){
     if(construction.districtId!==districtId||construction.status!=='complete')continue;
-    const base=projectRisk(construction.projectId);
-    const protection=fireServiceProtection(state,construction.projectId);
-    const fire=protection?-protection:constructionFireRisk(construction);
-    const reinforcement=construction.earthquakeReinforcement>0&&base.earthquake>0
-      ?Math.min(base.earthquake,construction.earthquakeReinforcement):0;
-    const delta={earthquake:base.earthquake-reinforcement,fire:fire-(construction.fireSafetyModernized&&fire>0?1:0)};
+    const delta=constructionRiskDelta(state,construction);
+    const reinforcement=construction.earthquakeReinforcement>0&&projectRisk(construction.projectId).earthquake>0;
     if(!delta.earthquake&&!delta.fire)continue;
     const project=projectById(construction.projectId);
     sources.push({kind:'project',constructionId:construction.id,projectId:construction.projectId,ownerId:construction.playerId,label:(project?.name||construction.projectId)+(construction.fireSafetyModernized?' · 🛡 Модернизировано':'')+(reinforcement?' · Сейсмоукрепление':''),earthquake:delta.earthquake,fire:delta.fire});
+  }
+  if(boundedRiskEnabled(state)){
+    const actual=readDistrictRiskCounters(state,districtId);
+    return {districtId,model:DISTRICT_RISK_MODEL,
+      earthquake:{raw:actual.earthquake,net:actual.earthquake,level:riskLevel(actual.earthquake),base:earthquakeBase},
+      fire:{raw:actual.fire,net:actual.fire,level:riskLevel(actual.fire),base:fireBase},
+      sources};
   }
   const projectSources=sources.filter(x=>x.kind==='project');
   const earthquakeNet=earthquakeBase+projectSources.reduce((sum,x)=>sum+x.earthquake,0);
@@ -585,15 +693,27 @@ export function districtRisk(state,districtId){
   const fireRaw=Math.max(0,fireNet);
   return {districtId,earthquake:{raw:earthquakeRaw,net:earthquakeNet,level:riskLevel(earthquakeRaw),base:earthquakeBase},fire:{raw:fireRaw,net:fireNet,level:riskLevel(fireRaw),base:fireBase},sources};
 }
-export function districtRiskPreview(state,districtId,projectId){
+export function districtRiskPreview(state,districtId,projectId,{reinforce=false,redevelopId=null}={}){
   const before=districtRisk(state,districtId);
   if(!before)return null;
-  const baseDelta=projectRisk(projectId);
-  const protection=fireServiceProtection(state,projectId);
-  const delta={earthquake:baseDelta.earthquake,fire:protection?-protection:baseDelta.fire};
-  const earthquakeRaw=Math.max(0,(before.earthquake.net??before.earthquake.raw)+delta.earthquake);
-  const fireRaw=Math.max(0,(before.fire.net??before.fire.raw)+delta.fire);
-  return {before,delta,after:{earthquake:{raw:earthquakeRaw,level:riskLevel(earthquakeRaw)},fire:{raw:fireRaw,level:riskLevel(fireRaw)}}};
+  const effect=reinforce?activeCompletionReinforcement(state):null;
+  const delta=constructionRiskDelta(state,{projectId,earthquakeReinforcement:effect?.earthquakeDeltaReduction||0});
+  let previewState=state,removal=null;
+  if(boundedRiskEnabled(state)&&redevelopId!=null){
+    const former=(state.constructions||[]).find(c=>c.id===redevelopId&&c.districtId===districtId
+      &&c.status==='complete'&&c.projectId==='wagonboarding');
+    if(!former)return null;
+    const contribution=constructionRiskDelta(state,former);
+    // Copy only the affected district; the same transition as beginConstruction.
+    previewState={...state,districts:{...state.districts,[districtId]:{...state.districts[districtId]}}};
+    removal=changeDistrictRiskCounters(previewState,districtId,{fire:-contribution.fire,earthquake:-contribution.earthquake});
+  }
+  const bounded=boundedRiskEnabled(state)?previewDistrictRiskChange(previewState,districtId,delta):null;
+  const earthquakeRaw=bounded?bounded.after.earthquake:Math.max(0,(before.earthquake.net??before.earthquake.raw)+delta.earthquake);
+  const fireRaw=bounded?bounded.after.fire:Math.max(0,(before.fire.net??before.fire.raw)+delta.fire);
+  const clipped=step=>!!step&&['fire','earthquake'].some(axis=>step.requested[axis]!==step.applied[axis]);
+  return {before,delta,after:{earthquake:{raw:earthquakeRaw,level:riskLevel(earthquakeRaw)},fire:{raw:fireRaw,level:riskLevel(fireRaw)}},
+    ...(bounded?{clipped:clipped(bounded)||clipped(removal),afterRemoval:removal?.after??null}:{})};
 }
 
 export function createWorkers(playerId,{districtId=STARTING_WORKER_DISTRICT}={}){
@@ -1053,16 +1173,15 @@ export function acquireResearch(state,playerId,researchId,source={kind:'civic'})
   Object.assign(state.research[researchId],{status:'held',holderId:playerId,fundedRound:null});
   let ownerReward=0;
   if(point.kind==='building'){
-    state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-    state.actionSpaceOccupancy[point.constructionId]=playerId;
-    if(point.ownerId!==playerId){
+    ownerReward=occupyActionSpace(state,point.constructionId,playerId,consumed.worker);
+    if(!usesE614(state)&&point.ownerId!==playerId){
       ownerReward=point.ownerReward;
       if(ownerReward)state.players[point.ownerId].capital+=ownerReward;
     }
   }
   logEvent(state,state.players[playerId].name+' получает исследование «'+card.name+'» через '+
     (point.kind==='civic'?'Civic Center':point.name)+'. До финансирования эффект отсутствует.'+
-    (ownerReward?' Владелец получает $'+ownerReward+' из банка.':''),'good');
+    (ownerReward&&!usesE614(state)?' Владелец получает $'+ownerReward+' из банка.':''),'good');
   return {ok:true,researchId,source:point.kind,constructionId:point.constructionId||null,
     holderId:playerId,ownerReward,worker:consumed.worker};
 }
@@ -1145,8 +1264,15 @@ export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
   player.prestige+=(card.sponsorReward?.vp||0);
   const influence=moveInfluence(state,playerId,card.sponsorReward?.influence||0);
   ensureResearchState(state);
+  const stations=boundedRiskEnabled(state)&&card.effect?.type==='citywide-firehouse-upgrade'
+    ?(state.constructions||[]).filter(c=>c.status==='complete'&&fireServiceProtection(state,c.projectId)>0)
+      .map(c=>({construction:c,protection:fireServiceProtection(state,c.projectId)})):[];
   Object.assign(state.research[researchId],
     {status:'funded',holderId:playerId,fundedRound:state.round});
+  for(const {construction,protection} of stations){
+    const delta=protection-fireServiceProtection(state,construction.projectId);
+    if(delta)applyRiskEffect(state,construction.districtId,{fire:delta});
+  }
   if(card.effect?.type==='reveal-next-year-logistics-supply')
     state.researchLogisticsForecast=forecast;
   // Every affected district was checked before payment. The canonical land
@@ -1162,6 +1288,35 @@ export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
     landValueChanges:preview.landValueChanges};
 }
 
+// Successful representative visit, not merely entering a district or
+// consuming an action remotely. A visitor never pays this general bonus.
+function rewardBuildingVisit(state,constructionId,playerId){
+  if(!usesE614(state))return 0;
+  const building=(state.constructions||[]).find(c=>c.id===constructionId&&c.status==='complete');
+  if(!building||building.playerId===playerId||!state.players[building.playerId])return 0;
+  const owner=state.players[building.playerId];
+  owner.capital+=1;
+  logEvent(state,owner.name+' получает $1 из банка за посещение «'+projectById(building.projectId).name+'» чужим представителем.','good');
+  return 1;
+}
+
+// Ordinary visits occupy the shared space and trigger the same general rule.
+// Annual occupancy prevents paying twice for one successful use, including
+// after reload. E6.14 also records the actual representative for presentation.
+function occupyActionSpace(state,constructionId,playerId,worker){
+  const firstUse=actionSpaceOccupant(state,constructionId)==null;
+  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
+  state.actionSpaceOccupancy[constructionId]=playerId;
+  if(state.physicalLayout===E614_LAYOUT_ID){
+    state.actionSpaceWorkerIds=state.actionSpaceWorkerIds||{};
+    state.actionSpaceWorkerIds[constructionId]=worker.id;
+  }
+  return firstUse?rewardBuildingVisit(state,constructionId,playerId):0;
+}
+function clearActionSpaces(state){
+  state.actionSpaceOccupancy={};
+  if(state.physicalLayout===E614_LAYOUT_ID)state.actionSpaceWorkerIds={};
+}
 export function actionSpaceOccupant(state,constructionId){
   const value=state.actionSpaceOccupancy?.[constructionId];
   return value==null?null:value;
@@ -1400,7 +1555,7 @@ export function resolveCriminalAction(state,playerId,{mode,workerId=null,arrestW
     gainedSuspicion:!caught,arrested:caught,workerId:offenderId,effect,arrest};
 }
 
-export function createInitialState({rng=Math.random}={}){
+export function createInitialState({rng=Math.random,boundedDistrictRisks=false,physicalLayout=null}={}){
   const pool=createProjectCardPool({rng});
   const market=pool.splice(0,5).map(emptyMarketCard);
   const starterDraftHands=[
@@ -1524,6 +1679,11 @@ export function createInitialState({rng=Math.random}={}){
     log:[{msg:'Началась тестовая партия v0.44 City Hall Goals. В City Hall каждый игрок может взять до 1 городской цели; выполненные цели отчитываются в начале следующего года.','cls':'accent'}],
     finished:false
   };
+  if(boundedDistrictRisks)enableBoundedDistrictRisks(state);
+  if(physicalLayout!==null){
+    if(physicalLayout!==E614_LAYOUT_ID)throw Error('Unknown physical layout');
+    initializeE614Layout(state);
+  }
   // Materials are generated at their original point in setup; only then
   // is the affected port determined and its real cargo redistributed.
   if(newsCurrentIds[0]==='F03')applyF03PortFire(state,{rng});
@@ -1843,7 +2003,7 @@ export function resolveTenders(state,{rng=Math.random}={}){
   state.activationMainActionUsed=false;
   state.activeWorkerId=null;
   state.pendingWorkerAction=null;
-  state.actionSpaceOccupancy={};
+  clearActionSpaces(state);
   state.bureauOwnerRewarded={};
   logEvent(state,`City Hall завершён. Целей взято: ${goalRefresh.claims}; рынок целей обновлён. Development Phase начинает ${state.players[state.developmentPlayer].name}.`,'accent');
   return {ok:true,goalRefresh};
@@ -1870,6 +2030,7 @@ export function upgradeWagonBoarding(state,playerId,constructionId){
   if(state.players[playerId].capital<WAGON_UPGRADE_PRICE)return {ok:false,reason:'capital'};
   state.players[playerId].capital-=WAGON_UPGRADE_PRICE;
   con.wagonLevel=level+1;
+  applyRiskEffect(state,con.districtId,{fire:1});
   con.wagonUpgradedRound=state.round;
   logEvent(state,`${state.players[playerId].name} расширяет вагонный пансион в ${districtById(con.districtId).name} до уровня ${con.wagonLevel}: −$${WAGON_UPGRADE_PRICE}, доход +$1/год, П +1. Быстрое действие без рабочего.`,'accent');
   return {ok:true,level:con.wagonLevel,cost:WAGON_UPGRADE_PRICE};
@@ -1941,7 +2102,7 @@ export function standardProjectFee(state,projectId){
   return STANDARD_PROJECT_FEE+surcharge;
 }
 
-export function constructionEligibility(state,playerId,projectId,districtId,{redevelopId=null}={}){
+export function constructionEligibility(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null}={}){
   const reasons=[];
   const former=redevelopId?(state.constructions||[]).find(c=>c.id===redevelopId):null;
   const replacing=!!(former&&former.status==='complete'&&former.projectId==='wagonboarding'&&former.playerId===playerId&&former.districtId===districtId);
@@ -1999,10 +2160,12 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
   // building materials, move workers, or consume a saved Bureau contract.
   const e05Subsidy=isE05CivicSubsidy(state,projectId);
   const districtLandWaived=!!(project?.freeLandDistrict&&project.freeLandDistrict===districtId&&ds);
-  const bureauDiscount=!districtLandWaived&&!e05Subsidy&&!replacing&&player&&ds&&(player.bureauContracts||0)>0&&ds.landValue>0?Math.min(BUREAU_LAND_DISCOUNT,ds.landValue):0;
+  const bureauDiscount=!districtLandWaived&&!e05Subsidy&&!replacing&&player&&ds&&(player.bureauContracts||0)>0&&ds.landValue>0?Math.min(usesE614(state)?ds.landValue:BUREAU_LAND_DISCOUNT,ds.landValue):0;
   const landCost=ds?(e05Subsidy||replacing||districtLandWaived?0:Math.max(0,ds.landValue-bureauDiscount)):0;
   const standardFee=standardProjectFee(state,projectId);
   const totalCost=landCost+standardFee;
+  const chosenPlot=boundedRiskEnabled(state)&&ds&&district?.buildable!==false?choosePlot(state,districtId,{requested:plotSlot,redevelopId:replacing?redevelopId:null}):null;
+  if(boundedRiskEnabled(state)&&ds&&district?.buildable!==false&&chosenPlot==null)reasons.push('Выбранный участок недоступен.');
   if(player&&ds&&player.capital<totalCost) reasons.push(`Не хватает капитала на землю и проект ($${totalCost}).`);
   return {
     ok:reasons.length===0,
@@ -2018,25 +2181,32 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
     redeemedLumber:replacing?Math.min(former.wagonLevel||1,(project?.materials||[]).filter(x=>x==='Lumber').length,CONSTRUCTION_STAGING_CAPACITY):0,
     landValue:ds?.landValue??0,
     access,
+    ...(boundedRiskEnabled(state)?{plotSlot:chosenPlot}:{}),
     usedSites:used,
     totalSites:ds?.sites??0,
     freeSites:Math.max(0,(ds?.sites??0)-used)
   };
 }
 
-export function beginConstruction(state,playerId,projectId,districtId,{redevelopId=null}={}){
-  const check=constructionEligibility(state,playerId,projectId,districtId,{redevelopId});
+export function beginConstruction(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null}={}){
+  const check=constructionEligibility(state,playerId,projectId,districtId,{redevelopId,plotSlot});
   if(!check.ok)return {ok:false,...check};
   const player=state.players[playerId];
   const idx=player.portfolio.indexOf(projectId);
   if(idx<0&&!isStandardProject(projectId))return {ok:false,reasons:['Проект уже недоступен.']};
   const consumed=consumeMainAction(state,playerId,districtId);
   if(!consumed.ok)return consumed;
+  if(boundedRiskEnabled(state))ensurePlotAssignments(state);
   const former=check.redevelopment?state.constructions.find(c=>c.id===redevelopId):null;
-  if(former){former.status='redeveloped';former.redevelopedRound=state.round;former.redevelopedInto=state.nextConstructionId||1;}
+  if(former){
+    const removed=constructionRiskDelta(state,former);
+    former.status='redeveloped';former.redevelopedRound=state.round;former.redevelopedInto=state.nextConstructionId||1;
+    applyRiskEffect(state,districtId,{fire:-removed.fire,earthquake:-removed.earthquake});
+  }
   const construction={
     id:`C${state.nextConstructionId||1}`,
     playerId,projectId,districtId,
+    ...(boundedRiskEnabled(state)?{plotSlot:check.plotSlot}:{}),
     startedRound:state.round,
     status:'under-construction',
     materialsDelivered:Array.from({length:check.redeemedLumber||0},()=> 'Lumber'),
@@ -2048,12 +2218,12 @@ export function beginConstruction(state,playerId,projectId,districtId,{redevelop
   state.nextConstructionId=(state.nextConstructionId||1)+1;
   if(!isStandardProject(projectId))player.portfolio.splice(idx,1);
   player.capital-=check.cost;
-  if(check.bureauDiscount>0)player.bureauContracts=Math.max(0,(player.bureauContracts||0)-1);
   state.constructions=state.constructions||[];
   state.constructions.push(construction);
+  if(check.bureauDiscount>0)player.bureauContracts=Math.max(0,(player.bureauContracts||0)-1);
   state.pendingConstruction=null;
   state.selectedDistrictId=districtId;
-  const discountText=check.e05Subsidy?' (E05: город оплачивает землю и оформление)':check.districtLandWaived?' (связи в Chinatown: земля бесплатно)':check.bureauDiscount>0?` (Construction Contract −${check.bureauDiscount})`:'';
+  const discountText=check.e05Subsidy?' (E05: город оплачивает землю и оформление)':check.districtLandWaived?' (связи в Chinatown: земля бесплатно)':check.bureauDiscount>0?(usesE614(state)?' (контракт бюро)':` (Construction Contract −${check.bureauDiscount})`):'';
   logEvent(state,`${player.name} ${former?'перестраивает пансион в':'начал строительство'} «${projectById(projectId).name}» в ${districtById(districtId).name}: земля $${check.landCost}${discountText}${check.standardFee?' + стандартный проект $'+check.standardFee:''}${former?', повторно использовано Lumber ×'+check.redeemedLumber:''}.${workerMovementText(consumed)}`,'good');
   const completedImmediately=!!(former&&completeConstruction(state,construction).ok);
   return {ok:true,construction,cost:check.cost,landCost:check.landCost,standardFee:check.standardFee,bureauDiscount:check.bureauDiscount,e05Subsidy:check.e05Subsidy,worker:consumed.worker,redevelopment:!!former,redeemedLumber:check.redeemedLumber||0,completedImmediately};
@@ -2305,6 +2475,7 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
   construction.materialsDelivered=[...(project.materials||[])];
   construction.status='complete';
   construction.completedRound=state.round;
+  applyRiskEffect(state,construction.districtId,constructionRiskDelta(state,construction));
   if(project.id==='chinese_herbal_pharmacy'){
     // One immutable bonus per completed building, frozen now rather than
     // recalculated when medical institutions appear or disappear later.
@@ -2521,7 +2692,7 @@ export function deliverySourceInfo(state,playerId,source){
   if(source.kind==='supplier'){
     const supplier=NEUTRAL_MATERIAL_SUPPLIERS.find(x=>x.id===source.id);
     if(!supplier)return null;
-    const maxCapacity=Math.max(...DELIVERY_HAULERS.map(h=>h.capacity));
+    const maxCapacity=Math.max(...deliveryHaulerProfiles(state).map(h=>h.capacity));
     return {kind:'supplier',id:supplier.id,name:supplier.name,districtId:supplier.districtId,
       inventory:Array.from({length:maxCapacity},()=>supplier.resource),
       resource:supplier.resource,unitPrice:purchaseMaterialUnitPrice(state,source,supplier.resource),unlimited:true};
@@ -2545,7 +2716,7 @@ export function deliverySourceInfo(state,playerId,source){
 
 export function availableDeliveryHaulers(state){
   const used=new Set(state.haulersUsed||[]);
-  return DELIVERY_HAULERS.map(h=>({...h,available:!h.limited||!used.has(h.id)}));
+  return deliveryHaulerProfiles(state).map(h=>({...h,available:!h.limited||!used.has(h.id)}));
 }
 
 function hasMaterials(inventory,cargo){
@@ -2654,7 +2825,8 @@ export function deliveryPickups(plan){
 export function deliveryAllCargo(plan){return deliveryPickups(plan).flatMap(p=>p.cargo||[]);}
 
 export function deliveryPlanCost(state,plan){
-  const hauler=DELIVERY_HAULERS.find(h=>h.id===plan?.haulerId);
+  if(!plan)return null;
+  const hauler=deliveryHauler(state,plan.haulerId);
   if(!hauler)return null;
   const route=plan.route||[];
   const pickups=deliveryPickups(plan).filter(p=>p?.cargo?.length);
@@ -2700,13 +2872,31 @@ function targetDistrictId(state,target){
   return null;
 }
 
+// A warehouse can receive storage cargo only once it is built, including a
+// direct recipe completed by this delivery at/before the storage stop. No
+// projected stock from another warehouse, or from a future stop, is counted.
+export function deliveryWarehouseReady(state,warehouse,route,drops,stop){
+  if(!warehouse||!isWarehouseConstruction(warehouse))return false;
+  if(warehouse.status==='complete')return true;
+  if(warehouse.status!=='under-construction'||!Number.isInteger(stop))return false;
+  const direct=(drops||[]).filter(d=>d?.kind==='construction'&&d.id===warehouse.id
+    &&(d.routeIndex??route.indexOf(warehouse.districtId))<=stop
+    &&Array.isArray(d.materials)).flatMap(d=>d.materials);
+  if(!direct.length||!multisetEquals([...(warehouse.materialsDelivered||[]),...direct],
+      projectById(warehouse.projectId)?.materials||[]))return false;
+  // Both current warehouse types have U=0. A future type with a pending
+  // optional reinforcement choice is not yet a guaranteed completion.
+  return !(activeCompletionReinforcement(state)&&projectRisk(warehouse.projectId).earthquake>0
+    &&!warehouse.earthquakeReinforcement);
+}
+
 export function validateDeliveryPlan(state,plan){
   if(!plan||!Number.isInteger(plan.playerId))return {ok:false,reason:'plan'};
   const player=state.players[plan.playerId];
   if(!player)return {ok:false,reason:'player'};
   if(!canUseFreeAction(state,plan.playerId))return {ok:false,reason:'not-active-player'};
   if(state.lastDeliveryKey===currentDeliveryKey(state,plan.playerId))return {ok:false,reason:'delivery-once-per-activation'};
-  const hauler=DELIVERY_HAULERS.find(h=>h.id===plan.haulerId);
+  const hauler=deliveryHauler(state,plan.haulerId);
   if(!hauler)return {ok:false,reason:'hauler'};
   if(hauler.limited&&(state.haulersUsed||[]).includes(hauler.id))return {ok:false,reason:'hauler-used'};
   const pickups=deliveryPickups(plan);
@@ -2800,7 +2990,7 @@ export function validateDeliveryPlan(state,plan){
       warehouseDraft.set('bakery:'+bakery.id,staged);
     }else if(drop.kind==='warehouse'){
       const wh=(state.constructions||[]).find(c=>c.id===drop.id);
-      if(!wh||wh.playerId!==plan.playerId||!isWarehouseConstruction(wh)||wh.status!=='complete')return {ok:false,reason:'target'};
+      if(!wh||wh.playerId!==plan.playerId||!deliveryWarehouseReady(state,wh,route,drops,idx))return {ok:false,reason:'target'};
       if(pickups.some(p=>p.source.kind==='warehouse'&&p.source.id===wh.id))return {ok:false,reason:'same-warehouse'};
       const stored=[...(warehouseDraft.get(wh.id)||warehouseInventory(wh)),...drop.materials];
       if(drop.materials.some(t=>!(t in RESOURCE_PRICES)))return {ok:false,reason:'target-material'};
@@ -2892,7 +3082,7 @@ function executeDeliveryCore(state,plan){
     const incident=state.newsC02Incident;
     incident.status='kept';incident.claimedBy=plan.playerId;
     incident.claim={mode:'kept',playerId:plan.playerId,round:state.round,cost:1,
-      materials:[...incident.materials],haulerId:plan.haulerId,route:[...plan.route],
+      materials:[...incident.materials],haulerId:hauler.id,route:[...plan.route],
       deliveryTotal:cost.total};
     logEvent(state,player.name+' выкупает за $1 и присваивает всю похищенную партию '+
       incident.materials.map(materialNameRu).join(' + ')+'. Подозрение: +1 ★ (с возможным арестом).','bad');
@@ -2905,7 +3095,7 @@ function executeDeliveryCore(state,plan){
   }
   if(hauler.limited){state.haulersUsed=state.haulersUsed||[];state.haulersUsed.push(hauler.id);}
   if(cost.procurementUsed)state.procurementRemaining=Math.max(0,(state.procurementRemaining||0)-cost.procurementUsed);
-  const constructionIds=[];
+  const constructionIds=[],newWarehouseDrops=[];
   for(const drop of plan.drops||[]){
     if(drop.kind==='e03-aid'){
       for(const item of drop.warehouseContributions||[]){
@@ -2945,7 +3135,9 @@ function executeDeliveryCore(state,plan){
     }else if(drop.kind==='bakery'){
       bakeryInventory(state.constructions.find(c=>c.id===drop.id)).push(...drop.materials);
     }else if(drop.kind==='warehouse'){
-      warehouseInventory(state.constructions.find(c=>c.id===drop.id)).push(...drop.materials);
+      const wh=state.constructions.find(c=>c.id===drop.id);
+      if(wh.status==='complete')warehouseInventory(wh).push(...drop.materials);
+      else newWarehouseDrops.push({wh,materials:drop.materials});
     }
   }
   state.lastDeliveryKey=currentDeliveryKey(state,plan.playerId);
@@ -2975,6 +3167,11 @@ function executeDeliveryCore(state,plan){
     const con=state.constructions.find(c=>c.id===id);
     if(completeConstruction(state,con).ok)completed.push(id);
   }
+  // Direct recipe completion was validated above; store the remaining
+  // cargo only after the normal completion hooks have created the warehouse.
+  // It cannot be used to complete itself or other projects during this trip.
+  for(const {wh,materials} of newWarehouseDrops)
+    warehouseInventory(wh).push(...materials);
   return {ok:true,cost,completed,hauler,source,
     pendingReinforcements:[...(state.pendingReinforcements||[])]};
 }
@@ -3132,10 +3329,9 @@ export function takeBankLoan(state,playerId,bankConstructionId){
   state.nextLoanId=(state.nextLoanId||1)+1;
   player.loans.push(loan);
   player.capital+=received;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[bankConstructionId]=playerId;
+  occupyActionSpace(state,bankConstructionId,playerId,consumed.worker);
   const owner=state.players[bank.playerId];
-  if(bank.playerId!==playerId){
+  if(!usesE614(state)&&bank.playerId!==playerId){
     owner.capital+=1;
     logEvent(state,`${owner.name} получает $1 из банка: другой игрок использовал его Bank.`,'good');
   }
@@ -3154,17 +3350,17 @@ export function takeBureauContract(state,playerId,bureauConstructionId){
   const consumed=consumeMainAction(state,playerId,bureau.districtId);
   if(!consumed.ok)return consumed;
   player.bureauContracts=1;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[bureauConstructionId]=playerId;
+  occupyActionSpace(state,bureauConstructionId,playerId,consumed.worker);
   const owner=state.players[bureau.playerId];
-  if(bureau.playerId!==playerId&&!state.bureauOwnerRewarded?.[bureau.playerId]){
+  if(!usesE614(state)&&bureau.playerId!==playerId&&!state.bureauOwnerRewarded?.[bureau.playerId]){
     state.bureauOwnerRewarded=state.bureauOwnerRewarded||{};
     state.bureauOwnerRewarded[bureau.playerId]=true;
     owner.capital+=1;
     logEvent(state,`${owner.name} получает $1: другой игрок использовал его Construction Bureau.`,'good');
   }
-  logEvent(state,`${player.name} получает Construction Contract: следующая платная земля дешевле до $2.${workerMovementText(consumed)}`,'accent');
-  return {ok:true,discount:BUREAU_LAND_DISCOUNT,worker:consumed.worker};
+  const freeLand=usesE614(state);
+  logEvent(state,`${player.name} получает контракт бюро: ${freeLand?'следующая платная земля $0, контракт сохраняется между годами':'следующая платная земля дешевле до $2'}.${workerMovementText(consumed)}`,'accent');
+  return freeLand?{ok:true,freeLand:true,worker:consumed.worker}:{ok:true,discount:BUREAU_LAND_DISCOUNT,worker:consumed.worker};
 }
 
 export function useShoppingProcurement(state,playerId,shopsConstructionId){
@@ -3181,12 +3377,13 @@ export function useShoppingProcurement(state,playerId,shopsConstructionId){
   if(!consumed.ok)return consumed;
   player.capital-=1;
   const owner=state.players[shops.playerId];
-  if(shops.playerId!==playerId)owner.capital+=1;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[shopsConstructionId]=playerId;
+  if(!usesE614(state)&&shops.playerId!==playerId)owner.capital+=1;
+  occupyActionSpace(state,shopsConstructionId,playerId,consumed.worker);
   state.procurementRemaining=2;
   state.procurementSource=shopsConstructionId;
-  if(shops.playerId!==playerId){
+  if(usesE614(state)){
+    logEvent(state,`${player.name} тратит $1 в банк на Procurement через Торговый ряд: до 2 платных стройматериалов бесплатно из любых источников в этой активации; транспорт оплачивается.${workerMovementText(consumed)}`,'accent');
+  }else if(shops.playerId!==playerId){
     logEvent(state,`${player.name} платит $1 Торговому ряду игрока ${owner.name} и получает Procurement: до 2 платных стройматериалов бесплатно из любых источников в этой активации; транспорт оплачивается.${workerMovementText(consumed)}`,'accent');
   }else{
     logEvent(state,`${player.name} тратит $1 на Procurement через собственный Торговый ряд: до 2 платных стройматериалов бесплатно из любых источников в этой активации; транспорт оплачивается.${workerMovementText(consumed)}`,'accent');
@@ -3252,7 +3449,7 @@ export function useFirehouseAction(state,playerId,firehouseId,kind,targetId){
   if(kind==='upgrade'){
     const target=targets[0];
     state.players[playerId].capital-=fee;
-    target.fireSafetyModernized=true;
+    modernizeFireRisk(state,target);
     completeF04NoticeFromModernization(state,target.id);
     impacts.push({playerId,cost:fee,paid:fee,incomePenalty:0,influenceDelta:0,constructionIds:[target.id]});
   }else{
@@ -3268,10 +3465,9 @@ export function useFirehouseAction(state,playerId,firehouseId,kind,targetId){
       impacts.push({playerId:pid,cost:due,paid,incomePenalty:shortfall?1:0,
         influenceDelta:influence.steps,constructionIds:owned.map(c=>c.id)});
     }
-    for(const c of targets){c.fireSafetyModernized=true;completeF04NoticeFromModernization(state,c.id);}
+    for(const c of targets){modernizeFireRisk(state,c);completeF04NoticeFromModernization(state,c.id);}
   }
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[firehouseId]=playerId;
+  occupyActionSpace(state,firehouseId,playerId,consumed.worker);
   const fireAfter=districtRisk(state,districtId)?.fire.raw;
   const label=districtById(districtId)?.name||districtId;
   logEvent(state,kind==='upgrade'
@@ -3331,8 +3527,7 @@ export function useHallOfJustice(state,playerId,hallId,kind,targetId,replacement
   const consumed=consumeMainAction(state,playerId,hall.districtId);
   if(!consumed.ok)return consumed;
   player.capital-=fee;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[hallId]=playerId;
+  occupyActionSpace(state,hallId,playerId,consumed.worker);
   if(kind==='register'){
     site.propertyTitleRegistered=true;
     logEvent(state,`${player.name} зарегистрировал право на «${projectById(site.projectId).name}» за $1: 1 итоговый VP даже при разрушении в 1906.${workerMovementText(consumed)}`,'good');
@@ -3373,8 +3568,7 @@ export function useCommissionHouse(state,playerId,houseConstructionId,handIndex)
   if(!consumed.ok)return consumed;
   player.portfolio.splice(handIndex,1);
   player.capital+=4;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[houseConstructionId]=playerId;
+  occupyActionSpace(state,houseConstructionId,playerId,consumed.worker);
   state.expired=state.expired||[];
   state.expired.push({uid:`COMMISSION-${state.round}-${houseConstructionId}-${state.expired.length+1}`,id});
   logEvent(state,`${player.name} перепродал «${projectById(id)?.name||id}» через Дом брокеров за $4.${workerMovementText(consumed)}`,'good');
@@ -3393,11 +3587,12 @@ export function useSocialClub(state,playerId,clubConstructionId){
   if(!consumed.ok)return consumed;
   player.capital-=1;
   const owner=state.players[club.playerId];
-  if(club.playerId!==playerId)owner.capital+=1;
+  if(!usesE614(state)&&club.playerId!==playerId)owner.capital+=1;
   const influenceMove=moveInfluence(state,playerId,1);
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[clubConstructionId]=playerId;
-  if(club.playerId!==playerId){
+  occupyActionSpace(state,clubConstructionId,playerId,consumed.worker);
+  if(usesE614(state)){
+    logEvent(state,`${player.name} тратит $1 в банк на ужин и связи в клубе: +1 Influence (${influenceMove.from}→${influenceMove.to}).${workerMovementText(consumed)}`,'accent');
+  }else if(club.playerId!==playerId){
     logEvent(state,`${player.name} ужинает и заводит связи в клубе игрока ${owner.name}: −$1, +1 Influence (${influenceMove.from}→${influenceMove.to}); $1 получает владелец заведения.${workerMovementText(consumed)}`,'accent');
   }else{
     logEvent(state,`${player.name} тратит $1 на ужин и приём состоятельных горожан в своём клубе: +1 Influence (${influenceMove.from}→${influenceMove.to}).${workerMovementText(consumed)}`,'accent');
@@ -3417,8 +3612,7 @@ export function useAdvertisingAgency(state,playerId,agencyConstructionId){
   if(!consumed.ok)return consumed;
   player.capital-=ADVERTISING_CAMPAIGN_COST;
   player.advertisingIncomeBonus=advertisingIncomeBonus(state,playerId)+ADVERTISING_CAMPAIGN_INCOME;
-  state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
-  state.actionSpaceOccupancy[agencyConstructionId]=playerId;
+  occupyActionSpace(state,agencyConstructionId,playerId,consumed.worker);
   logEvent(state,player.name+' запускает рекламную кампанию за $'+ADVERTISING_CAMPAIGN_COST+': +'+ADVERTISING_CAMPAIGN_INCOME+' к постоянному Income игрока (всего рекламой +'+player.advertisingIncomeBonus+').'+workerMovementText(consumed),'good');
   return {ok:true,cost:ADVERTISING_CAMPAIGN_COST,incomeGain:ADVERTISING_CAMPAIGN_INCOME,totalAdvertisingIncome:player.advertisingIncomeBonus,worker:consumed.worker};
 }
@@ -3504,7 +3698,7 @@ function finishYearTransition(state,{rng=Math.random}={}){
   });
   state.developmentPlayer=null;state.developmentComplete=false;state.developmentSlotsUsed=state.players.map(()=>0);state.activationMainActionUsed=false;state.activeWorkerId=null;state.pendingWorkerAction=null;
   state.procurementRemaining=0;state.procurementSource=null;
-  state.actionSpaceOccupancy={};
+  clearActionSpaces(state);
   state.bureauOwnerRewarded={};
   state.phase=state.pendingBreadProduction.length?'bread-production':'declare';state.view='hall';state.declarationIndex=0;state.bidQueue=[];state.bidCursor=0;state.goalSessionClaims=[];
   if(state.newsCurrentIds[0]==='C03')state.newsC03Offer=createC03Offer(state);
@@ -4073,7 +4267,7 @@ export function resolveF04Notice(state,playerId,method,arrestWorkerId=null){
     const action=consumeMainAction(state,playerId);
     if(!action.ok)return action;
     state.players[playerId].capital-=4;
-    target.fireSafetyModernized=true;
+    modernizeFireRisk(state,target);
     n.status='closed';n.method='urgent';
     logEvent(state,state.players[playerId].name+' устраняет нарушение по F04 за $4: «'+
       (projectById(target.projectId)?.name||target.projectId)+'», личный П −1.','accent');
@@ -4213,6 +4407,9 @@ export function completeF02Operation(state,playerId,operation,constructionId){
     ownerId:source.ownerId,districtId:source.districtId,route:[...source.route],
     cost:source.cost,prestige:2,influenceSteps:influence.steps,round:state.round};
   options.incident.actions.push(operationRecord);
+  // This newspaper action physically visits the source institution but does
+  // not occupy its ordinary action space.
+  rewardBuildingVisit(state,source.constructionId,playerId);
   logEvent(state,p.name+(operation==='fire'?' организует тушение пожара':' организует поимку поджигателя')+
     ' в '+districtById(options.incident.districtId).name+' через '+
     (projectById(source.projectId)?.name||source.projectId)+' за $'+source.cost+
@@ -4666,6 +4863,9 @@ export function organizeE02TradeEvent(state,playerId,venueConstructionId){
     cash:venue.cash,vp:E02_ORGANIZER_VP,
     influenceSteps:influence.steps,influenceFrom:influence.from,influenceTo:influence.to};
   state.newsE02TradeWeek.events.push(event);
+  // Visiting a chosen venue is an actual main action; its unique Influence
+  // reward and nonexclusive venue rules remain unchanged.
+  rewardBuildingVisit(state,venue.constructionId,playerId);
   logEvent(state,organizer.name+' провёл торговое мероприятие в '+
     districtById(venue.districtId).name+' на площадке «'+projectById(venue.projectId).name+
     '»: +$'+venue.cash+' и +1 VP; '+owner.name+' получил +'+influence.steps+

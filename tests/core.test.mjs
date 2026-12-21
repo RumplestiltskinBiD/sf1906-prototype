@@ -1018,3 +1018,59 @@ test('bank loan persists across annual income and remains available in the last 
  assert.equal(G.takeBankLoan(late,0,'B1').received,5);late.developmentComplete=true;late.newsCurrentIds=['E05'];late.newsLastResolvedRound=late.round;const cash=late.players[0].capital,points=late.players[0].prestige;
  assert.equal(G.cleanupMarket(late,{rng:()=>.99}).ok,true);assert.equal(late.players[0].capital,cash);assert.equal(late.players[0].prestige,points);
 });
+
+test('one Delivery completes either warehouse then stores surplus, with normal cost, reward and save',()=>{
+ for(const projectId of ['std_warehouse','warehouse']){
+  const s=devState();
+  const wh=construction('W',0,projectId,'soma','under-construction',['Lumber','Masonry']);
+  s.constructions=[wh];s.logisticsSupply.southernpacific=['Steel','Steel'];
+  const plan={playerId:0,source:{kind:'node',id:'southernpacific'},haulerId:'dray2a',
+    cargo:['Steel','Steel'],route:['soma'],drops:[
+      {kind:'construction',id:wh.id,materials:['Steel'],routeIndex:0},
+      {kind:'warehouse',id:wh.id,materials:['Steel'],routeIndex:0}]};
+  const capital=s.players[0].capital,prestige=s.players[0].prestige;
+  const before=JSON.stringify(s),quote=G.validateDeliveryPlan(s,plan);
+  assert.equal(quote.ok,true,quote.reason);assert.equal(JSON.stringify(s),before);
+  assert.equal(quote.cost.total,4);
+  const r=G.executeDelivery(s,plan);
+  assert.equal(r.ok,true);assert.deepEqual(r.completed,['W']);
+  assert.equal(wh.status,'complete');assert.deepEqual(wh.materialsDelivered,['Lumber','Masonry','Steel']);
+  assert.deepEqual(wh.warehouseInventory,['Steel']);assert.equal(s.players[0].capital,capital-4);
+  assert.equal(s.players[0].prestige,prestige+1);assert.deepEqual(s.logisticsSupply.southernpacific,[]);
+  assert.equal(s.activationMainActionUsed,false);assert.equal(s.haulersUsed.includes('dray2a'),true);
+  assert.equal(G.executeDelivery(s,plan).reason,'delivery-once-per-activation');
+  const saved=JSON.parse(JSON.stringify(s));assert.deepEqual(G.warehouseInventory(saved.constructions[0]),['Steel']);
+  assert.equal(G.completedWarehouses(saved,0,'soma').length,1);
+ }
+});
+
+test('warehouse finish-and-store enforces ownership, full recipe, stop order and capacity atomically',()=>{
+ const make=(staged=['Lumber','Masonry'],owner=0,project='std_warehouse')=>{
+  const s=devState();s.constructions=[construction('W',owner,project,'soma','under-construction',staged)];
+  s.logisticsSupply.southernpacific=['Steel','Steel','Steel','Steel','Steel'];return s;
+ };
+ const plan=(extra=1,buildAt=0,storeAt=0)=>({playerId:0,source:{kind:'node',id:'southernpacific'},
+  haulerId:'freight5',cargo:Array(1+extra).fill('Steel'),route:buildAt||storeAt?['soma','mission','soma']:['soma'],
+  drops:[{kind:'construction',id:'W',materials:['Steel'],routeIndex:buildAt},
+    {kind:'warehouse',id:'W',materials:Array(extra).fill('Steel'),routeIndex:storeAt}]});
+ for(const [s,p,reason] of [
+  [make(['Lumber']),plan(),'target'],[make(['Lumber','Masonry'],1),plan(),'target'],
+  [make(),plan(1,2,0),'target'],[make(),plan(4),'target-capacity'],
+  [make(['Lumber','Masonry'],0,'tenement'),plan(),'target-material']
+ ]){
+  const before=JSON.stringify(s);assert.equal(G.validateDeliveryPlan(s,p).reason,reason);
+  assert.equal(G.executeDelivery(s,p).ok,false);assert.equal(JSON.stringify(s),before);
+ }
+ // Storage exactly at capacity; a later return to the same district also works.
+ for(const [extra,project,storeAt] of [[3,'std_warehouse',0],[4,'warehouse',2]]){
+  const s=make(undefined,0,project);const p=plan(extra,0,storeAt);
+  assert.equal(G.validateDeliveryPlan(s,p).ok,true);
+  assert.equal(G.executeDelivery(s,p).ok,true);
+  assert.equal(s.constructions[0].warehouseInventory.length,extra);
+ }
+});
+
+test('unfinished warehouse cannot be used as a delivery source before the trip completes it',()=>{
+ const s=devState();s.constructions=[construction('W',0,'std_warehouse','soma','under-construction',['Lumber','Masonry'])];
+ assert.equal(G.deliverySourceInfo(s,0,{kind:'warehouse',id:'W'}),null);
+});

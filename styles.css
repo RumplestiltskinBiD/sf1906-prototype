@@ -3499,3 +3499,237 @@ body.delivery-route-build #deliveryRouteLayer *{
  .goal-advance-btn,.research-forecast-shortcut{min-height:44px}
  .research-logistics{padding:8px}
 }
+
+/* Physical playtest stage 3 — temporary D10 groups, not production sizes. */
+.district-counter-legend[hidden]{display:none}
+.district-counter-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;background:#efe6d8;border-bottom:1px solid #c5b79f;color:#3b352b;font-size:11px;font-weight:750}
+.district-counter-legend>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.district-counter-legend>span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid #524a3d;background:#b88d3c}
+.district-counter-legend>span:nth-child(2)::before{background:#a34436}
+.district-counter-legend>span:nth-child(3)::before{background:#666e72}
+.district-counter-legend small{font-size:10px;font-weight:500}
+#districtCounterLayer,#districtCounterLayer *{pointer-events:none}
+#districtCounterLayer .district-counter-back{fill:#f4ead5;stroke:#615b50;stroke-width:1.5}
+#districtCounterLayer [data-counter-placement="margin"] .district-counter-back{stroke-dasharray:3 2}
+#districtCounterLayer .district-counter-name{font:800 9px/1 system-ui,sans-serif;fill:#332d24;text-anchor:middle;stroke:none}
+#districtCounterLayer .counter-die{stroke:#3e3931;stroke-width:1.1;stroke-linejoin:round}
+#districtCounterLayer .counter-facets{fill:none;stroke:#2a2520;stroke-width:.7;opacity:.38;stroke-linejoin:round}
+#districtCounterLayer .counter-slot{fill:#e2d7bf;stroke-width:1.2;stroke-dasharray:2.4 1.6}
+#districtCounterLayer .counter-number{font:900 16px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-anchor:middle;stroke:none}
+@media(max-width:640px),(max-height:500px) and (max-width:960px){
+  .district-counter-legend{font-size:10px;gap:5px;padding:4px 6px}
+  .district-counter-legend small{font-size:9px}
+}
+@media(max-width:640px),(max-height:500px) and (max-width:960px){
+  body.physical-playtest .city-board-scroll.detail .city-board.full-sf-map{width:1536px!important;max-width:none!important;height:auto!important;max-height:none!important}
+}
+
+/* E6.2 experimental outlines, digital hexes only. Physical dimensions are unchanged. */
+body.physical-playtest .city-board.full-sf-map{background:#a9c5c6}
+body.physical-playtest .full-sf-map .district path{fill:#dfd1b4;stroke:#8d8066;stroke-width:2}
+body.physical-playtest .full-sf-map .district.special-zone path{fill:#bcc4ac;stroke:#7d8c77;stroke-width:2}
+body.physical-playtest .full-sf-map .district.blocked-zone path{fill:#b9b7a5}
+body.physical-playtest .full-sf-map .district.passage-zone path{fill:#b1c29e}
+body.physical-playtest .full-sf-map .district.selected path{stroke:#655238;stroke-width:4}
+body.physical-playtest .full-sf-map .district.worker-reachable path{stroke:#4f8161;stroke-width:4}
+body.physical-playtest .full-sf-map .district.worker-origin path{stroke:#d7a94c;stroke-width:5}
+body.physical-playtest .full-sf-map .district.build-ok path{fill:#c4d2aa;stroke:#4f8161}
+body.physical-playtest .full-sf-map .district.build-blocked path{fill:#d8b8a7}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-watch path{fill:#e2d3a0}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-warning path{fill:#e1b284}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-critical path{fill:#dba092}
+body.physical-playtest #plotSlotLayer{pointer-events:none}
+body.physical-playtest .plot-slot polygon{fill:#f4ead5;stroke:#998668;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
+body.physical-playtest .plot-slot.occupied polygon{fill:#c6b89e}
+body.physical-playtest .plot-slot.selectable polygon{pointer-events:all;cursor:pointer}
+body.physical-playtest .plot-slot.selectable:hover polygon,body.physical-playtest .plot-slot.selected polygon{fill:#f9edab;stroke:#695733;stroke-width:2.8}
+body.physical-playtest .full-sf-map .district-meta{font-size:10px!important;stroke-width:2.6px!important}
+body.physical-playtest .full-sf-map .construction-token rect{stroke-width:2}
+
+/* Stage 5: scope to the hybrid tile surface. Legacy token CSS must NOT
+   recolor artwork or its component cells. */
+.game-construction-token{cursor:pointer;pointer-events:all}
+.game-tile-hit{fill:transparent;stroke:none;pointer-events:all}
+.game-tile-face{pointer-events:none}
+.game-tile-face .physical-tile .slot-hole,.game-tile-face .physical-tile .slot-guide{stroke:#786639;stroke-width:.12;fill:#d6cdbb}
+.game-tile-face .physical-tile .corner-face>.tile{stroke:#786639;stroke-width:.15}
+.game-tile-face .physical-tile .owner-symbol{text-anchor:middle;font-weight:bold}
+.game-tile-face .physical-tile .tile-title{font-weight:bold}
+.game-tile-face .physical-tile .physical-icon text{pointer-events:none}
+.game-construction-token.source-available>.game-tile-hit,.game-construction-token.delivery-drop-available>.game-tile-hit{stroke:#f8e27d;stroke-width:3}
+.game-construction-token.delivery-drop-focused>.game-tile-hit,.game-construction-token.focus-pulse>.game-tile-hit{stroke:#fff1a2;stroke-width:4}
+.game-tile-inspector{border:1px solid #bcae97;border-radius:10px;padding:8px;margin:6px 0 12px;background:#f4ead5;font-size:12px}
+.game-tile-inspector>b{display:block;color:#544a39;font-size:11px}
+.game-tile-inspector>svg{display:block;width:min(100%,290px);height:auto;aspect-ratio:1;margin:8px auto}
+.game-tile-inspector p{margin:4px 0;color:#3c352b;line-height:1.35}
+
+/* The previous mobile-only media query omitted short landscape screens
+   (e.g. 932×430). Keep detail controls visible in the experimental mode. */
+@media(max-height:500px) and (max-width:960px){
+  body.physical-playtest .map-zoom-controls{display:inline-flex!important}
+  body.physical-playtest .city-board-scroll.detail{overflow-x:auto;overflow-y:hidden;max-width:100%;touch-action:pan-x pan-y}
+}
+
+/* Stage 6: fixed map furniture. Reserved envelopes are digital only;
+   no visible permanent representative sockets. */
+body.physical-playtest .playtest-panel-back{fill:#eee4cc;stroke:#9b8a6c;stroke-width:.7;opacity:.93}
+body.physical-playtest .playtest-panel-back.external{fill:#f4ead5;stroke-dasharray:3 2}
+body.physical-playtest .playtest-panel-link,body.physical-playtest .playtest-node-link{fill:none;stroke:#665a43;stroke-width:1.5;stroke-dasharray:4 3;opacity:.72}
+body.physical-playtest .playtest-node-link{stroke:#3e6872;stroke-dasharray:2 3}
+body.physical-playtest .playtest-panel-link-end{fill:#665a43}
+body.physical-playtest .playtest-node-link-end{fill:#3e6872}
+body.physical-playtest .playtest-district-summary{pointer-events:all;cursor:pointer}
+body.physical-playtest .playtest-district-summary .district-meta{font-size:8.5px!important;stroke-width:1.2px!important}
+body.physical-playtest .playtest-special-name{font:800 10px system-ui,sans-serif;fill:#332d24;text-anchor:middle}
+body.physical-playtest #districtCounterLayer .playtest-counter-label{pointer-events:all;cursor:pointer}
+body.physical-playtest #districtCounterLayer .playtest-counter-label:hover{fill:#6b542d;text-decoration:underline}
+body.physical-playtest .full-sf-map .worker-token text{font:900 20px/1 system-ui,sans-serif!important}
+body.physical-playtest .full-sf-map .worker-token.used{opacity:.65}
+body.physical-playtest .full-sf-map .worker-token.used circle{fill:revert!important}
+body.physical-playtest .worker-token.token-blue.used circle{fill:var(--blue)!important}
+body.physical-playtest .worker-token.token-red.used circle{fill:var(--red)!important}
+body.physical-playtest .worker-token.token-green.used circle{fill:var(--green)!important}
+body.physical-playtest .playtest-node-back{fill:#e2edeb;stroke:#54777c;stroke-width:1.2;pointer-events:none}
+body.physical-playtest .playtest-node-district{font:800 9px system-ui,sans-serif;fill:#355e66;text-anchor:middle;pointer-events:none}
+body.physical-playtest .playtest-node-overflow{font:800 8px system-ui,sans-serif;fill:#2d3633;text-anchor:middle;pointer-events:none}
+body.physical-playtest #playtestEventLayer .h01-map-marker circle,
+body.physical-playtest #playtestEventLayer .h02-map-marker circle,
+body.physical-playtest #playtestEventLayer .c01-map-marker circle,
+body.physical-playtest #playtestEventLayer .c02-map-marker circle,
+body.physical-playtest #playtestEventLayer .f02-map-marker circle{filter:none}
+body.physical-playtest .map-zoom-controls{display:inline-flex!important}
+body.physical-playtest .city-board-scroll.detail{overflow:auto;max-width:100%}
+body.physical-playtest .city-board-scroll.detail .city-board.full-sf-map{width:2304px!important;max-width:none!important;height:auto!important;max-height:none!important}
+
+/* E6.2 uses vector land, not an invisible hit layer on top of a raster.
+   Match the older !important cascade explicitly, preserving interaction states. */
+body.physical-playtest .full-sf-map .district path{fill:#dfd1b4!important;stroke:#8d8066!important;stroke-width:1.6!important;opacity:1!important;vector-effect:non-scaling-stroke}
+body.physical-playtest .full-sf-map .district.special-zone path{fill:#bcc4ac!important;stroke:#7d8c77!important}
+body.physical-playtest .full-sf-map .district.blocked-zone path{fill:#b9b7a5!important}
+body.physical-playtest .full-sf-map .district.passage-zone path{fill:#b1c29e!important}
+body.physical-playtest .full-sf-map .district.worker-reachable path{fill:#d7dab9!important;stroke:#4f8161!important;stroke-width:2.4!important}
+body.physical-playtest .full-sf-map .district.worker-origin path{fill:#e2d4a9!important;stroke:#b38b40!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.move-target path,
+body.physical-playtest .full-sf-map .district.build-ok path{fill:#c4d2aa!important;stroke:#4f8161!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.build-blocked path{fill:#d8b8a7!important;stroke:#a54038!important;stroke-width:2.4!important}
+body.physical-playtest .full-sf-map .district.build-dim path{fill:#d4c8b3!important;stroke:#a89c83!important}
+body.physical-playtest .full-sf-map .district.delivery-route path{fill:#c8d7ba!important;stroke:#557d69!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.delivery-next path{fill:#c3d6af!important;stroke:#5b9968!important;stroke-width:3!important}
+body.physical-playtest .full-sf-map .district.delivery-current path{fill:#aac69b!important;stroke:#245d42!important;stroke-width:3.5!important}
+body.physical-playtest .full-sf-map .district.delivery-blocked path{opacity:.7!important}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-watch path{fill:#e2d3a0!important}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-warning path{fill:#e1b284!important}
+body.physical-playtest .full-sf-map.risk-mode .district.risk-critical path{fill:#dba092!important}
+body.physical-playtest .full-sf-map .district.selected path{stroke:#655238!important;stroke-width:3.5!important}
+body.physical-playtest .full-sf-map .district.h01-infected path{stroke:#b04b61!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map .district.c01-threat path{stroke:#ac4235!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map .district.h01-infected.h01-protected path,
+body.physical-playtest .full-sf-map .district.c01-threat.c01-protected path{stroke:#2f976c!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map.news-map .district.news-threat path{stroke:#d94831!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map.news-map .district.news-protected path{stroke:#30b377!important;stroke-dasharray:6 4!important}
+body.physical-playtest .full-sf-map .playtest-district-summary .district-meta{font:800 7px/1 system-ui,sans-serif!important;dominant-baseline:central;stroke:none!important;pointer-events:none}
+body.physical-playtest .full-sf-map .playtest-special-name{font:800 9px/1 system-ui,sans-serif!important;dominant-baseline:central;pointer-events:none}
+body.physical-playtest .playtest-label-hit{fill:transparent;stroke:none;pointer-events:all!important;cursor:pointer}
+body.physical-playtest .playtest-district-summary:focus-visible .playtest-label-hit{stroke:#655238;stroke-width:1}
+body.physical-playtest .city-board-scroll:not(.detail) .city-board.full-sf-map{width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:1536/1024!important;display:block}
+body.physical-playtest .city-board-scroll:not(.detail){display:block!important;overflow:hidden!important;padding-left:0!important;padding-right:0!important}
+body.physical-playtest .city-board-scroll.detail{display:block!important;overflow:auto!important}
+/* Approved E6.14 board remains visible at its exact scale. Only gameplay
+   highlights and live components overlay the immutable board SVG. */
+body.physical-e614 .full-sf-map .district path{fill-opacity:0;stroke-opacity:0}
+body.physical-e614 .full-sf-map .district:is(.selected,.worker-reachable,.worker-origin,.move-target,.build-ok,.build-blocked,.build-dim,.delivery-route,.delivery-next,.delivery-current,.delivery-blocked,.h01-infected,.c01-threat,.news-threat,.news-protected) path,
+body.physical-e614 .full-sf-map.risk-mode .district:is(.risk-watch,.risk-warning,.risk-critical) path{fill-opacity:.29;stroke-opacity:1}
+body.physical-e614 .plot-slot polygon{fill-opacity:0;stroke-opacity:0}
+body.physical-e614 .plot-slot.selectable polygon{stroke-opacity:1}
+body.physical-e614 .plot-slot.selectable:hover polygon,body.physical-e614 .plot-slot.selected polygon{fill-opacity:.72;stroke-opacity:1}
+body.physical-e614 .full-sf-map .e614-counter-group{pointer-events:all;cursor:pointer}
+body.physical-e614 .e614-counter-group text{pointer-events:none;stroke:none}
+body.physical-e614 .e614-counter-group:focus-visible .e614-counter-hit{stroke:#302517;stroke-width:1.3}
+body.physical-e614 .e614-node-box{fill:#d2e7e5;stroke:#547273;stroke-width:.75}
+body.physical-e614 .e614-node.source-available .e614-node-box{pointer-events:all;cursor:pointer;stroke:#14704a;stroke-width:1.5}
+body.physical-e614 .e614-node.f03-port-closed .e614-node-box{fill:#f4c7ba;stroke:#a54038}
+body.physical-e614 .e614-node text{pointer-events:none;fill:#273e40;stroke:none}
+body.physical-e614 .e614-node .node-resource{stroke-width:.4}
+body.physical-e614 .full-sf-map .playtest-district-summary .district-meta{font-size:8px!important;fill:#302b24!important}
+body.physical-e614 #districtCounterLayer .e614-counter-hit{pointer-events:all}
+
+/* E6.14: real-size visual representatives, not additional board spaces. */
+body.physical-e614 #workerLayer .e614-worker{
+  pointer-events:all;touch-action:none;cursor:grab;user-select:none;opacity:1;
+}
+body.physical-e614 #workerLayer .e614-worker circle{stroke:#fff4e4;stroke-width:1.6;touch-action:none}
+body.physical-e614 #workerLayer .e614-worker text{font-size:15px!important;font-weight:900;pointer-events:none}
+body.physical-e614 #workerLayer .e614-worker.used{opacity:.9}
+body.physical-e614 #workerLayer .e614-worker.used.token-blue circle{fill:var(--blue)!important}
+body.physical-e614 #workerLayer .e614-worker.used.token-red circle{fill:var(--red)!important}
+body.physical-e614 #workerLayer .e614-worker.used.token-green circle{fill:var(--green)!important}
+body.physical-e614 #workerLayer .e614-worker.selected circle{stroke:#f1c66f;stroke-width:3.2}
+body.physical-e614 #workerLayer .e614-worker.dragging{cursor:grabbing;opacity:1}
+body.physical-e614 #workerLayer.e614-worker-pass-through,
+body.physical-e614 #workerLayer.e614-worker-pass-through *{pointer-events:none!important}
+
+
+/* E6.14: compact phone header; leave desktop and legacy playtest unchanged. */
+.brand-mobile,.version-short{display:none}
+@media(max-width:640px), (max-height:500px) and (max-width:960px){
+  body.physical-e614 .brand-full,body.physical-e614 .version-full{display:none}
+  body.physical-e614 .brand-mobile,body.physical-e614 .version-short{display:inline}
+  body.physical-e614 .brand-block{min-width:0}
+  body.physical-e614 .brand-line{gap:5px;flex-wrap:nowrap}
+  body.physical-e614 .brand-line h1{font-size:18px!important;white-space:nowrap;line-height:1.15}
+  body.physical-e614 .version-badge{font-size:10px!important;padding:3px 5px!important;white-space:nowrap}
+  body.physical-e614 .top-actions{align-self:center!important;gap:4px!important;justify-self:end}
+  body.physical-e614 .top-actions .icon-btn{width:38px!important;height:38px!important;border-radius:8px!important;font-size:17px}
+}
+@media(max-width:640px) and (orientation:portrait), (max-width:640px) and (min-height:501px){
+  body.physical-e614 .topbar{
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:auto auto!important;
+    gap:4px 6px!important;
+  }
+  body.physical-e614 .brand-block{grid-column:1!important;grid-row:1!important}
+  body.physical-e614 .top-actions{grid-column:2!important;grid-row:1!important}
+  body.physical-e614 .round-hud{grid-column:1/-1!important;grid-row:2!important}
+  body.physical-e614 .mobile-object-strip{grid-column:1/-1!important;grid-row:3!important}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:960px){
+  body.physical-e614 .topbar{
+    grid-template-columns:auto minmax(0,1fr) auto!important;
+    grid-template-rows:auto!important;
+  }
+  body.physical-e614 .mobile-object-strip{grid-row:2!important}
+}
+@media(max-width:350px){
+  body.physical-e614 .brand-line h1{font-size:16px!important}
+  body.physical-e614 .version-badge{font-size:9px!important}
+  body.physical-e614 .top-actions .icon-btn{width:36px!important;height:36px!important}
+}
+
+/* E6.14 Bureau contract: one visible token derived from the existing saved field. */
+body.physical-e614 .bureau-contract-token{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:16px;height:16px;vertical-align:middle}
+body.physical-e614 .bureau-contract-token svg{width:100%;height:100%;display:block}
+body.physical-e614 .player-money .bureau-contract-token{margin-right:4px}
+body.physical-e614 .bureau-land-waiver{font-weight:800;color:#75582f}
+@media(max-width:350px){
+ body.physical-e614 .brand-line{gap:3px}
+ body.physical-e614 .brand-line h1{font-size:15px!important}
+ body.physical-e614 .version-badge{padding:3px!important;font-size:9px!important}
+ body.physical-e614 .bureau-contract-token{width:13px;height:13px}
+}
+
+/* E6.14 compact project reference: important text stays fully readable. */
+.physical-e614 .project-card .card-value-row{gap:5px;flex-wrap:wrap}
+.physical-e614 .card-income{font-size:10px;font-weight:800;color:#3e6653;white-space:nowrap}
+.physical-e614 .project-card .card-rules{gap:5px;margin-top:6px}
+.physical-e614 .project-card .card-rule span{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;font-size:11px;line-height:1.35}
+.physical-e614 .project-card.full-info,.physical-e614 .starter-draft-cards .project-card{min-height:0}
+.physical-e614 .common-rules{margin-bottom:12px;padding:12px;background:#fff9ed;border:1px solid #c9b99f;border-radius:10px;font-size:13px;line-height:1.45}
+.physical-e614 .common-rules summary{cursor:pointer;font-weight:800}
+.physical-e614 .common-rules h4{margin:12px 0 4px;font-size:13px;color:#3d5a50}
+.physical-e614 .common-rules p{margin:0 0 8px}
+
+/* E6.14 only — match the approved physical-material cube colors/shapes. */
+body.physical-e614 :is(.supply-resource.lumber>b:first-child,.resource-buy.lumber .resource-buy-icon,.resource-pip.lumber.filled,.load-resource.lumber>span){background:#A66B35}
+body.physical-e614 :is(.supply-resource.masonry>b:first-child,.resource-buy.masonry .resource-buy-icon,.resource-pip.masonry.filled,.load-resource.masonry>span){background:#F5F4F0;color:#302b24;border:1px solid #766e61}
+body.physical-e614 :is(.supply-resource.steel>b:first-child,.resource-buy.steel .resource-buy-icon,.resource-pip.steel.filled,.load-resource.steel>span){background:#58636F}
+body.physical-e614 :is(.supply-resource>b:first-child,.resource-buy-icon,.resource-pip,.load-resource>span){border-radius:2px}
