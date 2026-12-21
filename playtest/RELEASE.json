@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "100b0a2e9f3fece13d47e93b421352e961b1a42f",
+  "experimentalCommit": "6139d87dfc9af3da9873b11b427f4b19e46d78d4",
   "sourcePR": 277,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -11,12 +11,12 @@
   "plotCount": 70,
   "districtCount": 21,
   "adjacencyCount": 47,
-  "fullCorePassed": 1065,
-  "fullBrowserPassed": 771,
-  "targetedE614BrowserPassed": 22,
-  "qaRun": 50795841639,
-  "industryRun": 50795841645,
-  "fullBrowserCommit": "a84d70659dd552309f35863fa3b64be2c069efcc",
-  "baselineQaRun": 50789684491,
-  "releaseNote": "E6.14-r6: one persistent Bureau contract makes next otherwise-paid land free on successful build; fees and owner payment unchanged, existing saves compatible, contract in player resources; restored full mobile E6.14-test.1. Core/static 1065/1065; targeted E614 22/22 (desktop and both mobile orientations); industrial regression success; previous r5 full browser 771/771; current full browser QA running. No change to stable root, map, or storage keys."
+  "fullCorePassed": 1070,
+  "fullBrowserPassed": 775,
+  "targetedE614BrowserPassed": 25,
+  "qaRun": 50837475515,
+  "industryRun": 50837475533,
+  "fullBrowserCommit": "100b0a2e9f3fece13d47e93b421352e961b1a42f",
+  "baselineQaRun": 50795841639,
+  "releaseNote": "E6.14-r7: one unlimited universal carrier, 3 cubes at once, $1 once per delivery; no selection after source, old pool marks ignored; no route, materials, other surcharges, map, storage-key, stable root or legacy-mode changes. Core/static 1070/1070; targeted E614 17/17 core, 25/25 browser (desktop, both mobile orientations); industrial regression success; previous r6 full browser 775/775; r7 full browser running."
 }

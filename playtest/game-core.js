@@ -65,6 +65,16 @@ export const DELIVERY_HAULERS = [
   {id:'standard',name:'Обычный перевозчик',capacity:3,baseCost:3,limited:false}
 ];
 
+// E6.14 uses one unlimited carrier; the existing shared pool remains authoritative elsewhere.
+export const E614_DELIVERY_HAULER=Object.freeze({id:'standard',name:'Универсальный перевозчик',capacity:3,baseCost:1,limited:false});
+export function deliveryHaulerProfiles(state){return usesE614(state)?[E614_DELIVERY_HAULER]:DELIVERY_HAULERS;}
+export function deliveryHauler(state,id){
+  // Existing plan IDs can only refer to the same universal service in E6.14.
+  // No legacy ID (including freight5) can restore its old capacity or price.
+  if(usesE614(state))return id==null||DELIVERY_HAULERS.some(h=>h.id===id)?E614_DELIVERY_HAULER:null;
+  return DELIVERY_HAULERS.find(h=>h.id===id)||null;
+}
+
 export const LOGISTICS_NODES = [
   {id:'broadway',name:'Broadway Wharf',shortName:'Broadway Wharf',districtId:'northbeach',kind:'port',throughput:3,x:1048,y:195,weights:{Lumber:0.60,Masonry:0.30,Steel:0.10},profile:'Дерево'},
   {id:'pacificmail',name:'Pacific Mail / Pier 40',shortName:'Pacific Mail',districtId:'soma',kind:'rail-port',throughput:4,x:1195,y:525,weights:{Lumber:0.40,Masonry:0.40,Steel:0.20},profile:'Смешанный импорт'},
@@ -2613,7 +2623,7 @@ export function deliverySourceInfo(state,playerId,source){
   if(source.kind==='supplier'){
     const supplier=NEUTRAL_MATERIAL_SUPPLIERS.find(x=>x.id===source.id);
     if(!supplier)return null;
-    const maxCapacity=Math.max(...DELIVERY_HAULERS.map(h=>h.capacity));
+    const maxCapacity=Math.max(...deliveryHaulerProfiles(state).map(h=>h.capacity));
     return {kind:'supplier',id:supplier.id,name:supplier.name,districtId:supplier.districtId,
       inventory:Array.from({length:maxCapacity},()=>supplier.resource),
       resource:supplier.resource,unitPrice:purchaseMaterialUnitPrice(state,source,supplier.resource),unlimited:true};
@@ -2637,7 +2647,7 @@ export function deliverySourceInfo(state,playerId,source){
 
 export function availableDeliveryHaulers(state){
   const used=new Set(state.haulersUsed||[]);
-  return DELIVERY_HAULERS.map(h=>({...h,available:!h.limited||!used.has(h.id)}));
+  return deliveryHaulerProfiles(state).map(h=>({...h,available:!h.limited||!used.has(h.id)}));
 }
 
 function hasMaterials(inventory,cargo){
@@ -2746,7 +2756,8 @@ export function deliveryPickups(plan){
 export function deliveryAllCargo(plan){return deliveryPickups(plan).flatMap(p=>p.cargo||[]);}
 
 export function deliveryPlanCost(state,plan){
-  const hauler=DELIVERY_HAULERS.find(h=>h.id===plan?.haulerId);
+  if(!plan)return null;
+  const hauler=deliveryHauler(state,plan.haulerId);
   if(!hauler)return null;
   const route=plan.route||[];
   const pickups=deliveryPickups(plan).filter(p=>p?.cargo?.length);
@@ -2816,7 +2827,7 @@ export function validateDeliveryPlan(state,plan){
   if(!player)return {ok:false,reason:'player'};
   if(!canUseFreeAction(state,plan.playerId))return {ok:false,reason:'not-active-player'};
   if(state.lastDeliveryKey===currentDeliveryKey(state,plan.playerId))return {ok:false,reason:'delivery-once-per-activation'};
-  const hauler=DELIVERY_HAULERS.find(h=>h.id===plan.haulerId);
+  const hauler=deliveryHauler(state,plan.haulerId);
   if(!hauler)return {ok:false,reason:'hauler'};
   if(hauler.limited&&(state.haulersUsed||[]).includes(hauler.id))return {ok:false,reason:'hauler-used'};
   const pickups=deliveryPickups(plan);
@@ -3002,7 +3013,7 @@ function executeDeliveryCore(state,plan){
     const incident=state.newsC02Incident;
     incident.status='kept';incident.claimedBy=plan.playerId;
     incident.claim={mode:'kept',playerId:plan.playerId,round:state.round,cost:1,
-      materials:[...incident.materials],haulerId:plan.haulerId,route:[...plan.route],
+      materials:[...incident.materials],haulerId:hauler.id,route:[...plan.route],
       deliveryTotal:cost.total};
     logEvent(state,player.name+' выкупает за $1 и присваивает всю похищенную партию '+
       incident.materials.map(materialNameRu).join(' + ')+'. Подозрение: +1 ★ (с возможным арестом).','bad');

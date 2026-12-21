@@ -127,6 +127,46 @@ try{
     console.log('PASS E6.14 nested Pages path '+viewport.width+'x'+viewport.height+' — exact approved SVG, 70 plots, 54 counters, 8 suppliers, separate saves');
     await c.close();
   }
+  // Actual nested Pages E6.14 path: old pool marks cannot block automatic
+  // hire. Verify capacity and actual payment, not just presentational text.
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+    const c=await browser.newContext({viewport});
+    const p=await c.newPage();monitor(p);
+    const s=createPlaytestState({rng:()=>.1,boundedDistrictRisks:true,physicalLayout:'E6.14-test.1'});
+    if(s.newsH02Incident)s.newsH02Incident.resolvedRound=s.round;
+    s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;
+    s.developmentSlotsUsed=[0,0,0];s.activationMainActionUsed=false;
+    s.newsCurrentIds=['H03'];s.newsF04Notices=null;s.newsE01Contracts=null;s.newsLastResolvedRound=0;
+    s.players.forEach(p=>{p.capital=50;});s.players[0].bureauContracts=1;s.activeWorkerId=s.players[0].workers[0].id;
+    s.haulersUsed=['dray2a','dray2b','wagon3a','wagon3b','heavy4','freight5','standard'];
+    s.logisticsSupply.pacificmail=['Lumber','Lumber','Lumber','Lumber'];
+    s.constructions=[{id:'W',projectId:'warehouse',playerId:0,districtId:'soma',plotSlot:5,status:'complete',
+      startedRound:1,completedRound:1,materialsDelivered:['Lumber','Masonry','Steel'],warehouseInventory:[]}];
+    await p.addInitScript(({key,raw})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,raw);},{key:E614_KEY,raw:JSON.stringify(s)});
+    await p.goto(E614);await p.waitForFunction(()=>document.querySelectorAll('#plotSlotLayer [data-plot-slot]').length===70);
+    await p.locator('#actionDelivery').click();await p.locator('[data-delivery-node="pacificmail"] .e614-node-box').click();
+    assert.equal(await p.locator('[data-hauler]').count(),0);
+    assert.ok((await p.locator('.delivery-cost-preview').innerText()).includes('Найм $1 за рейс · 3 места'));
+    const load=p.locator('[data-load="Lumber"]');
+    for(let i=0;i<3;i++)await load.click();
+    assert.ok(await load.isDisabled());assert.ok((await p.locator('.cargo-box').innerText()).includes('Груз 3/3'));
+    await p.locator('#deliveryBeginRoute').click();
+    if(viewport.width!==1440){
+      await p.locator('#deliveryLockRoute').click();
+      await p.locator('[data-construction-token="W"] .game-tile-hit').click();
+    }
+    const drop=p.locator('[data-drop-kind="warehouse"][data-drop-id="W"][data-drop-type="Lumber"]');
+    for(let i=0;i<3;i++)await drop.click();
+    assert.ok((await p.locator('#deliveryConfirm').innerText()).includes('$4'));
+    await p.locator('#deliveryConfirm').click();
+    await p.reload();await p.waitForFunction(()=>document.querySelector('[data-construction-token="W"]'));
+    const saved=JSON.parse(await read(p,E614_KEY));
+    assert.equal(saved.players[0].capital,46);assert.equal(saved.players[0].bureauContracts,1);
+    assert.deepEqual(saved.haulersUsed,s.haulersUsed);assert.deepEqual(saved.constructions[0].warehouseInventory,['Lumber','Lumber','Lumber']);
+    assert.deepEqual(saved.logisticsSupply.pacificmail,['Lumber']);
+    console.log('PASS published universal carrier '+viewport.width+'x'+viewport.height+' — automatic hire, old marks ignored, three cubes, one $1 charge, reload');
+    await c.close();
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS no page errors or failed local runtime resources');
 }finally{await browser.close();}
