@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e2b2c">
+<title>Эпицентр · UX 1 — Посещение здания</title>
+<link rel="stylesheet" href="./map-first-lab.css?v=1">
+</head>
+<body>
+<main class="lab" id="lab">
+  <header class="top">
+    <div class="brand"><h1>Эпицентр</h1><span>UX 1 · E6.14</span></div>
+    <div class="tools"><button id="undo" disabled aria-label="Отменить посещение" title="Отменить посещение">↶</button><button id="reset" title="Повторить демосценарий">Сброс</button><a class="exit" href="./?playtest=physical&amp;layout=e614" title="Вернуться в плейтест">В игру ↗</a></div>
+  </header>
+  <section id="players" class="players" aria-label="Состояние игроков"></section>
+  <nav class="action-bar" aria-label="Действия">
+    <div id="workers" class="workers" aria-label="Представители"></div>
+    <button id="actions" class="action-list-btn" aria-pressed="false">Действия <span id="actionCount"></span></button>
+    <button id="office">Офис</button>
+  </nav>
+  <div class="workspace">
+    <section class="map-frame" aria-label="Игровая карта">
+      <div class="map-toolbar"><span id="mapHint">Выберите здание на карте или действие</span><div class="zoom-controls"><button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button><button id="fit">Обзор</button></div></div>
+      <div id="mapViewport" class="map-viewport" tabindex="0" aria-label="Карта: перетаскивайте мышью или пальцем, увеличивайте кнопками">
+        <div id="mapPlane" class="map-plane">
+          <svg id="board" viewBox="0 0 1536 1024" aria-label="Карта E6.14-test.1">
+            <image href="./maps/SF1906_E6_14_test1.svg" width="1536" height="1024" pointer-events="none"></image>
+            <g id="districtHighlights" pointer-events="none"></g>
+            <g id="tiles"></g><g id="mapWorkers"></g>
+          </svg>
+        </div>
+      </div>
+    </section>
+    <aside class="context" id="context" aria-label="Контекст действий">
+      <div class="context-top"><span id="contextLabel">Посещение</span><button id="collapse" aria-expanded="true" aria-label="Свернуть панель">Свернуть ▾</button></div>
+      <div id="contextBody" class="context-body"></div>
+    </aside>
+  </div>
+  <footer><span id="status" role="status">Демонстрационная партия. Сохранения не используются.</span></footer>
+</main>
+<dialog id="officeDialog"><div class="dialog-head"><h2>Офис · Синий</h2><button id="officeClose" aria-label="Закрыть офис">×</button></div><div id="officeBody"></div></dialog>
+<template id="emptyContext"><div class="empty-state"><h2>Выберите здание</h2><p>Нажмите на тайл или откройте «Действия». Можно сначала выбрать представителя.</p><button class="primary" data-open-actions>Показать доступные действия</button></div></template>
+<script type="module" src="./map-first-lab.js?v=1"></script>
+</body>
+</html>
