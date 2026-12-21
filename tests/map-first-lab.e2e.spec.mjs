@@ -6,7 +6,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   await page.setViewportSize(viewport);
   await page.addInitScript(()=>localStorage.setItem('sf1906_physical_playtest_e614_v1','untouched-test-save'));
   await page.goto(URL);
-  await expect(page.locator('[data-building]')).toHaveCount(6);
+  await expect(page.locator('[data-building]')).toHaveCount(8);
   await expect(page.locator('[data-map-worker]')).toHaveCount(3);
   const map=page.locator('#mapViewport'),context=page.locator('#context');
   async function checkLayout(){
