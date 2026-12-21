@@ -22,9 +22,20 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   await page.addInitScript(()=>localStorage.setItem('sf1906_physical_playtest_e614_v1','untouched-test-save'));
   await page.goto(URL);
   await expect(page.locator('[data-lab-source]')).toHaveCount(8);
+  const port=page.locator('[data-lab-source="pacificmail"]');
+  const cubes=t=>port.locator('rect[data-stock-material'+(t?'="'+t+'"':'')+']');
+  await expect(cubes()).toHaveCount(4);
+  await expect(cubes('Masonry')).toHaveCount(2);
+  await expect(cubes('Masonry').first()).toHaveAttribute('fill','#F5F4F0');
+  await expect(cubes('Lumber')).toHaveAttribute('fill','#A66B35');
+  await expect(cubes('Steel')).toHaveAttribute('fill','#58636F');
+  await expect(page.locator('[data-lab-source="gray-quarry"] [data-stock-unlimited]')).toHaveAttribute('fill','#F5F4F0');
+  await expect(page.locator('[data-lab-source="gray-quarry"]')).toContainText('∞');
   await source(page,'pacificmail').click();
   await expect(page.locator('#contextBody h2')).toContainText('Pacific Mail');
   await chooseThree(page);
+  await expect(cubes()).toHaveCount(4); // no speculative consumption
+  await expect(page.locator('.lab-cube.cube-Masonry').first()).toHaveCSS('background-color','rgb(245, 244, 240)');
   await expect(add(page,'Masonry')).toBeDisabled();
   await expect(total(page)).toHaveText('Итого $5');
   await expect(quote(page)).toContainText('Найм $1');
@@ -47,6 +58,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   // Cancel does not spend money, change supply or complete a plot.
   await page.locator('#cancelDelivery').click();
   await expect(page.locator('[data-player="0"] strong')).toHaveText('$14');
+  await expect(cubes()).toHaveCount(4);
   await expect(page.locator('[data-building="warehouse"] [data-game-tile-side="front"]')).toHaveCount(1);
   // List-first path uses the same flow.
   await page.locator('#deliveryBtn').click();
@@ -56,14 +68,19 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   await page.locator('#confirmDeliveryLab').click();
   await expect(page.locator('[data-player="0"] strong')).toHaveText('$7');
   await expect(page.locator('[data-building="warehouse"] [data-game-tile-side="back"]')).toHaveCount(1);
-  await expect(page.locator('[data-lab-source="pacificmail"] .source-count')).toHaveText('1');
+  await expect(port).toHaveAttribute('data-stock-count','1');
+  await expect(cubes()).toHaveCount(1);
+  await expect(cubes('Masonry')).toHaveCount(1);
   await expect(page.locator('#workers button:enabled')).toHaveCount(3);
   await page.locator('#actions').click();
   await expect(page.locator('#deliveryBtn')).toBeDisabled();
   await page.locator('#undo').click();
   await expect(page.locator('[data-player="0"] strong')).toHaveText('$14');
+  await expect(cubes()).toHaveCount(4);
   await expect(page.locator('[data-building="warehouse"] [data-game-tile-side="front"]')).toHaveCount(1);
-  await expect(page.locator('[data-lab-source="pacificmail"] .source-count')).toHaveText('4');
+  await expect(port).toHaveAttribute('data-stock-count','4');
+  await expect(cubes()).toHaveCount(4);
+  await expect(cubes('Masonry')).toHaveCount(2);
   await expect(page.locator('#deliveryBtn')).toBeEnabled();
   expect(await page.evaluate(()=>localStorage.getItem('sf1906_physical_playtest_e614_v1'))).toBe('untouched-test-save');
   expect(errors).toEqual([]);
