@@ -1,7 +1,7 @@
 name: Map-first UX lab
 on:
   push:
-    branches: ['experiment/map-first-ux-stage1', 'experiment/map-first-ux-stage2']
+    branches: ['experiment/map-first-ux-stage1', 'experiment/map-first-ux-stage2', 'experiment/map-first-ux-stage3']
   pull_request:
     branches: ['experiment/physical-playtest-v1']
     paths: ['map-first-lab*', 'tests/map-first-lab*.e2e.spec.mjs', '.github/workflows/map-first-lab.yml']
@@ -18,7 +18,7 @@ jobs:
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: npm run test:core
-      - run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/physical-playtest-e614.e2e.spec.mjs
+      - run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/map-first-lab-construction.e2e.spec.mjs tests/physical-playtest-e614.e2e.spec.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
