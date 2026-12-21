@@ -3667,3 +3667,40 @@ body.physical-e614 #workerLayer .e614-worker.selected circle{stroke:#f1c66f;stro
 body.physical-e614 #workerLayer .e614-worker.dragging{cursor:grabbing;opacity:1}
 body.physical-e614 #workerLayer.e614-worker-pass-through,
 body.physical-e614 #workerLayer.e614-worker-pass-through *{pointer-events:none!important}
+
+
+/* E6.14: compact phone header; leave desktop and legacy playtest unchanged. */
+.brand-mobile,.version-short{display:none}
+@media(max-width:640px), (max-height:500px) and (max-width:960px){
+  body.physical-e614 .brand-full,body.physical-e614 .version-full{display:none}
+  body.physical-e614 .brand-mobile,body.physical-e614 .version-short{display:inline}
+  body.physical-e614 .brand-block{min-width:0}
+  body.physical-e614 .brand-line{gap:5px;flex-wrap:nowrap}
+  body.physical-e614 .brand-line h1{font-size:18px!important;white-space:nowrap;line-height:1.15}
+  body.physical-e614 .version-badge{font-size:10px!important;padding:3px 5px!important;white-space:nowrap}
+  body.physical-e614 .top-actions{align-self:center!important;gap:4px!important;justify-self:end}
+  body.physical-e614 .top-actions .icon-btn{width:38px!important;height:38px!important;border-radius:8px!important;font-size:17px}
+}
+@media(max-width:640px) and (orientation:portrait), (max-width:640px) and (min-height:501px){
+  body.physical-e614 .topbar{
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:auto auto!important;
+    gap:4px 6px!important;
+  }
+  body.physical-e614 .brand-block{grid-column:1!important;grid-row:1!important}
+  body.physical-e614 .top-actions{grid-column:2!important;grid-row:1!important}
+  body.physical-e614 .round-hud{grid-column:1/-1!important;grid-row:2!important}
+  body.physical-e614 .mobile-object-strip{grid-column:1/-1!important;grid-row:3!important}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:960px){
+  body.physical-e614 .topbar{
+    grid-template-columns:auto minmax(0,1fr) auto!important;
+    grid-template-rows:auto!important;
+  }
+  body.physical-e614 .mobile-object-strip{grid-row:2!important}
+}
+@media(max-width:350px){
+  body.physical-e614 .brand-line h1{font-size:16px!important}
+  body.physical-e614 .version-badge{font-size:9px!important}
+  body.physical-e614 .top-actions .icon-btn{width:36px!important;height:36px!important}
+}

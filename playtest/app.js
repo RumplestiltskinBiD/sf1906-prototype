@@ -19,7 +19,7 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-e614-r4';
+} from './game-core.js?v=physical-playtest-e614-r5';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -28,7 +28,7 @@ const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
 const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js'):null;
-const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r4'):null;
+const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r5'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
 const STABLE_STORAGE_KEY='sf1906_phase1_ui_v030a';
@@ -40,7 +40,16 @@ if(PHYSICAL_PLAYTEST){
   if(E614_MODE)document.body.classList.add('physical-e614');
   document.title='San Francisco 1906 — Physical playtest';
   const badge=document.querySelector('.version-badge');
-  if(badge)badge.textContent=E614_MODE?'PLAYTEST · E6.14-test.1':'PLAYTEST · 6';
+  if(badge){
+    badge.textContent=E614_MODE?'PLAYTEST · E6.14-test.1':'PLAYTEST · 6';
+    if(E614_MODE){
+      badge.title=badge.textContent;
+      const full=document.createElement('span'),short=document.createElement('span');
+      full.className='version-full';full.textContent=badge.textContent;
+      short.className='version-short';short.textContent='E6.14·1';
+      badge.replaceChildren(full,short);
+    }
+  }
 }
 let state=loadState();
 let inspectedOffice=0;

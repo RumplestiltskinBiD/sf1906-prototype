@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "f97b32e85de0080306f6b9aba3a10d0e2b54982b",
+  "experimentalCommit": "a84d70659dd552309f35863fa3b64be2c069efcc",
   "sourcePR": 277,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -12,11 +12,11 @@
   "districtCount": 21,
   "adjacencyCount": 47,
   "fullCorePassed": 1060,
-  "fullBrowserPassed": 764,
-  "targetedE614BrowserPassed": 14,
-  "qaRun": 50782285739,
-  "industryRun": 50782285732,
-  "fullBrowserCommit": "d89fb8a40631215e7ea4e0f149ac9a88606eca9d",
-  "baselineQaRun": 50684206816,
-  "releaseNote": "E6.14-r4: same delivery can directly complete own warehouse then store surplus, respecting route and capacity. Latest core/static 1060/1060, targeted browser 14/14 and industry regression passed; prior full browser baseline 764/764, latest full browser QA running. No map, initial rules outside delivery or save-schema change."
+  "fullBrowserPassed": 767,
+  "targetedE614BrowserPassed": 18,
+  "qaRun": 50789684491,
+  "industryRun": 50789684541,
+  "fullBrowserCommit": "f97b32e85de0080306f6b9aba3a10d0e2b54982b",
+  "baselineQaRun": 50782285739,
+  "releaseNote": "E6.14-r5: phone header displays Эпицентр, E6.14·1 and the three original controls in one row. Active construction strip appears only when needed. Desktop title, board, gameplay, and saves unchanged. Core/static 1060/1060; targeted E614 18/18; industrial regression success; previous r4 full browser 767/767; current full browser QA running."
 }
