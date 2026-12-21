@@ -43,3 +43,57 @@
 .cargo-control small{flex-basis:100%;text-align:center}
 .cargo-control button{min-width:0;width:100%;padding:2px;min-height:44px}
 @media (orientation:landscape) and (max-height:520px){.cargo-control{padding:2px}.cargo-control button{min-height:34px}.cargo-control small{display:none}.cargo-control>span:first-child{font-size:11px}}
+
+/* Stage 3 — use existing map and context, with the confirmation always in view. */
+#buildBtn{background:#e8e4d7;border-color:#c4b998;color:#66522c}
+#buildBtn[aria-pressed=true]{background:#80623d;color:white}
+.build-plot{cursor:pointer;outline:none}
+.build-plot polygon{fill:transparent;stroke:transparent;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:all}
+.build-plot.available polygon{fill:#4c985e33;stroke:#38814c;stroke-width:2}
+.build-plot.alternate polygon{fill:#e0b14b33;stroke:#aa8030;stroke-width:1.8}
+.build-plot.blocked polygon{fill:#6c746338;stroke:#86877b;stroke-width:1;stroke-dasharray:3 2}
+.build-plot:hover polygon,.build-plot:focus-visible polygon{stroke:#b98728;stroke-width:2.5}
+.build-plot.selected polygon{fill:#f4c45066;stroke:#9b6917;stroke-width:3}
+.build-redevelopment.available .selection-ring{stroke:#38814c}.build-redevelopment.alternate .selection-ring{stroke:#aa8030}.build-redevelopment.blocked .selection-ring{stroke:#86877b;stroke-dasharray:3 3}.build-redevelopment.selected .selection-ring{stroke:#f4c450;stroke-width:4}
+.construction-context{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;padding:0}
+.construction-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:10px 12px}
+.construction-foot{border-top:1px solid var(--line);background:#faf6eb;padding:7px 10px;display:grid;gap:4px}
+.construction-foot .primary{position:static;box-shadow:none;min-height:44px}
+.build-project{min-height:62px;padding:7px 9px}
+.build-project-copy{flex:1;min-width:0}
+.build-card-stats,.build-materials{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+.build-card-stats .lab-cube{height:16px;min-width:16px;font-size:10px}
+.build-card-stats small{margin:0}
+.build-quote-inline{font-size:11px;color:#415b4b;display:block;margin-top:3px}
+.build-project .build-block-reason{color:#8f5043}
+.build-address{font-size:13px;font-weight:700;color:#5e594a;margin:5px 0}
+.build-ready{font-size:12px;color:#315b43;font-weight:650}
+.build-workers{gap:4px;margin:4px 0}
+.build-workers button{font-size:12px;padding:5px 8px;min-height:42px}
+.build-group-label{color:#61665b;font-size:12px;margin:9px 0 4px}
+.build-target-list{display:grid;gap:4px;margin-top:6px}
+.build-target-list button{display:flex;justify-content:space-between;font-size:12px;min-height:42px;gap:5px}
+.build-target-list small{white-space:nowrap;margin:0}
+.build-quote{display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:center;font-size:12px;color:#45574c;line-height:1.2}
+.build-land{grid-column:1;grid-row:1}.build-fee{grid-column:1;grid-row:2}.build-total{grid-column:2;grid-row:1/3;white-space:nowrap;font-size:16px;color:#2c4e3e}
+.build-buttons{display:flex;gap:4px}.build-buttons button{flex:1;min-width:0;min-height:38px;font-size:12px;padding:4px 5px}
+#officeStandardBuild{margin-top:5px}
+@media (max-width:720px) and (orientation:portrait){
+ .action-bar{gap:3px;padding:4px 5px}.action-bar>button{padding:5px 4px;font-size:11px;min-width:0}
+ .action-bar #actionCount{display:none}.workers{gap:2px}.action-bar .worker{min-width:44px;max-width:52px}
+ .construction-body{padding:6px 9px}.construction-foot{padding:4px 8px;gap:3px}.construction-body h2{font-size:18px}
+ .build-quote{font-size:11px}.build-total{font-size:14px}.construction-foot .primary{min-height:44px}
+}
+@media (max-width:355px) and (orientation:portrait){
+ .action-bar{flex-wrap:wrap}.workers{flex:1 0 100%}.action-bar .worker{max-width:none}.action-bar>button{flex:1}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .construction-body{padding:4px 8px}.construction-foot{padding:4px 7px;gap:2px}
+ .construction-foot .primary{min-height:36px}.build-buttons button{min-height:30px}
+ .build-quote{font-size:11px}.build-total{font-size:14px}
+ .construction-body h2{font-size:18px}.build-workers button{min-height:36px}
+}
+
+.worker.worker-build-ready:not([aria-pressed=true]){border:2px solid #38814c;background:#e7f0e2}.build-confirm-address{font-size:11px;font-weight:650;color:#5e594a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.context .construction-foot .primary{position:static;box-shadow:none;min-height:44px}@media (orientation:landscape) and (max-height:520px){.context .construction-foot .primary{min-height:36px}}
