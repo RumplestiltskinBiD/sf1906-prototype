@@ -1,5 +1,6 @@
 import {COUNTERS,NODE_PLACEMENTS} from './physical-playtest-e614-map.js';
 import {MAP_UNITS_PER_MM as U} from './physical-playtest-map.js';
+import {RESOURCE_COLORS} from './physical-tile-approved-icons.js';
 const NS='http://www.w3.org/2000/svg';
 function el(doc,tag,attrs,text){
  const e=doc.createElementNS(NS,tag);
@@ -22,24 +23,41 @@ export function renderE614Counters(doc,id,name,values){
  });
  return g;
 }
+// One square per remaining material. The shared approved tile palette keeps
+// physical tokens, the live E6.14 panel and the map-first lab consistent.
+function stockCube(doc,material,x,y,size,unlimited=false){
+ return el(doc,'rect',{class:'e614-stock-cube', 'data-stock-material':material,...(unlimited?{'data-stock-unlimited':'true'}:{}),x:x-size/2,y:y-size/2,width:size,height:size,rx:.25,fill:RESOURCE_COLORS[material]||'#888',stroke:'#514b43','stroke-width':.55,'pointer-events':'none'});
+}
 export function renderE614Node(doc,n,{stock=[],supplier=false,selecting=false,closed=false,price,resourceClass,kindLabel}){
  const i=NODE_PLACEMENTS[n.id],vertical=i.h>i.w,w=Math.max(i.w,i.h),h=Math.min(i.w,i.h);
  const className=(supplier?'neutral-supplier-node '+resourceClass:'supply-node node-'+n.kind)+(selecting?' source-available':'')+(closed?' f03-port-closed':'');
- const g=el(doc,'g',{class:className+' e614-node',transform:'translate('+i.x*U+' '+i.y*U+') scale('+U+')'+(vertical?' rotate(-90)':''),[supplier?'data-delivery-supplier':'data-delivery-node']:n.id});
+ const g=el(doc,'g',{class:className+' e614-node',transform:'translate('+i.x*U+' '+i.y*U+') scale('+U+')'+(vertical?' rotate(-90)':''),[supplier?'data-delivery-supplier':'data-delivery-node']:n.id,'data-stock-count':supplier?'unlimited':stock.length});
  g.append(el(doc,'title',{},n.name+' · '+(supplier?n.resource+' $'+price:closed?'ПОЖАР · поставки перенаправлены':stock.join(', '))));
  g.append(el(doc,'rect',{class:'e614-node-box',x:-w/2,y:-h/2,width:w,height:h,rx:1}));
- const txt=(y,size,s)=>el(doc,'text',{y,'font-size':size,'font-weight':700,'text-anchor':'middle','dominant-baseline':'central'},s);
- g.append(txt(-h/2+5,4.7,i.id));
- if(supplier){g.append(txt(1,5,n.code+' $'+price),txt(7,3.8,'∞'));}
+ const txt=(y,size,s,extra={})=>el(doc,'text',{y,'font-size':size,'font-weight':700,'text-anchor':'middle','dominant-baseline':'central','pointer-events':'none',...extra},s);
+ g.append(txt(-h/2+4.5,4.7,i.id));
+ if(supplier){
+  g.append(stockCube(doc,n.resource,-9,2,7,true),txt(2,5,'$'+price+' ∞',{x:5}));
+ }
  else if(closed){g.append(txt(2,5,'ПОЖАР'));}
  else{
-  // All resources remain available to the delivery chooser, even when pips
-  // are summarized in this bounded digital node footprint.
-  const shown=stock.length>12?stock.slice(0,11):stock;
-  for(let j=0;j<shown.length;j++)g.append(el(doc,'circle',{class:'node-resource '+resourceClass(shown[j]),cx:(j%6-2.5)*5,cy:Math.floor(j/6)*5-1,r:2.1}));
-  if(stock.length>12)g.append(el(doc,'text',{x:12.5,y:5.7,'font-size':3.5,'text-anchor':'middle'},'+'+(stock.length-11)));
-  if(!shown.length)g.append(txt(3,4.6,'0'));
-  g.append(txt(h/2-3,3.7,kindLabel));
+  // Typical supplies fit in two centered rows. For exceptional accumulations
+  // show the exact count by type instead of truncating the mix of materials.
+  if(stock.length>12){
+   const types=[...new Set(stock)],step=Math.min(13,(w-5)/types.length);
+   for(const [j,t] of types.entries()){
+    const x=(j-(types.length-1)/2)*step;
+    g.append(stockCube(doc,t,x,-1,6.1),txt(5,4.5,stock.filter(v=>v===t).length,{x,'data-stock-quantity':t}));
+   }
+  }else{
+   const rows=Math.ceil(stock.length/6);
+   for(let j=0;j<stock.length;j++){
+    const row=Math.floor(j/6),cols=Math.min(6,stock.length-row*6);
+    g.append(stockCube(doc,stock[j],(j%6-(cols-1)/2)*7,(row-(rows-1)/2)*7,6.2));
+   }
+  }
+  if(!stock.length)g.append(txt(0,5,'0',{class:'stock-empty'}));
+  g.append(txt(h/2-3,3.7,kindLabel||''));
  }
  return g;
 }
