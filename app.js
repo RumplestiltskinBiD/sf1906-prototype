@@ -4800,7 +4800,7 @@ document.addEventListener('keydown',event=>{
   else if(event.key==='Escape'&&newsEmergencyMode){newsEmergencyMode=false;render();}
 });
 $('#undoBtn').onclick=undoLastGameAction;
-$('#helpBtn').onclick=()=>{showToast(E614_MODE?'Основное действие в чужом готовом здании: владельцу +$1 из банка. Собственные действия, простое перемещение и Доставка не дают эту награду.':'v0.44: в City Hall можно взять до 1 городской цели; выполненные цели отчитываются в начале следующего года. Influence и простой строек работают как в v0.43B.');};
+$('#helpBtn').onclick=()=>{showToast(E614_MODE?'В City Hall можно взять до 1 городской цели; выполненные цели отчитываются в начале следующего года. Основное действие в чужом готовом здании: владельцу +$1 из банка. Собственные действия, перемещение и Доставка — без награды.':'v0.44: в City Hall можно взять до 1 городской цели; выполненные цели отчитываются в начале следующего года. Influence и простой строек работают как в v0.43B.');};
 $('#drawerBackdrop').onclick=closeDrawers;
 $('#contextBackdrop').onclick=closeMobileContext;$$('[data-close-drawer]').forEach(b=>b.onclick=closeDrawers);
 $('#modalBackdrop').onclick=()=>{};
