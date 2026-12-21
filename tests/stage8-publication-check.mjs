@@ -167,6 +167,40 @@ try{
     console.log('PASS published universal carrier '+viewport.width+'x'+viewport.height+' — automatic hire, old marks ignored, three cubes, one $1 charge, reload');
     await c.close();
   }
+  // Common visitor bonus is paid in the actual nested E6.14 path, including
+  // a building that formerly had no reward and a former per-card commission.
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+    const c=await browser.newContext({viewport});
+    const p=await c.newPage();monitor(p);
+    const s=createPlaytestState({rng:()=>.1,boundedDistrictRisks:true,physicalLayout:'E6.14-test.1'});
+    if(s.newsH02Incident)s.newsH02Incident.resolvedRound=s.round;
+    s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;
+    s.developmentSlotsUsed=[0,0,0];s.activationMainActionUsed=false;
+    s.newsCurrentIds=['H03'];s.newsF04Notices=null;s.newsE01Contracts=null;s.newsLastResolvedRound=0;
+    s.players.forEach(p=>{p.capital=50;});s.activeWorkerId=s.players[0].workers[0].id;
+    s.constructions=[
+      {id:'AD',projectId:'ad_agency',playerId:1,districtId:'civic',plotSlot:1,status:'complete',startedRound:1,completedRound:1,materialsDelivered:['Lumber','Masonry','Steel'],warehouseInventory:[]},
+      {id:'CL',projectId:'club',playerId:1,districtId:'civic',plotSlot:3,status:'complete',startedRound:1,completedRound:1,materialsDelivered:['Lumber','Masonry','Masonry'],warehouseInventory:[]}
+    ];
+    await p.addInitScript(({key,raw})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,raw);},{key:E614_KEY,raw:JSON.stringify(s)});
+    await p.goto(E614);await p.waitForFunction(()=>document.querySelectorAll('#plotSlotLayer [data-plot-slot]').length===70);
+    assert.ok((await p.locator('.visitor-rule').innerText()).includes('владельцу +$1 из банка'));
+    await p.locator('#helpBtn').click();
+    const help=await p.locator('#toast').innerText();assert.ok(help.includes('City Hall'));assert.ok(help.includes('владельцу +$1 из банка'));
+    await p.locator('[data-advertising-action="AD"]').click();
+    let saved=JSON.parse(await read(p,E614_KEY));
+    assert.deepEqual(saved.players.map(p=>p.capital),[48,51,50]);assert.equal(saved.players[0].advertisingIncomeBonus,2);
+    assert.equal(saved.log.filter(e=>e.msg.includes('из банка за посещение')).length,1);
+    await p.locator('#undoBtn').click();
+    saved=JSON.parse(await read(p,E614_KEY));assert.deepEqual(saved.players.map(p=>p.capital),[50,50,50]);
+    await p.locator('[data-club-action="CL"]').click();
+    saved=JSON.parse(await read(p,E614_KEY));assert.deepEqual(saved.players.map(p=>p.capital),[49,51,50]);
+    assert.equal(saved.log.filter(e=>e.msg.includes('из банка за посещение')).length,1);
+    await p.reload();await p.waitForFunction(()=>document.querySelector('[data-club-action="CL"]')?.disabled);
+    assert.equal(JSON.parse(await read(p,E614_KEY)).players[1].capital,51);
+    console.log('PASS published common visitor reward '+viewport.width+'x'+viewport.height+' — advertising, club, no double reward, undo and reload');
+    await c.close();
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS no page errors or failed local runtime resources');
 }finally{await browser.close();}

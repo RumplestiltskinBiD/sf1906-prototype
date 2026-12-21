@@ -477,11 +477,18 @@ const E614_BUREAU_TERMS=Object.freeze({
   bureauFreeLand:true,
   effect:'Контракт бюро · следующая платная земля $0',
   actionText:'1 представитель → 1 контракт. Следующий иначе платный участок бесплатен; контракт списывается только при успешном начале стройки.',
-  limits:'Макс. 1 контракт на игрока, сохраняется между годами. Бесплатная земля не расходует его. 1 использование / здание / год; прежняя выплата владельцу за чужое посещение.'
+  limits:'Макс. 1 контракт на игрока, сохраняется между годами. Бесплатная земля не расходует его. 1 использование / здание / год.'
 });
 export function projectById(id,state=null){
   const project=PROJECTS.find(p=>p.id===id) || STANDARD_PROJECTS.find(p=>p.id===id) || RETIRED_PROJECTS.find(p=>p.id===id) || null;
-  return id==='bureau'&&state&&usesE614(state)?{...project,...E614_BUREAU_TERMS}:project;
+  if(!project||!state||!usesE614(state))return project;
+  // Common visitor bonus is defined once in the rules, not on each E6.14 card.
+  if(id==='bureau')return {...project,...E614_BUREAU_TERMS};
+  if(id==='bank')return {...project,limits:project.limits.replace(' · чужое использование даёт владельцу $1 из банка.','.')};
+  if(id==='polytechnic_campus')return {...project,actionText:project.actionText.replace('; чужой визит приносит владельцу +$1 из банка.','.')};
+  if(id==='shops')return {...project,limits:project.limits.replace('; чужой платёж $1 владельцу.','. Оплата Закупки $1 в банк.')};
+  if(id==='club')return {...project,limits:project.limits.replace('; $1 соперника получает владелец.','. Оплата ужина $1 в банк.')};
+  return project;
 }
 export function projectTypes(projectOrId){
   const project=typeof projectOrId==='string'?projectById(projectOrId):projectOrId;
@@ -1119,15 +1126,15 @@ export function acquireResearch(state,playerId,researchId,source={kind:'civic'})
   Object.assign(state.research[researchId],{status:'held',holderId:playerId,fundedRound:null});
   let ownerReward=0;
   if(point.kind==='building'){
-    occupyActionSpace(state,point.constructionId,playerId,consumed.worker);
-    if(point.ownerId!==playerId){
+    ownerReward=occupyActionSpace(state,point.constructionId,playerId,consumed.worker);
+    if(!usesE614(state)&&point.ownerId!==playerId){
       ownerReward=point.ownerReward;
       if(ownerReward)state.players[point.ownerId].capital+=ownerReward;
     }
   }
   logEvent(state,state.players[playerId].name+' получает исследование «'+card.name+'» через '+
     (point.kind==='civic'?'Civic Center':point.name)+'. До финансирования эффект отсутствует.'+
-    (ownerReward?' Владелец получает $'+ownerReward+' из банка.':''),'good');
+    (ownerReward&&!usesE614(state)?' Владелец получает $'+ownerReward+' из банка.':''),'good');
   return {ok:true,researchId,source:point.kind,constructionId:point.constructionId||null,
     holderId:playerId,ownerReward,worker:consumed.worker};
 }
@@ -1234,15 +1241,30 @@ export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
     landValueChanges:preview.landValueChanges};
 }
 
-// Occupancy still belongs to the player. E6.14 additionally records the
-// actual representative for presentation, without changing any rule checks.
+// Successful representative visit, not merely entering a district or
+// consuming an action remotely. A visitor never pays this general bonus.
+function rewardBuildingVisit(state,constructionId,playerId){
+  if(!usesE614(state))return 0;
+  const building=(state.constructions||[]).find(c=>c.id===constructionId&&c.status==='complete');
+  if(!building||building.playerId===playerId||!state.players[building.playerId])return 0;
+  const owner=state.players[building.playerId];
+  owner.capital+=1;
+  logEvent(state,owner.name+' получает $1 из банка за посещение «'+projectById(building.projectId).name+'» чужим представителем.','good');
+  return 1;
+}
+
+// Ordinary visits occupy the shared space and trigger the same general rule.
+// Annual occupancy prevents paying twice for one successful use, including
+// after reload. E6.14 also records the actual representative for presentation.
 function occupyActionSpace(state,constructionId,playerId,worker){
+  const firstUse=actionSpaceOccupant(state,constructionId)==null;
   state.actionSpaceOccupancy=state.actionSpaceOccupancy||{};
   state.actionSpaceOccupancy[constructionId]=playerId;
   if(state.physicalLayout===E614_LAYOUT_ID){
     state.actionSpaceWorkerIds=state.actionSpaceWorkerIds||{};
     state.actionSpaceWorkerIds[constructionId]=worker.id;
   }
+  return firstUse?rewardBuildingVisit(state,constructionId,playerId):0;
 }
 function clearActionSpaces(state){
   state.actionSpaceOccupancy={};
@@ -3262,7 +3284,7 @@ export function takeBankLoan(state,playerId,bankConstructionId){
   player.capital+=received;
   occupyActionSpace(state,bankConstructionId,playerId,consumed.worker);
   const owner=state.players[bank.playerId];
-  if(bank.playerId!==playerId){
+  if(!usesE614(state)&&bank.playerId!==playerId){
     owner.capital+=1;
     logEvent(state,`${owner.name} получает $1 из банка: другой игрок использовал его Bank.`,'good');
   }
@@ -3283,7 +3305,7 @@ export function takeBureauContract(state,playerId,bureauConstructionId){
   player.bureauContracts=1;
   occupyActionSpace(state,bureauConstructionId,playerId,consumed.worker);
   const owner=state.players[bureau.playerId];
-  if(bureau.playerId!==playerId&&!state.bureauOwnerRewarded?.[bureau.playerId]){
+  if(!usesE614(state)&&bureau.playerId!==playerId&&!state.bureauOwnerRewarded?.[bureau.playerId]){
     state.bureauOwnerRewarded=state.bureauOwnerRewarded||{};
     state.bureauOwnerRewarded[bureau.playerId]=true;
     owner.capital+=1;
@@ -3308,11 +3330,13 @@ export function useShoppingProcurement(state,playerId,shopsConstructionId){
   if(!consumed.ok)return consumed;
   player.capital-=1;
   const owner=state.players[shops.playerId];
-  if(shops.playerId!==playerId)owner.capital+=1;
+  if(!usesE614(state)&&shops.playerId!==playerId)owner.capital+=1;
   occupyActionSpace(state,shopsConstructionId,playerId,consumed.worker);
   state.procurementRemaining=2;
   state.procurementSource=shopsConstructionId;
-  if(shops.playerId!==playerId){
+  if(usesE614(state)){
+    logEvent(state,`${player.name} тратит $1 в банк на Procurement через Торговый ряд: до 2 платных стройматериалов бесплатно из любых источников в этой активации; транспорт оплачивается.${workerMovementText(consumed)}`,'accent');
+  }else if(shops.playerId!==playerId){
     logEvent(state,`${player.name} платит $1 Торговому ряду игрока ${owner.name} и получает Procurement: до 2 платных стройматериалов бесплатно из любых источников в этой активации; транспорт оплачивается.${workerMovementText(consumed)}`,'accent');
   }else{
     logEvent(state,`${player.name} тратит $1 на Procurement через собственный Торговый ряд: до 2 платных стройматериалов бесплатно из любых источников в этой активации; транспорт оплачивается.${workerMovementText(consumed)}`,'accent');
@@ -3516,10 +3540,12 @@ export function useSocialClub(state,playerId,clubConstructionId){
   if(!consumed.ok)return consumed;
   player.capital-=1;
   const owner=state.players[club.playerId];
-  if(club.playerId!==playerId)owner.capital+=1;
+  if(!usesE614(state)&&club.playerId!==playerId)owner.capital+=1;
   const influenceMove=moveInfluence(state,playerId,1);
   occupyActionSpace(state,clubConstructionId,playerId,consumed.worker);
-  if(club.playerId!==playerId){
+  if(usesE614(state)){
+    logEvent(state,`${player.name} тратит $1 в банк на ужин и связи в клубе: +1 Influence (${influenceMove.from}→${influenceMove.to}).${workerMovementText(consumed)}`,'accent');
+  }else if(club.playerId!==playerId){
     logEvent(state,`${player.name} ужинает и заводит связи в клубе игрока ${owner.name}: −$1, +1 Influence (${influenceMove.from}→${influenceMove.to}); $1 получает владелец заведения.${workerMovementText(consumed)}`,'accent');
   }else{
     logEvent(state,`${player.name} тратит $1 на ужин и приём состоятельных горожан в своём клубе: +1 Influence (${influenceMove.from}→${influenceMove.to}).${workerMovementText(consumed)}`,'accent');
@@ -4334,6 +4360,9 @@ export function completeF02Operation(state,playerId,operation,constructionId){
     ownerId:source.ownerId,districtId:source.districtId,route:[...source.route],
     cost:source.cost,prestige:2,influenceSteps:influence.steps,round:state.round};
   options.incident.actions.push(operationRecord);
+  // This newspaper action physically visits the source institution but does
+  // not occupy its ordinary action space.
+  rewardBuildingVisit(state,source.constructionId,playerId);
   logEvent(state,p.name+(operation==='fire'?' организует тушение пожара':' организует поимку поджигателя')+
     ' в '+districtById(options.incident.districtId).name+' через '+
     (projectById(source.projectId)?.name||source.projectId)+' за $'+source.cost+
@@ -4787,6 +4816,9 @@ export function organizeE02TradeEvent(state,playerId,venueConstructionId){
     cash:venue.cash,vp:E02_ORGANIZER_VP,
     influenceSteps:influence.steps,influenceFrom:influence.from,influenceTo:influence.to};
   state.newsE02TradeWeek.events.push(event);
+  // Visiting a chosen venue is an actual main action; its unique Influence
+  // reward and nonexclusive venue rules remain unchanged.
+  rewardBuildingVisit(state,venue.constructionId,playerId);
   logEvent(state,organizer.name+' провёл торговое мероприятие в '+
     districtById(venue.districtId).name+' на площадке «'+projectById(venue.projectId).name+
     '»: +$'+venue.cash+' и +1 VP; '+owner.name+' получил +'+influence.steps+

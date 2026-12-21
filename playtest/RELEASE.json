@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "6139d87dfc9af3da9873b11b427f4b19e46d78d4",
+  "experimentalCommit": "afee577639497704f760247c9551dff0decdeee9",
   "sourcePR": 277,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -11,12 +11,12 @@
   "plotCount": 70,
   "districtCount": 21,
   "adjacencyCount": 47,
-  "fullCorePassed": 1070,
-  "fullBrowserPassed": 775,
-  "targetedE614BrowserPassed": 25,
-  "qaRun": 50837475515,
-  "industryRun": 50837475533,
-  "fullBrowserCommit": "100b0a2e9f3fece13d47e93b421352e961b1a42f",
-  "baselineQaRun": 50795841639,
-  "releaseNote": "E6.14-r7: one unlimited universal carrier, 3 cubes at once, $1 once per delivery; no selection after source, old pool marks ignored; no route, materials, other surcharges, map, storage-key, stable root or legacy-mode changes. Core/static 1070/1070; targeted E614 17/17 core, 25/25 browser (desktop, both mobile orientations); industrial regression success; previous r6 full browser 775/775; r7 full browser running."
+  "fullCorePassed": 1083,
+  "fullBrowserPassed": 778,
+  "targetedE614BrowserPassed": 28,
+  "qaRun": 50841667189,
+  "industryRun": 50841667225,
+  "fullBrowserCommit": "6139d87dfc9af3da9873b11b427f4b19e46d78d4",
+  "baselineQaRun": 50837475515,
+  "releaseNote": "E6.14-r8: common visitor bonus of $1 from bank on successful foreign main building action, no duplicate per-card owner payment. Paid procurement and club service costs unchanged, separate sales and unique rewards preserved; no core map, storage-key, stable root or legacy-mode changes. Core/static 1083/1083; targeted E614 30/30 core, 28/28 browser (desktop, both mobile orientations and narrow header); industrial regression success; previous r7 full browser 778/778; r8 full browser running."
 }
