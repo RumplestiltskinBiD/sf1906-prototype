@@ -1,7 +1,7 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "51ac8702c163da5d9d6c9bcd8f9182ab21d514ac",
-  "sourcePR": 277,
+  "experimentalCommit": "8a5fe2d4f7603cd3f61bb1016a667f483d361d03",
+  "sourcePR": 281,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
   "legacyEntry": "index.html?playtest=physical",
@@ -11,12 +11,16 @@
   "plotCount": 70,
   "districtCount": 21,
   "adjacencyCount": 47,
-  "fullCorePassed": 1085,
+  "fullCorePassed": 1086,
   "fullBrowserPassed": 781,
   "targetedE614BrowserPassed": 31,
   "qaRun": 50903059441,
   "industryRun": 50903059492,
   "fullBrowserCommit": "afee577639497704f760247c9551dff0decdeee9",
   "baselineQaRun": 50841667189,
-  "releaseNote": "E6.14-r9: concise cards for 47 available projects plus archived streetcar; remove duplicated/general/stale copy, keep actual special effects and conditions; general rules reference in settings, no rule, map, storage-key, stable root or legacy-mode changes. Core/static 1085/1085; targeted E614 32/32 core, 31/31 browser (desktop, both mobile orientations and narrow header); industrial regression success; previous r8 full browser 781/781; r9 full browser running."
+  "releaseNote": "E6.14 stock cubes and approved UX stage 2: exact material stock squares, white masonry, shared live/lab renderer, color matching; current core 1086/1086; combined targeted E614 and UX browser 39/39; unchanged gameplay, map, save keys and stable root. Prior full legacy browser baseline preserved; not rerun for this release.",
+  "targetedMapFirstBrowserPassed": 8,
+  "targetedCombinedBrowserPassed": 39,
+  "targetedQaRun": 50919669016,
+  "targetedQaCommit": "4ad658a104bd75730aea8562f7812c29f78083ca"
 }
