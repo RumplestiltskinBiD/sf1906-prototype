@@ -1,6 +1,7 @@
 // UI-only delivery draft for the isolated UX lab. All final costs, route,
 // capacity, target legality and effects use the existing game-core functions.
 import {LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=physical-playtest-e614-r9';
+import {RESOURCE_COLORS} from './physical-tile-approved-icons.js';
 const TYPES=['Lumber','Masonry','Steel'];
 const labels={Lumber:'Дерево',Masonry:'Кладка',Steel:'Сталь'};
 const short={Lumber:'Д',Masonry:'К',Steel:'С'};
@@ -10,7 +11,7 @@ const count=(arr,type)=>arr.filter(x=>x===type).length;
 const remove=(arr,type)=>{const i=arr.indexOf(type);if(i>=0)arr.splice(i,1);};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
 const btn=(txt,fn,{id='',cls='',disabled=false,attr={}}={})=>{const b=el('button',cls,txt);b.type='button';if(id)b.id=id;b.disabled=disabled;for(const [k,v] of Object.entries(attr))b.setAttribute(k,v);b.addEventListener('click',fn);return b;};
-const cube=(type)=>el('span','lab-cube cube-'+type,short[type]);
+const cube=(type)=>{const chip=el('span','lab-cube cube-'+type,short[type]);chip.style.backgroundColor=RESOURCE_COLORS[type];chip.title=labels[type];return chip;};
 export function createDeliveryLab({getState,playerId,render,setStatus,enter,leave,onExecute,districtName}){
  let draft=null,view='sources',focus=null,extra=null,history=[],showNeighbors=false,showTargets=false,completed=null;
  const state=()=>getState(), con=id=>state().constructions.find(c=>c.id===id);
