@@ -439,3 +439,50 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
  });
 }
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+ test('E614 concise building cards and accessible common rules at '+viewport.width+'×'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);
+  const s=game();s.view='hall';s.market=s.market.map((m,i)=>({...m,id:['sailorlodging','steam_bakery','tenement','insurance','skyscraper'][i]}));
+  s.selectedMarketUid=s.market[0].uid;s.selectedProjectId='sailorlodging';
+  s.players[0].portfolio=['sailorlodging','steam_bakery','bureau','tenement','insurance'];
+  s.constructions=[con('SL','sailorlodging','marina',1),con('BU','bureau','civic',1)];
+  await seed(page,s);await page.goto(URL);
+  await expect(page.locator('.version-badge')).toContainText('E6.14-test.1');
+  const market=page.locator('#projectMarket'),sailor=market.locator('.project-card').filter({hasText:'Матросская ночлежка'});
+  await expect(sailor.locator('.card-rules')).toContainText('законно +$2 или незаконно +$6');
+  await expect(sailor).not.toContainText('★');
+  await expect(sailor.locator('.card-income')).toContainText('$1/год');
+  const bakery=market.locator('.project-card').filter({hasText:'Паровая пекарня'});
+  await expect(bakery.locator('.card-rules')).toContainText('непроданный хлеб портится');
+  await expect(bakery).not.toContainText('штраф');
+  const simple=market.locator('.project-card').filter({hasText:'Арендные резиденции'});
+  await expect(simple.locator('.card-rules')).toHaveCount(0);await expect(simple.locator('.card-requirement-band')).toHaveCount(0);
+  await expect(simple.locator('.card-income')).toContainText('$2/год');
+  await expect(market.locator('.project-card').filter({hasText:'Страховая компания'}).locator('.card-rules')).toHaveCount(0);
+  await expect(market.locator('.project-card').filter({hasText:'Стальной деловой небоскрёб'}).locator('.card-requirement-band')).toContainText('Земля 3+');
+  expect(await market.locator('.card-rule span').evaluateAll(els=>els.every(e=>e.scrollHeight<=e.clientHeight+1))).toBe(true);
+  await sailor.locator('.project-title').click();
+  await expect(page.locator('#contextPanel')).toContainText('незаконно +$6');
+  await expect(page.locator('#contextPanel')).not.toContainText('★★★');
+  if(await page.locator('#contextClose').isVisible())await page.locator('#contextClose').click();
+  const before=await saved(page);
+  await page.locator('#settingsBtn').click();
+  await page.locator('#e614CommonRules summary').click();
+  await expect(page.locator('#e614CommonRules')).toHaveAttribute('open','');
+  await expect(page.locator('#e614CommonRules')).toContainText('если уже 3 ★');
+  await expect(page.locator('#e614CommonRules')).toContainText('каждый непроданный хлеб');
+  await page.locator('#settingsDrawer [data-close-drawer]').click();
+  await page.locator('#officeBtn').click();
+  const office=page.locator('#officeContent'),hand=office.locator('.hand-card').filter({hasText:'Строительное бюро'});
+  await expect(hand.locator('.card-rules')).toContainText('платная земля $0');
+  await expect(hand.locator('.card-rules')).not.toContainText('−$2');
+  const builtSailor=office.locator('.construction-card.completed').filter({hasText:'Матросская ночлежка'});
+  await expect(builtSailor).toContainText('незаконно +$6');await expect(builtSailor).not.toContainText('★');
+  await expect(builtSailor).not.toContainText('арест');
+  await page.locator('#officeDrawer [data-close-drawer]').click();
+  expect((await saved(page)).players).toEqual(before.players);
+  expect((await saved(page)).constructions).toEqual(before.constructions);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+ });
+}

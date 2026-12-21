@@ -3,7 +3,7 @@
 import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseStorageCapacity,warehouseInventory,
  industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryInventory,breadInventory,beerInventory,
  goodsBuyerCapacity,goodsBuyerUsed,contrabandSourceCapacity,contrabandInventory,canneryIncomeBonus,
- herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=physical-playtest-e614-r8';
+ herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=physical-playtest-e614-r9';
 import {createTileView} from './physical-tile-view.js?v=physical-playtest-e614-r6';
 import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=physical-playtest-e614-r6';
 import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';

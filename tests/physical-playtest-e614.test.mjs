@@ -367,3 +367,37 @@ test('E614 common visit reward is not duplicated as card-specific copy; unique s
  assert.match(G.projectById('bank').limits,/чужое использование/);
  assert.match(G.projectById('shops').limits,/чужой платёж/);
 });
+
+test('E614 concise copy covers all projects without changing any canonical rule data or old mode',()=>{
+ const s=state('civic'),legacy=G.createInitialState({rng:()=>.1,boundedDistrictRisks:true});
+ const textFields=new Set(['requires','effect','benefit','actionName','actionText','limits','bureauFreeLand']);
+ const ruleFields=p=>Object.fromEntries(Object.entries(p).filter(([k])=>!textFields.has(k)));
+ const snap=JSON.stringify(s);
+ for(const p of [...G.PROJECTS,...G.STANDARD_PROJECTS,...G.RETIRED_PROJECTS]){
+  const revised=G.projectById(p.id,s);
+  assert.notEqual(revised,p,p.id);
+  assert.deepEqual(ruleFields(revised),ruleFields(p),p.id);
+  assert.equal(G.projectById(p.id,legacy),p,p.id);
+  assert.equal(G.projectById(p.id),p,p.id);
+  assert.doesNotMatch([revised.requires,revised.effect,revised.limits].join(' '),/★|C1\.2|обычные повозки|нет дополнительных требований|отдельного действия нет|будет добавлена позже|чужое использование|чужой визит/i,p.id);
+  assert.equal(revised.effect,[revised.benefit,revised.actionText].filter(Boolean).join(' · '),p.id);
+  assert.equal(revised.limits,'',p.id);
+ }
+ assert.equal(JSON.stringify(s),snap);
+});
+test('E614 concise cards retain unique risks, terms and rewards, while removing false requirements and future abilities',()=>{
+ const s=state('civic'),p=id=>G.projectById(id,s);
+ assert.equal(p('tenement').effect,'');assert.equal(p('insurance').effect,'');
+ assert.equal(p('firehouse').requires,'Нет другой пожарной службы в районе');
+ assert.equal(p('skyscraper').requires,'Земля 3+');
+ assert.match(p('sailorlodging').effect,/законно \+\$2 или незаконно \+\$6/);
+ assert.match(p('steam_bakery').effect,/2 или 4 хлеба.*непроданный хлеб портится/);
+ assert.match(p('rare_goods_shop').effect,/другое готовое торговое здание.*своём и соседних/);
+ assert.match(p('bureau').effect,/следующая платная земля \$0/);
+ assert.match(p('bank').effect,/постоянный −\$1.*До 2 кредитов/);
+ assert.match(p('hall_of_justice').effect,/\$1.*1 VP.*\$2.*недострой/);
+ assert.match(p('firehouse').effect,/модернизация.*инспекция/);
+ assert.match(p('brickworks').effect,/2 за \$1/);
+ assert.match(p('school').effect,/макс\. \+2 VP/);
+ assert.match(p('club').effect,/\+\$1 владельцу/);
+});
