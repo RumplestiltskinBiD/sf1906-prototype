@@ -123,3 +123,75 @@ test('worker display metadata is not inferred for old saves and is not added to 
  assert.equal(G.takeBankLoan(old,0,bank.id).ok,true);
  assert.equal(old.actionSpaceOccupancy.BANK,0);assert.equal(old.actionSpaceWorkerIds,undefined);
 });
+
+test('E6.14 existing Bureau contract waives all $6 land, only the standard fee remains; successful construction spends it once',()=>{
+ const s=state('civic'),p=s.players[0];
+ s.districts.civic.landValue=6;p.bureauContracts=1;p.capital=2;
+ // Same saved field and key as before the new rule, with no migration.
+ const loaded=JSON.parse(JSON.stringify(s)),lp=loaded.players[0];validateE614Layout(loaded);
+ const before=JSON.stringify(loaded);
+ const e=G.constructionEligibility(loaded,0,'std_warehouse','civic');
+ assert.deepEqual([e.ok,e.baseCost,e.landCost,e.standardFee,e.cost,e.bureauDiscount],[true,6,0,2,2,6]);
+ assert.equal(JSON.stringify(loaded),before,'preview is not consumption');
+ const r=G.beginConstruction(loaded,0,'std_warehouse','civic');
+ assert.equal(r.ok,true);assert.equal(r.construction.status,'under-construction');
+ assert.deepEqual([r.landCost,r.standardFee,r.cost,r.bureauDiscount,lp.capital,lp.bureauContracts],[0,2,2,6,0,0]);
+ assert.deepEqual(r.construction.materialsDelivered,[]);assert.equal(lp.workersLeft,2);
+ assert.equal(JSON.parse(JSON.stringify(loaded)).players[0].bureauContracts,0);
+ assert.equal(G.constructionEligibility(loaded,0,'tenement','civic').landCost,6);
+});
+test('E6.14 Bureau does not spend a contract on already-free land: zero value, Chinatown pharmacy, E05 or redevelopment',()=>{
+ const zero=state('civic');zero.districts.civic.landValue=0;zero.players[0].bureauContracts=1;
+ let r=G.beginConstruction(zero,0,'std_warehouse','civic');assert.equal(r.ok,true);
+ assert.deepEqual([r.landCost,r.standardFee,zero.players[0].bureauContracts],[0,2,1]);
+ const china=state('chinatown');china.districts.chinatown.landValue=6;china.players[0].bureauContracts=1;china.players[0].portfolio=['chinese_herbal_pharmacy'];
+ r=G.beginConstruction(china,0,'chinese_herbal_pharmacy','chinatown');assert.equal(r.ok,true);
+ assert.deepEqual([r.landCost,china.players[0].bureauContracts],[0,1]);
+ const sub=state('civic');sub.newsCurrentIds=['E05'];sub.newsLastResolvedRound=0;sub.players[0].bureauContracts=1;sub.districts.civic.landValue=6;
+ r=G.beginConstruction(sub,0,'std_clinic','civic');assert.equal(r.ok,true);
+ assert.deepEqual([r.landCost,r.standardFee,sub.players[0].bureauContracts],[0,0,1]);
+ const redevelop=state('sunset');redevelop.districts.sunset.landValue=6;redevelop.players[0].bureauContracts=1;
+ redevelop.constructions=[{...built('sunset',6,'W'),projectId:'wagonboarding',wagonLevel:1}];
+ r=G.beginConstruction(redevelop,0,'tenement','sunset',{redevelopId:'W'});assert.equal(r.ok,true);
+ assert.deepEqual([r.landCost,redevelop.players[0].bureauContracts],[0,1]);
+});
+test('E6.14 Bureau contract survives blocked construction for fee, land requirement and unavailable plot',()=>{
+ const s=state('civic'),p=s.players[0];s.districts.civic.landValue=6;p.bureauContracts=1;p.capital=1;
+ const before=JSON.stringify(s);
+ assert.equal(G.beginConstruction(s,0,'std_warehouse','civic').ok,false);
+ assert.equal(JSON.stringify(s),before);
+ p.capital=100;p.portfolio=['speculative'];
+ const after=JSON.stringify(s);assert.equal(G.beginConstruction(s,0,'speculative','civic').ok,false);
+ assert.equal(JSON.stringify(s),after);
+ const illegal=G.beginConstruction(s,0,'std_warehouse','civic',{plotSlot:2});
+ assert.equal(illegal.ok,false);assert.equal(JSON.stringify(s),after);
+});
+test('E6.14 Bureau uses one shared contract across both buildings, preserves existing owner payment and carries into next year',()=>{
+ const s=state('civic'),p=s.players[0];
+ s.constructions=[
+  {...built('civic',1,'BU1'),projectId:'bureau',playerId:1,materialsDelivered:[...G.projectById('bureau').materials]},
+  {...built('civic',3,'BU2'),projectId:'bureau',playerId:0,materialsDelivered:[...G.projectById('bureau').materials]}
+ ];
+ const ownerCash=s.players[1].capital,cash=p.capital,first=G.takeBureauContract(s,0,'BU1');
+ assert.equal(first.ok,true);assert.equal(first.freeLand,true);
+ assert.deepEqual([p.bureauContracts,p.workersLeft,p.capital,s.players[1].capital],[1,2,cash,ownerCash+1]);
+ assert.equal(G.actionSpaceOccupant(s,'BU1'),0);
+ assert.equal(G.endActivation(s,0).ok,true);
+ s.developmentPlayer=0;s.activationMainActionUsed=false;G.selectWorker(s,0,p.workers.find(w=>!w.used).id);
+ const before=JSON.stringify(s);assert.equal(G.takeBureauContract(s,0,'BU2').reason,'has-contract');
+ assert.equal(JSON.stringify(s),before);assert.equal(G.actionSpaceOccupant(s,'BU2'),null);
+ s.developmentComplete=true;s.newsLastResolvedRound=s.round;
+ const next=G.cleanupMarket(s,{rng:()=>.99});
+ assert.equal(next.ok,true,JSON.stringify(next));assert.equal(s.round,2);assert.equal(p.bureauContracts,1);
+});
+test('E6.14 only: legacy Bureau discount and catalog stay unchanged; physical tile uses new contract terms',()=>{
+ const old=G.createInitialState({rng:()=>.1,boundedDistrictRisks:true});
+ old.phase='development';old.developmentPlayer=0;old.developmentComplete=false;old.activationMainActionUsed=false;old.activeWorkerId=old.players[0].workers[0].id;
+ old.newsCurrentIds=['H03'];old.districts.civic.landValue=6;old.players[0].bureauContracts=1;
+ assert.equal(G.constructionEligibility(old,0,'std_warehouse','civic').landCost,4);
+ assert.match(G.projectById('bureau',old).actionText,/до \$2/);
+ const s=state('civic');const c={...built('civic',1,'BU'),projectId:'bureau'};
+ s.constructions=[c];const v=gameTileView(s,c);
+ assert.equal(v.catalog.bureauFreeLand,true);assert.match(v.catalog.actionText,/контракт/);assert.match(v.catalog.effect,/\$0/);
+ assert.equal(G.projectById('bureau').bureauFreeLand,undefined);
+});

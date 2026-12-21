@@ -274,7 +274,7 @@ for(const viewport of [{width:320,height:700},{width:390,height:844},{width:932,
   await expect(page.locator('.brand-mobile')).toHaveText('Эпицентр');
   await expect(page.locator('.brand-full')).toBeHidden();
   await expect(page.locator('.version-short')).toBeVisible();
-  await expect(page.locator('.version-short')).toHaveText('E6.14·1');
+  await expect(page.locator('.version-short')).toHaveText('E6.14-test.1');
   await expect(page.locator('.version-full')).toBeHidden();
   await expect(page.locator('.mobile-object-strip')).toBeHidden();
   const geometry=await page.evaluate(()=>{
@@ -323,3 +323,43 @@ test('E614 desktop keeps full title and playtest version',async({page})=>{
  await expect(page.locator('.version-full')).toBeVisible();
  await expect(page.locator('.version-short')).toBeHidden();
 });
+
+test('E614 Bureau action creates visible contract token, uses representative, pays original owner and reloads',async({page})=>{
+ const s=game();s.constructions=[con('BU','bureau','civic',1,{owner:1}),con('BU2','bureau','civic',3)];
+ await open(page,s);
+ const badge=page.locator('#playersBar [data-office="0"] [data-bureau-contract]');
+ await expect(badge).toHaveCount(0);
+ await expect(page.locator('[data-construction-token="BU"] [data-worker-formula="land-contract"]')).toContainText('$0');
+ await page.locator('[data-bureau-action="BU"]').click();
+ expect((await saved(page)).players[0].bureauContracts).toBe(1);
+ expect((await saved(page)).players[0].workersLeft).toBe(2);
+ expect((await saved(page)).players[1].capital).toBe(s.players[1].capital+1);
+ await expect(badge).toBeVisible();
+ await expect(page.locator('[data-bureau-action="BU2"]')).toBeDisabled();
+ await page.reload();await expect(badge).toBeVisible();
+ expect((await saved(page)).players[0].bureauContracts).toBe(1);
+});
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+ test('E614 saved Bureau contract pays $0 for $6 land, keeps standard fee and consumes token after confirmed build '+viewport.width+'×'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);
+  const s=game();s.players[0].bureauContracts=1;s.players[0].capital=2;s.districts.civic.landValue=6;
+  await open(page,s);
+  const badge=page.locator('#playersBar [data-office="0"] [data-bureau-contract]');
+  await expect(badge).toBeVisible();
+  await page.locator('[data-standard-build="std_warehouse"]').click();
+  const hex=page.locator('[data-plot-slot="civic-3"]');
+  await hex.locator('polygon').click();
+  const confirmation=page.locator('#contextPanel .construction-confirm');
+  await expect(confirmation).toContainText('Земля: $0 (контракт бюро)');
+  await expect(confirmation).toContainText('Сбор за оформление: $2');
+  expect((await saved(page)).players[0].bureauContracts).toBe(1);
+  await page.locator('#confirmConstruction').click();
+  const after=await saved(page);
+  expect(after.players[0].capital).toBe(0);
+  expect(after.players[0].bureauContracts).toBe(0);
+  expect(after.constructions[0]).toMatchObject({projectId:'std_warehouse',plotSlot:3,districtId:'civic',status:'under-construction',materialsDelivered:[]});
+  await expect(badge).toHaveCount(0);
+  await page.reload();await expect(hex).toHaveClass(/occupied/);
+  expect((await saved(page)).players[0].bureauContracts).toBe(0);
+ });
+}

@@ -3704,3 +3704,15 @@ body.physical-e614 #workerLayer.e614-worker-pass-through *{pointer-events:none!i
   body.physical-e614 .version-badge{font-size:9px!important}
   body.physical-e614 .top-actions .icon-btn{width:36px!important;height:36px!important}
 }
+
+/* E6.14 Bureau contract: one visible token derived from the existing saved field. */
+body.physical-e614 .bureau-contract-token{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:16px;height:16px;vertical-align:middle}
+body.physical-e614 .bureau-contract-token svg{width:100%;height:100%;display:block}
+body.physical-e614 .player-money .bureau-contract-token{margin-right:4px}
+body.physical-e614 .bureau-land-waiver{font-weight:800;color:#75582f}
+@media(max-width:350px){
+ body.physical-e614 .brand-line{gap:3px}
+ body.physical-e614 .brand-line h1{font-size:15px!important}
+ body.physical-e614 .version-badge{padding:3px!important;font-size:9px!important}
+ body.physical-e614 .bureau-contract-token{width:13px;height:13px}
+}

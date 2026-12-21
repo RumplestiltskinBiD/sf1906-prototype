@@ -1,7 +1,7 @@
 // Shared SVG renderer. Callers supply the physical geometry and immutable tile view.
 // No dependency on the laboratory, catalog lookup, game rules, saves or global DOM.
 import {SHAPE_SIDES,regularVertices,OWNERS,clippedCorner,ownershipGeometry} from './physical-map-geometry.js';
-import {drawReviewedTileArtwork,REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS} from './physical-tile-layouts.js';
+import {drawReviewedTileArtwork,REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS} from './physical-tile-layouts.js?v=physical-playtest-e614-r6';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {tileSafePolygon} from './physical-tile-zones.js';
 import {drawReviewedLivePieces,drawProvisionalPlaytestArtwork} from './physical-tile-playtest-artwork.js';
