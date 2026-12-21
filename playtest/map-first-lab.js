@@ -1,10 +1,11 @@
 // Isolated UX lab. Uses the experiment's existing map, tile renderer and core.
 // No localStorage/sessionStorage, no changes to the production app or rules.
-import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant} from './game-core.js?v=physical-playtest-e614-r9';
-import {plotByOrdinal,districtPolygon,panelWorkerPosition,DIGITAL_TILE_DIAMETER,NODE_PLACEMENTS,PLAYTEST_NODE_POS,PLAYTEST_DISTRICT_POS} from './physical-playtest-e614-map.js';
+import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant,LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS} from './game-core.js?v=physical-playtest-e614-r9';
+import {plotByOrdinal,districtPolygon,panelWorkerPosition,DIGITAL_TILE_DIAMETER,PLAYTEST_DISTRICT_POS} from './physical-playtest-e614-map.js';
 import {E614} from './physical-playtest-e614-data.js';
 import {gameTileView,renderGameTile} from './physical-playtest-tile-adapter.js?v=physical-playtest-e614-r9';
-import {createDeliveryLab} from './map-first-lab-delivery.js?v=2';
+import {createDeliveryLab} from './map-first-lab-delivery.js?v=2.1';
+import {renderE614Node} from './physical-playtest-e614-components.js?v=stock-cubes-1';
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg', PID=0, W=1536,H=1024;
 const colors=['#286baa','#a84b42','#417a48'];
@@ -184,16 +185,12 @@ function renderDeliveryMap(){
  }
  for(const item of delivery.sources()){
   const {source,info}=item;
-  // Printed logistics/supplier rectangles are the unchanged physical positions.
-  const node=NODE_PLACEMENTS[source.id];if(!node)continue;
-  const [x,y]=PLAYTEST_NODE_POS[source.id],status=delivery.sourceStatus(source);
-  const selectedSource=d&&(d.source.id===source.id||delivery.extra?.source.id===source.id);
-  const g=svg('g',{transform:'translate('+x+' '+y+')',class:'delivery-source '+(selectedSource?'source-selected ': '')+(!status?'source-ready':'source-disabled'),'data-lab-source':source.id});
-  const w=node.w*W/900,h=node.h*W/900;
-  g.append(svg('rect',{x:-w/2,y:-h/2,width:w,height:h,rx:4,class:'source-outline'}));
-  // A separate stock chip makes the port identifiable in overview without
-  // covering an adjacent port/hex with an oversized transparent hit area.
-  if(info.inventory.length)g.append(svg('circle',{cx:w/2,cy:-h/2,r:10,class:'source-badge'}),svg('text',{x:w/2,y:-h/2,'text-anchor':'middle','dominant-baseline':'central',class:'source-count'},info.unlimited?'∞':info.inventory.length));
+  // Identical stock view in the lab and the actual E6.14 experiment.
+  const node=LOGISTICS_NODES.find(n=>n.id===source.id)||NEUTRAL_MATERIAL_SUPPLIERS.find(n=>n.id===source.id);if(!node)continue;
+  const status=delivery.sourceStatus(source),selectedSource=d&&(d.source.id===source.id||delivery.extra?.source.id===source.id);
+  const g=renderE614Node(document,node,{stock:info.inventory,supplier:info.unlimited,price:info.unitPrice,resourceClass:node.resource?.toLowerCase(),kindLabel:({port:'П',rail:'ЖД','rail-port':'П+Ж','industrial-rail-port':'П+Ж'})[node.kind]});
+  g.classList.add('delivery-source',selectedSource?'source-selected':!status?'source-ready':'source-disabled');
+  g.setAttribute('data-lab-source',source.id);g.querySelector('.e614-node-box').classList.add('source-outline');
   buttonSvg(g,info.name+' · '+(info.unlimited?'безлимитно':info.inventory.length+' куб.'),()=>delivery.selectSource(source));nodes.append(g);
  }
 }
