@@ -401,3 +401,35 @@ test('E614 concise cards retain unique risks, terms and rewards, while removing 
  assert.match(p('school').effect,/макс\. \+2 VP/);
  assert.match(p('club').effect,/\+\$1 владельцу/);
 });
+
+test('E6.14 stock renderer uses the approved square palette and preserves all counts within printed nodes',async()=>{
+ const {renderE614Node}=await import('../physical-playtest-e614-components.js');
+ const {RESOURCE_COLORS}=await import('../physical-tile-approved-icons.js');
+ const doc={createElementNS(ns,tag){return {tag,attrs:{},children:[],textContent:'',setAttribute(k,v){this.attrs[k]=v},append(...nodes){this.children.push(...nodes)}}}};
+ const n=G.LOGISTICS_NODES.find(n=>n.id==='pacificmail');
+ const draw=stock=>renderE614Node(doc,n,{stock,kindLabel:'П+Ж'});
+ const cubes=g=>g.children.filter(x=>x.attrs['data-stock-material']);
+ const initial=['Lumber','Masonry','Steel','Masonry'],g=draw(initial);
+ assert.equal(g.attrs['data-stock-count'],'4');assert.equal(cubes(g).length,4);
+ for(const [j,c] of cubes(g).entries()){
+  assert.equal(c.tag,'rect');assert.equal(c.attrs.width,c.attrs.height);
+  assert.equal(c.attrs.fill,RESOURCE_COLORS[initial[j]]);
+  assert.ok(c.attrs.stroke);assert.equal(c.attrs['pointer-events'],'none');
+ }
+ assert.equal(RESOURCE_COLORS.Masonry,'#F5F4F0');
+ const max=draw(Array(12).fill('Masonry'));
+ assert.equal(cubes(max).length,12);
+ const box=max.children.find(x=>x.attrs.class==='e614-node-box').attrs;
+ for(const {attrs:a} of cubes(max)){
+  assert.ok(+a.x>=+box.x&&+a.y>=+box.y);
+  assert.ok(+a.x+ +a.width<=+box.x+ +box.width&&+a.y+ +a.height<=+box.y+ +box.height);
+ }
+ const big=draw([...Array(8).fill('Lumber'),...Array(4).fill('Masonry'),...Array(3).fill('Steel')]);
+ assert.equal(big.attrs['data-stock-count'],'15');
+ assert.deepEqual(Object.fromEntries(big.children.filter(n=>n.attrs['data-stock-quantity']).map(n=>[n.attrs['data-stock-quantity'],Number(n.textContent)])),{Lumber:8,Masonry:4,Steel:3});
+ const empty=draw([]);assert.equal(cubes(empty).length,0);assert.equal(empty.children.find(x=>x.attrs.class==='stock-empty').textContent,'0');
+ const quarry=renderE614Node(doc,G.NEUTRAL_MATERIAL_SUPPLIERS[0],{supplier:true,price:3,resourceClass:'masonry'});
+ assert.equal(quarry.attrs['data-stock-count'],'unlimited');assert.equal(cubes(quarry).length,1);assert.equal(cubes(quarry)[0].attrs.fill,RESOURCE_COLORS.Masonry);
+ assert.ok(quarry.children.some(x=>x.textContent.includes('∞')));
+ const closed=renderE614Node(doc,n,{stock:initial,closed:true});assert.equal(cubes(closed).length,0);
+});

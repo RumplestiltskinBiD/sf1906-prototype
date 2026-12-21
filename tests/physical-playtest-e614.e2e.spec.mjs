@@ -70,8 +70,12 @@ for(const viewport of [{width:390,height:844},{width:932,height:430}]){
   const s=game();s.logisticsSupply.pacificmail=['Steel','Steel'];
   s.constructions=[con('F','factory','soma',5,{status:'under-construction',delivered:['Lumber','Masonry','Masonry']})];
   await open(page,s);
+  const port=page.locator('[data-delivery-node="pacificmail"]');
+  await expect(port.locator('rect[data-stock-material="Steel"]')).toHaveCount(2);
+  await expect(page.locator('[data-delivery-node="broadway"] rect[data-stock-material="Masonry"]')).toHaveAttribute('fill','#F5F4F0');
+  await expect(page.locator('[data-delivery-supplier="gray-quarry"] rect[data-stock-unlimited]')).toHaveAttribute('fill','#F5F4F0');
   await page.locator('#actionDelivery').click();
-  await page.locator('[data-delivery-node="pacificmail"] .e614-node-box').click();
+  await port.locator('.e614-node-box').click();
   await expect(page.locator('[data-hauler]')).toHaveCount(0);
   await expect(page.locator('.delivery-cost-preview')).toContainText('Найм $1 за рейс · 3 места');
   await page.locator('[data-load="Steel"]').click();await page.locator('[data-load="Steel"]').click();
@@ -84,7 +88,12 @@ for(const viewport of [{width:390,height:844},{width:932,height:430}]){
   await page.locator('#deliveryConfirm').click();
   expect((await saved(page)).constructions[0]).toMatchObject({status:'complete',plotSlot:5});
   expect((await saved(page)).logisticsSupply.pacificmail).toEqual([]);
-  await page.reload();await expect(f.locator('[data-game-tile-side="back"]')).toHaveCount(1);
+  await expect(port.locator('[data-stock-material]')).toHaveCount(0);
+  await expect(port.locator('.stock-empty')).toHaveText('0');
+  await page.reload();
+  await expect(port).toHaveAttribute('data-stock-count','0');
+  await expect(port.locator('[data-stock-material]')).toHaveCount(0);
+  await expect(f.locator('[data-game-tile-side="back"]')).toHaveCount(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({path:info.outputPath('E614-mobile-'+viewport.width+'.png')});
  });

@@ -3727,3 +3727,9 @@ body.physical-e614 .bureau-land-waiver{font-weight:800;color:#75582f}
 .physical-e614 .common-rules summary{cursor:pointer;font-weight:800}
 .physical-e614 .common-rules h4{margin:12px 0 4px;font-size:13px;color:#3d5a50}
 .physical-e614 .common-rules p{margin:0 0 8px}
+
+/* E6.14 only — match the approved physical-material cube colors/shapes. */
+body.physical-e614 :is(.supply-resource.lumber>b:first-child,.resource-buy.lumber .resource-buy-icon,.resource-pip.lumber.filled,.load-resource.lumber>span){background:#A66B35}
+body.physical-e614 :is(.supply-resource.masonry>b:first-child,.resource-buy.masonry .resource-buy-icon,.resource-pip.masonry.filled,.load-resource.masonry>span){background:#F5F4F0;color:#302b24;border:1px solid #766e61}
+body.physical-e614 :is(.supply-resource.steel>b:first-child,.resource-buy.steel .resource-buy-icon,.resource-pip.steel.filled,.load-resource.steel>span){background:#58636F}
+body.physical-e614 :is(.supply-resource>b:first-child,.resource-buy-icon,.resource-pip,.load-resource>span){border-radius:2px}

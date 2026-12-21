@@ -5,3 +5,41 @@
 @media (max-height:520px) and (orientation:landscape){.top{padding:2px 8px}.brand h1{font-size:18px}.tools button,.tools .exit{min-height:30px;font-size:11px}.players{padding:3px 8px;gap:5px}.player{padding:3px 8px}.player.active{padding:2px 7px}.player-info strong{font-size:14px}.action-bar{padding:3px 8px}.action-bar button{min-height:40px}.workspace{grid-template-columns:minmax(0,1fr) 290px}.context-body{padding:7px 9px}.context-top{padding:1px 7px}.context h2{font-size:18px}.building-icon{width:48px;height:50px;flex-basis:48px}.effect{margin:5px 0;padding:6px 8px}.map-toolbar{padding:1px 6px}.map-toolbar button{min-height:40px}.lab footer{padding:3px 8px;font-size:10px}}
 
 .map-plane{position:relative}.context-body .primary{position:sticky;bottom:0;box-shadow:0 0 0 3px #faf6eb}
+/* Stage 2: logistics context, an in-flow panel rather than an overlay. */
+#deliveryBtn{background:#e2eced;border-color:#9bb7ba;color:#245260}
+#deliveryBtn[aria-pressed=true]{background:#285e73;color:white}
+.delivery-context{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;padding:0}
+.delivery-body{overflow:auto;overscroll-behavior:contain;padding:10px 12px;min-height:0}
+.delivery-foot{border-top:1px solid var(--line);background:#faf6eb;padding:7px 10px;display:grid;gap:4px}
+.delivery-foot .primary{position:static;box-shadow:none;min-height:42px}
+.delivery-foot>button:not(.primary),.delivery-foot .delivery-toggles button{min-height:36px;font-size:12px}
+.delivery-quote{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:#425b60}
+.quote-terms{display:flex;flex-wrap:wrap;gap:3px 8px;line-height:1.2}
+.quote-total{white-space:nowrap;font-size:16px;color:#254753}
+.cargo-line{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:5px 0}
+.cube-row{display:flex;gap:3px;align-items:center;flex-wrap:nowrap}
+.lab-cube{display:inline-grid;place-items:center;min-width:20px;height:20px;border:1px solid #0003;border-radius:2px;box-shadow:inset 0 1px 0 #ffffff60;font-size:11px;font-weight:800;color:#fff;flex:none}
+.cube-Masonry{color:#302b24;border-color:#766e61}
+.cargo-controls{display:grid;gap:3px;margin-top:3px}.cargo-control{display:flex;align-items:center;gap:5px;border-top:1px solid var(--line);padding:3px 0}
+.cargo-control>span:first-child{display:flex;flex:1;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;font-weight:650}.cargo-control small{font-weight:400;font-size:10px}.cargo-control button{min-width:44px;min-height:44px;padding:4px;font-size:18px}.cargo-control strong{font-variant-numeric:tabular-nums;min-width:15px;text-align:center}
+.route-trail{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;line-height:1.2;margin:4px 0}.route-trail .current{font-weight:800;color:#22566b}
+.drop-target{border:1px solid #bbc9c6;background:#eef0e5;border-radius:8px;padding:5px 7px;margin:6px 0}.drop-target h3{margin:0 0 4px}.drop-controls{display:flex;align-items:center;gap:4px;margin:3px 0}.drop-controls .caption{flex:1}.drop-controls button{min-height:44px;min-width:44px;padding:3px 5px}
+.delivery-toggles,.route-choices{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.delivery-toggles>button{flex:1;font-size:12px;padding:4px 7px}.route-choices{margin:6px 0}.route-choices button{white-space:normal;text-align:left;font-size:12px}
+.extra-sources{margin:6px 0}.extra-sources summary{cursor:pointer;color:#285e73;font-size:13px;font-weight:700;padding:5px 0}.extra-sources .action-card{margin-top:4px}
+.delivery-error{font-size:12px;color:#9b4134}
+.delivery-neighbor{fill:#4c9ac235;stroke:#27779a;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
+.delivery-neighbor:hover{fill:#4c9ac260}.delivery-current{fill:#2c789838;stroke:#245770;stroke-width:2.5;vector-effect:non-scaling-stroke}.delivery-route-line{stroke:#1d6d93;stroke-width:4;stroke-linecap:round;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}.delivery-route-end{fill:#245d79;stroke:#fff6e2;stroke-width:2;vector-effect:non-scaling-stroke}
+.delivery-source{cursor:pointer}.delivery-source .source-outline{fill:#d2e7e5;stroke:#477c92;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:all}.delivery-source.source-ready .source-outline{fill:#e2eeed;stroke:#246f94;stroke-width:1.5}.delivery-source.source-selected .source-outline{stroke:#f0b647;stroke-width:3}.delivery-source.source-disabled:not(.source-selected) .source-outline{stroke:#8b9b9f;stroke-dasharray:3 2}.delivery-source text{fill:#273e40;pointer-events:none}.delivery-source .e614-stock-cube{pointer-events:none}.tile-target.delivery-target .selection-ring{stroke:#247b9b;stroke-width:2.5}.tile-target.delivery-target.selected .selection-ring{stroke:#f5c655;stroke-width:4}
+@media (max-width:720px) and (orientation:portrait){
+ .action-bar .worker{min-width:44px;padding:3px;flex:1}.action-bar>button{padding:5px 6px;font-size:11px}.action-bar #actionCount{font-size:10px;padding:2px 3px;min-width:15px}
+ .delivery-body{padding:6px 9px}.delivery-foot{padding:4px 8px;gap:3px}.delivery-quote{font-size:11px}.quote-total{font-size:14px}.delivery-foot .primary{min-height:40px}.delivery-body h2{font-size:18px}
+ .cargo-control button{min-height:42px;min-width:42px}.cargo-control small{display:none}.drop-controls button{min-height:42px}
+}
+@media (orientation:landscape) and (max-height:520px){.delivery-body{padding:4px 8px}.delivery-foot{padding:4px 7px;gap:2px}.delivery-foot .primary{min-height:36px}.delivery-foot>button:not(.primary),.delivery-foot .delivery-toggles button{min-height:30px}.quote-total{font-size:14px}.cargo-control button{min-height:36px}.drop-controls button{min-height:36px}}
+/* One compact row of three materials makes cargo controls visible together. */
+.cargo-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.cargo-control{display:grid;grid-template-columns:minmax(0,1fr) 13px minmax(0,1fr);gap:2px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.cargo-control>span:first-child{grid-column:1/-1;justify-content:center;gap:3px;font-size:12px;line-height:1.2}
+.cargo-control small{flex-basis:100%;text-align:center}
+.cargo-control button{min-width:0;width:100%;padding:2px;min-height:44px}
+@media (orientation:landscape) and (max-height:520px){.cargo-control{padding:2px}.cargo-control button{min-height:34px}.cargo-control small{display:none}.cargo-control>span:first-child{font-size:11px}}

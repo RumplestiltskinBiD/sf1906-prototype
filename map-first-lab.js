@@ -1,9 +1,11 @@
 // Isolated UX lab. Uses the experiment's existing map, tile renderer and core.
 // No localStorage/sessionStorage, no changes to the production app or rules.
-import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant} from './game-core.js?v=physical-playtest-e614-r9';
-import {plotByOrdinal,districtPolygon,panelWorkerPosition,DIGITAL_TILE_DIAMETER} from './physical-playtest-e614-map.js';
+import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant,LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS} from './game-core.js?v=physical-playtest-e614-r9';
+import {plotByOrdinal,districtPolygon,panelWorkerPosition,DIGITAL_TILE_DIAMETER,PLAYTEST_DISTRICT_POS} from './physical-playtest-e614-map.js';
 import {E614} from './physical-playtest-e614-data.js';
 import {gameTileView,renderGameTile} from './physical-playtest-tile-adapter.js?v=physical-playtest-e614-r9';
+import {createDeliveryLab} from './map-first-lab-delivery.js?v=2.1';
+import {renderE614Node} from './physical-playtest-e614-components.js?v=stock-cubes-1';
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg', PID=0, W=1536,H=1024;
 const colors=['#286baa','#a84b42','#417a48'];
@@ -29,13 +31,22 @@ function fixture(){
   con('ad','ad_agency','pacific',1,0),
   con('club','club','mission',1,2),
   con('housing','tenement','sunset',6,0),
-  con('warehouse','std_warehouse','potrero',1,0,'under-construction')
+  con('warehouse','std_warehouse','potrero',1,0,'under-construction'),
+  con('soma-warehouse','warehouse','soma',1,0),
+  con('mission-warehouse','std_warehouse','mission',4,0)
  ];
+ s.logisticsSupply={broadway:['Lumber','Lumber','Masonry'],pacificmail:['Lumber','Masonry','Steel','Masonry'],southernpacific:['Lumber','Masonry','Steel','Steel'],chinabasin:['Lumber','Masonry','Steel','Lumber'],unioniron:['Steel','Masonry']};
+ s.constructions.find(c=>c.id==='soma-warehouse').warehouseInventory=['Lumber'];
  for(const c of s.constructions)if(!plotByOrdinal(c.districtId,c.plotSlot))throw Error('Missing fixture plot '+c.id);
  return s;
 }
-let state=fixture(), previous=null, selected=null, mode='idle', collapsed=false, zoom=1, baseScale=1, suppressClick=false;
+let state=fixture(), previous=null,lastOperation='Посещение', selected=null, mode='idle', collapsed=false, zoom=1, baseScale=1, suppressClick=false;
 const board=$('board'), viewport=$('mapViewport'), plane=$('mapPlane');
+const delivery=createDeliveryLab({getState:()=>state,playerId:PID,render,setStatus,districtName,
+ enter:()=>{mode='delivery';selected=null;expand();},
+ leave:()=>{mode='idle';selected=null;},
+ onExecute:(before,kind)=>{previous=before;lastOperation=kind;}
+});
 const active=()=>activeWorker(state,PID);
 const allWorkers=()=>playerWorkers(state,PID);
 const byId=id=>state.constructions.find(c=>c.id===id);
@@ -73,18 +84,21 @@ function statusFor(c){
 function available(c){return !!service(c)&&check(c).ok;}
 function setStatus(message){$('status').textContent=message;}
 function expand(){if(collapsed){collapsed=false;$('context').classList.remove('collapsed');$('collapse').setAttribute('aria-expanded','true');$('collapse').textContent='Свернуть ▾';}}
-function chooseBuilding(id){selected=id;mode='building';expand();render();$('contextBody').scrollTop=0;}
-function openActions(){selected=null;mode='list';expand();render();$('contextBody').scrollTop=0;}
+function chooseBuilding(id){
+ if(mode==='delivery'&&delivery.activeDraft){delivery.selectTarget(id);return;}
+ selected=id;mode='building';expand();render();$('contextBody').scrollTop=0;}
+function openActions(){if(delivery.activeDraft){setStatus('Сначала завершите или отмените рейс.');return;}delivery.reset();selected=null;mode='list';expand();render();$('contextBody').scrollTop=0;}
 function pickWorker(id){
+ if(delivery.activeDraft){setStatus('Доставка не требует представителя.');return;}
  const r=selectWorker(state,PID,id);
  if(!r.ok){setStatus(textOf(r.reason));return;}
  expand();if(mode==='idle')mode='list';render();
 }
-function reset(){state=fixture();previous=null;selected=null;mode='idle';expand();zoom=1;render();resizeMap(false);setStatus('Демонстрационная партия. Сохранения не используются.');}
+function reset(){delivery.reset();state=fixture();previous=null;selected=null;mode='idle';expand();zoom=1;render();resizeMap(false);setStatus('Демонстрационная партия. Сохранения не используются.');}
 function confirm(){
  const c=byId(selected),w=active();if(!c||!w||!service(c))return;
  const result=trial(c,w);if(!result.ok){setStatus(textOf(result.reason));render();return;}
- previous=structuredClone(state);
+ previous=structuredClone(state);lastOperation='Посещение';
  const before=state.players[c.playerId].capital;
  const actual=service(c).run(state,PID,c.id);
  if(!actual.ok){previous=null;setStatus(textOf(actual.reason));render();return;}
@@ -96,7 +110,10 @@ function renderPlayers(){
  $('workers').innerHTML=allWorkers().map(w=>'<button class="worker" data-worker="'+w.id+'" aria-label="Представитель '+w.number+' · '+districtName(w.districtId)+'" aria-pressed="'+(active()?.id===w.id)+'" '+(w.used||w.jailed||state.activationMainActionUsed?'disabled':'')+'><strong>'+w.number+'</strong><small>'+districtName(w.districtId)+'</small></button>').join('');
  $('actionCount').textContent=state.constructions.filter(available).length;
  $('actions').setAttribute('aria-pressed',mode==='list');
- $('undo').disabled=!previous;
+ $('undo').disabled=!previous||delivery.activeDraft;
+ $('deliveryBtn').setAttribute('aria-pressed',mode==='delivery');
+ $('deliveryBtn').disabled=!delivery.canStart()&&!delivery.done;
+ $('deliveryBtn').title=delivery.canStart()?'Доставка · одно бесплатное действие за активацию':'Доставка уже выполнена';
 }
 function buttonSvg(g,label,fn){
  g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',label);
@@ -105,17 +122,27 @@ function buttonSvg(g,label,fn){
 }
 function renderMap(){
  const w=active(), highlight=$('districtHighlights');highlight.replaceChildren();
- if(w)for(const d of workerReachableDistricts(state,PID,w.id)){
+ if(w&&mode!=='delivery')for(const d of workerReachableDistricts(state,PID,w.id)){
   highlight.append(svg('polygon',{points:districtPolygon(d,{translated:false}).map(p=>p.join(',')).join(' '),class:'district-glow'}));
  }
+ renderDeliveryMap();
  $('tiles').replaceChildren();
  for(const c of state.constructions){
-  const pos=plotByOrdinal(c.districtId,c.plotSlot),g=svg('g',{transform:'translate('+pos.x+' '+(pos.y-11)+')',class:'tile-target '+(selected===c.id?'selected ':'')+(service(c)&&(mode==='list'||w)?available(c)?'available':'unavailable':''),'data-building':c.id});
+  const pos=plotByOrdinal(c.districtId,c.plotSlot),g=svg('g',{transform:'translate('+pos.x+' '+(pos.y-11)+')',class:'tile-target '+(selected===c.id||delivery.focus===c.id?'selected ':'')+(mode==='delivery'&&delivery.activeDraft&&delivery.targetKinds(c).length?'delivery-target ':'')+(mode!=='delivery'&&service(c)&&(mode==='list'||w)?available(c)?'available':'unavailable':''),'data-building':c.id});
   g.append(renderGameTile(document,gameTileView(state,c),{diameter:DIGITAL_TILE_DIAMETER,namespace:'lab-map',clip:true}));
   // Use the frozen physical plot footprint, not new coordinates.
   const points=pos.vertices.map(v=>(v.x-pos.x)+','+(v.y-pos.y)).join(' ');
   g.append(svg('polygon',{points,class:'selection-ring'}),svg('circle',{r:24,class:'hit','data-hit':'building'}));
-  buttonSvg(g,project(c).name+' · '+districtName(c.districtId),()=>chooseBuilding(c.id));
+  buttonSvg(g,project(c).name+' · '+districtName(c.districtId),()=>{
+   const source=delivery.sources().find(x=>x.source.id===c.id&&x.info.inventory.length);
+   if(mode==='delivery'&&delivery.view==='sources'&&source){delivery.selectSource(source.source);return;}
+   if(mode==='delivery'&&delivery.activeDraft&&source&&source.info.districtId===delivery.last&&c.status==='complete'){
+     // Warehouse: unload via its tile; load from the separate source marker/list.
+     if(delivery.targetKinds(c).length)delivery.selectTarget(c.id);else delivery.selectSource(source.source);
+     return;
+   }
+   chooseBuilding(c.id);
+  });
   $('tiles').append(g);
  }
  $('mapWorkers').replaceChildren();
@@ -129,7 +156,43 @@ function renderMap(){
   buttonSvg(g,'Представитель '+w.number+' · '+districtName(w.districtId),()=>pickWorker(w.id));$('mapWorkers').append(g);
  }
  updateHits();
+ if(mode==='delivery'){
+  $('mapHint').textContent=delivery.view==='sources'?'Нажмите на синий источник':delivery.view==='load'||delivery.view==='extra'?'Выберите груз · 3 места':delivery.view==='done'?'Доставка выполнена':'Синие районы — следующий шаг · контур — разгрузка';
+  return;
+ }
  $('mapHint').textContent=state.activationMainActionUsed?'Основное действие выполнено':w?'Зелёный контур: доступно представителю #'+w.number:mode==='list'?'Подсвечены доступные здания':'Выберите тайл или действие';
+}
+function renderDeliveryMap(){
+ const districts=$('deliveryDistricts'),lines=$('deliveryRoute'),nodes=$('deliverySources');
+ districts.replaceChildren();lines.replaceChildren();nodes.replaceChildren();
+ const d=delivery.draft;
+ if(mode==='delivery'&&d){
+  if(delivery.view==='route'){
+   for(const id of delivery.neighbors){
+    const points=districtPolygon(id,{translated:false}).map(p=>p.join(',')).join(' ');
+    const g=svg('polygon',{points,class:'delivery-neighbor','data-lab-district':id});
+    buttonSvg(g,'Перейти в '+districtName(id),()=>delivery.move(id));districts.append(g);
+   }
+  }
+  for(const [i,id] of d.route.entries()){
+   const [x,y]=PLAYTEST_DISTRICT_POS[id];const current=i===d.route.length-1;
+   if(current){districts.append(svg('polygon',{points:districtPolygon(id,{translated:false}).map(p=>p.join(',')).join(' '),class:'delivery-current','pointer-events':'none'}));}
+   if(i){const [px,py]=PLAYTEST_DISTRICT_POS[d.route[i-1]];
+     lines.append(svg('line',{x1:px,y1:py-11,x2:x,y2:y-11,class:'delivery-route-line'}));}
+  }
+  const [x,y]=PLAYTEST_DISTRICT_POS[d.route.at(-1)];
+  lines.append(svg('circle',{cx:x,cy:y-11,r:12,class:'delivery-route-end'}));
+ }
+ for(const item of delivery.sources()){
+  const {source,info}=item;
+  // Identical stock view in the lab and the actual E6.14 experiment.
+  const node=LOGISTICS_NODES.find(n=>n.id===source.id)||NEUTRAL_MATERIAL_SUPPLIERS.find(n=>n.id===source.id);if(!node)continue;
+  const status=delivery.sourceStatus(source),selectedSource=d&&(d.source.id===source.id||delivery.extra?.source.id===source.id);
+  const g=renderE614Node(document,node,{stock:info.inventory,supplier:info.unlimited,price:info.unitPrice,resourceClass:node.resource?.toLowerCase(),kindLabel:({port:'П',rail:'ЖД','rail-port':'П+Ж','industrial-rail-port':'П+Ж'})[node.kind]});
+  g.classList.add('delivery-source',selectedSource?'source-selected':!status?'source-ready':'source-disabled');
+  g.setAttribute('data-lab-source',source.id);g.querySelector('.e614-node-box').classList.add('source-outline');
+  buttonSvg(g,info.name+' · '+(info.unlimited?'безлимитно':info.inventory.length+' куб.'),()=>delivery.selectSource(source));nodes.append(g);
+ }
 }
 function effectSummary(c,r){
  const p=state.players[PID],after=r.after?.players[PID];
@@ -144,7 +207,9 @@ function effectSummary(c,r){
  return parts.join(' · ')||'Основное действие';
 }
 function renderContext(){
- const el=$('contextBody');$('contextLabel').textContent=mode==='list'?'Доступные действия':mode==='building'?'Выбранное здание':'Посещение';
+ const el=$('contextBody');el.classList.toggle('delivery-context',mode==='delivery');
+ if(mode==='delivery'){$('contextLabel').textContent='Доставка';delivery.renderPanel(el);return;}
+ $('contextLabel').textContent=mode==='list'?'Доступные действия':mode==='building'?'Выбранное здание':'Посещение';
  el.replaceChildren();
  if(mode==='idle'){el.append($('emptyContext').content.cloneNode(true));return;}
  if(mode==='list'){
@@ -161,7 +226,11 @@ function renderContext(){
  const title=document.createElement('div');title.innerHTML='<h2>'+project(c).name+'</h2><span class="caption">'+districtName(c.districtId)+' · '+state.players[c.playerId].name+'</span>';
  head.append(icon(c,'lab-context'),title);el.append(head);
  if(!service(c)){
-  const p=document.createElement('p');p.textContent=c.status==='complete'?'У здания нет действия посещения.':'Стройплощадка · доставка будет подключена на следующем этапе.';el.append(p);return;
+  const p=document.createElement('p');p.textContent=c.status==='complete'?'У здания нет действия посещения.':'Стройплощадка · материалы можно привезти доставкой.';el.append(p);
+  const stock=delivery.sources().find(x=>x.source.id===c.id&&x.info.inventory.length);
+  if(stock&&delivery.canStart()){const b=document.createElement('button');b.className='primary';b.textContent='Забрать материалы';b.onclick=()=>delivery.selectSource(stock.source);el.append(b);}
+  else if(c.status==='under-construction'&&delivery.canStart()){const b=document.createElement('button');b.className='primary';b.textContent='Доставить сюда';b.onclick=()=>delivery.start();el.append(b);}
+  return;
  }
  if(state.activationMainActionUsed){const p=document.createElement('div');p.className='notice';p.textContent='Основное действие выполнено. Можно отменить или повторить демосценарий.';el.append(p);return;}
  const w=active(),r=w?trial(c,w):null,opts=options(c);
@@ -215,10 +284,10 @@ let pinch=null;
 viewport.addEventListener('touchstart',e=>{if(e.touches.length===2){pinch={distance:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),zoom};}},{passive:true});
 viewport.addEventListener('touchmove',e=>{if(pinch&&e.touches.length===2){e.preventDefault();const a=e.touches[0],b=e.touches[1],rect=viewport.getBoundingClientRect();setZoom(pinch.zoom*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.distance,{x:(a.clientX+b.clientX)/2-rect.left,y:(a.clientY+b.clientY)/2-rect.top});}},{passive:false});
 viewport.addEventListener('touchend',()=>{pinch=null;});viewport.addEventListener('touchcancel',()=>{pinch=null;});
-$('actions').onclick=openActions;$('reset').onclick=reset;
-$('undo').onclick=()=>{if(previous){state=previous;previous=null;setStatus('Посещение отменено.');render();}};
+$('actions').onclick=openActions;$('reset').onclick=reset;$('deliveryBtn').onclick=()=>{if(delivery.activeDraft){expand();render();return;}if(delivery.done){expand();render();return;}delivery.start();};
+$('undo').onclick=()=>{if(previous&&!delivery.activeDraft){state=previous;previous=null;delivery.reset();if(mode==='delivery')mode='idle';setStatus(lastOperation==='Доставка'?'Доставка отменена.':'Посещение отменено.');render();}};
 $('collapse').onclick=()=>{collapsed=!collapsed;$('context').classList.toggle('collapsed',collapsed);$('collapse').setAttribute('aria-expanded',String(!collapsed));$('collapse').textContent=collapsed?'Развернуть ▸':'Свернуть ▾';};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.worker)pickWorker(b.dataset.worker);if(b.dataset.chooseBuilding)chooseBuilding(b.dataset.chooseBuilding);if(b.hasAttribute('data-open-actions'))openActions();});
-$('office').onclick=()=>{const p=state.players[PID];$('officeBody').innerHTML='<p><b>$'+p.capital+'</b> · VP '+p.prestige+' · Влияние '+p.influence+'</p><p>'+(p.bureauContracts?'Контракт бюро · следующая платная земля $0':'Нет контракта бюро')+'</p><h3>Проекты в офисе</h3><ul>'+p.portfolio.map(id=>'<li>'+projectById(id,state).name+'</li>').join('')+'</ul><h3>На карте</h3><ul>'+state.constructions.filter(c=>c.playerId===PID).map(c=>'<li>'+project(c).name+' · '+districtName(c.districtId)+'</li>').join('')+'</ul><p class="caption">Офис только для просмотра на этапе 1.</p>';$('officeDialog').showModal();};
+$('office').onclick=()=>{const p=state.players[PID];$('officeBody').innerHTML='<p><b>$'+p.capital+'</b> · VP '+p.prestige+' · Влияние '+p.influence+'</p><p>'+(p.bureauContracts?'Контракт бюро · следующая платная земля $0':'Нет контракта бюро')+'</p><h3>Проекты в офисе</h3><ul>'+p.portfolio.map(id=>'<li>'+projectById(id,state).name+'</li>').join('')+'</ul><h3>На карте</h3><ul>'+state.constructions.filter(c=>c.playerId===PID).map(c=>'<li>'+project(c).name+' · '+districtName(c.districtId)+'</li>').join('')+'</ul><p class="caption">Офис пока только для просмотра.</p>';$('officeDialog').showModal();};
 $('officeClose').onclick=()=>$('officeDialog').close();
 render();resizeMap(false);
