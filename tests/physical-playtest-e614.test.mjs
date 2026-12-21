@@ -195,3 +195,101 @@ test('E6.14 only: legacy Bureau discount and catalog stay unchanged; physical ti
  assert.equal(v.catalog.bureauFreeLand,true);assert.match(v.catalog.actionText,/контракт/);assert.match(v.catalog.effect,/\$0/);
  assert.equal(G.projectById('bureau').bureauFreeLand,undefined);
 });
+
+function carrierGame(){
+ const s=state('civic');
+ if(s.newsH02Incident)s.newsH02Incident.resolvedRound=s.round;
+ s.newsLastResolvedRound=0;s.constructions=[];
+ s.logisticsSupply.pacificmail=['Lumber','Masonry','Steel','Masonry'];
+ s.logisticsSupply.southernpacific=['Lumber','Steel','Steel','Masonry'];
+ return s;
+}
+function carrierWarehouse(id,owner,district,plotSlot){
+ return {...built(district,plotSlot,id),projectId:'warehouse',playerId:owner,materialsDelivered:[...G.projectById('warehouse').materials]};
+}
+function carrierPlan(cargo,extra={}){
+ return {playerId:0,source:{kind:'node',id:'pacificmail'},cargo,route:['soma'],
+  drops:[{kind:'warehouse',id:'W',routeIndex:0,materials:cargo}],...extra};
+}
+test('E6.14 one universal carrier: old fully used pool in saved game does not prevent three consecutive players hiring; delivery limit stays',()=>{
+ const old=carrierGame();
+ old.haulersUsed=G.DELIVERY_HAULERS.map(h=>h.id);
+ old.players.forEach(p=>{p.bureauContracts=1;});
+ old.constructions=old.players.map((p,i)=>carrierWarehouse('W'+i,p.id,'marina',i+1));
+ const s=JSON.parse(JSON.stringify(old));validateE614Layout(s);
+ const expected={id:'standard',name:'Универсальный перевозчик',capacity:3,baseCost:1,limited:false,available:true};
+ assert.deepEqual(G.availableDeliveryHaulers(s),[expected]);
+ const used=JSON.stringify(s.haulersUsed),served=[];
+ for(let i=0;i<3;i++){
+  const id=G.currentDeveloper(s),cargo=Array(3).fill('Lumber'),p=s.players[id];
+  served.push(id);const cash=p.capital;
+  const plan=carrierPlan(cargo,{playerId:id,source:{kind:'supplier',id:'engle-lumber'},route:['marina'],drops:[{kind:'warehouse',id:'W'+id,routeIndex:0,materials:cargo}]});
+  const quote=G.deliveryPlanCost(s,plan);assert.deepEqual([quote.haulerCost,quote.materialCost,quote.total],[1,9,10]);
+  assert.equal(G.executeDelivery(s,plan).ok,true);
+  assert.equal(p.capital,cash-10);assert.equal(p.bureauContracts,1);
+  assert.deepEqual(s.constructions.find(c=>c.id==='W'+id).warehouseInventory,cargo);
+  assert.equal(G.validateDeliveryPlan(s,plan).reason,'delivery-once-per-activation');
+  assert.equal(JSON.stringify(s.haulersUsed),used,'hire does not add or consume pool marks');
+  assert.deepEqual(G.availableDeliveryHaulers(s),[expected]);
+  assert.equal(G.selectWorker(s,id,p.workers.find(w=>!w.used).id).ok,true);
+  assert.equal(G.consumeMainAction(s,id).ok,true);
+  assert.equal(G.endActivation(s,id).ok,true);
+ }
+ assert.equal(new Set(served).size,3);
+ assert.deepEqual(s.developmentSlotsUsed,[1,1,1]);
+ assert.equal(JSON.parse(JSON.stringify(s)).physicalLayout,E614_LAYOUT_ID);
+});
+test('E6.14 four simultaneous cubes rejected atomically from a port or extra pickup, even with legacy freight5 ID',()=>{
+ const s=carrierGame();s.constructions=[carrierWarehouse('W',0,'soma',5),carrierWarehouse('M',0,'mission',1)];
+ const first=carrierPlan(['Lumber','Masonry','Steel','Masonry'],{haulerId:'freight5'});
+ const before=JSON.stringify(s);
+ assert.equal(G.validateDeliveryPlan(s,first).reason,'capacity');
+ assert.equal(G.executeDelivery(s,first).reason,'capacity');assert.equal(JSON.stringify(s),before);
+ const full=carrierPlan(['Lumber','Masonry','Steel'],{haulerId:'heavy4',route:['soma','mission'],
+  pickups:[{source:{kind:'node',id:'southernpacific'},routeIndex:0,cargo:['Steel']}],
+  drops:[{kind:'warehouse',id:'M',routeIndex:1,materials:['Lumber','Masonry','Steel','Steel']}]});
+ assert.equal(G.validateDeliveryPlan(s,full).reason,'capacity');assert.equal(JSON.stringify(s),before);
+ const valid=carrierPlan(['Lumber','Masonry','Steel'],{haulerId:'dray2a'});
+ const result=G.executeDelivery(s,valid);assert.equal(result.ok,true);assert.equal(result.hauler.capacity,3);
+ assert.equal(result.cost.haulerCost,1);assert.deepEqual(s.constructions[0].warehouseInventory,valid.cargo);
+});
+test('E6.14 unload then reload: five cubes over journey, max three aboard, $1 hire once plus original purchases, loading, H02 roads, E04 surcharge',()=>{
+ const s=carrierGame();s.newsCurrentIds=['E04'];s.newsLastResolvedRound=0;
+ s.newsE04Strike={round:s.round,resolution:null,marineDeliveries:0,surchargePaid:0};
+ s.newsH02Incident=G.createH02Incident(s.round,()=>.1);
+ s.constructions=[carrierWarehouse('W',0,'soma',5),carrierWarehouse('M',0,'mission',1)];
+ const plan=carrierPlan(['Lumber','Masonry','Steel'],{route:['soma','mission','soma'],
+  pickups:[{source:{kind:'supplier',id:'axford-iron'},routeIndex:1,cargo:['Steel','Steel']}],
+  drops:[{kind:'warehouse',id:'M',routeIndex:1,materials:['Lumber','Masonry']},
+    {kind:'warehouse',id:'W',routeIndex:2,materials:['Steel','Steel','Steel']}]});
+ const before=JSON.stringify(s),cost=G.deliveryPlanCost(s,plan);
+ assert.deepEqual([cost.haulerCost,cost.materialCost,cost.loadingCost,cost.routeCost,cost.marineSurcharge,cost.total],[1,14,1,4,2,22]);
+ assert.equal(JSON.stringify(s),before);
+ const r=G.executeDelivery(s,plan);assert.equal(r.ok,true,JSON.stringify(r));assert.equal(s.players[0].capital,78);
+ assert.deepEqual(s.constructions[0].warehouseInventory,['Steel','Steel','Steel']);
+ assert.deepEqual(s.constructions[1].warehouseInventory,['Lumber','Masonry']);
+ assert.equal(s.newsE04Strike.surchargePaid,2);assert.equal(s.newsE04Strike.marineDeliveries,1);
+});
+test('E6.14 pink goods and contraband retain separate payouts and limits; hire is $1 only',()=>{
+ const make=(id,projectId,playerId,district,slot,extra)=>({...built(district,slot,id),playerId,projectId,materialsDelivered:[...G.projectById(projectId).materials],...extra});
+ const s=carrierGame();
+ s.constructions=[make('B','brewery',1,'soma',5,{beerStock:2}),make('P','pub',2,'mission',1,{})];
+ const beer=carrierPlan(['Beer','Beer'],{source:{kind:'goods',id:'B'},route:['soma','mission'],
+  drops:[{kind:'goods-sale',id:'P',routeIndex:1,materials:['Beer','Beer'],goodsSourceIds:['B','B']}]});
+ const r=G.executeDelivery(s,beer);assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.cost.total,2);
+ assert.deepEqual(s.players.map(p=>p.capital),[104,102,102]);assert.equal(s.constructions[0].beerStock,0);
+ const c=carrierGame();c.constructions=[make('C','customs_warehouse',1,'soma',5,{contrabandStock:2}),make('S','rare_goods_shop',2,'mission',1,{fixedIncome:0})];
+ const cargo=[G.CONTRABAND_CARGO],smuggle=carrierPlan(cargo,{source:{kind:'contraband',id:'C'},route:['soma','mission'],drops:[{kind:'contraband-sale',id:'S',routeIndex:1,materials:cargo}]});
+ assert.equal(G.validateDeliveryPlan(c,{...smuggle,cargo:[...cargo,...cargo]}).reason,'contraband-limit');
+ const cr=G.executeDelivery(c,smuggle);assert.equal(cr.ok,true,JSON.stringify(cr));assert.equal(cr.cost.total,2);
+ assert.deepEqual(c.players.map(p=>p.capital),[104,101,101]);assert.equal(c.players[0].suspicion,1);assert.equal(c.constructions[0].contrabandStock,1);
+});
+test('universal carrier only applies in E6.14, legacy pool and paid standard carrier are unchanged',()=>{
+ for(const old of [G.createInitialState({rng:()=>.1}),G.createInitialState({rng:()=>.1,boundedDistrictRisks:true})]){
+  old.haulersUsed=['dray2a'];assert.equal(G.availableDeliveryHaulers(old).length,7);
+  assert.equal(G.availableDeliveryHaulers(old)[0].available,false);
+  assert.equal(G.deliveryHauler(old,'standard').baseCost,3);assert.equal(G.deliveryHauler(old,'freight5').capacity,5);
+  assert.equal(G.deliveryPlanCost(old,carrierPlan(['Lumber'],{haulerId:'standard'})).haulerCost,3);
+  assert.equal(G.deliveryPlanCost(old,carrierPlan(['Lumber'],{haulerId:'dray2a'})).haulerCost,0);
+ }
+});

@@ -72,7 +72,8 @@ for(const viewport of [{width:390,height:844},{width:932,height:430}]){
   await open(page,s);
   await page.locator('#actionDelivery').click();
   await page.locator('[data-delivery-node="pacificmail"] .e614-node-box').click();
-  await page.locator('[data-hauler="dray2a"]').click();
+  await expect(page.locator('[data-hauler]')).toHaveCount(0);
+  await expect(page.locator('.delivery-cost-preview')).toContainText('Найм $1 за рейс · 3 места');
   await page.locator('[data-load="Steel"]').click();await page.locator('[data-load="Steel"]').click();
   await page.locator('#deliveryBeginRoute').click();await page.locator('#deliveryLockRoute').click();
   const f=page.locator('[data-construction-token="F"]');
@@ -238,7 +239,8 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   const before=await saved(page);
   await page.locator('#actionDelivery').click();
   await page.locator('[data-delivery-node="pacificmail"] .e614-node-box').click();
-  await page.locator('[data-hauler="dray2a"]').click();
+  await expect(page.locator('[data-hauler]')).toHaveCount(0);
+  await expect(page.locator('.delivery-cost-preview')).toContainText('Найм $1 за рейс · 3 места');
   await page.locator('[data-load="Steel"]').click();await page.locator('[data-load="Steel"]').click();
   await page.locator('#deliveryBeginRoute').click();
   const tile=page.locator('[data-construction-token="W"]');
@@ -255,7 +257,7 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   await expect(page.locator('#deliveryConfirm')).toBeEnabled();await page.locator('#deliveryConfirm').click();
   const result=await saved(page);
   expect(result.constructions[0]).toMatchObject({status:'complete',materialsDelivered:['Lumber','Masonry','Steel'],warehouseInventory:['Steel'],plotSlot:5});
-  expect(result.players[0].capital).toBe(before.players[0].capital-4);
+  expect(result.players[0].capital).toBe(before.players[0].capital-5); // $4 steel + $1 universal hire
   expect(result.players[0].prestige).toBe(before.players[0].prestige+1);
   expect(result.logisticsSupply.pacificmail).toEqual([]);expect(result.activationMainActionUsed).toBe(before.activationMainActionUsed);
   await page.reload();await expect(tile.locator('[data-game-tile-side="back"]')).toHaveCount(1);
@@ -361,5 +363,49 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   await expect(badge).toHaveCount(0);
   await page.reload();await expect(hex).toHaveClass(/occupied/);
   expect((await saved(page)).players[0].bureauContracts).toBe(0);
+ });
+}
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}]){
+ test('E614 universal carrier automatically loads three cubes from old save; no fourth or second delivery; fixed $1 hire '+viewport.width+'×'+viewport.height,async({page},info)=>{
+  await page.setViewportSize(viewport);
+  const s=game();s.haulersUsed=['dray2a','dray2b','wagon3a','wagon3b','heavy4','freight5','standard'];
+  s.players[0].bureauContracts=1;s.logisticsSupply.pacificmail=['Lumber','Lumber','Lumber','Lumber'];
+  s.constructions=[con('W','warehouse','soma',5,{warehouseInventory:[]})];
+  await open(page,s);
+  const before=await saved(page);expect(before.haulersUsed).toEqual(s.haulersUsed);
+  await page.locator('#actionDelivery').click();
+  await page.locator('[data-delivery-node="pacificmail"] .e614-node-box').click();
+  await expect(page.locator('[data-hauler],.hauler-grid')).toHaveCount(0);
+  await expect(page.locator('.delivery-cost-preview')).toContainText('Найм $1 за рейс · 3 места');
+  const lumber=page.locator('[data-load="Lumber"]');
+  for(let n=1;n<=3;n++){
+   await expect(lumber).toBeEnabled();await lumber.click();
+   await expect(page.locator('.cargo-box')).toContainText('Груз '+n+'/3');
+   await expect(page.locator('.delivery-cost-preview')).toContainText('Найм $1 за рейс · 3 места');
+  }
+  await expect(lumber).toBeDisabled();
+  await expect(page.locator('.delivery-cost-preview')).toContainText('Материалы $3');
+  await page.screenshot({path:info.outputPath('E614-carrier-load-'+viewport.width+'.png')});
+  await page.locator('#deliveryBeginRoute').click();
+  const tile=page.locator('[data-construction-token="W"]');
+  if(viewport.width!==1440){
+   await expect(page.locator('.ux3-route-price')).toContainText('Найм $1 · 3 места');
+   await page.locator('#deliveryLockRoute').click();
+   await expect(tile).toHaveClass(/delivery-drop-available/);await tile.locator('.game-tile-hit').click();
+   await expect(page.locator('.ux3-unload-footer')).toContainText('Найм $1 · 3 места');
+  }else await expect(page.locator('.delivery-total')).toContainText('Найм $1 · 3 места');
+  const drop=page.locator('[data-drop-kind="warehouse"][data-drop-id="W"][data-drop-type="Lumber"]');
+  for(let n=0;n<3;n++)await drop.click();
+  await expect(page.locator('#deliveryConfirm')).toContainText('$4');await page.locator('#deliveryConfirm').click();
+  const result=await saved(page);
+  expect(result.players[0].capital).toBe(before.players[0].capital-4);
+  expect(result.players[0].bureauContracts).toBe(1);expect(result.haulersUsed).toEqual(s.haulersUsed);
+  expect(result.constructions[0].warehouseInventory).toEqual(['Lumber','Lumber','Lumber']);
+  expect(result.logisticsSupply.pacificmail).toEqual(['Lumber']);
+  await expect(page.locator('#actionDelivery')).toBeDisabled();
+  await page.reload();await expect(tile).toHaveCount(1);await expect(page.locator('#actionDelivery')).toBeDisabled();
+  expect((await saved(page)).constructions[0].warehouseInventory).toEqual(['Lumber','Lumber','Lumber']);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
  });
 }
