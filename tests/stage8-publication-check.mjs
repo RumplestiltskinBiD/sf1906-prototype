@@ -174,7 +174,7 @@ try{
     const p=await c.newPage();monitor(p);
     const s=createPlaytestState({rng:()=>.1,boundedDistrictRisks:true,physicalLayout:'E6.14-test.1'});
     if(s.newsH02Incident)s.newsH02Incident.resolvedRound=s.round;
-    s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;
+    s.phase='development';s.view='city';s.market=s.market.map((m,i)=>({...m,id:['sailorlodging','steam_bakery','tenement','insurance','skyscraper'][i]}));s.developmentPlayer=0;s.developmentComplete=false;
     s.developmentSlotsUsed=[0,0,0];s.activationMainActionUsed=false;
     s.newsCurrentIds=['H03'];s.newsF04Notices=null;s.newsE01Contracts=null;s.newsLastResolvedRound=0;
     s.players.forEach(p=>{p.capital=50;});s.activeWorkerId=s.players[0].workers[0].id;
@@ -199,6 +199,17 @@ try{
     await p.reload();await p.waitForFunction(()=>document.querySelector('[data-club-action="CL"]')?.disabled);
     assert.equal(JSON.parse(await read(p,E614_KEY)).players[1].capital,51);
     console.log('PASS published common visitor reward '+viewport.width+'x'+viewport.height+' — advertising, club, no double reward, undo and reload');
+    // Inspect the same compact cards on the published nested route.
+    await p.locator('.nav-btn[data-view="hall"]').click();
+    const card=p.locator('#projectMarket .project-card').filter({hasText:'Матросская ночлежка'});
+    const copy=await card.innerText();
+    assert.ok(copy.includes('незаконно +$6'));assert.ok(!copy.includes('★'));assert.ok(copy.includes('$1/год'));
+    const passive=p.locator('#projectMarket .project-card').filter({hasText:'Арендные резиденции'});
+    assert.equal(await passive.locator('.card-rules').count(),0);
+    await p.locator('#settingsBtn').click();await p.locator('#e614CommonRules summary').click();
+    assert.ok((await p.locator('#e614CommonRules').innerText()).includes('если уже 3 ★'));
+    await p.locator('#settingsDrawer [data-close-drawer]').click();
+    console.log('PASS published concise cards / common rules '+viewport.width+'x'+viewport.height);
     await c.close();
   }
   assert.deepEqual(errors,[]);

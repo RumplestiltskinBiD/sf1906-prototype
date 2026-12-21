@@ -3716,3 +3716,14 @@ body.physical-e614 .bureau-land-waiver{font-weight:800;color:#75582f}
  body.physical-e614 .version-badge{padding:3px!important;font-size:9px!important}
  body.physical-e614 .bureau-contract-token{width:13px;height:13px}
 }
+
+/* E6.14 compact project reference: important text stays fully readable. */
+.physical-e614 .project-card .card-value-row{gap:5px;flex-wrap:wrap}
+.physical-e614 .card-income{font-size:10px;font-weight:800;color:#3e6653;white-space:nowrap}
+.physical-e614 .project-card .card-rules{gap:5px;margin-top:6px}
+.physical-e614 .project-card .card-rule span{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line;font-size:11px;line-height:1.35}
+.physical-e614 .project-card.full-info,.physical-e614 .starter-draft-cards .project-card{min-height:0}
+.physical-e614 .common-rules{margin-bottom:12px;padding:12px;background:#fff9ed;border:1px solid #c9b99f;border-radius:10px;font-size:13px;line-height:1.45}
+.physical-e614 .common-rules summary{cursor:pointer;font-weight:800}
+.physical-e614 .common-rules h4{margin:12px 0 4px;font-size:13px;color:#3d5a50}
+.physical-e614 .common-rules p{margin:0 0 8px}

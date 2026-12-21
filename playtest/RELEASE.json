@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "afee577639497704f760247c9551dff0decdeee9",
+  "experimentalCommit": "51ac8702c163da5d9d6c9bcd8f9182ab21d514ac",
   "sourcePR": 277,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -11,12 +11,12 @@
   "plotCount": 70,
   "districtCount": 21,
   "adjacencyCount": 47,
-  "fullCorePassed": 1083,
-  "fullBrowserPassed": 778,
-  "targetedE614BrowserPassed": 28,
-  "qaRun": 50841667189,
-  "industryRun": 50841667225,
-  "fullBrowserCommit": "6139d87dfc9af3da9873b11b427f4b19e46d78d4",
-  "baselineQaRun": 50837475515,
-  "releaseNote": "E6.14-r8: common visitor bonus of $1 from bank on successful foreign main building action, no duplicate per-card owner payment. Paid procurement and club service costs unchanged, separate sales and unique rewards preserved; no core map, storage-key, stable root or legacy-mode changes. Core/static 1083/1083; targeted E614 30/30 core, 28/28 browser (desktop, both mobile orientations and narrow header); industrial regression success; previous r7 full browser 778/778; r8 full browser running."
+  "fullCorePassed": 1085,
+  "fullBrowserPassed": 781,
+  "targetedE614BrowserPassed": 31,
+  "qaRun": 50903059441,
+  "industryRun": 50903059492,
+  "fullBrowserCommit": "afee577639497704f760247c9551dff0decdeee9",
+  "baselineQaRun": 50841667189,
+  "releaseNote": "E6.14-r9: concise cards for 47 available projects plus archived streetcar; remove duplicated/general/stale copy, keep actual special effects and conditions; general rules reference in settings, no rule, map, storage-key, stable root or legacy-mode changes. Core/static 1085/1085; targeted E614 32/32 core, 31/31 browser (desktop, both mobile orientations and narrow header); industrial regression success; previous r8 full browser 781/781; r9 full browser running."
 }
