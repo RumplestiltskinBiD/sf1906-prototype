@@ -1,0 +1,27 @@
+name: Map-first UX lab
+on:
+  push:
+    branches: ['experiment/map-first-ux-stage1']
+  pull_request:
+    branches: ['experiment/physical-playtest-v1']
+    paths: ['map-first-lab.*', 'tests/map-first-lab.e2e.spec.mjs', '.github/workflows/map-first-lab.yml']
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:core
+      - run: npx playwright test tests/map-first-lab.e2e.spec.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map-first-lab-screens
+          path: test-results/
+          if-no-files-found: ignore
