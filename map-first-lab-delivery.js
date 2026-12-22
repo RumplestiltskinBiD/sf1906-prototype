@@ -155,7 +155,7 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
  }
  function sourceCard({source,info}){
   const blocked=!!sourceStatus(source);
-  const b=btn('',()=>selectSource(source),{cls:'action-card '+(blocked?'unavailable':'available'),disabled:blocked,attr:{'data-delivery-source-list':source.id}});
+  const b=btn('',()=>selectSource(source,{fromList:true}),{cls:'action-card '+(blocked?'unavailable':'available'),disabled:blocked,attr:{'data-delivery-source-list':source.id}});
   const main=el('span');main.append(el('b','',info.name),el('small','',districtName(info.districtId)+(info.unlimited?' · безлимитно':info.inventory.length?' · '+info.inventory.length+' куб.':' · пусто')));
   b.append(main);const row=el('span','cube-row');for(const t of TYPES)if(info.inventory.includes(t))row.append(cube(t));b.append(row);return b;
  }
