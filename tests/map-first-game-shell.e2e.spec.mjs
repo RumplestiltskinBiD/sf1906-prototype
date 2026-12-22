@@ -41,7 +41,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   const context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   const s=game();await seed(page,s);await page.goto(URL);
-  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.1');
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
   await expect(page.locator('[data-plot-slot]')).toHaveCount(70);
   await expect(page.locator('[data-worker-token]')).toHaveCount(9);
   await expect(page.locator('#workerDock')).toBeVisible();
@@ -96,7 +96,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   else await page.locator('#mapDistricts [data-district="'+district+'"] path').click({force:true});
   await expect.poll(async()=>JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(JSON.parse(await saved(page)).activationMainActionUsed).toBe(true);
-  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.1');
+  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
   expect(JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(await saved(page,LEGACY)).toBe(original);
   await page.screenshot({path:info.outputPath('real-shell-'+viewport.width+'.png')});
@@ -124,7 +124,7 @@ for(const viewport of [{width:393,height:670},{width:844,height:330}]){
   p.capital=146;p.prestige=108;p.influence=13;p.suspicion=3;p.bureauContracts=1;
   opponent.workers[2].jailed=true;opponent.workers[2].arrestedRound=1;opponent.workersLeft=2;
   await seed(page,s,KEY);await seed(page,s);await page.goto(URL);
-  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.1');
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
   const hud=page.locator('.map-first-hud'),landscape=viewport.width>viewport.height;
   await expect(hud).toBeVisible();await expect(hud.locator('.brand-block')).toBeHidden();
   await expect(hud.locator('#roundStat')).toBeVisible();await expect(hud.locator('#phaseStat')).toContainText('Развитие города');
@@ -156,7 +156,7 @@ for(const viewport of [{width:393,height:670},{width:844,height:330}]){
   await page.locator('#officeDrawer [data-close-drawer]').click();
   await page.locator('#settingsBtn').click();await expect(page.locator('#settingsDrawer')).toHaveClass(/open/);
   await expect(page.locator('#settingsDrawer .map-first-release')).toBeVisible();
-  await expect(page.locator('#settingsDrawer .map-first-release')).toHaveText('Эпицентр · E6.14 · UX 2.1');
+  await expect(page.locator('#settingsDrawer .map-first-release')).toHaveText('Эпицентр · E6.14 · UX 2.2');
   await page.locator('#settingsDrawer [data-close-drawer]').click();
   await page.locator('#helpBtn').click();await expect(page.locator('#toast')).toHaveClass(/show/);
   expect(await saved(page)).toBe(old);
@@ -166,5 +166,65 @@ for(const viewport of [{width:393,height:670},{width:844,height:330}]){
   await page.reload();await expect(active.locator('.compact-player-money')).toHaveText('$146');
   expect(await saved(page,LEGACY)).toBe(JSON.stringify(s));
   expect(errors).toEqual([]);await context.close();
+ });
+}
+
+// Floating toolbars must not consume a map row, intercept vacant map space,
+// alter game state, or hide the edge objects after zooming.
+for(const viewport of [{width:1366,height:768},{width:393,height:670},{width:844,height:330}]){
+ test('map-edge tools, risk legend and reachable edge worker '+viewport.width+'×'+viewport.height,async({browser},info)=>{
+  const mobile=viewport.width<1000,ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile}),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  const s=game(),p=s.players[0];
+  p.workers[1].districtId='outerrichmond';p.workers[1].used=true;
+  p.workers[2].jailed=true;p.workers[2].arrestedRound=1;p.workersLeft=1;
+  await seed(page,s,KEY);await seed(page,s);await page.goto(URL);
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
+  const map=page.locator('#cityBoardScroll'),board=page.locator('.city-board'),legend=page.locator('#districtCounterLegend');
+  const wrap=page.locator('.city-board-wrap'),risk=page.locator('#riskViewBtn');
+  const selectors=['#mapZoomFit','#mapZoomMinus','#mapZoomDetail','#riskViewBtn','[data-dock-worker="P1W1"]','[data-dock-worker="P1W2"]','[data-dock-worker="P1W3"]'];
+  const geometry=()=>wrap.evaluate((el,selectors)=>{
+   const a=el.getBoundingClientRect(),m=el.querySelector('#cityBoardScroll').getBoundingClientRect();
+   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
+   return {full:m.height>=a.height-3&&m.width>=a.width-3,buttons:selectors.map(s=>rect(el.querySelector(s))),
+    throughOverlay:!!document.elementFromPoint(m.x+m.width/2,m.y+m.height/2)?.closest('#cityBoardScroll'),
+    mapW:m.width,mapH:m.height};
+  },selectors);
+  await expect.poll(async()=> (await geometry()).full).toBe(true);
+  const g=await geometry(),r=await map.boundingBox();
+  expect(g.throughOverlay).toBe(true);
+  expect(g.mapH).toBeGreaterThan(170);
+  for(const a of g.buttons){
+   expect(a.w).toBeGreaterThanOrEqual(44);expect(a.h).toBeGreaterThanOrEqual(44);
+   expect(a.x).toBeGreaterThanOrEqual(r.x-1);expect(a.y).toBeGreaterThanOrEqual(r.y-1);
+   expect(a.x+a.w).toBeLessThanOrEqual(r.x+r.width+1);expect(a.y+a.h).toBeLessThanOrEqual(r.y+r.height+1);
+  }
+  for(let i=0;i<g.buttons.length;i++)for(let j=i+1;j<g.buttons.length;j++){
+   const a=g.buttons[i],b=g.buttons[j];expect(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<=1||Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)<=1).toBe(true);
+  }
+  const old=await saved(page);await expect(legend).toBeHidden();
+  await risk.click();await expect(risk).toHaveAttribute('aria-pressed','true');await expect(legend).toBeVisible();
+  await expect(legend).toContainText('землетрясение');await expect(board).toHaveClass(/risk-mode/);
+  if(!mobile)await expect(page.locator('#cityObjectsShortcut')).toBeVisible();
+  await page.screenshot({path:info.outputPath('edge-risk-'+viewport.width+'.png')});
+  await risk.click();await expect(legend).toBeHidden();
+  await expect(page.locator('[data-dock-worker="P1W1"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-dock-worker="P1W2"]')).toHaveClass(/used/);
+  await expect(page.locator('[data-dock-worker="P1W2"]')).toBeEnabled();
+  await expect(page.locator('[data-dock-worker="P1W3"]')).toBeDisabled();
+  await page.locator('[data-dock-worker="P1W2"]').click();
+  await centered(page,'[data-worker-token="P1W2"]');
+  // The used worker is inspectable, not reactivated. Its exact camera center
+  // is outside the overlay hit boxes, even at the western edge of the board.
+  expect(JSON.parse(await saved(page)).activeWorkerId).toBe('P1W1');
+  expect(await page.evaluate(()=>{const e=document.querySelector('[data-worker-token="P1W2"]'),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!hit?.closest('#cityBoardScroll')&&!hit?.closest('.city-board-toolbar,#workerDock')})).toBe(true);
+  const zoomed=await camera(page);expect(zoomed.zoom).toBeGreaterThan(1);
+  expect((await geometry()).buttons).toEqual(g.buttons);
+  await page.locator('#mapZoomDetail').click();const increased=await camera(page);
+  expect(increased.x).toBeCloseTo(zoomed.x,2);expect(increased.y).toBeCloseTo(zoomed.y,2);
+  await page.locator('#mapZoomFit').click();await expect.poll(async()=> (await camera(page)).zoom).toBe(1);
+  await page.screenshot({path:info.outputPath('edge-fit-'+viewport.width+'.png')});
+  expect(await saved(page)).toBe(old);expect(await saved(page,LEGACY)).toBe(JSON.stringify(s));
+  expect(errors).toEqual([]);await ctx.close();
  });
 }
