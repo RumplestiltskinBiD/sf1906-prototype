@@ -17,7 +17,7 @@ function con(id,projectId,districtId,plotSlot,playerId=0,extra={}){
 }
 async function seed(page,s,key=LEGACY){
  await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key,value:JSON.stringify(s)});
- await page.goto(URL);await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
+ await page.goto(URL);await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.3');
 }
 const saved=(page,key=KEY)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 async function noOverlap(page){
@@ -140,4 +140,86 @@ test('route map supports unloading before a second pickup, fixed cost matches co
  expect(quote.haulerCost).toBe(1);expect(quote.loadingCost).toBe(1);
  expect(after.players[0].capital).toBe(before.players[0].capital-quote.total);
  expect(after.logisticsSupply.chinabasin).toEqual([]);
+});
+
+// UX 2.3: real compact action/confirmation workflow in the two smallest
+// browser-content viewports, not just at the taller device screen size.
+for(const viewport of [{width:393,height:670},{width:844,height:330}]){
+ test('compact contextual panel, visit and pinned end activation '+viewport.width,async({browser},info)=>{
+  const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true}),page=await ctx.newPage(),errors=getErrors(page);
+  const s=fixture();s.constructions=[con('BU','bureau','civic',3,1)];await seed(page,s,KEY);
+  const p=page.locator('.map-first-sidebar'),scroll=page.locator('.map-first-panel-scroll');
+  const header=await p.locator('.map-first-tabs').boundingBox(),body=await scroll.boundingBox();
+  expect(header.height).toBeLessThanOrEqual(49);expect(body.height).toBeGreaterThan(118);
+  await expect(p.locator('.map-first-panel-caption')).toHaveText('Действия');
+  await expect(p.locator('[data-map-first-tab="actions"]')).toBeHidden();
+  await expect(p.locator('[data-map-first-tab="details"]')).toBeVisible();
+  await expect(page.locator('#mobileActionDock')).toBeHidden();
+  await expect(page.locator('#endRoundBtn')).toBeHidden();
+  await expect(p.locator('.map-first-quick-action')).toHaveCount(4);
+  await expect(page.locator('#mapFirstFreeActions')).toBeVisible();
+  await page.locator('#mapFirstFreeActions').click();
+  await expect(page.locator('#officeDrawer')).toHaveClass(/open/);
+  await page.locator('#officeDrawer [data-close-drawer]').click();
+  await expect(page.locator('.map-first-reference')).not.toHaveAttribute('open','');
+  await page.screenshot({path:info.outputPath('compact-actions-'+viewport.width+'.png')});
+  const before=await saved(page);await tile(page,'BU').click();
+  await expect(p.locator('.map-first-panel-caption')).toHaveText('Объект');
+  await expect(p.locator('.map-first-context-more')).toBeVisible();
+  await expect(p.locator('.game-tile-inspector')).toBeHidden();
+  await p.locator('.map-first-context-more > summary').click();await expect(p.locator('.game-tile-inspector')).toBeVisible();
+  await p.locator('.map-first-context-more > summary').click();
+  await p.getByRole('button',{name:'Получить контракт на землю'}).click();
+  await expect(p.locator('.map-first-turn-footer #actionEndActivation')).toBeVisible();
+  await expect(page.locator('#actionEndActivation')).toHaveCount(1);
+  const after=await saved(page);expect(after.players[0].bureauContracts).toBe(1);expect(after.players[1].capital).toBe(before.players[1].capital+1);
+  // Scrolling the actual panel must not move the pinned action or camera.
+  const end=page.locator('#actionEndActivation'),endRect=await end.boundingBox(),mapRect=await noOverlap(page);
+  await scroll.evaluate(el=>el.scrollTop=el.scrollHeight);
+  expect(await end.boundingBox()).toEqual(endRect);expect(await page.locator('#cityBoardScroll').boundingBox()).toEqual(mapRect);
+  await page.screenshot({path:info.outputPath('compact-visit-'+viewport.width+'.png')});
+  await end.click();const next=await saved(page);expect(next.developmentPlayer).not.toBe(before.developmentPlayer);expect(next.players[0].bureauContracts).toBe(1);
+  await page.reload();expect((await saved(page)).developmentPlayer).toBe(next.developmentPlayer);
+  expect(errors).toEqual([]);await ctx.close();
+ });
+ test('small-screen construction and delivery cancel without consuming contract '+viewport.width,async({browser},info)=>{
+  const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true}),page=await ctx.newPage(),errors=getErrors(page);
+  const s=fixture();s.constructions=[con('W','std_warehouse','soma',5)];s.players[0].bureauContracts=1;s.districts.civic.landValue=6;
+  await seed(page,s,KEY);
+  const before=await saved(page),scroll=page.locator('.map-first-panel-scroll');
+  await slot(page,'civic-3').click();
+  await expect(page.locator('.map-first-project-picker')).toContainText('участок 3');
+  await page.locator('[data-map-first-project="std_warehouse"]').click();
+  await expect(footer(page)).toContainText('Земля: $0 (контракт бюро)');
+  await expect(footer(page)).toContainText('Сбор за оформление: $2');
+  await expect(page.locator('.map-first-context-top .map-first-build-risk')).toBeVisible();
+  const body=await scroll.boundingBox(),confirm=footer(page).locator('[data-map-first-confirm-build]'),rect=await confirm.boundingBox();
+  expect(body.height).toBeGreaterThan(95);expect(rect.height).toBeGreaterThanOrEqual(44);await noOverlap(page);
+  await scroll.evaluate(el=>el.scrollTop=el.scrollHeight);expect(await confirm.boundingBox()).toEqual(rect);
+  await page.screenshot({path:info.outputPath('compact-confirm-'+viewport.width+'.png')});
+  await page.locator('.map-first-context-top').getByRole('button',{name:'Отменить строительство'}).click();
+  await page.locator('#actionDelivery').click();
+  await expect(page.locator('.map-first-panel-caption')).toHaveText('Источник');
+  await expect(page.locator('.map-first-header-action #cancelDelivery')).toBeVisible();
+  await page.locator('#deliveryShowSourceList').click();await page.locator('[data-ds-node="pacificmail"]').click();
+  await expect(page.locator('.map-first-panel-caption')).toHaveText('Погрузка');
+  await page.locator('[data-load="Lumber"]').click();await expect(footer(page)).toContainText('Груз 1/3');
+  await page.locator('.map-first-header-action #cancelDelivery').click();
+  await expect(page.locator('.map-first-panel-caption')).toHaveText('Действия');
+  const after=await saved(page);
+  expect(after.players[0].capital).toBe(before.players[0].capital);expect(after.players[0].bureauContracts).toBe(1);
+  expect(after.constructions).toEqual(before.constructions);expect(after.logisticsSupply).toEqual(before.logisticsSupply);
+  expect(after.activationMainActionUsed).toBe(false);expect(errors).toEqual([]);await ctx.close();
+ });
+}
+
+test('service activation keeps pass and all free actions accessible in compact panel',async({browser})=>{
+ const ctx=await browser.newContext({viewport:{width:393,height:670},isMobile:true,hasTouch:true}),page=await ctx.newPage(),errors=getErrors(page);
+ const s=fixture();s.players[0].workers.forEach(w=>{w.jailed=true;w.arrestedRound=1;});s.players[0].workersLeft=0;s.activeWorkerId=null;await seed(page,s,KEY);
+ await expect(page.locator('#actionBuild')).toBeHidden();await expect(page.locator('#actionMoveWorker')).toBeHidden();
+ await expect(page.locator('#actionDelivery')).toBeEnabled();await expect(page.locator('#mapFirstFreeActions')).toBeVisible();
+ await expect(page.locator('.map-first-turn-footer #actionPassRemaining')).toBeVisible();
+ await expect(page.locator('.map-first-turn-footer #actionEndActivation')).toBeVisible();
+ await page.locator('#actionEndActivation').click();expect((await saved(page)).developmentPlayer).not.toBe(s.developmentPlayer);
+ expect(errors).toEqual([]);await ctx.close();
 });
