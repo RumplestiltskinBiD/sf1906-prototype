@@ -17,14 +17,16 @@ jobs:
           node-version: '22'
       - name: Verify source pin and unchanged previous publication
         run: |
-          git fetch origin experiment/map-first-game-stage1
+          git fetch origin experiment/map-first-game-stage2
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
           import {readFileSync} from 'node:fs';
           const manifest=JSON.parse(readFileSync('playtest/map-first-game.RELEASE.json'));
           const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const allowed=new Set(['.github/workflows/map-first-game-preview-check.yml','tests/map-first-game-publication-check.mjs','playtest/map-first-game.html','playtest/map-first-game-app.js','playtest/map-first-game-shell.js','playtest/map-first-game.css','playtest/map-first-game.RELEASE.json']);
           for(const f of git('ls-tree','-r','--name-only',manifest.previousPublication).split('\n')){
+            if(allowed.has(f))continue;
             assert.equal(git('rev-parse',manifest.previousPublication+':'+f),git('rev-parse','HEAD:'+f),'previous publication changed '+f);
           }
           for(const [src,dest] of [['app.js','map-first-game-app.js'],['map-first-game-shell.js','map-first-game-shell.js'],['map-first-game.css','map-first-game.css']]){
@@ -32,11 +34,11 @@ jobs:
           }
           const approved=execFileSync('git',['show',manifest.sourceCommit+':index.html'],{encoding:'utf8'});
           const published=readFileSync('playtest/map-first-game.html','utf8');
-          const old='<script type="module" src="./app.js?v=physical-playtest-e614-r9-ux-game1"></script>';
-          const guard='<script type="module">\n  const params=new URLSearchParams(location.search);\n  if(params.get(\'playtest\')===\'physical\'&&params.get(\'layout\')===\'e614\'&&params.get(\'ui\')===\'map-first\'){\n    import(\'./map-first-game-app.js?v=1\');\n  }else{\n    location.replace(\'./index.html?playtest=physical&layout=e614\');\n  }\n</script>';
+          const old='<script type="module" src="./app.js?v=physical-playtest-e614-r9-ux-game2"></script>';
+          const guard='<script type="module">\n  const params=new URLSearchParams(location.search);\n  if(params.get(\'playtest\')===\'physical\'&&params.get(\'layout\')===\'e614\'&&params.get(\'ui\')===\'map-first\'){\n    import(\'./map-first-game-app.js?v=2\');\n  }else{\n    location.replace(\'./index.html?playtest=physical&layout=e614\');\n  }\n</script>';
           assert.ok(approved.includes(old));
           assert.equal(published,approved.replace(old,guard));
-          console.log('PASS exact source, guarded additional entry, all previous publication blobs unchanged');
+          console.log('PASS exact source, guarded additional entry, all previous non-UX2 publication blobs unchanged');
           JS
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium

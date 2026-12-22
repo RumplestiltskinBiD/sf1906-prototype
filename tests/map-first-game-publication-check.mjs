@@ -17,29 +17,28 @@ try {
   s.logisticsSupply={broadway:['Lumber'],pacificmail:['Lumber','Masonry','Steel'],southernpacific:['Lumber'],chinabasin:['Masonry'],unioniron:['Steel']};s.haulersUsed=[];
   const old=JSON.stringify(s);
   await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:LEGACY,value:old});
-  await page.goto(url);await page.locator('.version-badge').filter({hasText:'E6.14 · UX 1'}).waitFor();
+  if(viewport.width===932)await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:KEY,value:JSON.stringify({...s,players:s.players.map((p,i)=>({...p,capital:i===0?45:p.capital}))})});
+  await page.goto(url);await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2'}).waitFor();
   await page.locator('#cityBoardScroll[data-camera-zoom="1"]').waitFor();assert.equal(await page.locator('[data-plot-slot]').count(),70);
   const original=await page.evaluate(k=>localStorage.getItem(k),LEGACY);assert.equal(original,old);
   // Real old delivery handlers inside the new shell. No demo state or injected
   // actions. Select source and target from existing UI, then reload actual save.
   await page.locator('#actionDelivery').click();
-  if(mobile)await page.locator('#deliverySourceToolbarBtn').click();
+  await page.locator('#deliveryShowSourceList').click();
   await page.locator('[data-ds-node="pacificmail"]').click();
   await page.locator('[data-load="Lumber"]').click();
   await page.locator('#deliveryBeginRoute').click();
-  if(mobile){
-   await page.locator('#deliveryLockRoute').click();
-   await page.locator('#deliveryToggleTargetList').click();
-   await page.locator('[data-delivery-unload-target="W"]').click();
-  }
+  await page.locator('#deliveryLockRoute').click();
+  await page.locator('#deliveryToggleTargetList').click();
+  await page.locator('[data-delivery-unload-target="W"]').click();
   await page.locator('[data-drop-id="W"][data-drop-type="Lumber"]').click();
   await page.locator('#deliveryConfirm').click();
   const load=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
   let next=await load();
   assert.deepEqual(next.constructions[0].warehouseInventory,['Lumber']);
   assert.deepEqual(next.logisticsSupply.pacificmail,['Masonry','Steel']);
-  assert.ok(next.players[0].capital<50);
-  await page.reload();await page.locator('.version-badge').filter({hasText:'E6.14 · UX 1'}).waitFor();
+  assert.equal(next.players[0].capital,viewport.width===932?43:48);
+  await page.reload();await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2'}).waitFor();
   next=await load();assert.deepEqual(next.constructions[0].warehouseInventory,['Lumber']);
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),LEGACY),old);
   const map=await page.locator('#cityBoardScroll').boundingBox(),panel=await page.locator('.map-first-sidebar').boundingBox();
