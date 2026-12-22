@@ -27,11 +27,14 @@ try {
   await page.locator('#deliveryShowSourceList').click();
   await page.locator('[data-ds-node="pacificmail"]').click();
   await page.locator('[data-load="Lumber"]').click();
+  await page.screenshot({path:'test-results/load-'+viewport.width+'.png'});
   await page.locator('#deliveryBeginRoute').click();
+  await page.screenshot({path:'test-results/route-'+viewport.width+'.png'});
   await page.locator('#deliveryLockRoute').click();
   await page.locator('#deliveryToggleTargetList').click();
   await page.locator('[data-delivery-unload-target="W"]').click();
   await page.locator('[data-drop-id="W"][data-drop-type="Lumber"]').click();
+  await page.screenshot({path:'test-results/unload-'+viewport.width+'.png'});
   await page.locator('#deliveryConfirm').click();
   const load=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
   let next=await load();
