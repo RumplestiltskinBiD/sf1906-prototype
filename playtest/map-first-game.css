@@ -363,3 +363,127 @@ body.map-first-city .city-board-wrap:has(#riskViewBtn[aria-pressed="true"]) .map
   body.map-first-city .map-zoom-controls{display:grid!important;grid-template-columns:repeat(2,44px)}
   body.map-first-city .map-zoom-controls #mapZoomFit{grid-column:1/-1;justify-self:end}
 }
+
+/* UX 2.3 — one compact context header, one action list, and a pinned submit.
+   All selectors are scoped to the opt-in City view. No page-level scrolling. */
+body.map-first-city .map-first-tabs{
+  display:flex!important;flex-direction:row!important;align-items:center;
+  gap:4px;padding:2px 4px!important;min-height:44px;background:#e1d5c0
+}
+body.map-first-city .map-first-panel-caption{
+  flex:1;min-width:0;padding:0 4px;font-size:13px;font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#493b2c
+}
+body.map-first-city .map-first-tabs button{
+  flex:0 0 auto;min-height:40px!important;padding:4px 8px!important;font-size:12px!important
+}
+body.map-first-city .map-first-tabs [data-map-first-tab][aria-pressed=true],
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs [data-map-first-tab],
+body.map-first-city .map-first-sidebar.collapsed .map-first-tabs [data-map-first-tab]{
+  display:none!important
+}
+body.map-first-city .map-first-tabs #mapFirstCollapse{
+  height:40px!important;width:44px!important;min-width:44px!important;
+  font-size:23px!important;line-height:1!important;padding:0!important
+}
+body.map-first-city .map-first-header-action{display:flex;flex:none}
+body.map-first-city .map-first-header-action[hidden]{display:none!important}
+body.map-first-city .map-first-header-action .delivery-close{
+  position:static!important;width:auto!important;min-width:0!important;color:#684033!important;
+  border:1px solid #bcae97!important;background:#fff8eb!important
+}
+body.map-first-city .map-first-sidebar.collapsed .map-first-panel-caption{display:none}
+body.map-first-city .map-first-sidebar .map-first-panel-scroll{padding:5px!important}
+body.map-first-city .map-first-actions>.view-head{margin:0!important}
+body.map-first-city .map-first-actions>.view-head:has(#endRoundBtn:disabled){display:none!important}
+body.map-first-city .map-first-actions>#mobileActionDock{display:none!important}
+body.map-first-city .map-first-actions #cityActions{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+body.map-first-city .map-first-actions #cityActions .map-first-turn-status{
+  display:block!important;background:transparent!important;border:0!important;color:#594b3d!important;
+  padding:1px 3px 4px!important;font-size:11px!important;font-weight:650;line-height:1.3;
+}
+body.map-first-city .map-first-actions #cityActions .action-legend[hidden]{display:none!important}
+body.map-first-city .map-first-actions #cityActions .action-legend:not([hidden]){font-size:11px!important;padding:3px!important;margin:0 0 4px!important}
+body.map-first-city .map-first-actions #cityActions .city-action-grid{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important
+}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action{
+  min-width:0;min-height:46px!important;padding:5px 6px!important;margin:0!important;align-content:center;
+  line-height:1.15!important;white-space:normal!important;text-align:left!important;border-radius:6px!important;
+  overflow-wrap:anywhere;box-shadow:none!important
+}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action b{font-size:12px!important;line-height:1.15!important}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action span{font-size:10px!important;line-height:1.2!important}
+body.map-first-city .map-first-actions #cityActions #mapFirstFreeActions{font-size:12px!important;color:#4b4536}
+body.map-first-city .map-first-actions #cityActions .map-first-free-only :is(#actionBuild,#actionMoveWorker){display:none!important}
+body.map-first-city .map-first-sidebar .map-first-turn-footer{
+  flex:none;padding:4px;background:#f8eedc;border-top:1px solid #bcae97;min-width:0
+}
+body.map-first-city .map-first-turn-footer[hidden]{display:none!important}
+body.map-first-city .map-first-turn-footer :is(.end-activation-btn,.service-turn-actions>button){
+  font-size:12px!important;min-height:44px!important;padding:4px 6px!important;
+  margin:0!important;width:100%!important;line-height:1.15!important;white-space:normal!important
+}
+body.map-first-city .map-first-turn-footer .service-turn-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0!important}
+body.map-first-city :is(.map-first-reference,.map-first-context-more){margin:4px 0 0;border:1px solid #c7b89d;border-radius:6px;background:#f5eddf;padding:0 5px}
+body.map-first-city :is(.map-first-reference,.map-first-context-more,.map-first-action-directory)>summary{
+  display:list-item;cursor:pointer;font-size:12px!important;font-weight:700;line-height:1.2;min-height:38px;
+  padding:10px 5px!important;margin:0!important
+}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-reference,
+body.map-first-city .map-first-actions:has(#constructionMode.active) .map-first-reference,
+body.map-first-city .map-first-actions:has(.map-first-special-choice) .map-first-reference{display:none!important}
+body.map-first-city .map-first-special-choice .city-action-grid{display:none!important}
+body.map-first-city #contextPanel .construction-confirm[hidden]{display:none!important}
+body.map-first-city .map-first-details #contextPanel{padding:0!important}
+body.map-first-city :is(.map-first-context-top,.map-first-project-picker){padding:5px!important;gap:5px!important;margin:0!important}
+body.map-first-city .map-first-context-heading{display:flex;align-items:flex-start;gap:4px}
+body.map-first-city .map-first-context-heading h3{flex:1;min-width:0;font-size:14px!important;line-height:1.2}
+body.map-first-city .map-first-context-heading button{flex:none;width:auto!important;min-width:58px;min-height:38px!important;padding:4px!important;font-size:11px!important;margin:0!important}
+body.map-first-city .map-first-context-top .map-first-note{font-size:12px!important;line-height:1.25}
+body.map-first-city .map-first-context-more .game-tile-inspector{margin-top:5px}
+body.map-first-city .map-first-context-more .district-placeholder{display:none!important}
+body.map-first-city .map-first-project-choice{border:0!important;padding:0!important;gap:0!important}
+body.map-first-city .map-first-project-select{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 5px;
+  width:100%;min-height:54px;padding:5px;text-align:left;background:#fff8eb;color:#473a2b;border:1px solid #bcae97;border-radius:6px
+}
+body.map-first-city .map-first-project-select:not(:disabled):hover{border-color:#365c59;background:#e8f0df}
+body.map-first-city .map-first-project-select:disabled{opacity:.68}
+body.map-first-city .map-first-project-select>b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+body.map-first-city .map-first-project-select small{grid-column:1/-1;font-size:10px!important;line-height:1.25!important}
+body.map-first-city .map-first-project-select .project-material-line{margin:0!important;gap:2px!important}
+body.map-first-city .map-first-project-select .map-first-blocked-reason{color:#8f4036}
+body.map-first-city .map-first-build-requirements{font-size:11px}
+body.map-first-city .map-first-build-risk :is(.detail-section,.construction-risk-preview){padding:4px!important;margin:0!important}
+body.map-first-city .map-first-construction-footer .map-first-price-lines{gap:2px 8px;font-size:11px}
+body.map-first-city .map-first-construction-footer .map-first-price-lines span:first-child{flex-basis:auto}
+body.map-first-city .map-first-footer .primary-btn{min-height:44px!important}
+body.map-first-city #deliveryPanel.active{padding:3px!important;border:0!important;background:transparent!important}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs{padding:2px 4px!important}
+
+/* Size to the task, not a fixed map/menu split. Route selection still gives
+   the map priority; inspection, load/unload and construction get real space. */
+@media(max-width:640px) and (orientation:portrait){
+ body.map-first-city #cityView.active:not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(185px,42%)}
+ body.map-first-city #cityView.active:has(.map-first-sidebar[data-tab="details"]):not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(220px,48%)}
+ body.map-first-city #cityView.active.map-first-delivery-expanded:not(.map-first-collapsed),
+ body.map-first-city #cityView.active:has(.map-first-details:not([hidden]) .map-first-project-picker):not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(240px,50%)}
+ body.map-first-city #cityView.active.map-first-route-compact:not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(150px,30%)}
+ body.map-first-city #cityView.active:has(.map-first-footer[data-tab="details"]:not([hidden])):not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(225px,49%)}
+ body.map-first-city .map-first-sidebar.collapsed .map-first-panel-caption{display:block}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body.map-first-city .map-first-tabs{min-height:40px;padding:1px 3px!important}
+ body.map-first-city .map-first-tabs button{min-height:36px!important}
+ body.map-first-city .map-first-tabs #mapFirstCollapse{height:36px!important;min-height:36px!important}
+ body.map-first-city .map-first-sidebar.collapsed{width:50px}
+ body.map-first-city .map-first-sidebar:not(.collapsed) .map-first-panel-scroll{padding:4px!important}
+ body.map-first-city .map-first-action-directory summary{min-height:32px;padding:8px 4px!important}
+}
+body.map-first-city .map-first-actions #constructionMode.muted,
+body.map-first-city .map-first-actions #constructionMode.complete{display:none!important}
+body.map-first-city .map-first-actions #deliveryPanel.active{padding:3px!important;border:0!important;background:transparent!important}
+body.map-first-city .map-first-build-risk .risk-preview-box{margin:0!important;padding:4px!important}
+body.map-first-city .map-first-build-risk .risk-preview-title{font-size:10px!important}
+body.map-first-city .map-first-context-top .focused-object-detail{padding:5px!important}
