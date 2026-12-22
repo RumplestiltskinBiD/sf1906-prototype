@@ -1,0 +1,55 @@
+name: Real-game UX preview publication candidate
+on:
+  pull_request:
+    branches: ['publish/physical-playtest-v1']
+    paths: ['playtest/map-first-game*', 'tests/map-first-game-publication-check.mjs', '.github/workflows/map-first-game-preview-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source pin and unchanged previous publication
+        run: |
+          git fetch origin experiment/map-first-game-stage1
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {readFileSync} from 'node:fs';
+          const manifest=JSON.parse(readFileSync('playtest/map-first-game.RELEASE.json'));
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          for(const f of git('ls-tree','-r','--name-only',manifest.previousPublication).split('\n')){
+            assert.equal(git('rev-parse',manifest.previousPublication+':'+f),git('rev-parse','HEAD:'+f),'previous publication changed '+f);
+          }
+          for(const [src,dest] of [['app.js','map-first-game-app.js'],['map-first-game-shell.js','map-first-game-shell.js'],['map-first-game.css','map-first-game.css']]){
+            assert.equal(git('rev-parse',manifest.sourceCommit+':'+src),git('rev-parse','HEAD:playtest/'+dest),'source mismatch '+dest);
+          }
+          const approved=execFileSync('git',['show',manifest.sourceCommit+':index.html'],{encoding:'utf8'});
+          const published=readFileSync('playtest/map-first-game.html','utf8');
+          const old='<script type="module" src="./app.js?v=physical-playtest-e614-r9-ux-game1"></script>';
+          const guard='<script type="module">\n  const params=new URLSearchParams(location.search);\n  if(params.get(\'playtest\')===\'physical\'&&params.get(\'layout\')===\'e614\'&&params.get(\'ui\')===\'map-first\'){\n    import(\'./map-first-game-app.js?v=1\');\n  }else{\n    location.replace(\'./index.html?playtest=physical&layout=e614\');\n  }\n</script>';
+          assert.ok(approved.includes(old));
+          assert.equal(published,approved.replace(old,guard));
+          console.log('PASS exact source, guarded additional entry, all previous publication blobs unchanged');
+          JS
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Test real new game at actual Pages prefix
+        run: |
+          mkdir -p /tmp/sf1906-pages/sf1906-prototype test-results
+          git archive HEAD | tar -x -C /tmp/sf1906-pages/sf1906-prototype
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory /tmp/sf1906-pages >/tmp/sf1906-pages.log 2>&1 &
+          for n in {1..20}; do curl -fsS http://127.0.0.1:4173/sf1906-prototype/ >/dev/null && break; sleep 1; done
+          node tests/map-first-game-publication-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-game-preview-screens
+          path: test-results/
+          if-no-files-found: ignore
