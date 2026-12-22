@@ -1,7 +1,7 @@
 name: E6.14 full-game map-first integration
 on:
   push:
-    branches: ['experiment/map-first-game-stage1', 'experiment/map-first-game-stage2']
+    branches: ['experiment/map-first-game-stage1', 'experiment/map-first-game-stage2', 'experiment/map-first-game-hud']
 permissions:
   contents: read
 jobs:
