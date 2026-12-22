@@ -1,4 +1,4 @@
-// Stage 1: presentation only. The canonical app owns all state and actions.
+// Real-game map-first presentation. The canonical app owns all state and actions.
 // Same rect-based scroll camera technique as the approved UX 3.1 lab.
 export function createMapCamera(viewport, board, buttons) {
   const plane=document.createElement('div');plane.className='map-first-plane';
@@ -67,8 +67,8 @@ export function createMapCamera(viewport, board, buttons) {
 export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   const $=s=>document.querySelector(s),city=$('#cityView'),stage=$('.main-stage'),context=$('#contextPanel'),dock=$('#mobileActionDock'),workspace=$('.workspace');
   const sidebar=document.createElement('aside');sidebar.className='map-first-sidebar';sidebar.setAttribute('aria-label','Панель города');
-  sidebar.innerHTML='<div class="map-first-tabs"><button type="button" data-map-first-tab="actions" aria-pressed="true">Действия</button><button type="button" data-map-first-tab="details" aria-pressed="false">Объект</button><button type="button" id="mapFirstCollapse" aria-expanded="true">Свернуть ▾</button></div><div class="map-first-panel-scroll"><div class="map-first-actions"></div><div class="map-first-details" hidden></div></div>';
-  const actions=sidebar.querySelector('.map-first-actions'),details=sidebar.querySelector('.map-first-details'),scroll=sidebar.querySelector('.map-first-panel-scroll');
+  sidebar.innerHTML='<div class="map-first-tabs"><button type="button" data-map-first-tab="actions" aria-pressed="true">Действия</button><button type="button" data-map-first-tab="details" aria-pressed="false">Объект</button><button type="button" id="mapFirstCollapse" aria-expanded="true">Свернуть ▾</button></div><div class="map-first-panel-scroll"><div class="map-first-actions"></div><div class="map-first-details" hidden></div></div><div class="map-first-footer" hidden></div>';
+  const actions=sidebar.querySelector('.map-first-actions'),details=sidebar.querySelector('.map-first-details'),scroll=sidebar.querySelector('.map-first-panel-scroll'),footer=sidebar.querySelector('.map-first-footer');
   const nodes=[city.querySelector('.view-head'),$('#cityActions'),$('#constructionMode'),$('#deliveryPanel'),$('#standardProjects'),$('#resourceSupply')];
   for(const el of nodes)actions.append(el);
   city.append(sidebar);
@@ -77,7 +77,10 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   detail.textContent='+';detail.setAttribute('aria-label','Приблизить карту');
   const minus=document.createElement('button');minus.type='button';minus.id='mapZoomMinus';minus.textContent='−';minus.setAttribute('aria-label','Отдалить карту');zooms.insertBefore(minus,detail);
   const camera=createMapCamera($('#cityBoardScroll'),$('.city-board'),{fit,plus:detail,minus});
-  let tab='actions',collapsed=false,cityActive=false,lastDelivery=null;
+  let tab='actions',collapsed=false,cityActive=false,lastDelivery=null,lastDetail=null;
+  const syncFooter=()=>{footer.hidden=collapsed||!footer.firstElementChild||footer.dataset.tab!==tab;};
+  const clearFooter=type=>{if(footer.dataset.tab===type){footer.replaceChildren();syncFooter();}};
+  const mountFooter=(el,type)=>{if(el){footer.replaceChildren(el);footer.dataset.tab=type;syncFooter();}};
   function show(next,{expand=true,reset=false}={}){
     if(next!==tab||reset)scroll.scrollTop=0;
     tab=next;if(expand)collapsed=false;
@@ -85,7 +88,7 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
     for(const b of sidebar.querySelectorAll('[data-map-first-tab]'))b.setAttribute('aria-pressed',String(b.dataset.mapFirstTab===tab));
     sidebar.classList.toggle('collapsed',collapsed);
     city.classList.toggle('map-first-collapsed',collapsed);
-    const toggle=$('#mapFirstCollapse');toggle.textContent=collapsed?'Развернуть ▸':'Свернуть ▾';toggle.setAttribute('aria-expanded',String(!collapsed));
+    const toggle=$('#mapFirstCollapse');toggle.textContent=collapsed?'Развернуть ▸':'Свернуть ▾';toggle.setAttribute('aria-expanded',String(!collapsed));syncFooter();
   }
   sidebar.querySelectorAll('[data-map-first-tab]').forEach(b=>b.onclick=()=>{show(b.dataset.mapFirstTab);if(b.dataset.mapFirstTab==='details')onDetails();});
   $('#mapFirstCollapse').onclick=()=>{collapsed=!collapsed;show(tab,{expand:false});};
@@ -97,9 +100,16 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   }
   function refresh(delivery){
     if(!cityActive)return;
-    if(delivery&&delivery!==lastDelivery)show('actions',{reset:true});
-    sidebar.classList.toggle('delivery-in-progress',!!delivery);
-    lastDelivery=delivery;
+    const step=delivery?.step||null;
+    const detail=delivery?[step,delivery.source?.id,delivery.focusTargetId,delivery.pickupOpen,delivery.pickupSource?.id,delivery.listOpen,delivery.routeListOpen,delivery.targetListOpen,delivery.routeDropOpen].join('|'):null;
+    if(step&&(step!==lastDelivery||detail!==lastDetail))show('actions',{reset:true});
+    else if(!step&&lastDelivery)show('actions',{reset:true});
+    sidebar.classList.toggle('delivery-in-progress',!!step);
+    const compact=!!delivery&&(step==='source'&&!delivery.listOpen||step==='route'&&!delivery.routeDropOpen&&!delivery.focusTargetId&&!delivery.pickupOpen&&!delivery.routeListOpen||step==='unload'&&!delivery.focusTargetId&&!delivery.targetListOpen);
+    city.classList.toggle('map-first-route-compact',compact);
+    city.classList.toggle('map-first-delivery-expanded',!!delivery&&!compact);
+    sidebar.dataset.deliveryStep=step||'';
+    lastDelivery=step;lastDetail=detail;syncFooter();
   }
   function focus(kind,id,{zoomIn=true}={}){
     const attrs={worker:'data-worker-token',building:'data-construction-token',district:'data-district',node:'data-delivery-node',supplier:'data-delivery-supplier',plot:'data-plot-slot'};
@@ -107,5 +117,5 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
     // Render recreates the SVG tokens; resolve them at the next paint.
     requestAnimationFrame(()=>camera.focus($('.city-board').querySelector('['+attr+'="'+CSS.escape(String(id))+'"]'),{zoomIn}));
   }
-  return {setCity,refresh,show,focus,scroll};
+  return {setCity,refresh,show,focus,scroll,clearDeliveryFooter:()=>clearFooter('actions'),mountDeliveryFooter:el=>mountFooter(el,'actions'),clearContextFooter:()=>clearFooter('details'),mountContextFooter:el=>mountFooter(el,'details')};
 }
