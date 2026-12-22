@@ -33,7 +33,7 @@ try {
   const mapWrap=await page.locator('.city-board-wrap').boundingBox(), board=await page.locator('#cityBoardScroll').boundingBox();
   assert.ok(board.height>=mapWrap.height-3,'map does not fill panel');
   assert.equal(await page.locator('.city-board-wrap #workerDock').isVisible(),true);
-  assert.equal(await page.locator('.city-board-wrap #workerDock [data-worker-id]').count(),3);
+  assert.equal(await page.locator('.city-board-wrap #workerDock [data-dock-worker]').count(),3);
   await page.screenshot({path:'test-results/hud-'+viewport.width+'.png'});
   // Real old delivery handlers inside the new shell. No demo state or injected
   // actions. Select source and target from existing UI, then reload actual save.
