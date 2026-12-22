@@ -78,10 +78,14 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   release.textContent='Эпицентр · '+$('.version-badge').textContent;
   $('#settingsDrawer .drawer-body').prepend(release);
   const sidebar=document.createElement('aside');sidebar.className='map-first-sidebar';sidebar.setAttribute('aria-label','Панель города');
-  sidebar.innerHTML='<div class="map-first-tabs"><button type="button" data-map-first-tab="actions" aria-pressed="true">Действия</button><button type="button" data-map-first-tab="details" aria-pressed="false">Объект</button><button type="button" id="mapFirstCollapse" aria-expanded="true">Свернуть ▾</button></div><div class="map-first-panel-scroll"><div class="map-first-actions"></div><div class="map-first-details" hidden></div></div><div class="map-first-footer" hidden></div>';
+  sidebar.innerHTML='<div class="map-first-tabs"><strong class="map-first-panel-caption">Действия</strong><button type="button" data-map-first-tab="actions" aria-pressed="true">← Действия</button><button type="button" data-map-first-tab="details" aria-pressed="false">Объект</button><div class="map-first-header-action" hidden></div><button type="button" id="mapFirstCollapse" aria-expanded="true" aria-label="Свернуть панель" title="Свернуть панель">⌄</button></div><div class="map-first-panel-scroll"><div class="map-first-actions"></div><div class="map-first-details" hidden></div></div><div class="map-first-footer" hidden></div><div class="map-first-turn-footer" hidden></div>';
   const actions=sidebar.querySelector('.map-first-actions'),details=sidebar.querySelector('.map-first-details'),scroll=sidebar.querySelector('.map-first-panel-scroll'),footer=sidebar.querySelector('.map-first-footer');
-  const nodes=[city.querySelector('.view-head'),$('#cityActions'),$('#constructionMode'),$('#deliveryPanel'),$('#standardProjects'),$('#resourceSupply')];
+  const nodes=[city.querySelector('.view-head'),$('#cityActions'),$('#constructionMode'),$('#deliveryPanel')];
   for(const el of nodes)actions.append(el);
+  const reference=document.createElement('details');reference.className='map-first-reference';
+  const refLabel=document.createElement('summary');refLabel.textContent='Проекты и цены ресурсов';
+  reference.append(refLabel,$('#standardProjects'),$('#resourceSupply'));actions.append(reference);
+  const caption=sidebar.querySelector('.map-first-panel-caption'),headerAction=sidebar.querySelector('.map-first-header-action'),turnFooter=sidebar.querySelector('.map-first-turn-footer');
   city.append(sidebar);
   const boardWrap=$('.city-board-wrap'),toolbar=$('.city-board-toolbar'),workerDock=$('#workerDock');
   // Reuse the original controls in the board's overlay (no duplicate buttons
@@ -97,8 +101,22 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   detail.textContent='+';detail.setAttribute('aria-label','Приблизить карту');
   const minus=document.createElement('button');minus.type='button';minus.id='mapZoomMinus';minus.textContent='−';minus.setAttribute('aria-label','Отдалить карту');zooms.insertBefore(minus,detail);
   const camera=createMapCamera($('#cityBoardScroll'),$('.city-board'),{fit,plus:detail,minus});
-  let tab='actions',collapsed=false,cityActive=false,lastDelivery=null,lastDetail=null;
-  const syncFooter=()=>{footer.hidden=collapsed||!footer.firstElementChild||footer.dataset.tab!==tab;};
+  let tab='actions',collapsed=false,cityActive=false,lastDelivery=null,lastDetail=null,operation=false;
+  const syncFooter=()=>{
+    footer.hidden=collapsed||!footer.firstElementChild||footer.dataset.tab!==tab;
+    turnFooter.hidden=collapsed||operation||!!lastDelivery||!footer.hidden||!turnFooter.firstElementChild;
+  };
+  function syncHeader(){
+    const step={source:'Источник',load:'Погрузка',route:'Маршрут',unload:'Разгрузка'}[lastDelivery];
+    caption.textContent=step||(tab==='details'?'Объект':'Действия');
+    sidebar.dataset.tab=tab;
+    headerAction.hidden=collapsed||!lastDelivery||!headerAction.firstElementChild;
+    const toggle=$('#mapFirstCollapse');
+    toggle.textContent=collapsed?'▸':'⌄';
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    const label=collapsed?'Развернуть панель':'Свернуть панель';
+    toggle.setAttribute('aria-label',label);toggle.title=label;
+  }
   const clearFooter=type=>{if(footer.dataset.tab===type){footer.replaceChildren();syncFooter();}};
   const mountFooter=(el,type)=>{if(el){footer.replaceChildren(el);footer.dataset.tab=type;syncFooter();}};
   function show(next,{expand=true,reset=false}={}){
@@ -108,7 +126,7 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
     for(const b of sidebar.querySelectorAll('[data-map-first-tab]'))b.setAttribute('aria-pressed',String(b.dataset.mapFirstTab===tab));
     sidebar.classList.toggle('collapsed',collapsed);
     city.classList.toggle('map-first-collapsed',collapsed);
-    const toggle=$('#mapFirstCollapse');toggle.textContent=collapsed?'Развернуть ▸':'Свернуть ▾';toggle.setAttribute('aria-expanded',String(!collapsed));syncFooter();
+    syncHeader();syncFooter();
   }
   sidebar.querySelectorAll('[data-map-first-tab]').forEach(b=>b.onclick=()=>{show(b.dataset.mapFirstTab);if(b.dataset.mapFirstTab==='details')onDetails();});
   $('#mapFirstCollapse').onclick=()=>{collapsed=!collapsed;show(tab,{expand:false});};
@@ -118,7 +136,7 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
     if(on){topbar.before(hud);hud.append(topbar,players);details.append(context);actions.prepend(dock);show('actions',{reset:true});requestAnimationFrame(()=>camera.resize());}
     else{hud.before(topbar,players);hud.remove();stage.append(context);workspace.before(dock);}
   }
-  function refresh(delivery){
+  function refresh(delivery,{busy=false}={}){
     if(!cityActive)return;
     const step=delivery?.step||null;
     const detail=delivery?[step,delivery.source?.id,delivery.focusTargetId,delivery.pickupOpen,delivery.pickupSource?.id,delivery.listOpen,delivery.routeListOpen,delivery.targetListOpen,delivery.routeDropOpen].join('|'):null;
@@ -129,7 +147,7 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
     city.classList.toggle('map-first-route-compact',compact);
     city.classList.toggle('map-first-delivery-expanded',!!delivery&&!compact);
     sidebar.dataset.deliveryStep=step||'';
-    lastDelivery=step;lastDetail=detail;syncFooter();
+    lastDelivery=step;lastDetail=detail;operation=busy;syncHeader();syncFooter();
   }
   function focus(kind,id,{zoomIn=true}={}){
     const attrs={worker:'data-worker-token',building:'data-construction-token',district:'data-district',node:'data-delivery-node',supplier:'data-delivery-supplier',plot:'data-plot-slot'};
@@ -137,5 +155,9 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
     // Render recreates the SVG tokens; resolve them at the next paint.
     requestAnimationFrame(()=>camera.focus($('.city-board').querySelector('['+attr+'="'+CSS.escape(String(id))+'"]'),{zoomIn}));
   }
-  return {setCity,refresh,show,focus,scroll,clearDeliveryFooter:()=>clearFooter('actions'),mountDeliveryFooter:el=>mountFooter(el,'actions'),clearContextFooter:()=>clearFooter('details'),mountContextFooter:el=>mountFooter(el,'details')};
+  return {setCity,refresh,show,focus,scroll,
+    mountTurnFooter:el=>{turnFooter.replaceChildren();if(el)turnFooter.append(el);syncFooter();},
+    clearDeliveryHeader:()=>{headerAction.replaceChildren();syncHeader();},
+    mountDeliveryHeader:el=>{if(el)headerAction.replaceChildren(el);syncHeader();},
+    clearDeliveryFooter:()=>clearFooter('actions'),mountDeliveryFooter:el=>mountFooter(el,'actions'),clearContextFooter:()=>clearFooter('details'),mountContextFooter:el=>mountFooter(el,'details')};
 }

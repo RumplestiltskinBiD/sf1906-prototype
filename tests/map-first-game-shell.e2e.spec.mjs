@@ -41,7 +41,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   const context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   const s=game();await seed(page,s);await page.goto(URL);
-  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.3');
   await expect(page.locator('[data-plot-slot]')).toHaveCount(70);
   await expect(page.locator('[data-worker-token]')).toHaveCount(9);
   await expect(page.locator('#workerDock')).toBeVisible();
@@ -96,7 +96,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   else await page.locator('#mapDistricts [data-district="'+district+'"] path').click({force:true});
   await expect.poll(async()=>JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(JSON.parse(await saved(page)).activationMainActionUsed).toBe(true);
-  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
+  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.3');
   expect(JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(await saved(page,LEGACY)).toBe(original);
   await page.screenshot({path:info.outputPath('real-shell-'+viewport.width+'.png')});
@@ -124,7 +124,7 @@ for(const viewport of [{width:393,height:670},{width:844,height:330}]){
   p.capital=146;p.prestige=108;p.influence=13;p.suspicion=3;p.bureauContracts=1;
   opponent.workers[2].jailed=true;opponent.workers[2].arrestedRound=1;opponent.workersLeft=2;
   await seed(page,s,KEY);await seed(page,s);await page.goto(URL);
-  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.3');
   const hud=page.locator('.map-first-hud'),landscape=viewport.width>viewport.height;
   await expect(hud).toBeVisible();await expect(hud.locator('.brand-block')).toBeHidden();
   await expect(hud.locator('#roundStat')).toBeVisible();await expect(hud.locator('#phaseStat')).toContainText('Развитие города');
@@ -156,7 +156,7 @@ for(const viewport of [{width:393,height:670},{width:844,height:330}]){
   await page.locator('#officeDrawer [data-close-drawer]').click();
   await page.locator('#settingsBtn').click();await expect(page.locator('#settingsDrawer')).toHaveClass(/open/);
   await expect(page.locator('#settingsDrawer .map-first-release')).toBeVisible();
-  await expect(page.locator('#settingsDrawer .map-first-release')).toHaveText('Эпицентр · E6.14 · UX 2.2');
+  await expect(page.locator('#settingsDrawer .map-first-release')).toHaveText('Эпицентр · E6.14 · UX 2.3');
   await page.locator('#settingsDrawer [data-close-drawer]').click();
   await page.locator('#helpBtn').click();await expect(page.locator('#toast')).toHaveClass(/show/);
   expect(await saved(page)).toBe(old);
@@ -179,7 +179,7 @@ for(const viewport of [{width:1366,height:768},{width:393,height:670},{width:844
   p.workers[1].districtId='outerrichmond';p.workers[1].used=true;
   p.workers[2].jailed=true;p.workers[2].arrestedRound=1;p.workersLeft=1;
   await seed(page,s,KEY);await seed(page,s);await page.goto(URL);
-  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.2');
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.3');
   const map=page.locator('#cityBoardScroll'),board=page.locator('.city-board'),legend=page.locator('#districtCounterLegend');
   const wrap=page.locator('.city-board-wrap'),risk=page.locator('#riskViewBtn');
   const selectors=['#mapZoomFit','#mapZoomMinus','#mapZoomDetail','#riskViewBtn','[data-dock-worker="P1W1"]','[data-dock-worker="P1W2"]','[data-dock-worker="P1W3"]'];
