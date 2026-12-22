@@ -15,7 +15,7 @@ function landText(check){
  return 'Земля: $'+check.landCost+suffix;
 }
 const slotKey=t=>t?.slot.id;
-export function createConstructionLab({getState,playerId,enter,leave,render,setStatus,districtName,pickWorker,onExecute}){
+export function createConstructionLab({getState,playerId,enter,leave,render,setStatus,districtName,pickWorker,focusMap,onExecute}){
  let projectId=null,target=null,listOpen=false,workerTrials=[],results=new Map();
  const state=()=>getState(),player=()=>state().players[playerId],project=id=>projectById(id,state());
  const projectIds=()=>[...new Set([...player().portfolio.filter(id=>!isStandardProject(id)),...STANDARD_PROJECTS.map(p=>p.id)])].filter(id=>project(id)&&!project(id).retired);
@@ -56,7 +56,7 @@ export function createConstructionLab({getState,playerId,enter,leave,render,setS
   reset();projectId=projectIds().includes(id)?id:null;target=at;enter();render();return true;
  }
  function selectProject(id){if(!projectIds().includes(id))return;projectId=id;listOpen=false;render();}
- function selectTarget(t){const resolved=resolveTarget(t);if(!resolved){setStatus('Этот участок недоступен.');return;}target=resolved;listOpen=false;render();}
+ function selectTarget(t,{fromList=false}={}){const resolved=resolveTarget(t);if(!resolved){setStatus('Этот участок недоступен.');return;}target=resolved;listOpen=false;render();if(fromList)focusMap(target.redevelopId?'building':'plot',target.redevelopId||slotKey(target));}
  function cancel(){reset();leave();render();setStatus('Строительство отменено. Деньги и проекты не изменились.');}
  function confirm(){
   if(!projectId||!target)return;
@@ -79,7 +79,7 @@ export function createConstructionLab({getState,playerId,enter,leave,render,setS
   const b=button('',()=>selectProject(id),{cls:'action-card build-project '+(r?.kind==='blocked'?'unavailable':'available'),attrs:{'data-build-project':id}});
   const main=node('span','build-project-copy');main.append(node('b','',p.name),node('small','',p.types?.join(' · ')||p.type));
   const stats=node('span','build-card-stats');stats.append(materialRow(p.materials),node('small','',p.prestige+' VP · доход $'+p.income));
-  main.append(stats);
+  main.append(stats);if(p.effect)main.append(node('small','build-card-effect',p.effect));
   if(r){
    main.append(priceLine(r.best));
    if(r.kind==='alternate')main.append(node('small','', 'Другой представитель'));
@@ -102,12 +102,13 @@ export function createConstructionLab({getState,playerId,enter,leave,render,setS
  function projectHeader(body,p){
   body.append(node('h2','',p.name));
   const row=node('div','build-materials');row.append(materialRow(p.materials),node('span','caption',p.prestige+' VP · доход $'+p.income));body.append(row);
+  if(p.effect){const d=node('details','project-description');d.append(node('summary','','Эффект здания'),node('p','',p.effect));body.append(d);}
  }
  function targetsList(body){
   const group=node('div','build-target-list');
   const possible=allTargets().map(t=>({t,r:evaluate(projectId,t)})).filter(x=>x.r.kind!=='blocked');
   for(const {t,r} of possible){
-   const b=button(targetLabel(t),()=>selectTarget(t),{cls:'action-card',attrs:{'data-build-target-list':slotKey(t)}});b.append(node('small','', '$'+r.best.cost+(r.kind==='alternate'?' · другой представитель':'')));group.append(b);
+   const b=button(targetLabel(t),()=>selectTarget(t,{fromList:true}),{cls:'action-card',attrs:{'data-build-target-list':slotKey(t)}});b.append(node('small','', '$'+r.best.cost+(r.kind==='alternate'?' · другой представитель':'')));group.append(b);
   }
   if(!possible.length)group.append(node('p','','Нет подходящих участков. Выберите другой проект.'));
   body.append(group);

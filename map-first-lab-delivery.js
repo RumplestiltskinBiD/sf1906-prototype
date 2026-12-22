@@ -3,7 +3,7 @@
 import {LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=physical-playtest-e614-r9';
 import {RESOURCE_COLORS} from './physical-tile-approved-icons.js';
 const TYPES=['Lumber','Masonry','Steel'];
-const labels={Lumber:'Дерево',Masonry:'Кладка',Steel:'Сталь'};
+const labels={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь'};
 const short={Lumber:'Д',Masonry:'К',Steel:'С'};
 const reasons={capital:'Недостаточно денег',unassigned:'Разгрузите весь груз',capacity:'Не более 3 кубиков одновременно','source-stock':'Груз закончился','target-capacity':'Нет места для этого груза','target-material':'Материал не нужен','target-route':'Цель не на маршруте','same-warehouse':'Нельзя вернуть груз в склад-источник','unload-before-pickup':'Груз нужно сначала погрузить','duplicate-pickup':'Источник уже использован на этой остановке','delivery-once-per-activation':'Доставка уже выполнена','not-active-player':'Нет доступной активации',route:'Выберите соседний район'};
 const same=(a,b)=>a?.kind===b?.kind&&a?.id===b?.id;
@@ -12,14 +12,18 @@ const remove=(arr,type)=>{const i=arr.indexOf(type);if(i>=0)arr.splice(i,1);};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
 const btn=(txt,fn,{id='',cls='',disabled=false,attr={}}={})=>{const b=el('button',cls,txt);b.type='button';if(id)b.id=id;b.disabled=disabled;for(const [k,v] of Object.entries(attr))b.setAttribute(k,v);b.addEventListener('click',fn);return b;};
 const cube=(type)=>{const chip=el('span','lab-cube cube-'+type,short[type]);chip.style.backgroundColor=RESOURCE_COLORS[type];chip.title=labels[type];return chip;};
-export function createDeliveryLab({getState,playerId,render,setStatus,enter,leave,onExecute,districtName}){
- let draft=null,view='sources',focus=null,extra=null,history=[],showNeighbors=false,showTargets=false,completed=null;
+export function createDeliveryLab({getState,playerId,render,setStatus,enter,leave,onExecute,districtName,focusMap}){
+ let draft=null,view='sources',focus=null,extra=null,history=[],showNeighbors=false,showTargets=false,showSources=false,routeExpanded=false,completed=null;
  const state=()=>getState(), con=id=>state().constructions.find(c=>c.id===id);
  const carrier=()=>deliveryHaulerProfiles(state())[0];
  const canStart=()=>canUseFreeAction(state(),playerId)&&state().lastDeliveryKey!==currentDeliveryKey(state(),playerId);
  const sourceInfo=source=>deliverySourceInfo(state(),playerId,source);
  const last=()=>draft?.route.at(-1);
  const routeIndex=()=>draft.route.length-1;
+ const compact=()=>view==='route'&&!focus&&!showNeighbors&&!showTargets&&!showSources&&!routeExpanded;
+ function clearRoutePanels(){showNeighbors=showTargets=showSources=routeExpanded=false;}
+ function toggleRouteDetails(){if(compact())routeExpanded=true;else{focus=null;clearRoutePanels();}render();}
+ function routeMap(){focus=null;clearRoutePanels();render();}
  const sources=()=>[
   ...LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),
   ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>({kind:'supplier',id:n.id})),
@@ -28,10 +32,10 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
  ].map(s=>({source:s,info:sourceInfo(s)})).filter(x=>x.info);
  const assigned=()=>draft?.drops.flatMap(d=>d.materials)||[];
  function aboard(){const cargo=deliveryAllCargo(draft);for(const t of assigned())remove(cargo,t);return cargo;}
- function snapshot(){return structuredClone({draft,view,focus,extra,showNeighbors,showTargets});}
+ function snapshot(){return structuredClone({draft,view,focus,extra,showNeighbors,showTargets,showSources,routeExpanded});}
  function remember(){history.push(snapshot());}
- function restore(s){({draft,view,focus,extra,showNeighbors,showTargets}=s);}
- function reset(){draft=null;view='sources';focus=null;extra=null;history=[];completed=null;showNeighbors=false;showTargets=false;}
+ function restore(s){({draft,view,focus,extra,showNeighbors,showTargets,showSources,routeExpanded}=s);}
+ function reset(){draft=null;view='sources';focus=null;extra=null;history=[];completed=null;clearRoutePanels();}
  function start(){if(!canStart()){setStatus('Доставка уже выполнена в этой активации.');return;}reset();enter();render();}
  function cancel(){reset();leave();render();setStatus('Доставка отменена. Деньги и ресурсы не изменились.');}
  function sourceRemaining(source,type){
@@ -52,16 +56,16 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
   if(!TYPES.some(t=>sourceRemaining(source,t)>0))return 'Нет груза';
   return '';
  }
- function selectSource(source){
+ function selectSource(source,{fromList=false}={}){
   const info=sourceInfo(source);if(!info)return;
   if(!canStart()){setStatus('Доставка уже выполнена в этой активации.');return;}
   if(!draft){
    if(!info.inventory.length){setStatus('В источнике нет груза.');return;}
-   reset();enter();draft={playerId,source:{...source},haulerId:carrier().id,cargo:[],route:[info.districtId],pickups:[],drops:[]};view='load';render();return;
+   reset();enter();draft={playerId,source:{...source},haulerId:carrier().id,cargo:[],route:[info.districtId],pickups:[],drops:[]};view='load';render();if(fromList)focusMap('source',source.id);return;
   }
   if(view==='load'&&same(source,draft.source)||view==='extra'&&same(source,extra?.source))return;
   const why=sourceStatus(source);if(why){setStatus(why);return;}
-  remember();extra={source:{...source},routeIndex:routeIndex(),cargo:[]};view='extra';focus=null;render();
+  remember();extra={source:{...source},routeIndex:routeIndex(),cargo:[]};view='extra';focus=null;clearRoutePanels();render();if(fromList)focusMap('source',source.id);
  }
  function canAdd(type){
   if(view==='load'){const info=sourceInfo(draft.source);return draft.cargo.length<carrier().capacity&&count(draft.cargo,type)<count(info.inventory,type);}
@@ -74,14 +78,14 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
   remember();if(add)cargo.push(type);else remove(cargo,type);render();
  }
  function next(){
-  if(view==='load'&&draft.cargo.length){remember();view='route';focus=null;render();}
-  else if(view==='extra'&&extra.cargo.length){remember();draft.pickups.push(extra);extra=null;view='route';focus=null;render();}
+  if(view==='load'&&draft.cargo.length){remember();view='route';focus=null;clearRoutePanels();render();}
+  else if(view==='extra'&&extra.cargo.length){remember();draft.pickups.push(extra);extra=null;view='route';focus=null;clearRoutePanels();render();}
  }
- function move(id){
+ function move(id,{fromList=false}={}){
   if(view!=='route')return;
   if(id===last())return;
   if(!deliveryNeighbors(last()).includes(id)){setStatus('Маршрут: выберите соседний район.');return;}
-  remember();draft.route.push(id);focus=null;showNeighbors=false;showTargets=false;render();
+  remember();draft.route.push(id);focus=null;clearRoutePanels();render();if(fromList)focusMap('district',id);
  }
  function dropsFor(id,kind){return draft.drops.filter(d=>d.id===id&&d.kind===kind).flatMap(d=>d.materials);}
  function targetKinds(c){
@@ -110,14 +114,16 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
   }
   return [];
  }
- function selectTarget(id){
+ function selectTarget(id,{fromList=false}={}){
   if(view!=='route')return false;
   const c=con(id);if(!c||!targetKinds(c).length){setStatus('Здесь нет подходящей точки разгрузки.');return true;}
   if(c.districtId!==last()){
    if(!deliveryNeighbors(last()).includes(c.districtId)){setStatus('Сначала проложите маршрут до '+districtName(c.districtId)+'.');return true;}
    remember();draft.route.push(c.districtId);
   }
-  focus=id;showTargets=false;render();return true;
+  focus=id;clearRoutePanels();render();
+  // Reframe after opening the unload panel; map taps keep the existing scale.
+  focusMap('building',id,{zoomIn:fromList});return true;
  }
  function addDrop(id,kind,type){
   const c=con(id);if(!c||!canDrop(c,kind,type))return;
@@ -153,7 +159,15 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
   const main=el('span');main.append(el('b','',info.name),el('small','',districtName(info.districtId)+(info.unlimited?' · безлимитно':info.inventory.length?' · '+info.inventory.length+' куб.':' · пусто')));
   b.append(main);const row=el('span','cube-row');for(const t of TYPES)if(info.inventory.includes(t))row.append(cube(t));b.append(row);return b;
  }
+ // Preserve scroll on repeated cargo edits at the same stop. New stops,
+ // sources and newly opened lists reset intentionally. Never scroll the page.
  function renderPanel(root){
+  const key=[view,view==='extra'?extra?.source.id:draft?.source.id,last(),focus,showNeighbors,showTargets,showSources,routeExpanded].join('|');
+  const previous=root.querySelector('.delivery-body'),offset=root.dataset.deliveryPanelKey===key?previous?.scrollTop||0:0;
+  renderPanelContent(root);root.dataset.deliveryPanelKey=key;
+  const body=root.querySelector('.delivery-body');if(body)body.scrollTop=offset;
+ }
+ function renderPanelContent(root){
   root.replaceChildren();root.classList.add('delivery-context');
   const body=el('div','delivery-body'),foot=el('div','delivery-foot');root.append(body,foot);
   if(view==='done'){
@@ -169,7 +183,7 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
   }
   const load=view==='load'||view==='extra',src=sourceInfo(view==='extra'?extra.source:draft.source);
   if(load){
-   body.append(el('h2','',src.name),el('div','caption',districtName(src.districtId)+' · '+carrier().name));
+   body.append(el('h2','delivery-load-title',src.name));
    const chosen=view==='extra'?extra.cargo:draft.cargo;
    body.append(cargoLine(view==='extra'?[...aboard(),...chosen]:chosen,'На борту '+(view==='extra'?aboard().length+chosen.length:chosen.length)+'/'+carrier().capacity));
    const controls=el('div','cargo-controls');
@@ -181,11 +195,11 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
     row.append(btn('−',()=>changeCargo(t,false),{disabled:!chosen.includes(t),attr:{'data-remove-cargo':t,'aria-label':'Убрать '+labels[t]}}),el('strong','',count(chosen,t)),btn('+',()=>changeCargo(t,true),{disabled:!canAdd(t),attr:{'data-add-cargo':t,'aria-label':'Погрузить '+labels[t]}}));
     controls.append(row);
    }
-   body.append(controls);foot.append(costLine(),btn(view==='extra'?'Погрузить и продолжить':'К маршруту',next,{id:'deliveryNext',cls:'primary',disabled:!chosen.length}),btn('Отмена',view==='extra'?()=>{extra=null;view='route';render();}:cancel,{id:'cancelDelivery'}));return;
+   body.append(controls,el('div','caption delivery-source-caption',districtName(src.districtId)+' · '+carrier().name));
+   const actions=el('div','delivery-action-row');actions.append(btn(view==='extra'?'Погрузить и продолжить':'К маршруту',next,{id:'deliveryNext',cls:'primary',disabled:!chosen.length}),btn('Отмена',view==='extra'?()=>{extra=null;view='route';clearRoutePanels();render();}:cancel,{id:'cancelDelivery'}));foot.append(costLine(),actions);return;
   }
-  body.append(el('h2','',districtName(last())));
-  const route=el('div','route-trail');for(const [i,d] of draft.route.entries()){if(i)route.append(el('span','','›'));route.append(el('span',i===draft.route.length-1?'current':'',districtName(d)));}body.append(route);
-  body.append(cargoLine(aboard(),'На борту '+aboard().length+'/'+carrier().capacity));
+  const heading=el('div','delivery-route-heading');heading.append(el('h2','',districtName(last())),cargoLine(aboard(),'На борту '+aboard().length+'/'+carrier().capacity));body.append(heading);
+  const route=el('div','route-trail');for(const [i,d] of draft.route.entries()){if(i)route.append(el('span','','›'));route.append(el('span',i===draft.route.length-1?'current':'',districtName(d)));}
   if(focus){
    const c=con(focus);if(c){const target=el('div','drop-target');target.append(el('h3','',projectById(c.projectId,state()).name));
     if(c.status==='under-construction'){const need=targetSummary(c);target.append(cargoLine(need,need.length?'Нужно на стройку':'Рецепт собран'));}
@@ -195,22 +209,30 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
     }
     body.append(target);
    }
-  }else body.append(el('p','','Нажмите соседний район на карте или подходящую стройку. Разгружайте груз и догружайте на остановках.'));
+  }
   const local=sources().filter(x=>x.info.districtId===last()&&!sourceStatus(x.source));
   const targets=state().constructions.filter(c=>(c.districtId===last()||deliveryNeighbors(last()).includes(c.districtId))&&targetKinds(c).length);
-  const toggles=el('div','delivery-toggles');
-  toggles.append(btn('Районы '+(showNeighbors?'▴':'▾'),()=>{showNeighbors=!showNeighbors;render();},{id:'deliveryNeighbors'}),btn('Разгрузка '+(showTargets?'▴':'▾'),()=>{showTargets=!showTargets;render();},{id:'deliveryTargets'}));
+  function toggleList(which){
+   const was={neighbors:showNeighbors,targets:showTargets,sources:showSources}[which];
+   focus=null;clearRoutePanels();
+   if(!was){if(which==='neighbors')showNeighbors=true;else if(which==='targets')showTargets=true;else showSources=true;}
+   render();
+  }
+  const toggles=el('div','delivery-toggles route-navigation');
+  toggles.append(btn('Районы '+(showNeighbors?'▴':'▾'),()=>toggleList('neighbors'),{id:'deliveryNeighbors'}),btn('Разгрузка '+(showTargets?'▴':'▾'),()=>toggleList('targets'),{id:'deliveryTargets'}));
+  if(local.length)toggles.append(btn('Догрузить '+(showSources?'▴':'▾'),()=>toggleList('sources'),{id:'deliverySourcesList'}));
+  if(focus)toggles.append(btn('К карте',routeMap,{id:'deliveryRouteMap'}));
   body.append(toggles);
-  if(showNeighbors){const list=el('div','route-choices');for(const id of deliveryNeighbors(last()))list.append(btn(districtName(id),()=>move(id),{attr:{'data-next-district':id}}));body.append(list);}
-  if(showTargets){const list=el('div','route-choices');for(const c of targets)list.append(btn(projectById(c.projectId,state()).name+' · '+districtName(c.districtId),()=>selectTarget(c.id),{attr:{'data-delivery-target-list':c.id}}));if(!targets.length)list.append(el('p','','Нет целей на этой или соседней остановке.'));body.append(list);}
-  if(local.length){const details=el('details','extra-sources');const sum=el('summary','','Догрузить здесь ('+local.length+')');details.append(sum);for(const item of local)details.append(sourceCard(item));body.append(details);}
+  if(showNeighbors){const list=el('div','route-choices');for(const id of deliveryNeighbors(last()))list.append(btn(districtName(id),()=>move(id,{fromList:true}),{attr:{'data-next-district':id}}));body.append(list);}
+  if(showTargets){const list=el('div','route-choices');for(const c of targets)list.append(btn(projectById(c.projectId,state()).name+' · '+districtName(c.districtId),()=>selectTarget(c.id,{fromList:true}),{attr:{'data-delivery-target-list':c.id}}));if(!targets.length)list.append(el('p','','Нет целей на этой или соседней остановке.'));body.append(list);}
+  if(showSources){const list=el('div','extra-sources');for(const item of local)list.append(sourceCard(item));body.append(list);}
+  const trace=el('div','delivery-route-history');trace.append(route);body.append(trace);
   const q=check();
   foot.append(costLine());
   if(!q?.ok&&aboard().length===0)foot.append(el('div','delivery-error',reasons[q?.reason]||'Маршрут недопустим'));
-  if(aboard().length)foot.append(el('div','caption','Осталось разгрузить: '+aboard().length));
-  foot.append(btn('Подтвердить рейс',confirm,{id:'confirmDeliveryLab',cls:'primary',disabled:!q?.ok}));
-  const row=el('div','delivery-toggles');row.append(btn('↶ Шаг',undoDraft,{id:'undoDeliveryStep',disabled:!history.length}),btn('Отмена',cancel,{id:'cancelDelivery'}));foot.append(row);
+  const row=el('div','delivery-action-row');row.append(btn('Подтвердить рейс',confirm,{id:'confirmDeliveryLab',cls:'primary',disabled:!q?.ok}),btn('↶',undoDraft,{id:'undoDeliveryStep',disabled:!history.length,attr:{'aria-label':'Отменить шаг рейса','title':'Отменить шаг рейса'}}),btn('Отмена',cancel,{id:'cancelDelivery'}));foot.append(row);
  }
- return {start,cancel,reset,selectSource,selectTarget,move,renderPanel,sourceStatus,sources,canStart,targetKinds,
+ return {start,cancel,reset,selectSource,selectTarget,move,renderPanel,sourceStatus,sources,canStart,targetKinds,toggleRouteDetails,
+  get compact(){return compact();},
   get view(){return view;},get draft(){return draft;},get focus(){return focus;},get last(){return last();},get extra(){return extra;},get neighbors(){return draft&&view==='route'?deliveryNeighbors(last()):[];},get activeDraft(){return !!draft;},get done(){return view==='done';}};
 }

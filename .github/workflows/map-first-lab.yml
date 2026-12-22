@@ -18,7 +18,7 @@ jobs:
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: npm run test:core
-      - run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/map-first-lab-construction.e2e.spec.mjs tests/physical-playtest-e614.e2e.spec.mjs
+      - run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/map-first-lab-construction.e2e.spec.mjs tests/map-first-lab-usability.e2e.spec.mjs tests/physical-playtest-e614.e2e.spec.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
