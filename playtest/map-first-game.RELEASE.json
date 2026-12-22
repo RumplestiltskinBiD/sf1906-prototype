@@ -1,13 +1,13 @@
 {
-  "sourceCommit": "698825c9ef1dc1feb7b1bd00b1ef73faac1da6cb",
-  "sourcePR": 288,
-  "sourceFullRegressionCommit": "68e1e7730c442ebfa9126a97046cf467f33ba07e",
-  "sourceFullRegressionRun": 51031187968,
-  "previousPublication": "93591d2d764b4b160f2dbe2a9e2dd31885808870",
-  "stage": 1,
-  "version": "E6.14 · UX 1",
+  "sourceCommit": "391a3cbfb09cfb97009b83cbbdd7da5008f589de",
+  "sourcePR": 290,
+  "previousPublication": "24ca9122b6dce259a01f8ddee65d908ffda70b77",
+  "stage": 2,
+  "version": "E6.14 · UX 2",
   "entry": "map-first-game.html?playtest=physical&layout=e614&ui=map-first",
   "storageKey": "sf1906_physical_playtest_e614_map_first_v1",
   "originalStorageKey": "sf1906_physical_playtest_e614_v1",
-  "note": "Independent real-game presentation preview. Original game, map, old save and UX 3.1 lab unchanged. Existing actions remain on canonical game handlers. Only opt-in CSS and its test changed after full regression."
+  "note": "Same independent UX save, contextual map actions, exact plots, fixed delivery footer. Main, original E6.14, map, lab and rules unchanged.",
+  "sourceFullRegressionCommit": "f3a3b2da5cf91e789958eea0ac194249c839fcf2",
+  "sourceFullRegressionRun": 51036976479
 }
