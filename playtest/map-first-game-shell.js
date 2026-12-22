@@ -66,6 +66,13 @@ export function createMapCamera(viewport, board, buttons) {
 
 export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   const $=s=>document.querySelector(s),city=$('#cityView'),stage=$('.main-stage'),context=$('#contextPanel'),dock=$('#mobileActionDock'),workspace=$('.workspace');
+  // Only when City is open: group the two existing HUD nodes, without changing
+  // their handlers or making a second copy of player/round state.
+  const topbar=$('.topbar'),players=$('#playersBar'),hud=document.createElement('div');
+  hud.className='map-first-hud';
+  const release=document.createElement('p');release.className='map-first-release';
+  release.textContent='Эпицентр · '+$('.version-badge').textContent;
+  $('#settingsDrawer .drawer-body').prepend(release);
   const sidebar=document.createElement('aside');sidebar.className='map-first-sidebar';sidebar.setAttribute('aria-label','Панель города');
   sidebar.innerHTML='<div class="map-first-tabs"><button type="button" data-map-first-tab="actions" aria-pressed="true">Действия</button><button type="button" data-map-first-tab="details" aria-pressed="false">Объект</button><button type="button" id="mapFirstCollapse" aria-expanded="true">Свернуть ▾</button></div><div class="map-first-panel-scroll"><div class="map-first-actions"></div><div class="map-first-details" hidden></div></div><div class="map-first-footer" hidden></div>';
   const actions=sidebar.querySelector('.map-first-actions'),details=sidebar.querySelector('.map-first-details'),scroll=sidebar.querySelector('.map-first-panel-scroll'),footer=sidebar.querySelector('.map-first-footer');
@@ -95,8 +102,8 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   function setCity(on){
     if(on===cityActive)return;
     cityActive=on;document.body.classList.toggle('map-first-city',on);
-    if(on){details.append(context);actions.prepend(dock);show('actions',{reset:true});requestAnimationFrame(()=>camera.resize());}
-    else{stage.append(context);workspace.before(dock);}
+    if(on){topbar.before(hud);hud.append(topbar,players);details.append(context);actions.prepend(dock);show('actions',{reset:true});requestAnimationFrame(()=>camera.resize());}
+    else{hud.before(topbar,players);hud.remove();stage.append(context);workspace.before(dock);}
   }
   function refresh(delivery){
     if(!cityActive)return;

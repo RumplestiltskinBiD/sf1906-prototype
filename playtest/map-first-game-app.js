@@ -27,7 +27,7 @@ const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
 const MAP_FIRST_MODE=E614_MODE&&PLAYTEST_PARAMS.get('ui')==='map-first';
-const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2'):null;
+const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.1'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
 const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=stock-cubes-1'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
@@ -56,9 +56,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · E6.14 · UX Игра 2';
+  document.title='Эпицентр · E6.14 · UX 2.1';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='E6.14 · UX 2';badge.title='Отдельная тестовая партия · исходное сохранение не изменяется';}
+  if(badge){badge.textContent='E6.14 · UX 2.1';badge.title='Отдельная тестовая партия · исходное сохранение не изменяется';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -886,9 +886,10 @@ const topH=Math.ceil(top.getBoundingClientRect().height);
 const playersH=Math.ceil(players.getBoundingClientRect().height);
 const newsH=Math.ceil(news?.getBoundingClientRect().height||0);
 const actionsH=isMobile()?Math.ceil(mobileActions?.getBoundingClientRect().height||0):0;
+const hudH=document.body.classList.contains('map-first-city')?Math.ceil($('.map-first-hud')?.getBoundingClientRect().height||topH+playersH):topH+playersH;
 document.documentElement.style.setProperty('--topbar-h',topH+'px');
-document.documentElement.style.setProperty('--news-top-h',(topH+playersH)+'px');
-document.documentElement.style.setProperty('--hud-stack-h',(topH+playersH+newsH+actionsH)+'px');
+document.documentElement.style.setProperty('--news-top-h',hudH+'px');
+document.documentElement.style.setProperty('--hud-stack-h',(hudH+newsH+actionsH)+'px');
 }
 function showObjectsOnMap(playerId){
 overviewPlayerId=playerId===currentDeveloper(state)?null:playerId;
@@ -3048,7 +3049,7 @@ $('#phaseStat').textContent=state.phase==='draft'?'Стартовый драфт
 const arrestedWorkerIcon='<svg class="arrested-worker-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="7.5" height="9.5" rx="3.3"/><rect x="14" y="4" width="7.5" height="9.5" rx="3.3"/><path d="M3.4 10.4h5.7M14.9 10.4h5.7M6.25 13.5v2.9l3.4 2.8 2.35-1.8 2.35 1.8 3.4-2.8v-2.9"/><path d="M9.6 19.2h4.8"/></svg>';
 // D1: derive the compact player indicator from the existing saved C1.1 state.
 function suspicionStars(level){return '★'.repeat(level)+'☆'.repeat(3-level);}
-function suspicionBadge(level){return '<span class="suspicion-stars" data-suspicion-level="'+level+'" role="img" aria-label="Подозрение: '+level+' из 3" title="Подозрение: '+level+' из 3 · подробности в Офисе">'+suspicionStars(level)+'</span>';}
+function suspicionBadge(level,countOnly=false){return '<span class="suspicion-stars" data-suspicion-level="'+level+'" role="img" aria-label="Подозрение: '+level+' из 3" title="Подозрение: '+level+' из 3 · подробности в Офисе">'+(countOnly?(level?'★':'☆')+level:suspicionStars(level))+'</span>';}
 function renderPlayers(){
   const el=$('#playersBar');el.innerHTML='';
   const cd=currentDeclarer(state),dev=currentDeveloper(state),overviewPid=state.view==='city'?currentOverviewPlayerId():null,order=turnOrder(state),compact=isMobile();
@@ -3061,7 +3062,7 @@ function renderPlayers(){
     pill.dataset.office=i;
     const debt=(p.loans||[]).length,orderPos=Math.max(0,order.indexOf(p.id))+1,upkeep=constructionUpkeepDue(state,p.id);
     const workers=playerWorkers(state,p.id),jailed=workers.filter(w=>w.jailed).length,free=p.workersLeft??0;
-    const suspicion=normalizeSuspicion(p.suspicion),stars=suspicionBadge(suspicion);
+    const suspicion=normalizeSuspicion(p.suspicion),stars=suspicionBadge(suspicion,MAP_FIRST_MODE&&state.view==='city'&&compact);
     const workerPlaces=[...new Set(workers.filter(w=>!w.jailed).map(w=>districtById(w.districtId)?.name).filter(Boolean))];
     const activeEffect=dev===i&&(state.procurementRemaining||0)>0?'Закупка ×'+state.procurementRemaining:'';
     const hasBureauContract=E614_MODE&&(p.bureauContracts||0)>0;
@@ -5202,6 +5203,7 @@ $$('[data-district]').forEach(g=>g.onclick=()=>handleMapDistrictClick(g.dataset.
 window.addEventListener('resize',()=>{if(!isMobile())mobileContextOpen=false;syncMobileContext();syncMapZoom();renderDistrictCounters();syncStickyLayout();});
 if(MAP_FIRST_MODE){
   mapFirstShell=mapFirstModule.setupMapFirstGameShell({onDetails:renderContext});
+  matchMedia('(max-width:640px), (max-height:500px) and (max-width:960px)').addEventListener('change',()=>{renderPlayers();syncStickyLayout();});
   const link=document.createElement('a');link.className='secondary-btn full link-btn';link.href='./index.html?playtest=physical&layout=e614';link.textContent='Открыть исходный плейтест E6.14';
   $('#settingsDrawer .drawer-actions').prepend(link);
 }
