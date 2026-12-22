@@ -248,7 +248,7 @@ function renderContext(){
  const el=$('contextBody'),context=$('context');el.classList.toggle('delivery-context',mode==='delivery');el.classList.toggle('construction-context',mode==='build');
  context.classList.toggle('route-compact',mode==='delivery'&&delivery.compact);
  context.dataset.deliveryView=mode==='delivery'?delivery.view:'';context.dataset.deliveryFocus=mode==='delivery'&&delivery.focus?'true':'';
- if(!collapsed){$('collapse').textContent=mode==='delivery'&&delivery.compact?'Подробнее ▸':'Свернуть ▾';$('collapse').setAttribute('aria-expanded',String(!(mode==='delivery'&&delivery.compact)));$('collapse').setAttribute('aria-label',mode==='delivery'&&delivery.compact?'Развернуть панель маршрута':'Свернуть панель');}
+ if(!collapsed){$('collapse').textContent=mode==='delivery'&&delivery.view==='route'?(delivery.compact?'Подробнее ▸':'К карте ▴'):'Свернуть ▾';$('collapse').setAttribute('aria-expanded',String(!(mode==='delivery'&&delivery.compact)));$('collapse').setAttribute('aria-label',mode==='delivery'&&delivery.view==='route'?(delivery.compact?'Развернуть панель маршрута':'Вернуться к карте'):'Свернуть панель');}
  if(mode==='build'){$('contextLabel').textContent='Строительство';build.renderPanel(el);return;}
  if(mode==='delivery'){$('contextLabel').textContent='Доставка';delivery.renderPanel(el);return;}
  $('contextLabel').textContent=mode==='list'?'Доступные действия':mode==='building'?'Выбранное здание':'Посещение';

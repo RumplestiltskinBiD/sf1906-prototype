@@ -31,6 +31,19 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   await p.locator('#mapViewport').evaluate(v=>{v.scrollLeft=v.scrollWidth*.28;v.scrollTop=v.scrollHeight*.24;});const before=await camera(p);
   await plus(p).click();const after=await camera(p);expect(after.x).toBeCloseTo(before.x,2);expect(after.y).toBeCloseTo(before.y,2);
   await p.locator('#minus').click();const smaller=await camera(p);expect(smaller.x).toBeCloseTo(before.x,2);expect(smaller.y).toBeCloseTo(before.y,2);
+  if(mobile){
+   // Real two-finger gesture in a touch-enabled Chromium context. The same
+   // map point stays under the midpoint of the two touches.
+   const cdp=await context.newCDPSession(p),r=await p.locator('#mapViewport').boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+   const beforePinch=await camera(p);
+   const points=d=>[{x:x-d,y,id:0},{x:x+d,y,id:1}];
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points(30)});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points(40)});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points(48)});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await expect.poll(async()=> (await camera(p)).w).toBeGreaterThan(beforePinch.w*1.25);
+   const afterPinch=await camera(p);expect(afterPinch.x).toBeCloseTo(beforePinch.x,2);expect(afterPinch.y).toBeCloseTo(beforePinch.y,2);
+  }
   await p.locator('#workers button').nth(2).click();await centered(p,'[data-map-worker="P1W3"]');
   await p.locator('#actions').click();await p.locator('[data-choose-building="bureau"]').click();await centered(p,'[data-building="bureau"]');await expect(p.locator('.building-info')).toContainText('Макс. 1 контракт');
   await p.locator('#deliveryBtn').click();await p.locator('[data-delivery-source-list="pacificmail"]').click();await centered(p,'[data-lab-source="pacificmail"]');
@@ -62,6 +75,7 @@ for(const viewport of [{width:390,height:844},{width:932,height:430}]){
    const selector='[data-unload="'+t+'"][data-target-kind="warehouse"]';await insidePanel(p,selector);await p.locator(selector).tap();await insidePanel(p,selector);expect(await p.locator('.delivery-body').evaluate(el=>el.scrollTop)).toBe(0);
   }
   await expect(p.locator('#confirmDeliveryLab')).toBeEnabled();await expect(p.locator('.quote-total')).toHaveText('Итого $7');
+  expect(await p.locator('.route-navigation button').evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1))).toBeTruthy();
   await p.screenshot({path:info.outputPath('touch-unload-'+viewport.width+'.png')});await p.locator('#confirmDeliveryLab').tap();
   await expect(p.locator('[data-player="0"] strong')).toHaveText('$7');await expect(p.locator('.delivery-body')).toContainText('3 куб.');
   await context.close();

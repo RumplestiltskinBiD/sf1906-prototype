@@ -23,7 +23,6 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
  const compact=()=>view==='route'&&!focus&&!showNeighbors&&!showTargets&&!showSources&&!routeExpanded;
  function clearRoutePanels(){showNeighbors=showTargets=showSources=routeExpanded=false;}
  function toggleRouteDetails(){if(compact())routeExpanded=true;else{focus=null;clearRoutePanels();}render();}
- function routeMap(){focus=null;clearRoutePanels();render();}
  const sources=()=>[
   ...LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),
   ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>({kind:'supplier',id:n.id})),
@@ -221,7 +220,6 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
   const toggles=el('div','delivery-toggles route-navigation');
   toggles.append(btn('Районы '+(showNeighbors?'▴':'▾'),()=>toggleList('neighbors'),{id:'deliveryNeighbors'}),btn('Разгрузка '+(showTargets?'▴':'▾'),()=>toggleList('targets'),{id:'deliveryTargets'}));
   if(local.length)toggles.append(btn('Догрузить '+(showSources?'▴':'▾'),()=>toggleList('sources'),{id:'deliverySourcesList'}));
-  if(focus)toggles.append(btn('К карте',routeMap,{id:'deliveryRouteMap'}));
   body.append(toggles);
   if(showNeighbors){const list=el('div','route-choices');for(const id of deliveryNeighbors(last()))list.append(btn(districtName(id),()=>move(id,{fromList:true}),{attr:{'data-next-district':id}}));body.append(list);}
   if(showTargets){const list=el('div','route-choices');for(const c of targets)list.append(btn(projectById(c.projectId,state()).name+' · '+districtName(c.districtId),()=>selectTarget(c.id,{fromList:true}),{attr:{'data-delivery-target-list':c.id}}));if(!targets.length)list.append(el('p','','Нет целей на этой или соседней остановке.'));body.append(list);}
