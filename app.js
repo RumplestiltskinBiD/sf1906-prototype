@@ -26,13 +26,16 @@ import {RESEARCH_CARDS} from './research-cards.js';
 const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
+const MAP_FIRST_MODE=E614_MODE&&PLAYTEST_PARAMS.get('ui')==='map-first';
+const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=1'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
 const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=stock-cubes-1'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
 const STABLE_STORAGE_KEY='sf1906_phase1_ui_v030a';
-const STORAGE_KEY=E614_MODE?'sf1906_physical_playtest_e614_v1':PHYSICAL_PLAYTEST?'sf1906_physical_playtest_v1':STABLE_STORAGE_KEY;
+const E614_STORAGE_KEY='sf1906_physical_playtest_e614_v1';
+const STORAGE_KEY=MAP_FIRST_MODE?'sf1906_physical_playtest_e614_map_first_v1':E614_MODE?E614_STORAGE_KEY:PHYSICAL_PLAYTEST?'sf1906_physical_playtest_v1':STABLE_STORAGE_KEY;
 const STABLE_LEGACY_STORAGE_KEYS=['sf1906_phase1_ui_v028','sf1906_phase1_ui_v027','sf1906_phase1_ui_v026','sf1906_phase1_ui_v025','sf1906_phase1_ui_v024','sf1906_phase1_ui_v023','sf1906_phase1_ui_v022','sf1906_phase1_ui_v021','sf1906_phase1_ui_v020','sf1906_phase1_ui_v0192','sf1906_phase1_ui_v0191','sf1906_phase1_ui_v019','sf1906_phase1_ui_v018','sf1906_phase1_ui_v017','sf1906_phase1_ui_v0166','sf1906_phase1_ui_v0165'];
 const LEGACY_STORAGE_KEYS=PHYSICAL_PLAYTEST?[]:STABLE_LEGACY_STORAGE_KEYS;
 if(PHYSICAL_PLAYTEST){
@@ -51,6 +54,13 @@ if(PHYSICAL_PLAYTEST){
     }
   }
 }
+if(MAP_FIRST_MODE){
+  document.body.classList.add('map-first-game');
+  document.title='Эпицентр · E6.14 · UX Игра 1';
+  const badge=document.querySelector('.version-badge');
+  if(badge){badge.textContent='E6.14 · UX 1';badge.title='Отдельная тестовая партия · исходное сохранение не изменяется';}
+}
+let mapFirstShell=null;
 let state=loadState();
 let inspectedOffice=0;
 let pendingBidReveal=false;
@@ -139,6 +149,9 @@ function showPlaytestLoadError(error){
 function loadState(){
 try{
 let raw=localStorage.getItem(STORAGE_KEY);
+// The independent real-game UX starts with a read-only copy of an existing
+// E6.14 save, if present. All migration/writes below use STORAGE_KEY only.
+if(MAP_FIRST_MODE&&raw===null)raw=localStorage.getItem(E614_STORAGE_KEY);
 let importingLegacy=false;
 if(PHYSICAL_PLAYTEST?raw===null:!raw){
   if(PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('import')==='legacy'){
@@ -636,7 +649,7 @@ return parsed;
 function isMobile(){return window.matchMedia('(max-width:640px), (max-height:500px) and (max-width:960px)').matches;}
 function closeMobileContext(){mobileContextOpen=false;syncMobileContext();}
 function syncMobileContext(){
-const open=isMobile()&&mobileContextOpen;
+const open=(!mapFirstShell||state.view!=='city')&&isMobile()&&mobileContextOpen;
 $('#contextPanel')?.classList.toggle('mobile-open',open);
 document.body.classList.toggle('context-open',open);
 }
@@ -881,9 +894,10 @@ focusedConstructionId=null;
 state.view='city';
 closeDrawers();closeMobileContext();
 render();
-requestAnimationFrame(()=>$('#cityBoardScroll')?.scrollIntoView({behavior:'smooth',block:'center'}));
+if(!mapFirstShell)requestAnimationFrame(()=>$('#cityBoardScroll')?.scrollIntoView({behavior:'smooth',block:'center'}));
 }
 function focusDeliveryMap({detail=false,districtId=null}={}){
+if(mapFirstShell){if(districtId)mapFirstShell.focus('district',districtId);return;}
 if(!isMobile())return;
 mobileMapDetail=!!detail;
 syncMapZoom();
@@ -893,6 +907,7 @@ $('#cityBoardScroll')?.scrollIntoView({behavior:'smooth',block:'center'});
 });
 }
 function focusMapOnDistrict(districtId){
+if(mapFirstShell){mapFirstShell.focus('district',districtId);return;}
 const scroll=$('#cityBoardScroll'),svg=$('.city-board');
 if(!scroll||!svg)return;
 if(isMobile()){mobileMapDetail=true;syncMapZoom();}
@@ -913,7 +928,7 @@ const targetDocumentY=window.scrollY+rect.top+pos[1]*scale;
 window.scrollTo({top:Math.max(0,targetDocumentY-viewportCenter),behavior:'smooth'});
 });
 }
-function focusConstruction(constructionId){
+function focusConstruction(constructionId,{fromList=true}={}){
 const con=(state.constructions||[]).find(x=>x.id===constructionId);if(!con)return;
 overviewPlayerId=con.playerId===currentDeveloper(state)?null:con.playerId;
 focusedConstructionId=constructionId;
@@ -921,7 +936,8 @@ state.view='city';
 state.selectedDistrictId=con.districtId;
 if(isMobile())mobileContextOpen=true;
 render();
-requestAnimationFrame(()=>focusMapOnDistrict(con.districtId));
+if(mapFirstShell){mapFirstShell.show('details',{reset:true});renderContext();if(fromList)mapFirstShell.focus('building',constructionId);}
+else requestAnimationFrame(()=>focusMapOnDistrict(con.districtId));
 setTimeout(()=>document.querySelector('[data-construction-token="'+constructionId+'"]')?.classList.remove('focus-pulse'),1700);
 }
 function resourcePills(materials,delivered=[]){
@@ -960,12 +976,13 @@ closeDrawers();closeMobileContext();render();
 focusDeliveryMap({detail:false});
 }
 function cancelDeliveryFlow(){deliveryDraft=null;document.body.classList.remove('delivery-active');render();}
-function chooseDeliverySource(source){
+function chooseDeliverySource(source,{fromList=false}={}){
 if(deliveryDraft?.step!=='source')return;
 const info=deliverySourceInfo(state,deliveryDraft.playerId,source);
 if(!info?.inventory?.length){showToast('В этом источнике нет ресурсов');return;}
 deliveryDraft.source={kind:source.kind,id:source.id};deliveryDraft.step='load';deliveryDraft.haulerId=E614_MODE?availableDeliveryHaulers(state)[0].id:null;
 deliveryDraft.cargo=source.kind==='stolen'?[...info.inventory]:[];deliveryDraft.pickups=[];deliveryDraft.pickupSource=null;deliveryDraft.pickupOpen=false;deliveryDraft.route=[];deliveryDraft.drops=[];deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();
+if(mapFirstShell&&fromList)mapFirstShell.focus(source.kind==='node'||source.kind==='stolen'?'node':source.kind==='supplier'?'supplier':'building',source.id);
 }
 function chooseDeliveryHauler(id){
 if(deliveryDraft?.step!=='load')return;
@@ -989,7 +1006,7 @@ function beginDeliveryRoute(){
 if(!deliveryDraft?.haulerId||!deliveryDraft.cargo.length){showToast(E614_MODE?'Выберите груз':'Выберите перевозчика и груз');return;}
 const src=deliverySourceInfo(state,deliveryDraft.playerId,deliveryDraft.source);if(!src)return;
 deliveryDraft.step='route';deliveryDraft.route=[src.districtId];deliveryDraft.drops=[];deliveryDraft.listOpen=false;deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();
-if(isMobile())focusMapOnDistrict(src.districtId);
+if(!mapFirstShell&&isMobile())focusMapOnDistrict(src.districtId);
 }
 
 function deliveryTargetDistrict(drop){
@@ -1102,12 +1119,12 @@ function routeEarlyUnloadHtml(){
   }
   return html+'</div>';
 }
-function addDeliveryRouteDistrict(id){
+function addDeliveryRouteDistrict(id,{fromList=false}={}){
 if(deliveryDraft?.step!=='route')return false;
 const last=deliveryDraft.route[deliveryDraft.route.length-1];
 if(id===last){showToast('Вы уже в этом районе — выберите точку разгрузки в панели доставки');return true;}
 if(!deliveryNeighbors(last).includes(id)){showToast(id==='park'?'Через Golden Gate Park груз не едет':'Чтобы ехать дальше, выберите соседний район');return true;}
-deliveryDraft.route.push(id);deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;deliveryDraft.routeDropOpen=false;deliveryDraft.listOpen=false;deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();if(isMobile())focusMapOnDistrict(id);return true;
+deliveryDraft.route.push(id);deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;deliveryDraft.routeDropOpen=false;deliveryDraft.listOpen=false;deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();if(mapFirstShell){if(fromList)mapFirstShell.focus('district',id);}else if(isMobile())focusMapOnDistrict(id);return true;
 }
 function undoDeliveryRoute(){
 if(deliveryDraft?.step!=='route'||deliveryDraft.route.length<=1)return;
@@ -1488,19 +1505,19 @@ $('#contrabandArrestChoice')?.addEventListener('change',e=>{deliveryDraft.arrest
 $('#cancelDelivery')?.addEventListener('click',cancelDeliveryFlow);
 $('#deliveryShowSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=true;renderDeliveryPanel();});
 $('#deliveryHideSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=false;renderDeliveryPanel();focusDeliveryMap({detail:false});});
-$$('[data-ds-stolen]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'stolen',id:b.dataset.dsStolen}));
-$$('[data-ds-node]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'node',id:b.dataset.dsNode}));
-$$('[data-ds-supplier]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'supplier',id:b.dataset.dsSupplier}));
-$$('[data-ds-wh]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'warehouse',id:b.dataset.dsWh}));
-$$('[data-ds-plant]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'industry',id:b.dataset.dsPlant}));
-$$('[data-ds-goods]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'goods',id:b.dataset.dsGoods}));
-$$('[data-ds-contraband]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'contraband',id:b.dataset.dsContraband}));
+$$('[data-ds-stolen]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'stolen',id:b.dataset.dsStolen},{fromList:true}));
+$$('[data-ds-node]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'node',id:b.dataset.dsNode},{fromList:true}));
+$$('[data-ds-supplier]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'supplier',id:b.dataset.dsSupplier},{fromList:true}));
+$$('[data-ds-wh]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'warehouse',id:b.dataset.dsWh},{fromList:true}));
+$$('[data-ds-plant]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'industry',id:b.dataset.dsPlant},{fromList:true}));
+$$('[data-ds-goods]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'goods',id:b.dataset.dsGoods},{fromList:true}));
+$$('[data-ds-contraband]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'contraband',id:b.dataset.dsContraband},{fromList:true}));
 $$('[data-hauler]').forEach(b=>b.onclick=()=>chooseDeliveryHauler(b.dataset.hauler));
 $$('[data-load]').forEach(b=>b.onclick=()=>addDeliveryCargo(b.dataset.load));
 $('#clearCargo')?.addEventListener('click',clearDeliveryCargo);
 $('#deliveryBackSource')?.addEventListener('click',()=>{deliveryDraft.step='source';deliveryDraft.source=null;deliveryDraft.haulerId=null;deliveryDraft.cargo=[];deliveryDraft.listOpen=false;deliveryDraft.focusTargetId=null;render();focusDeliveryMap({detail:false});});
 $('#deliveryBeginRoute')?.addEventListener('click',beginDeliveryRoute);
-$$('[data-route-next]').forEach(b=>b.onclick=()=>addDeliveryRouteDistrict(b.dataset.routeNext));
+$$('[data-route-next]').forEach(b=>b.onclick=()=>addDeliveryRouteDistrict(b.dataset.routeNext,{fromList:true}));
 $('#deliveryUndoRoute')?.addEventListener('click',()=>{undoDeliveryRoute();if(isMobile()&&deliveryDraft?.route?.length)focusMapOnDistrict(deliveryDraft.route.at(-1));});
 $('#deliveryLockRoute')?.addEventListener('click',confirmDeliveryRoute);
 $('#deliveryBackRoute')?.addEventListener('click',backToDeliveryRoute);
@@ -1520,6 +1537,7 @@ $$('[data-delivery-unload-target]').forEach(b=>b.onclick=()=>{
   const target=deliveryRouteTargets().find(t=>t.id===b.dataset.deliveryUnloadTarget);
   if(!target||!deliveryTargetAcceptsAny(target))return;
   deliveryDraft.focusTargetId=target.id;deliveryDraft.targetListOpen=false;render();
+  mapFirstShell?.focus(target.kind==='e03-aid'?'district':'building',target.id);
 });
 $('#deliveryShowPickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=true;deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;render();});
 $('#deliveryHidePickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
@@ -2992,9 +3010,12 @@ function renderNewProjectDecisions(){
  }
 }
 function render(){
+mapFirstShell?.setCity(state.view==='city');
+const oldPanelScroll=mapFirstShell?.scroll.scrollTop;
 if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
 saveState();
 renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
+if(mapFirstShell){mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft?.step||null);}
 if(state.phase==='bids'&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
 }
 function renderTop(){
@@ -3102,7 +3123,7 @@ el.innerHTML='<div class="mobile-object-owner"><span class="player-dot '+p.key+'
 $$('[data-mobile-object]').forEach(b=>b.onclick=()=>focusConstruction(b.dataset.mobileObject));
 $('#mobileObjectsBack')?.addEventListener('click',()=>{overviewPlayerId=null;focusedConstructionId=null;renderPlayers();renderCityOverview();renderMobileObjectStrip();});
 }
-function setView(view){state.view=view;$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');saveState();renderContext();renderDistrictCounters();if(E614_MODE&&view==='city')renderE614Workers();}
+function setView(view){state.view=view;mapFirstShell?.setCity(view==='city');$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');saveState();renderContext();renderDistrictCounters();if(E614_MODE&&view==='city')renderE614Workers();}
 function renderViews(){
 setViewSilently(state.view||'hall');
 $('#hallView').classList.toggle('draft-mode',state.phase==='draft');
@@ -3490,19 +3511,23 @@ const pid=currentDeveloper(state),p=state.players[pid],workers=playerWorkers(sta
 el.classList.add('active');
 const buttons=workers.map(w=>{
 const isSelected=selected?.id===w.id;
-return `<button class="dock-worker token-${p.key} ${isSelected?'selected':''} ${w.jailed?'used':''} ${w.used?'used':''}" data-dock-worker="${w.id}" ${w.jailed||w.used||state.activationMainActionUsed?'disabled':''}><span>#${w.number}</span><b>${w.jailed?'ТЮРЬМА':shortDistrictName(w.districtId)}</b><small>${w.jailed?'АРЕСТ · '+(1899+w.arrestedRound):w.used?'ИСПОЛЬЗОВАН':isSelected?'ВЫБРАН':'ГОТОВ'}</small></button>`;
+return `<button class="dock-worker token-${p.key} ${isSelected?'selected':''} ${w.jailed?'used':''} ${w.used?'used':''}" data-dock-worker="${w.id}" ${w.jailed||(!MAP_FIRST_MODE&&(w.used||state.activationMainActionUsed))?'disabled':''}><span>#${w.number}</span><b>${w.jailed?'ТЮРЬМА':shortDistrictName(w.districtId)}</b><small>${w.jailed?'АРЕСТ · '+(1899+w.arrestedRound):w.used?'ИСПОЛЬЗОВАН':isSelected?'ВЫБРАН':'ГОТОВ'}</small></button>`;
 }).join('');
 const reach=selected?workerReachableDistricts(state,pid,selected.id).map(shortDistrictName).join(' · '):p.workersLeft===0?'Все представители недоступны — быстрые действия остаются в меню «Свободные».':'Выберите представителя';
 el.innerHTML=`<div class="worker-dock-head"><span class="player-dot ${p.key}"></span><div><b>${p.name} · представители</b><small>${selected?`#${selected.number}: ${districtById(selected.districtId)?.name} · соседний район${districtHasMarketStreet(selected.districtId)?' или любой район вдоль Market Street':''}`:'Выберите одного из трёх. Позиции сохраняются между раундами.'}</small></div></div><div class="worker-dock-grid">${buttons}</div><div class="worker-dock-reach"><b>Доступ:</b> ${reach}</div>`;
 $$('[data-dock-worker]').forEach(b=>b.onclick=()=>{
+const worker=workers.find(w=>w.id===b.dataset.dockWorker);
+if(mapFirstShell&&worker&&(worker.used||state.activationMainActionUsed)){mapFirstShell.focus('worker',worker.id);return;}
 const r=selectWorker(state,pid,b.dataset.dockWorker);
 if(!r.ok){showToast(r.reason==='used'?'Этот представитель уже использован':'Нельзя выбрать этого представителя');return;}
 state.pendingConstruction=null;
 state.pendingWorkerAction=null;
 render();
+mapFirstShell?.focus('worker',b.dataset.dockWorker);
 });
 }
 function syncMapZoom(){
+if(mapFirstShell)return;
 const scroll=$('#cityBoardScroll');if(!scroll)return;
 scroll.classList.toggle('detail',(isMobile()||PHYSICAL_PLAYTEST)&&mobileMapDetail);
 const fit=$('#mapZoomFit'),detail=$('#mapZoomDetail');
@@ -4325,7 +4350,7 @@ e.stopPropagation();openDeliveryTargetFromMap(g.dataset.deliveryDropTarget);retu
 }
 if(deliveryDraft)return;
 e.stopPropagation();
-focusConstruction(g.dataset.constructionToken);
+focusConstruction(g.dataset.constructionToken,{fromList:false});
 });
 $$('[data-delivery-warehouse]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'warehouse',id:g.dataset.deliveryWarehouse});});
 $$('[data-delivery-industry]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'industry',id:g.dataset.deliveryIndustry});});
@@ -4424,6 +4449,7 @@ state.pendingWorkerAction=null;
 state.pendingConstruction={playerId,projectId};
 state.view='city';state.selectedDistrictId=state.selectedDistrictId||'civic';
 mobileContextOpen=false;closeDrawers();render();
+mapFirstShell?.show('actions');
 showToast(`Выберите район для «${pr.name}»`);
 }
 function confirmConstructionInDistrict(redevelopId=null){
@@ -4561,7 +4587,7 @@ const riskPanelHtml=d.buildable===false?'':districtRiskPanelHtml(d.id);
 const soilClass=districtSoilClass(d.id);
 const soilLabel=soilClass==='poor'?'Неблагоприятный грунт':soilClass==='stable'?'Устойчивый грунт':'Обычные / смешанные грунты';
 const marketStreetNote=districtHasMarketStreet(d.id)?'<div class="access-source"><b>Market Street:</b> географическая отметка магистрали для требований будущих проектов; не ускоряет передвижение представителей.</div>':'';
-panel.innerHTML=`${close}<div class="detail-type">${d.buildable===false?'SPECIAL AREA':'DISTRICT'}</div><h3>${d.name}</h3>${statsHtml}${constructionHtml}${riskPanelHtml}${focusedHtml}${tradeHtml}${e04Html}<div class="detail-section"><div class="detail-label">Доступ и городские службы</div>${d.buildable===false?'':accessHtml}${marketStreetNote}<div class="access-neighbors">Соседние доступные зоны: ${neighborNames||'нет'}</div></div><div class="detail-section"><div class="detail-label">Грунт и характер района</div><div class="detail-text"><b>${soilLabel}</b> · ${d.hint}</div></div>${workerActionHtml}<div class="detail-section"><div class="detail-label">Объекты в районе</div><div class="detail-text">${objects}</div></div><div class="district-placeholder"><b>v0.43A:</b> обычные улицы больше не являются отдельным игровым доступом. Market Street — географическое свойство, а не транспортная связь представителей; Rail/Port заданы картой.</div>`;
+panel.innerHTML=`${close}<div class="detail-type">${d.buildable===false?'SPECIAL AREA':'DISTRICT'}</div><h3>${d.name}</h3>${statsHtml}${constructionHtml}${mapFirstShell?focusedHtml+riskPanelHtml:riskPanelHtml+focusedHtml}${tradeHtml}${e04Html}<div class="detail-section"><div class="detail-label">Доступ и городские службы</div>${d.buildable===false?'':accessHtml}${marketStreetNote}<div class="access-neighbors">Соседние доступные зоны: ${neighborNames||'нет'}</div></div><div class="detail-section"><div class="detail-label">Грунт и характер района</div><div class="detail-text"><b>${soilLabel}</b> · ${d.hint}</div></div>${workerActionHtml}<div class="detail-section"><div class="detail-label">Объекты в районе</div><div class="detail-text">${objects}</div></div><div class="district-placeholder"><b>v0.43A:</b> обычные улицы больше не являются отдельным игровым доступом. Market Street — географическое свойство, а не транспортная связь представителей; Rail/Port заданы картой.</div>`;
 const detailFace=panel.querySelector('.game-tile-inspector [data-reviewed-layout]');
 if(detailFace)alignReviewedRows(detailFace,measureTileBlocks);
 const confirmMove=$('#confirmMoveWorker');if(confirmMove)confirmMove.onclick=()=>confirmMoveWorkerInDistrict(d.id);
@@ -4588,8 +4614,9 @@ $$('[data-e02-context-venue]').forEach(button=>button.onclick=()=>{
   render();
 });
 $$('[data-redevelop-wagon]').forEach(b=>b.onclick=()=>confirmConstructionInDistrict(b.dataset.redevelopWagon));
-$$('[data-open-construction]').forEach(b=>b.onclick=()=>{const con=state.constructions.find(x=>x.id===b.dataset.openConstruction);if(!con)return;inspectedOffice=con.playerId;closeMobileContext();openDrawer('officeDrawer');renderOffice();});
+$$('[data-open-construction]').forEach(b=>b.onclick=()=>{const con=state.constructions.find(x=>x.id===b.dataset.openConstruction);if(!con)return;if(mapFirstShell){focusConstruction(con.id);return;}inspectedOffice=con.playerId;closeMobileContext();openDrawer('officeDrawer');renderOffice();});
 }
+if(mapFirstShell&&state.view==='city')$$('[data-open-construction]').forEach(b=>b.textContent='На карте');
 wireContextClose();
 }
 function wireContextClose(){const b=$('#contextClose');if(b)b.onclick=closeMobileContext;}
@@ -4732,6 +4759,13 @@ const mapObjectsBtn=active.length
 ?`<button class="secondary-btn full office-map-objects" id="showOfficeObjectsMap">Показать объекты ${p.name} на карте</button>`
 :`<button class="secondary-btn full office-map-objects" disabled>Объектов на карте пока нет</button>`;
 $('#officeContent').innerHTML=`<div class="office-tabs">${state.players.map((x,i)=>`<button class="office-tab ${i===inspectedOffice?'active':''}" data-office-tab="${i}">${x.name}</button>`).join('')}</div>${activationNote}${rosterHtml}${caseInfo}${hireInfo}${mapObjectsBtn}${researchOfficeLink}${wagonQuick}${bakeryQuick}<div class="office-summary four"><div class="office-stat"><span>Капитал</span><strong>$${p.capital}</strong></div><div class="office-stat"><span>VP</span><strong>${p.prestige||0}</strong></div><div class="office-stat"><span>Влияние / порядок</span><strong>${p.influence} · #${Math.max(0,turnOrder(state).indexOf(p.id))+1}</strong></div><div class="office-stat"><span>Income / простой</span><strong>+$${roundIncome(state,p.id)} / −$${upkeep}${fireFine?' · пожарный штраф −$'+fireFine+'/год':''}${breadFine?' · порча хлеба: постоянный Income −'+breadFine:''}</strong></div></div><div class="office-mini-note">Представители: <b>${p.workersLeft??0}/3</b> · Рука: <b>${p.portfolio.length}/${HAND_LIMIT}</b> · Доставка / завершение со склада = свободные действия только во время собственной активации.${suspicionInfo}</div><div class="loan-panel"><div class="loan-head"><span><b>КРЕДИТЫ ${loans.length}/${MAX_ACTIVE_LOANS}</b><small>Постоянный Income −${interest}/год</small></span></div></div><div class="contract-line">${contract}${procurementChip}</div><div class="detail-label">Городские цели</div><div class="office-goals">${goalHtml}</div><div class="detail-label office-subhead">Доступные проекты</div><div style="margin-top:7px">${available||'<div class="empty-state">Нет доступных проектов. Получите их на сессии мэрии.</div>'}</div><div class="detail-label office-subhead" id="officeConstructionsTitle">Стройки и здания</div><div style="margin-top:7px">${activeHtml||'<div class="empty-state compact">Объектов пока нет.</div>'}</div><div class="district-placeholder"><b>v0.44:</b> City Hall Goals учитывают все построенные здания, включая завершённые до получения цели, без доплаты. Отчёт и награда — в следующей City Hall Session.</div>`;
+if(mapFirstShell){
+  [...$('#officeContent').querySelectorAll('.construction-card')].forEach((card,index)=>{
+    const con=active[index];if(!con)return;
+    const link=document.createElement('button');link.type='button';link.className='secondary-btn full map-first-object-link';link.dataset.officeMapObject=con.id;link.textContent='На карте';
+    link.onclick=()=>{closeDrawers();focusConstruction(con.id);};card.append(link);
+  });
+}
 $$('[data-office-tab]').forEach(b=>b.onclick=()=>{inspectedOffice=+b.dataset.officeTab;renderOffice();});
 $$('[data-hire-worker]').forEach(b=>b.onclick=()=>{
  const result=hireReplacementWorker(state,p.id,b.dataset.hireWorker);
@@ -4788,7 +4822,7 @@ $$('[data-land]').forEach(b=>b.onclick=()=>{const id=b.dataset.land;setLandValue
 }
 function openDrawer(id){closeMobileContext();closeDrawers();document.body.classList.add('drawer-open');$('#drawerBackdrop').classList.add('open');$('#'+id).classList.add('open');}
 function closeDrawers(){const researchWasOpen=$('#researchDrawer')?.classList.contains('open');document.body.classList.remove('drawer-open');$('#drawerBackdrop').classList.remove('open');$$('.drawer').forEach(d=>d.classList.remove('open'));if(researchWasOpen)$('#researchBtn')?.focus();}
-function newGame(){if(!confirm(PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
+function newGame(){if(!confirm(MAP_FIRST_MODE?'Начать новую отдельную партию UX? Исходный плейтест E6.14 останется без изменений.':PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.nav-btn[data-view]').forEach(b=>b.onclick=()=>{mobileContextOpen=false;state.view=b.dataset.view;render();});
 $('#officeBtn').onclick=()=>{if(state.phase==='draft'){showToast('Офисы откроются после стартового драфта');return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
@@ -4870,8 +4904,14 @@ return;
 }
 if(isMobile())mobileContextOpen=true;
 render();
+mapFirstShell?.show('details',{reset:true});
 }
 $$('[data-district]').forEach(g=>g.onclick=()=>handleMapDistrictClick(g.dataset.district));
 window.addEventListener('resize',()=>{if(!isMobile())mobileContextOpen=false;syncMobileContext();syncMapZoom();renderDistrictCounters();syncStickyLayout();});
+if(MAP_FIRST_MODE){
+  mapFirstShell=mapFirstModule.setupMapFirstGameShell({onDetails:renderContext});
+  const link=document.createElement('a');link.className='secondary-btn full link-btn';link.href='./index.html?playtest=physical&layout=e614';link.textContent='Открыть исходный плейтест E6.14';
+  $('#settingsDrawer .drawer-actions').prepend(link);
+}
 loadDevMapBackground();
 render();
