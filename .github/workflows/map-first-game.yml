@@ -35,6 +35,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:core
       - run: npx playwright test tests/map-first-game-shell.e2e.spec.mjs tests/map-first-game-actions.e2e.spec.mjs
+      - name: Retain focused UX screenshots
+        if: always()
+        run: mkdir -p ux-test-results && cp -r test-results/. ux-test-results/ || true
       - if: needs.scope.outputs.presentation_only != 'true'
         run: npx playwright test tests/physical-playtest-e614.e2e.spec.mjs
       - if: needs.scope.outputs.presentation_only != 'true'
@@ -43,7 +46,9 @@ jobs:
         if: always()
         with:
           name: map-first-game-stage2
-          path: test-results/
+          path: |
+            test-results/
+            ux-test-results/
           if-no-files-found: ignore
   full-regression:
     needs: scope

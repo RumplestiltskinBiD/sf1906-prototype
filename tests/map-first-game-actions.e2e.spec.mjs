@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {createInitialState,projectById,constructionEligibility,deliveryPlanCost,LOGISTICS_NODES,districtNeighbors} from '../game-core.js';
+import {createInitialState,projectById,deliveryPlanCost,availableDeliveryHaulers} from '../game-core.js';
 
 const URL='/?playtest=physical&layout=e614&ui=map-first';
 const LEGACY='sf1906_physical_playtest_e614_v1',KEY='sf1906_physical_playtest_e614_map_first_v1';
@@ -91,6 +91,8 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   await footer(page).locator('#deliveryLockRoute').click();
   await tile(page,'W').click();
   const drop=page.locator('[data-drop-kind="warehouse"][data-drop-id="W"][data-drop-type="Lumber"]');
+  const target=await page.locator('.ux3-unload-target').boundingBox(),dock=await page.locator('.ux3-unload-dock').boundingBox();
+  expect(target.width).toBeGreaterThan(dock.width*.9);
   for(let i=0;i<3;i++){await expect(drop).toBeEnabled();await drop.click();}
   await expect(footer(page).locator('#deliveryConfirm')).toContainText('$4');
   await noOverlap(page);await page.screenshot({path:info.outputPath('unload-'+viewport.width+'.png')});
@@ -134,6 +136,8 @@ test('route map supports unloading before a second pickup, fixed cost matches co
  const after=await saved(page);
  expect(after.constructions.find(c=>c.id==='W').warehouseInventory).toEqual(['Lumber']);
  expect(after.constructions.find(c=>c.id==='W2').warehouseInventory).toEqual(['Masonry']);
- expect(after.players[0].capital).toBeLessThan(before.players[0].capital);
+ const quote=deliveryPlanCost(before,{playerId:0,haulerId:availableDeliveryHaulers(before)[0].id,source:{kind:'node',id:'pacificmail'},cargo:['Lumber'],route:['soma','missionbay'],pickups:[{source:{kind:'node',id:'chinabasin'},routeIndex:1,cargo:['Masonry']}],drops:[{kind:'warehouse',id:'W',routeIndex:0,materials:['Lumber']},{kind:'warehouse',id:'W2',routeIndex:1,materials:['Masonry']}]});
+ expect(quote.haulerCost).toBe(1);expect(quote.loadingCost).toBe(1);
+ expect(after.players[0].capital).toBe(before.players[0].capital-quote.total);
  expect(after.logisticsSupply.chinabasin).toEqual([]);
 });
