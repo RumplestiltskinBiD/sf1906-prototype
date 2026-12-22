@@ -27,7 +27,7 @@ const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
 const MAP_FIRST_MODE=E614_MODE&&PLAYTEST_PARAMS.get('ui')==='map-first';
-const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.1'):null;
+const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.2'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
 const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=stock-cubes-1'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
@@ -56,9 +56,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · E6.14 · UX 2.1';
+  document.title='Эпицентр · E6.14 · UX 2.2';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='E6.14 · UX 2.1';badge.title='Отдельная тестовая партия · исходное сохранение не изменяется';}
+  if(badge){badge.textContent='E6.14 · UX 2.2';badge.title='Отдельная тестовая партия · исходное сохранение не изменяется';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -3534,7 +3534,8 @@ const pid=currentDeveloper(state),p=state.players[pid],workers=playerWorkers(sta
 el.classList.add('active');
 const buttons=workers.map(w=>{
 const isSelected=selected?.id===w.id;
-return `<button class="dock-worker token-${p.key} ${isSelected?'selected':''} ${w.jailed?'used':''} ${w.used?'used':''}" data-dock-worker="${w.id}" ${w.jailed||(!MAP_FIRST_MODE&&(w.used||state.activationMainActionUsed))?'disabled':''}><span>#${w.number}</span><b>${w.jailed?'ТЮРЬМА':shortDistrictName(w.districtId)}</b><small>${w.jailed?'АРЕСТ · '+(1899+w.arrestedRound):w.used?'ИСПОЛЬЗОВАН':isSelected?'ВЫБРАН':'ГОТОВ'}</small></button>`;
+const workerLabel=MAP_FIRST_MODE?' aria-pressed="'+isSelected+'" aria-label="Представитель №'+w.number+' · '+(w.jailed?'арестован':districtById(w.districtId)?.name||w.districtId)+' · '+(w.jailed?'недоступен':w.used?'использован':isSelected?'выбран':'готов')+'" title="Представитель №'+w.number+' · '+(w.jailed?'арестован':districtById(w.districtId)?.name||w.districtId)+' · '+(w.jailed?'недоступен':w.used?'использован':isSelected?'выбран':'готов')+'"':'';
+return `<button class="dock-worker token-${p.key} ${isSelected?'selected':''} ${w.jailed?'used':''} ${w.used?'used':''}" data-dock-worker="${w.id}"${workerLabel} ${w.jailed||(!MAP_FIRST_MODE&&(w.used||state.activationMainActionUsed))?'disabled':''}><span>#${w.number}</span><b>${w.jailed?'ТЮРЬМА':shortDistrictName(w.districtId)}</b><small>${w.jailed?'АРЕСТ · '+(1899+w.arrestedRound):w.used?'ИСПОЛЬЗОВАН':isSelected?'ВЫБРАН':'ГОТОВ'}</small></button>`;
 }).join('');
 const reach=selected?workerReachableDistricts(state,pid,selected.id).map(shortDistrictName).join(' · '):p.workersLeft===0?'Все представители недоступны — быстрые действия остаются в меню «Свободные».':'Выберите представителя';
 el.innerHTML=`<div class="worker-dock-head"><span class="player-dot ${p.key}"></span><div><b>${p.name} · представители</b><small>${selected?`#${selected.number}: ${districtById(selected.districtId)?.name} · соседний район${districtHasMarketStreet(selected.districtId)?' или любой район вдоль Market Street':''}`:'Выберите одного из трёх. Позиции сохраняются между раундами.'}</small></div></div><div class="worker-dock-grid">${buttons}</div><div class="worker-dock-reach"><b>Доступ:</b> ${reach}</div>`;

@@ -15,7 +15,11 @@ export function createMapCamera(viewport, board, buttons) {
     const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;
     const base=Math.min(w/W,h/H),bw=Math.round(W*base*zoom),bh=Math.round(H*base*zoom);
     board.style.setProperty('--map-first-width',bw+'px');board.style.setProperty('--map-first-height',bh+'px');
-    plane.style.width=Math.max(w,bw)+'px';plane.style.height=Math.max(h,bh)+'px';
+    // Fit keeps the full board visible; zoomed mode adds pan room so no edge
+    // object remains trapped under the fixed tool buttons. Keep the same
+    // normalized center/pinch anchor across both layouts.
+    plane.style.width=(zoom>1?bw+w:Math.max(w,bw))+'px';
+    plane.style.height=(zoom>1?bh+h:Math.max(h,bh))+'px';
     const r=board.getBoundingClientRect(),v=viewport.getBoundingClientRect();
     viewport.scrollLeft+=r.left-v.left+target.x*r.width-(anchor?.x??w/2);
     viewport.scrollTop+=r.top-v.top+target.y*r.height-(anchor?.y??h/2);
@@ -79,6 +83,15 @@ export function setupMapFirstGameShell({onDetails=()=>{}}={}){
   const nodes=[city.querySelector('.view-head'),$('#cityActions'),$('#constructionMode'),$('#deliveryPanel'),$('#standardProjects'),$('#resourceSupply')];
   for(const el of nodes)actions.append(el);
   city.append(sidebar);
+  const boardWrap=$('.city-board-wrap'),toolbar=$('.city-board-toolbar'),workerDock=$('#workerDock');
+  // Reuse the original controls in the board's overlay (no duplicate buttons
+  // or handlers; the SVG scroll viewport remains underneath, independent).
+  boardWrap.append(workerDock);
+  const special=document.createElement('div');special.className='map-first-special-tools';
+  for(const id of ['deliverySourceToolbarBtn','newsEmergencyCancelMobile','cityObjectsShortcut'])special.append($('#'+id));
+  toolbar.append(special);
+  const risk=$('#riskViewBtn');risk.setAttribute('aria-controls','districtCounterLegend');
+  risk.setAttribute('aria-label','Риск: переключить режим и показать легенду');
   const zooms=$('.map-zoom-controls'),fit=$('#mapZoomFit'),detail=$('#mapZoomDetail');
   fit.textContent='Обзор';fit.setAttribute('aria-label','Показать всю карту');
   detail.textContent='+';detail.setAttribute('aria-label','Приблизить карту');

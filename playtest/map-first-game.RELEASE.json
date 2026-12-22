@@ -1,13 +1,13 @@
 {
-  "sourceCommit": "124422d044600d31d6b12e2c472d19fadff25147",
-  "sourcePR": 292,
-  "previousPublication": "048025c669f0c1d2582d4c3fb22ccf0e54e359c1",
+  "sourceCommit": "cd36e1062e24f0482acb59a0601c1177105b787f",
+  "sourcePR": 294,
+  "previousPublication": "36c6c147782983346dcb273c16e1634122618579",
   "stage": 2,
-  "version": "E6.14 · UX 2.1",
+  "version": "E6.14 · UX 2.2",
   "entry": "map-first-game.html?playtest=physical&layout=e614&ui=map-first",
   "storageKey": "sf1906_physical_playtest_e614_map_first_v1",
   "originalStorageKey": "sf1906_physical_playtest_e614_v1",
-  "note": "Only compact mobile City HUD; same UX save, camera and game actions. Main, original E6.14, map, lab and rules unchanged.",
-  "sourceFullRegressionCommit": "124422d044600d31d6b12e2c472d19fadff25147",
-  "sourceFullRegressionRun": 51047005019
+  "note": "Map-edge worker, camera and risk tools; same UX save, game actions and HUD. Main, original E6.14, map, lab and rules unchanged.",
+  "sourceFullRegressionCommit": "cd36e1062e24f0482acb59a0601c1177105b787f",
+  "sourceFullRegressionRun": 51119821058
 }
