@@ -414,7 +414,8 @@ body.map-first-city .map-first-actions #cityActions .map-first-quick-action{
 }
 body.map-first-city .map-first-actions #cityActions .map-first-quick-action b{font-size:12px!important;line-height:1.15!important}
 body.map-first-city .map-first-actions #cityActions .map-first-quick-action span{font-size:10px!important;line-height:1.2!important}
-body.map-first-city .map-first-actions #cityActions #mapFirstFreeActions{font-size:12px!important;color:#4b4536}
+body.map-first-city .map-first-actions #cityActions #mapFirstFreeActions{display:block!important;font-size:12px!important;color:#fff}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action::after{content:none!important}
 body.map-first-city .map-first-actions #cityActions .map-first-free-only :is(#actionBuild,#actionMoveWorker){display:none!important}
 body.map-first-city .map-first-sidebar .map-first-turn-footer{
   flex:none;padding:4px;background:#f8eedc;border-top:1px solid #bcae97;min-width:0
@@ -433,7 +434,7 @@ body.map-first-city :is(.map-first-reference,.map-first-context-more,.map-first-
 body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-reference,
 body.map-first-city .map-first-actions:has(#constructionMode.active) .map-first-reference,
 body.map-first-city .map-first-actions:has(.map-first-special-choice) .map-first-reference{display:none!important}
-body.map-first-city .map-first-special-choice .city-action-grid{display:none!important}
+body.map-first-city .map-first-actions #cityActions.map-first-special-choice .city-action-grid{display:none!important}
 body.map-first-city #contextPanel .construction-confirm[hidden]{display:none!important}
 body.map-first-city .map-first-details #contextPanel{padding:0!important}
 body.map-first-city :is(.map-first-context-top,.map-first-project-picker){padding:5px!important;gap:5px!important;margin:0!important}
