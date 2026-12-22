@@ -167,8 +167,8 @@ for(const viewport of [{width:393,height:670},{width:844,height:330}]){
   await expect(p.locator('.map-first-panel-caption')).toHaveText('Объект');
   await expect(p.locator('.map-first-context-more')).toBeVisible();
   await expect(p.locator('.game-tile-inspector')).toBeHidden();
-  await p.locator('.map-first-context-more summary').click();await expect(p.locator('.game-tile-inspector')).toBeVisible();
-  await p.locator('.map-first-context-more summary').click();
+  await p.locator('.map-first-context-more > summary').click();await expect(p.locator('.game-tile-inspector')).toBeVisible();
+  await p.locator('.map-first-context-more > summary').click();
   await p.getByRole('button',{name:'Получить контракт на землю'}).click();
   await expect(p.locator('.map-first-turn-footer #actionEndActivation')).toBeVisible();
   await expect(page.locator('#actionEndActivation')).toHaveCount(1);

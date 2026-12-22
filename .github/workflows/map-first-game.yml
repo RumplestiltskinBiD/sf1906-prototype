@@ -38,10 +38,8 @@ jobs:
       - name: Retain focused UX screenshots
         if: always()
         run: mkdir -p ux-test-results && cp -r test-results/. ux-test-results/ || true
-      - if: needs.scope.outputs.presentation_only != 'true'
-        run: npx playwright test tests/physical-playtest-e614.e2e.spec.mjs
-      - if: needs.scope.outputs.presentation_only != 'true'
-        run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/map-first-lab-construction.e2e.spec.mjs tests/map-first-lab-usability.e2e.spec.mjs
+      - run: npx playwright test tests/physical-playtest-e614.e2e.spec.mjs
+      - run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/map-first-lab-construction.e2e.spec.mjs tests/map-first-lab-usability.e2e.spec.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
