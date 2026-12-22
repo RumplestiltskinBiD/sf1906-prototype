@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "f3a3b2da5cf91e789958eea0ac194249c839fcf2",
+  "sourceCommit": "391a3cbfb09cfb97009b83cbbdd7da5008f589de",
   "sourcePR": 290,
   "previousPublication": "24ca9122b6dce259a01f8ddee65d908ffda70b77",
   "stage": 2,
@@ -7,5 +7,7 @@
   "entry": "map-first-game.html?playtest=physical&layout=e614&ui=map-first",
   "storageKey": "sf1906_physical_playtest_e614_map_first_v1",
   "originalStorageKey": "sf1906_physical_playtest_e614_v1",
-  "note": "Same independent UX save, contextual map actions, exact plots, fixed delivery footer. Main, original E6.14, map, lab and rules unchanged."
+  "note": "Same independent UX save, contextual map actions, exact plots, fixed delivery footer. Main, original E6.14, map, lab and rules unchanged.",
+  "sourceFullRegressionCommit": "f3a3b2da5cf91e789958eea0ac194249c839fcf2",
+  "sourceFullRegressionRun": 51036976479
 }

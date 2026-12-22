@@ -201,3 +201,28 @@ body.map-first-city .map-first-action-target .game-tile-hit,body.map-first-city 
 body.map-first-city .map-first-selected-target{outline:2px solid #38805e!important;outline-offset:-2px}
 body.map-first-city .map-first-actions:has(#constructionMode.active) #cityActions{display:none!important}
 body.map-first-city .map-first-actions:has(#constructionMode.active) #standardProjects{display:none!important}
+/* Final three-viewport review: avoid inheriting the desktop price columns
+   inside the narrow load cards, and use the entire panel for target actions. */
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource{display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;grid-template-rows:auto auto auto;align-content:center;align-items:center;gap:3px!important;min-height:77px!important;text-align:center;border-radius:8px!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>span{grid-row:1;grid-column:1;justify-self:start;margin:0!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>strong{grid-row:1;grid-column:2;justify-self:end;font-size:12px!important;margin:0!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>b{grid-row:2;grid-column:1/-1;white-space:nowrap;overflow-wrap:normal!important;word-break:normal!important;font-size:12px!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>small{grid-row:3;grid-column:1/-1;line-height:1.15;font-size:10px!important;white-space:normal;overflow-wrap:normal!important}
+body.map-first-city #deliveryPanel .ux3-unload-dock{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%;gap:5px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target{width:100%;box-sizing:border-box;align-items:stretch;padding:7px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child :is(small,strong,span,em){display:block;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child small{font-size:10px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child strong{font-size:15px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child :is(span,em){font-size:12px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target .drop-buttons{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body.map-first-city #deliveryPanel .ux3-unload-target .drop-buttons button{width:100%;min-height:42px!important;font-size:14px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target #deliveryCloseTarget{font-size:12px!important}
+body.map-first-city .map-first-footer .ux3-unload-footer>span{display:flex;flex-basis:100%;gap:5px;font-size:10px;justify-content:space-between}
+body.map-first-city .map-first-footer .ux3-unload-footer>span small{font-size:10px!important}
+@media(max-height:500px) and (orientation:landscape){
+ body.map-first-city #deliveryPanel .ux3-unload-target{padding:4px!important;gap:3px}
+ body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+ body.map-first-city #deliveryPanel .ux3-unload-target .drop-buttons button{min-height:34px!important}
+ body.map-first-city #deliveryPanel .ux3-unload-target #deliveryCloseTarget{min-height:30px!important}
+}
