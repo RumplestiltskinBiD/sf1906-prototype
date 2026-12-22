@@ -1,13 +1,13 @@
 {
-  "sourceCommit": "391a3cbfb09cfb97009b83cbbdd7da5008f589de",
-  "sourcePR": 290,
-  "previousPublication": "24ca9122b6dce259a01f8ddee65d908ffda70b77",
+  "sourceCommit": "124422d044600d31d6b12e2c472d19fadff25147",
+  "sourcePR": 292,
+  "previousPublication": "048025c669f0c1d2582d4c3fb22ccf0e54e359c1",
   "stage": 2,
-  "version": "E6.14 · UX 2",
+  "version": "E6.14 · UX 2.1",
   "entry": "map-first-game.html?playtest=physical&layout=e614&ui=map-first",
   "storageKey": "sf1906_physical_playtest_e614_map_first_v1",
   "originalStorageKey": "sf1906_physical_playtest_e614_v1",
-  "note": "Same independent UX save, contextual map actions, exact plots, fixed delivery footer. Main, original E6.14, map, lab and rules unchanged.",
-  "sourceFullRegressionCommit": "f3a3b2da5cf91e789958eea0ac194249c839fcf2",
-  "sourceFullRegressionRun": 51036976479
+  "note": "Only compact mobile City HUD; same UX save, camera and game actions. Main, original E6.14, map, lab and rules unchanged.",
+  "sourceFullRegressionCommit": "124422d044600d31d6b12e2c472d19fadff25147",
+  "sourceFullRegressionRun": 51047005019
 }

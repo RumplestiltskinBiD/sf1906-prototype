@@ -6,7 +6,7 @@ const url=BASE+'map-first-game.html?playtest=physical&layout=e614&ui=map-first';
 const LEGACY='sf1906_physical_playtest_e614_v1',KEY='sf1906_physical_playtest_e614_map_first_v1';
 const browser=await chromium.launch();
 try {
- for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932,height:430}]){
+ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932,height:430},{width:393,height:670},{width:844,height:330}]){
   const mobile=viewport.width<1000,ctx=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   const s=createInitialState({rng:()=>.1,boundedDistrictRisks:true,physicalLayout:'E6.14-test.1'});
@@ -18,9 +18,19 @@ try {
   const old=JSON.stringify(s);
   await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:LEGACY,value:old});
   if(viewport.width===932)await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:KEY,value:JSON.stringify({...s,players:s.players.map((p,i)=>({...p,capital:i===0?45:p.capital}))})});
-  await page.goto(url);await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2'}).waitFor();
+  await page.goto(url);await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2.1'}).waitFor({state:'attached'});
   await page.locator('#cityBoardScroll[data-camera-zoom="1"]').waitFor();assert.equal(await page.locator('[data-plot-slot]').count(),70);
   const original=await page.evaluate(k=>localStorage.getItem(k),LEGACY);assert.equal(original,old);
+  if(mobile){
+   const hud=await page.locator('.map-first-hud').boundingBox();
+   assert.ok(hud.height<=(viewport.width>viewport.height?68:112),'mobile HUD too tall: '+hud.height);
+   assert.equal(await page.locator('.map-first-hud .brand-block').isVisible(),false);
+   assert.equal(await page.locator('.map-first-hud .player-pill').count(),3);
+   await page.locator('#settingsBtn').click();
+   await page.locator('.map-first-release').filter({hasText:'E6.14 · UX 2.1'}).waitFor();
+   await page.locator('#settingsDrawer [data-close-drawer]').click();
+  }
+  await page.screenshot({path:'test-results/hud-'+viewport.width+'.png'});
   // Real old delivery handlers inside the new shell. No demo state or injected
   // actions. Select source and target from existing UI, then reload actual save.
   await page.locator('#actionDelivery').click();
@@ -41,7 +51,7 @@ try {
   assert.deepEqual(next.constructions[0].warehouseInventory,['Lumber']);
   assert.deepEqual(next.logisticsSupply.pacificmail,['Masonry','Steel']);
   assert.equal(next.players[0].capital,viewport.width===932?43:48);
-  await page.reload();await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2'}).waitFor();
+  await page.reload();await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2.1'}).waitFor({state:'attached'});
   next=await load();assert.deepEqual(next.constructions[0].warehouseInventory,['Lumber']);
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),LEGACY),old);
   const map=await page.locator('#cityBoardScroll').boundingBox(),panel=await page.locator('.map-first-sidebar').boundingBox();
