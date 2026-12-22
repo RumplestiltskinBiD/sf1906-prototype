@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
       - name: Verify source pin and unchanged previous publication
         run: |
-          git fetch origin experiment/map-first-game-hud
+          git fetch origin experiment/map-first-game-tools
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
@@ -34,8 +34,8 @@ jobs:
           }
           const approved=execFileSync('git',['show',manifest.sourceCommit+':index.html'],{encoding:'utf8'});
           const published=readFileSync('playtest/map-first-game.html','utf8');
-          const old='<script type="module" src="./app.js?v=physical-playtest-e614-r9-ux-game2.1"></script>';
-          const guard='<script type="module">\n  const params=new URLSearchParams(location.search);\n  if(params.get(\'playtest\')===\'physical\'&&params.get(\'layout\')===\'e614\'&&params.get(\'ui\')===\'map-first\'){\n    import(\'./map-first-game-app.js?v=2.1\');\n  }else{\n    location.replace(\'./index.html?playtest=physical&layout=e614\');\n  }\n</script>';
+          const old='<script type="module" src="./app.js?v=physical-playtest-e614-r9-ux-game2.2"></script>';
+          const guard='<script type="module">\n  const params=new URLSearchParams(location.search);\n  if(params.get(\'playtest\')===\'physical\'&&params.get(\'layout\')===\'e614\'&&params.get(\'ui\')===\'map-first\'){\n    import(\'./map-first-game-app.js?v=2.2\');\n  }else{\n    location.replace(\'./index.html?playtest=physical&layout=e614\');\n  }\n</script>';
           assert.ok(approved.includes(old));
           assert.equal(published,approved.replace(old,guard));
           console.log('PASS exact source, guarded additional entry, all previous non-UX2 publication blobs unchanged');

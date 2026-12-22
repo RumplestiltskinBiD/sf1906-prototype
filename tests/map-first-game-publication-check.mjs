@@ -18,7 +18,7 @@ try {
   const old=JSON.stringify(s);
   await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:LEGACY,value:old});
   if(viewport.width===932)await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:KEY,value:JSON.stringify({...s,players:s.players.map((p,i)=>({...p,capital:i===0?45:p.capital}))})});
-  await page.goto(url);await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2.1'}).waitFor({state:'attached'});
+  await page.goto(url);await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2.2'}).waitFor({state:'attached'});
   await page.locator('#cityBoardScroll[data-camera-zoom="1"]').waitFor();assert.equal(await page.locator('[data-plot-slot]').count(),70);
   const original=await page.evaluate(k=>localStorage.getItem(k),LEGACY);assert.equal(original,old);
   if(mobile){
@@ -27,9 +27,13 @@ try {
    assert.equal(await page.locator('.map-first-hud .brand-block').isVisible(),false);
    assert.equal(await page.locator('.map-first-hud .player-pill').count(),3);
    await page.locator('#settingsBtn').click();
-   await page.locator('.map-first-release').filter({hasText:'E6.14 · UX 2.1'}).waitFor();
+   await page.locator('.map-first-release').filter({hasText:'E6.14 · UX 2.2'}).waitFor();
    await page.locator('#settingsDrawer [data-close-drawer]').click();
   }
+  const mapWrap=await page.locator('.city-board-wrap').boundingBox(), board=await page.locator('#cityBoardScroll').boundingBox();
+  assert.ok(board.height>=mapWrap.height-3,'map does not fill panel');
+  assert.equal(await page.locator('.city-board-wrap #workerDock').isVisible(),true);
+  assert.equal(await page.locator('.city-board-wrap #workerDock [data-worker-id]').count(),3);
   await page.screenshot({path:'test-results/hud-'+viewport.width+'.png'});
   // Real old delivery handlers inside the new shell. No demo state or injected
   // actions. Select source and target from existing UI, then reload actual save.
@@ -51,7 +55,7 @@ try {
   assert.deepEqual(next.constructions[0].warehouseInventory,['Lumber']);
   assert.deepEqual(next.logisticsSupply.pacificmail,['Masonry','Steel']);
   assert.equal(next.players[0].capital,viewport.width===932?43:48);
-  await page.reload();await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2.1'}).waitFor({state:'attached'});
+  await page.reload();await page.locator('.version-badge').filter({hasText:'E6.14 · UX 2.2'}).waitFor({state:'attached'});
   next=await load();assert.deepEqual(next.constructions[0].warehouseInventory,['Lumber']);
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),LEGACY),old);
   const map=await page.locator('#cityBoardScroll').boundingBox(),panel=await page.locator('.map-first-sidebar').boundingBox();

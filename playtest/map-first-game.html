@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#171b1d" />
   <title>San Francisco 1906 — v0.54.1 · Исследования R01–R08</title>
   <link rel="stylesheet" href="./styles.css?v=physical-playtest-e614-r9-cubes1" />
-  <link rel="stylesheet" href="./map-first-game.css?v=2.1" />
+  <link rel="stylesheet" href="./map-first-game.css?v=2.2" />
 </head>
 <body>
 <div class="app-shell">
@@ -225,7 +225,7 @@
 <script type="module">
   const params=new URLSearchParams(location.search);
   if(params.get('playtest')==='physical'&&params.get('layout')==='e614'&&params.get('ui')==='map-first'){
-    import('./map-first-game-app.js?v=2.1');
+    import('./map-first-game-app.js?v=2.2');
   }else{
     location.replace('./index.html?playtest=physical&layout=e614');
   }
