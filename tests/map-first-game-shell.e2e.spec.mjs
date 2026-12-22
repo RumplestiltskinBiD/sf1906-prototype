@@ -41,7 +41,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   const context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   const s=game();await seed(page,s);await page.goto(URL);
-  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 1');
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2');
   await expect(page.locator('[data-plot-slot]')).toHaveCount(70);
   await expect(page.locator('[data-worker-token]')).toHaveCount(9);
   await expect(page.locator('#workerDock')).toBeVisible();
@@ -79,6 +79,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   await mapUncovered(page);
   await page.locator('[data-map-first-tab="actions"]').click();
   const panel=page.locator('.map-first-panel-scroll');
+  await page.locator(".map-first-action-directory summary").click();
   const beforeScroll=await page.locator('#cityBoardScroll').boundingBox();
   await panel.evaluate(el=>el.scrollTop=el.scrollHeight);
   expect(await panel.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
@@ -95,7 +96,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   else await page.locator('#mapDistricts [data-district="'+district+'"] path').click({force:true});
   await expect.poll(async()=>JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(JSON.parse(await saved(page)).activationMainActionUsed).toBe(true);
-  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 1');
+  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2');
   expect(JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(await saved(page,LEGACY)).toBe(original);
   await page.screenshot({path:info.outputPath('real-shell-'+viewport.width+'.png')});

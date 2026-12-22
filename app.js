@@ -27,7 +27,7 @@ const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
 const MAP_FIRST_MODE=E614_MODE&&PLAYTEST_PARAMS.get('ui')==='map-first';
-const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=1'):null;
+const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
 const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=stock-cubes-1'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
@@ -56,11 +56,13 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · E6.14 · UX Игра 1';
+  document.title='Эпицентр · E6.14 · UX Игра 2';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='E6.14 · UX 1';badge.title='Отдельная тестовая партия · исходное сохранение не изменяется';}
+  if(badge){badge.textContent='E6.14 · UX 2';badge.title='Отдельная тестовая партия · исходное сохранение не изменяется';}
 }
 let mapFirstShell=null;
+// Presentation-only selection of an empty plot or a redevelopment site.
+let mapFirstSite=null;
 let state=loadState();
 let inspectedOffice=0;
 let pendingBidReveal=false;
@@ -701,7 +703,7 @@ undoApplying=true;
 const restored=JSON.parse(snapshot);
 if(PHYSICAL_PLAYTEST)validateBoundedSave(restored);
 state=restored;
-deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;
+deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;
 mobileContextOpen=false;pendingBidReveal=false;
 lastSavedSnapshot=snapshot;
 lastSavedFingerprint=gameplayFingerprint(state);
@@ -929,6 +931,7 @@ window.scrollTo({top:Math.max(0,targetDocumentY-viewportCenter),behavior:'smooth
 });
 }
 function focusConstruction(constructionId,{fromList=true}={}){
+if(MAP_FIRST_MODE)mapFirstSite=null;
 const con=(state.constructions||[]).find(x=>x.id===constructionId);if(!con)return;
 overviewPlayerId=con.playerId===currentDeveloper(state)?null:con.playerId;
 focusedConstructionId=constructionId;
@@ -967,15 +970,17 @@ const c=deliveryCounts(deliveryDraft?deliveryAllCargo(deliveryDraft):[]);
 for(const t of deliveryAssigned())c[t]=Math.max(0,(c[t]||0)-1);
 return c;
 }
-function startDeliveryFlow(playerId){
+function startDeliveryFlow(playerId,initialSource=null){
 if(!canUseFreeAction(state,playerId)){showToast('Доставка доступна только во время вашей активации');return;}
 if(state.lastDeliveryKey===currentDeliveryKey(state,playerId)){showToast('В этой активации Доставка уже выполнена');return;}
 deliveryDraft={playerId,step:'source',source:null,haulerId:null,cargo:[],pickups:[],pickupSource:null,pickupOpen:false,routeDropOpen:false,route:[],drops:[],listOpen:false,panelExpanded:false,menuOpen:false,focusTargetId:null};
 state.pendingConstruction=null;state.pendingWorkerAction=null;state.view='city';
+if(MAP_FIRST_MODE){mapFirstSite=null;fireActionDraft=null;justiceDraft=null;}
 closeDrawers();closeMobileContext();render();
+if(MAP_FIRST_MODE&&initialSource)chooseDeliverySource(initialSource);
 focusDeliveryMap({detail:false});
 }
-function cancelDeliveryFlow(){deliveryDraft=null;document.body.classList.remove('delivery-active');render();}
+function cancelDeliveryFlow(){deliveryDraft=null;if(MAP_FIRST_MODE)mapFirstSite=null;document.body.classList.remove('delivery-active');render();}
 function chooseDeliverySource(source,{fromList=false}={}){
 if(deliveryDraft?.step!=='source')return;
 const info=deliverySourceInfo(state,deliveryDraft.playerId,source);
@@ -1101,7 +1106,7 @@ function pickupSelectorHtml(){
   return html+'</div>';
 }
 function routeEarlyUnloadHtml(){
-  const d=deliveryDraft;if(d?.step!=='route'||!isMobile()||d.pickupOpen)return '';
+  const d=deliveryDraft;if(d?.step!=='route'||(!isMobile()&&!MAP_FIRST_MODE)||d.pickupOpen)return '';
   const targets=deliveryRouteTargets().filter(x=>x.districtId===d.route.at(-1)&&deliveryRouteTargetCanAcceptAny(x));
   if(!targets.length)return '';
   const focus=d.focusTargetId?targets.find(x=>x.id===d.focusTargetId):null;
@@ -1124,7 +1129,7 @@ if(deliveryDraft?.step!=='route')return false;
 const last=deliveryDraft.route[deliveryDraft.route.length-1];
 if(id===last){showToast('Вы уже в этом районе — выберите точку разгрузки в панели доставки');return true;}
 if(!deliveryNeighbors(last).includes(id)){showToast(id==='park'?'Через Golden Gate Park груз не едет':'Чтобы ехать дальше, выберите соседний район');return true;}
-deliveryDraft.route.push(id);deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;deliveryDraft.routeDropOpen=false;deliveryDraft.listOpen=false;deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();if(mapFirstShell){if(fromList)mapFirstShell.focus('district',id);}else if(isMobile())focusMapOnDistrict(id);return true;
+deliveryDraft.route.push(id);if(MAP_FIRST_MODE)deliveryDraft.routeListOpen=false;deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;deliveryDraft.routeDropOpen=false;deliveryDraft.listOpen=false;deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();if(mapFirstShell){if(fromList)mapFirstShell.focus('district',id);}else if(isMobile())focusMapOnDistrict(id);return true;
 }
 function undoDeliveryRoute(){
 if(deliveryDraft?.step!=='route'||deliveryDraft.route.length<=1)return;
@@ -1201,7 +1206,13 @@ if(!RESOURCE_ORDER.some(t=>(cargo[t]||0)>0&&(missing[t]||0)>0))return false;
 return (con.materialsDelivered||[]).length<3||RESOURCE_ORDER.every(t=>(cargo[t]||0)>=(missing[t]||0));
 }
 function deliveryTargetAcceptsAny(con){const k=deliveryTargetKind(con);return !!k&&CARGO_ORDER.some(t=>deliveryCanDrop(k,con.id,t));}
-function openDeliveryTargetFromMap(id){if(!isMobile()||!['unload','route'].includes(deliveryDraft?.step))return;const con=deliveryRouteTargets().find(x=>x.id===id);if(!deliveryTargetAcceptsAny(con)){showToast('Сюда сейчас нечего разгружать');return;}deliveryDraft.focusTargetId=id;render();}
+function openDeliveryTargetFromMap(id){
+if((!isMobile()&&!MAP_FIRST_MODE)||!['unload','route'].includes(deliveryDraft?.step))return;
+const con=deliveryRouteTargets().find(x=>x.id===id);
+if(!deliveryTargetAcceptsAny(con)||(MAP_FIRST_MODE&&deliveryDraft.step==='route'&&con.districtId!==deliveryDraft.route.at(-1))){showToast('Сюда сейчас нечего разгружать');return;}
+if(MAP_FIRST_MODE){deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;deliveryDraft.routeDropOpen=true;deliveryDraft.targetListOpen=false;}
+deliveryDraft.focusTargetId=id;render();
+}
 // One physical source and product type per pink cube; works across multi-source routes.
 function deliveryPinkOriginForDrop(targetId,type){
   const d=deliveryDraft,con=(state.constructions||[]).find(c=>c.id===targetId);
@@ -1273,7 +1284,7 @@ function deliveryPlan(){
 return {playerId:deliveryDraft.playerId,arrestWorkerId:deliveryDraft.arrestWorkerId||null,source:{...deliveryDraft.source},haulerId:deliveryDraft.haulerId,cargo:[...deliveryDraft.cargo],pickups:(deliveryDraft.pickups||[]).map(p=>({source:{...p.source},routeIndex:p.routeIndex,cargo:[...p.cargo]})),route:[...deliveryDraft.route],drops:(deliveryDraft.drops||[]).filter(d=>d.materials.length).map(d=>({kind:d.kind,id:d.id,routeIndex:d.routeIndex,materials:[...d.materials],...(d.goodsSourceIds?{goodsSourceIds:[...d.goodsSourceIds]}:{}),...(d.warehouseContributions?{warehouseContributions:d.warehouseContributions.map(c=>({...c}))}:{})}))};
 }
 function confirmDeliveryRoute(){
-if(!isMobile()||deliveryDraft?.step!=='route')return;
+if((!isMobile()&&!MAP_FIRST_MODE)||deliveryDraft?.step!=='route')return;
 const targets=deliveryRouteTargets().filter(deliveryRouteTargetCanAcceptAny);
 if(!targets.length&&!deliveryDraft.drops.length){showToast('Маршрут должен проходить через место разгрузки');return;}
 const cost=deliveryPlanCost(state,deliveryDraft);
@@ -1303,18 +1314,19 @@ function renderDeliveryPanel(){
 const el=$('#deliveryPanel');if(!el)return;
 const valid=!!deliveryDraft&&deliveryDraft.playerId===currentDeveloper(state)&&canUseFreeAction(state,deliveryDraft.playerId);
 const visible=valid&&state.view==='city';
-const mobile=visible&&isMobile(),step=deliveryDraft?.step;
+const mobile=visible&&(isMobile()||MAP_FIRST_MODE),step=deliveryDraft?.step;
+mapFirstShell?.clearDeliveryFooter();
 const mapSourceShortcut=$('#deliverySourceToolbarBtn');
 if(mapSourceShortcut){
-  const available=mobile&&step==='source'&&!deliveryDraft.listOpen&&!e03AidPreview(state).active;
+  const available=!MAP_FIRST_MODE&&mobile&&step==='source'&&!deliveryDraft.listOpen&&!e03AidPreview(state).active;
   mapSourceShortcut.hidden=!available;
   mapSourceShortcut.onclick=available?()=>{
     deliveryDraft.listOpen=true;renderDeliveryPanel();
   }:null;
 }
 document.body.classList.toggle('delivery-active',visible);
-document.body.classList.toggle('delivery-route-build',!!(mobile&&step==='route'));
-document.body.classList.toggle('delivery-unload-mode',!!(mobile&&step==='unload'));
+document.body.classList.toggle('delivery-route-build',!!(!MAP_FIRST_MODE&&mobile&&step==='route'));
+document.body.classList.toggle('delivery-unload-mode',!!(!MAP_FIRST_MODE&&mobile&&step==='unload'));
 document.body.classList.remove('delivery-route-compact','delivery-route-expanded');
 if(!valid){
 document.body.classList.remove('delivery-route-build','delivery-unload-mode');
@@ -1331,7 +1343,7 @@ el.className='delivery-panel active'
 +(mobile&&step==='unload'?' mobile-unload':'')
 +(mobile&&step==='unload'&&deliveryDraft.focusTargetId?' unload-target-open':'')
 +(mobile&&deliveryDraft.listOpen?' list-open':'');
-if(mobile&&step==='source'&&!deliveryDraft.listOpen){
+if(mobile&&step==='source'&&!deliveryDraft.listOpen&&!MAP_FIRST_MODE){
   // Regular mobile logistics is map-first and must not cover factory/source tokens.
   // A separate map-toolbar button opens the same real source list on demand.
   const aid=e03AidPreview(state).active;
@@ -1392,9 +1404,11 @@ html+='<div class="hauler-grid">';
 for(const h of haulers)html+='<button class="hauler-card '+(deliveryDraft.haulerId===h.id?'selected ':'')+(h.available?'':'used')+'" data-hauler="'+h.id+'" '+(h.available?'':'disabled')+'><b>'+h.capacity+'</b><span>мест</span><strong>$'+h.baseCost+'</strong><small>'+(h.limited?(h.available?'разовый':'ИСПОЛЬЗОВАН'):'∞ обычный')+'</small></button>';
 html+='</div>';
 }
-html+=deliveryConstructionNeedsHtml(pid)+'<div class="load-resource-grid">';
+html+=(MAP_FIRST_MODE?'':deliveryConstructionNeedsHtml(pid))+'<div class="load-resource-grid">';
 for(const t of CARGO_ORDER){
-const left=(have[t]||0)-(used[t]||0),disabled=deliveryDraft.source.kind==='stolen'||!sel||left<=0||deliveryDraft.cargo.length>=sel.capacity||(t===CONTRABAND_CARGO&&deliveryAllCargo(deliveryDraft).includes(CONTRABAND_CARGO));
+const left=(have[t]||0)-(used[t]||0);
+if(MAP_FIRST_MODE&&!(have[t]>0))continue;
+const disabled=deliveryDraft.source.kind==='stolen'||!sel||left<=0||deliveryDraft.cargo.length>=sel.capacity||(t===CONTRABAND_CARGO&&deliveryAllCargo(deliveryDraft).includes(CONTRABAND_CARGO));
 const srcKind=deliveryDraft.source.kind;
 const sourcePrice=srcKind==='industry'?'$'+(deliveryMaterialCost({...state,procurementRemaining:0},deliveryDraft.source,[...deliveryDraft.cargo,t],pid).cost-deliveryMaterialCost({...state,procurementRemaining:0},deliveryDraft.source,deliveryDraft.cargo,pid).cost):
   ['node','supplier'].includes(srcKind)?'$'+purchaseMaterialUnitPrice(state,deliveryDraft.source,t):['contraband','goods','stolen'].includes(srcKind)?'$0':'ОПЛАЧЕНО';
@@ -1404,18 +1418,22 @@ html+='<button class="load-resource '+materialClass(t)+'" data-load="'+t+'" '+(d
 html+='</div><div class="cargo-box"><b>Груз '+deliveryDraft.cargo.length+'/'+(sel?.capacity||'—')+'</b><span>'+((deliveryDraft.cargo||[]).map(materialShort).join(' · ')||'пусто')+'</span><button id="clearCargo" class="ghost-btn" '+(deliveryDraft.source.kind==='stolen'?'disabled':'')+'>Очистить</button></div>';
 if(deliveryDraft.source.kind==='stolen')html+='<small class="delivery-stolen-note">Два кубика — неделимая партия · выкуп $1 · +1 ★ после доставки</small>';
 const cost=deliveryDraft.haulerId?deliveryPlanCost(state,{...deliveryDraft,route:[src.districtId]}):null;
-html+='<div class="delivery-cost-preview">'+(cost?'Материалы $'+cost.materialCost+(E614_MODE?' · Найм $'+cost.haulerCost+' за рейс · '+sel.capacity+' места':' · перевозчик $'+cost.haulerCost)+(cost.stolenLotCost?' · выкуп $'+cost.stolenLotCost:''):'Выберите перевозчика')+'</div><div class="delivery-footer"><button id="deliveryBackSource" class="ghost-btn">← Источник</button><button id="deliveryBeginRoute" class="primary-btn" '+(deliveryDraft.haulerId&&deliveryDraft.cargo.length?'':'disabled')+'>К маршруту →</button></div>';
+html+='<div class="delivery-cost-preview">'+(cost?'Материалы $'+cost.materialCost+(E614_MODE?' · Найм $'+cost.haulerCost+' за рейс · '+sel.capacity+' места':' · перевозчик $'+cost.haulerCost)+(cost.stolenLotCost?' · выкуп $'+cost.stolenLotCost:''):'Выберите перевозчика')+'</div>'+(MAP_FIRST_MODE?deliveryConstructionNeedsHtml(pid):'')+'<div class="delivery-footer">'+(MAP_FIRST_MODE&&cost?'<div class="map-first-price-lines">Груз '+deliveryDraft.cargo.length+'/'+sel.capacity+' · Найм $'+cost.haulerCost+' · Материалы $'+cost.materialCost+'</div>':'')+'<button id="deliveryBackSource" class="ghost-btn">← Источник</button><button id="deliveryBeginRoute" class="primary-btn" '+(deliveryDraft.haulerId&&deliveryDraft.cargo.length?'':'disabled')+'>К маршруту →</button></div>';
 }else if(step==='route'&&mobile){
 const cost=deliveryPlanCost(state,deliveryDraft),routeText=deliveryDraft.route.map(shortDistrictName).join(' → ');
 const targets=deliveryRouteTargets().filter(deliveryRouteTargetCanAcceptAny);
-const canLock=!!cost&&targets.length>0&&p.capital>=cost.total;
+const canLock=!!cost&&(targets.length>0||(MAP_FIRST_MODE&&deliveryDraft.drops.length>0))&&p.capital>=cost.total;
 html+='<div class="ux3-route-dock">'
 +'<div class="ux3-route-copy"><small>🚚 МАРШРУТ</small><strong>'+routeText+'</strong><span>Тапайте зелёные соседние районы на карте</span></div>'
 +'<button id="deliveryUndoRoute" class="ux3-route-undo" '+(deliveryDraft.route.length>1?'':'disabled')+'>↶</button>'
 +'<div class="ux3-route-price"><small>ИТОГО</small><strong>$'+(cost?.total||0)+'</strong>'+(E614_MODE?'<small>Найм $'+cost.haulerCost+' · '+deliveryHauler(state,deliveryDraft.haulerId).capacity+' места</small>':'')+'</div>'
-+'<button id="deliveryLockRoute" class="primary-btn ux3-route-confirm" '+(canLock?'':'disabled')+'>Подтвердить маршрут</button>'
-+'<button id="cancelDelivery" class="ux3-route-cancel">Отмена</button>'
++(MAP_FIRST_MODE?'':'<button id="deliveryLockRoute" class="primary-btn ux3-route-confirm" '+(canLock?'':'disabled')+'>Подтвердить маршрут</button><button id="cancelDelivery" class="ux3-route-cancel">Отмена</button>')
 +'</div>'+pickupSelectorHtml()+routeEarlyUnloadHtml();
+if(MAP_FIRST_MODE){
+ html+='<div class="map-first-route-options"><button id="deliveryRouteList" class="ghost-btn">'+(deliveryDraft.routeListOpen?'Скрыть районы':'Список соседних районов')+'</button>';
+ if(deliveryDraft.routeListOpen)html+='<div class="route-next-list">'+deliveryNeighbors(deliveryDraft.route.at(-1)).map(id=>'<button data-route-next="'+id+'" class="route-next-btn">'+shortDistrictName(id)+'</button>').join('')+'</div>';
+ html+='</div><div class="map-first-delivery-footer"><button id="deliveryBackLoad" class="ghost-btn">← Груз</button><button id="deliveryLockRoute" class="primary-btn" '+(canLock?'':'disabled')+'>К разгрузке · $'+(cost?.total||0)+'</button><button id="cancelDelivery" class="ghost-btn">Отмена</button></div>';
+}
 }else if(step==='unload'&&mobile){
 const cost=deliveryPlanCost(state,deliveryDraft),left=deliveryRemaining(),leftTotal=Object.values(left).reduce((a,b)=>a+b,0);
 const routeTargets=deliveryRouteTargets(),focus=deliveryDraft.focusTargetId?routeTargets.find(x=>x.id===deliveryDraft.focusTargetId):null;
@@ -1501,10 +1519,11 @@ if((deliveryAllCargo(deliveryDraft).includes(CONTRABAND_CARGO)||deliveryDraft.so
    available.map(w=>'<option value="'+w.id+'" '+(deliveryDraft.arrestWorkerId===w.id?'selected':'')+'>Работник #'+w.number+'</option>').join('')+'</select></label>';
 }
 el.innerHTML=html;
+if(MAP_FIRST_MODE)mapFirstShell?.mountDeliveryFooter(el.querySelector('.map-first-delivery-footer, .ux3-unload-footer, .delivery-footer'));
 $('#contrabandArrestChoice')?.addEventListener('change',e=>{deliveryDraft.arrestWorkerId=e.target.value||null;render();});
 $('#cancelDelivery')?.addEventListener('click',cancelDeliveryFlow);
-$('#deliveryShowSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=true;renderDeliveryPanel();});
-$('#deliveryHideSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=false;renderDeliveryPanel();focusDeliveryMap({detail:false});});
+$('#deliveryShowSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=true;MAP_FIRST_MODE?render():renderDeliveryPanel();});
+$('#deliveryHideSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=false;MAP_FIRST_MODE?render():renderDeliveryPanel();focusDeliveryMap({detail:false});});
 $$('[data-ds-stolen]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'stolen',id:b.dataset.dsStolen},{fromList:true}));
 $$('[data-ds-node]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'node',id:b.dataset.dsNode},{fromList:true}));
 $$('[data-ds-supplier]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'supplier',id:b.dataset.dsSupplier},{fromList:true}));
@@ -1519,9 +1538,10 @@ $('#deliveryBackSource')?.addEventListener('click',()=>{deliveryDraft.step='sour
 $('#deliveryBeginRoute')?.addEventListener('click',beginDeliveryRoute);
 $$('[data-route-next]').forEach(b=>b.onclick=()=>addDeliveryRouteDistrict(b.dataset.routeNext,{fromList:true}));
 $('#deliveryUndoRoute')?.addEventListener('click',()=>{undoDeliveryRoute();if(isMobile()&&deliveryDraft?.route?.length)focusMapOnDistrict(deliveryDraft.route.at(-1));});
+$('#deliveryRouteList')?.addEventListener('click',()=>{deliveryDraft.routeListOpen=!deliveryDraft.routeListOpen;render();});
 $('#deliveryLockRoute')?.addEventListener('click',confirmDeliveryRoute);
 $('#deliveryBackRoute')?.addEventListener('click',backToDeliveryRoute);
-$('#deliveryCloseTarget')?.addEventListener('click',()=>{deliveryDraft.focusTargetId=null;render();});
+$('#deliveryCloseTarget')?.addEventListener('click',()=>{deliveryDraft.focusTargetId=null;deliveryDraft.routeDropOpen=false;render();});
 $('#clearDrops')?.addEventListener('click',clearDeliveryDrops);
 $$('[data-drop-type]').forEach(b=>b.onclick=()=>addDeliveryDrop(b.dataset.dropKind,b.dataset.dropId,b.dataset.dropType));
 $$('[data-e03-warehouse]').forEach(b=>b.onclick=()=>addE03DeliveryStock(b.dataset.e03WarehouseDistrict,b.dataset.e03Warehouse,b.dataset.e03WarehouseType));
@@ -1529,6 +1549,7 @@ $$('[data-e03-unload-target]').forEach(b=>b.onclick=()=>{
   const target=deliveryRouteTargets().find(t=>t.kind==='e03-aid'&&t.id===b.dataset.e03UnloadTarget);
   if(!target||!deliveryTargetAcceptsAny(target))return;
   deliveryDraft.focusTargetId=target.id;render();
+if(MAP_FIRST_MODE)mapFirstShell?.focus('district',target.id);
 });
 $('#deliveryToggleTargetList')?.addEventListener('click',()=>{
   deliveryDraft.targetListOpen=!deliveryDraft.targetListOpen;render();
@@ -1541,11 +1562,11 @@ $$('[data-delivery-unload-target]').forEach(b=>b.onclick=()=>{
 });
 $('#deliveryShowPickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=true;deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;render();});
 $('#deliveryHidePickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
-$$('[data-extra-source-kind]').forEach(b=>b.onclick=()=>chooseExtraPickup(b.dataset.extraSourceKind,b.dataset.extraSourceId));
+$$('[data-extra-source-kind]').forEach(b=>b.onclick=()=>{chooseExtraPickup(b.dataset.extraSourceKind,b.dataset.extraSourceId);if(MAP_FIRST_MODE)mapFirstShell?.focus(['node','supplier'].includes(b.dataset.extraSourceKind)?b.dataset.extraSourceKind:'building',b.dataset.extraSourceId);});
 $$('[data-extra-cargo]').forEach(b=>b.onclick=()=>addExtraPickupCargo(b.dataset.extraCargo));
 $('#deliveryShowRouteDrops')?.addEventListener('click',()=>{deliveryDraft.routeDropOpen=true;deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
 $('#deliveryHideRouteDrops')?.addEventListener('click',()=>{deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;render();});
-$$('[data-early-drop-target]').forEach(b=>b.onclick=()=>{deliveryDraft.focusTargetId=b.dataset.earlyDropTarget;render();});
+$$('[data-early-drop-target]').forEach(b=>b.onclick=()=>{deliveryDraft.focusTargetId=b.dataset.earlyDropTarget;render();if(MAP_FIRST_MODE)mapFirstShell?.focus(districtById(b.dataset.earlyDropTarget)?'district':'building',b.dataset.earlyDropTarget);});
 $('#deliveryBackLoad')?.addEventListener('click',()=>{deliveryDraft.step='load';deliveryDraft.route=[];deliveryDraft.drops=[];deliveryDraft.listOpen=false;deliveryDraft.focusTargetId=null;render();});
 $('#deliveryConfirm')?.addEventListener('click',confirmDelivery);
 }
@@ -3015,7 +3036,7 @@ const oldPanelScroll=mapFirstShell?.scroll.scrollTop;
 if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
 saveState();
 renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
-if(mapFirstShell){mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft?.step||null);}
+if(mapFirstShell){mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft);renderMapFirstActions();}
 if(state.phase==='bids'&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
 }
 function renderTop(){
@@ -3477,11 +3498,12 @@ return '<g class="supply-node node-'+n.kind+' '+(closed?'f03-port-closed ':'')+(
 const suppliers=NEUTRAL_MATERIAL_SUPPLIERS.map(n=>'<g class="neutral-supplier-node '+materialClass(n.resource)+' '+(selecting?'source-available':'')+'" transform="'+mapNodeTransform(n)+'" data-delivery-supplier="'+n.id+'"><title>'+n.name+' · '+n.historical+' · '+materialLabel(n.resource)+' $'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource)+'</title>'+card+'<circle class="node-hit" r="34"/><rect class="supplier-pin" x="-19" y="-19" width="38" height="38" rx="9"/><text class="supplier-code" y="4">'+n.code+'</text><text class="supplier-price" y="28">$'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource)+'</text><text class="node-name" y="47">'+n.shortName+'</text><text class="node-type" y="59">'+materialLabel(n.resource)+' · всегда</text>'+districtLabel(n)+'</g>').join('');
 if(E614_MODE){
  const render=e614Components.renderE614Node;
- layer.replaceChildren(...LOGISTICS_NODES.map(n=>render(document,n,{stock:supply[n.id]||[],selecting:selecting&&(supply[n.id]||[]).length>0,closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)})),
- ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>render(document,n,{supplier:true,selecting,price:purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource),resourceClass:materialClass(n.resource)})));
+ const extra=MAP_FIRST_MODE&&deliveryDraft?.step==='route'?deliveryPickupSources():[];
+ layer.replaceChildren(...LOGISTICS_NODES.map(n=>render(document,n,{stock:supply[n.id]||[],selecting:selecting&&(supply[n.id]||[]).length>0||extra.some(x=>x.kind==='node'&&x.id===n.id),closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)})),
+ ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>render(document,n,{supplier:true,selecting:selecting||extra.some(x=>x.kind==='supplier'&&x.id===n.id),price:purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource),resourceClass:materialClass(n.resource)})));
 }else layer.innerHTML=nodes+suppliers;
-$$('[data-delivery-node]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'node',id:g.dataset.deliveryNode});});
-$$('[data-delivery-supplier]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'supplier',id:g.dataset.deliverySupplier});});
+$$('[data-delivery-node]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'node',id:g.dataset.deliveryNode});else if(MAP_FIRST_MODE)mapFirstSourceClick({kind:'node',id:g.dataset.deliveryNode});});
+$$('[data-delivery-supplier]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'supplier',id:g.dataset.deliverySupplier});else if(MAP_FIRST_MODE)mapFirstSourceClick({kind:'supplier',id:g.dataset.deliverySupplier});});
 }
 function loadDevMapBackground(){
 const image=$('#devMapImage');if(!image)return;
@@ -3522,6 +3544,7 @@ const r=selectWorker(state,pid,b.dataset.dockWorker);
 if(!r.ok){showToast(r.reason==='used'?'Этот представитель уже использован':'Нельзя выбрать этого представителя');return;}
 state.pendingConstruction=null;
 state.pendingWorkerAction=null;
+if(MAP_FIRST_MODE){fireActionDraft=null;justiceDraft=null;}
 render();
 mapFirstShell?.focus('worker',b.dataset.dockWorker);
 });
@@ -3888,7 +3911,7 @@ if(fireActionDraft){
   fireTargetPanel=`<div class="fire-target-panel" id="fireTargetPanel"><div class="fire-target-head"><b>${fireActionDraft.kind==='upgrade'?'Добровольная модернизация':'Принудительная инспекция'}</b><button class="secondary-btn" id="cancelFireAction">Отмена</button></div>`
     +`<div class="fire-target-options">${choices.map(c=>`<button class="action-space-btn ${c.disabled?'':'available-action'}" data-fire-target="${c.id}" ${c.disabled?'disabled':''}><b>${c.label}</b><span>${c.detail}</span></button>`).join('')||'<span>Подходящих объектов нет</span>'}</div></div>`;
 }
-const buildDisabled=availableProjects===0||mainUsed||!selected;
+const buildDisabled=(!MAP_FIRST_MODE&&availableProjects===0)||mainUsed||!selected;
 const moveDisabled=mainUsed||!selected;
 const deliveryDisabled=!canUseFreeAction(state,pid)||state.lastDeliveryKey===currentDeliveryKey(state,pid);
 const paidHire=paidReplacementOptions(state,pid);
@@ -3898,7 +3921,7 @@ ${serviceOnly?'<div class="service-turn-hint">Работников нет. Вы 
 <div class="action-legend"><b>${serviceOnly?'СВОБОДНЫЕ ДЕЙСТВИЯ И ПАС':mainUsed?'СВОБОДНЫЕ ДЕЙСТВИЯ / ЗАВЕРШЕНИЕ АКТИВАЦИИ':'ОСНОВНОЕ ДЕЙСТВИЕ'}</b><span>${serviceOnly?'Доставка, пекарня и другие законные свободные действия доступны сейчас.':procurement?`Закупка: ещё ${procurement} бесплатн. материала при следующей покупке`:mainUsed?'Доставка доступна до завершения активации':selected?'Выберите основное действие или выполните доставку':'Доставку можно выполнить и до выбора представителя'}</span><em>СВОБОДНЫЕ: Доставка · Достройка вагонного пансиона · Завершить со склада</em>${E614_MODE?'<span class="visitor-rule">Основное действие в чужом здании: владельцу +$1 из банка.</span>':''}</div>
 ${mainUsed?'<button class="end-activation-btn" id="actionEndActivation">Завершить активацию → следующий игрок</button>':serviceOnly?'<div class="service-turn-actions"><button class="end-activation-btn" id="actionEndActivation">Пас · следующий игрок</button><button class="secondary-btn" id="actionPassRemaining">'+(hireReady?'Пропустить найм · завершить ходы':'Завершить мои ходы этого года')+'</button></div>':''}
 <div class="city-action-grid ${mainUsed?'main-action-used':''} ${serviceOnly?'service-only':''}">
-<button class="city-action-card build ${buildDisabled?'':'action-available'}" id="actionBuild" ${buildDisabled?'disabled':''}><b>Начать строительство</b><span>${availableProjects===0?'Нет доступного проекта':mainUsed?'Основное действие уже использовано':!selected?'Сначала выберите представителя':'Выбрать проект в офисе'}</span><strong>${buildDisabled?'НЕДОСТУПНО':'переход ≤ 1 район · 1 представитель'}</strong></button>
+<button class="city-action-card build ${buildDisabled?'':'action-available'}" id="actionBuild" ${buildDisabled?'disabled':''}><b>Начать строительство</b><span>${!MAP_FIRST_MODE&&availableProjects===0?'Нет доступного проекта':mainUsed?'Основное действие уже использовано':!selected?'Сначала выберите представителя':'Выбрать проект в офисе'}</span><strong>${buildDisabled?'НЕДОСТУПНО':'переход ≤ 1 район · 1 представитель'}</strong></button>
 <button class="city-action-card movement ${moveDisabled?'':'action-available'}" id="actionMoveWorker" ${moveDisabled?'disabled':''}><b>Перемещение</b><span>Основное действие: перейти ровно в 1 соседний район, без дохода</span><strong>${moveDisabled?'НЕДОСТУПНО':'ВЫБРАТЬ СОСЕДНИЙ РАЙОН'}</strong></button>
 <button class="city-action-card delivery ${deliveryDisabled?'':'free-action-available'}" id="actionDelivery" ${deliveryDisabled?'disabled':''}><b>Доставка · СВОБОДНОЕ ДЕЙСТВИЕ</b><span>${E614_MODE?'До 3 кубиков · найм $1 за рейс · +$1 за дополнительную погрузку':'Несколько источников по пути (+$1 за дополнительную погрузку)'}</span><strong>${deliveryDisabled?'НЕДОСТУПНО':'НАЧАТЬ'}</strong></button>
 <div class="city-action-card research-action-card"><b>Исследования · Civic Center / кампус</b><span>Получение — основное действие представителя. Финансирование — быстрое действие в собственную активацию.</span><div class="action-space-list">${researchSourceButtons}</div><button type="button" class="secondary-btn full" id="openResearchCatalog">Каталог и финансирование R01–R08</button></div>
@@ -3924,13 +3947,14 @@ $$('[data-research-open-source]').forEach(button=>button.onclick=()=>{
    {kind:'building',constructionId:source.constructionId});
 });
 $('#openResearchCatalog')?.addEventListener('click',()=>openResearchDrawer());
-const build=$('#actionBuild');if(build&&!buildDisabled)build.onclick=()=>{inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();};
+const build=$('#actionBuild');if(build&&!buildDisabled)build.onclick=()=>{if(MAP_FIRST_MODE){mapFirstSite={chooseProject:true};focusedConstructionId=null;renderContext();mapFirstShell.show('details',{reset:true});return;}inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();};
 const deliveryBtn=$('#actionDelivery');if(deliveryBtn&&!deliveryDisabled)deliveryBtn.onclick=()=>startDeliveryFlow(pid);
 const commissionBtn=$('#actionCommission');if(commissionBtn&&!commissionBtn.disabled)commissionBtn.onclick=()=>{inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();};
 const move=$('#actionMoveWorker');if(move&&!moveDisabled)move.onclick=()=>{
 deliveryDraft=null;
 state.pendingConstruction=null;
 state.pendingWorkerAction={type:'moveWorker',playerId:pid};
+if(MAP_FIRST_MODE){mapFirstSite=null;focusedConstructionId=null;mapFirstShell.show('actions',{reset:true});}
 state.view='city';
 closeDrawers();closeMobileContext();
 render();
@@ -3943,7 +3967,7 @@ if(!r.ok){showToast(r.reason==='main-action-required'?'Сначала сдела
   r.reason==='pending-building-choice'?'Сначала разрешите обязательный выбор завершённого здания':
   r.reason==='reinforcement-choice'?'Сначала выберите укрепление R02 или завершите стройку без него':
   'Нельзя завершить активацию');return;}
-overviewPlayerId=null;focusedConstructionId=null;
+overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;
 closeDrawers();closeMobileContext();
 showToast(r.complete?'Все окна активации завершены':`Ход: ${state.players[r.nextPlayer].name}`);
 render();
@@ -3953,10 +3977,10 @@ const passAll=$('#actionPassRemaining');if(passAll)passAll.onclick=()=>finishAct
 $$('[data-justice-mode]').forEach(b=>b.onclick=()=>{
   justiceDraft={pid,workerId:activeWorker(state,pid)?.id,hallId:b.dataset.justiceHall,kind:b.dataset.justiceMode,siteId:null};
   renderCityActions();
-  $('#justiceTargetPanel')?.scrollIntoView({block:'nearest'});
+  if(MAP_FIRST_MODE){mapFirstShell.show('actions',{reset:true});renderMapFirstActions();}else $('#justiceTargetPanel')?.scrollIntoView({block:'nearest'});
 });
-$('#cancelJusticeAction')?.addEventListener('click',()=>{justiceDraft=null;renderCityActions();});
-$$('[data-justice-site]').forEach(b=>b.onclick=()=>{if(justiceDraft){justiceDraft.siteId=b.dataset.justiceSite;renderCityActions();}});
+$('#cancelJusticeAction')?.addEventListener('click',()=>{justiceDraft=null;renderCityActions();if(MAP_FIRST_MODE)renderMapFirstActions();});
+$$('[data-justice-site]').forEach(b=>b.onclick=()=>{if(justiceDraft){justiceDraft.siteId=b.dataset.justiceSite;renderCityActions();if(MAP_FIRST_MODE)renderMapFirstActions();}});
 const finishJustice=(targetId,newProject=null)=>{
   const j=justiceDraft;if(!j)return;
   const result=useHallOfJustice(state,pid,j.hallId,j.kind,targetId,newProject);
@@ -3973,9 +3997,9 @@ $$('[data-justice-project]').forEach(b=>b.onclick=()=>finishJustice(justiceDraft
 $$('[data-fire-mode]').forEach(b=>b.onclick=()=>{
   fireActionDraft={pid,workerId:activeWorker(state,pid)?.id,firehouseId:b.dataset.firehouseId,kind:b.dataset.fireMode};
   renderCityActions();
-  $('#fireTargetPanel')?.scrollIntoView({block:'nearest',behavior:'smooth'});
+  if(MAP_FIRST_MODE){mapFirstShell.show('actions',{reset:true});renderMapFirstActions();}else $('#fireTargetPanel')?.scrollIntoView({block:'nearest',behavior:'smooth'});
 });
-$('#cancelFireAction')?.addEventListener('click',()=>{fireActionDraft=null;renderCityActions();});
+$('#cancelFireAction')?.addEventListener('click',()=>{fireActionDraft=null;renderCityActions();if(MAP_FIRST_MODE)renderMapFirstActions();});
 $$('[data-fire-target]').forEach(b=>b.onclick=()=>{
   const draft=fireActionDraft;if(!draft)return;
   const result=useFirehouseAction(state,pid,draft.firehouseId,draft.kind,b.dataset.fireTarget);
@@ -4135,8 +4159,11 @@ function renderPlotSlots(){
  layer.innerHTML=PLOTS.map(slot=>{
    const full=occupied.has(slot.id);
    const selected=pending?.plotDistrictId===slot.districtId&&pending.plotSlot===slot.ordinal;
-   const selectable=!!pending&&!full&&!deliveryDraft;
-   return '<g class="plot-slot '+(full?'occupied':'empty')+(selected?' selected':'')+(selectable?' selectable':'')+
+   const selectable=!full&&!deliveryDraft&&(!!pending||(MAP_FIRST_MODE&&state.phase==='development'&&!state.developmentComplete&&!state.pendingWorkerAction));
+   const check=MAP_FIRST_MODE&&pending&&!full?constructionEligibility(state,pending.playerId,pending.projectId,slot.districtId,{plotSlot:slot.ordinal}):null;
+   const availability=check?(check.ok?' map-first-plot-ok':playerWorkers(state,pending.playerId).some(w=>!w.used&&!w.jailed&&constructionEligibility({...state,activeWorkerId:w.id},pending.playerId,pending.projectId,slot.districtId,{plotSlot:slot.ordinal}).ok)?' map-first-plot-other':' map-first-plot-blocked'):'';
+   const picked=MAP_FIRST_MODE&&mapFirstSite?.districtId===slot.districtId&&mapFirstSite?.plotSlot===slot.ordinal;
+   return '<g class="plot-slot '+(full?'occupied':'empty')+(selected||picked?' selected':'')+(selectable?' selectable':'')+availability+
     '" data-plot-slot="'+slot.id+'" data-plot-district="'+slot.districtId+'" data-plot-ordinal="'+slot.ordinal+'">'+
     '<polygon points="'+plotPoints(slot)+'"/><title>'+districtById(slot.districtId).name+' · участок '+slot.ordinal+'</title></g>';
  }).join('');
@@ -4170,7 +4197,7 @@ $('#cancelWorkerAction').onclick=()=>{state.pendingWorkerAction=null;mobileConte
 const pl=state.players[pending.playerId],pr=projectById(pending.projectId);
 mode.className='construction-mode active';
 mode.innerHTML=`<div><strong>${pl.name}: ${pr.name}</strong><span>${pr.standard?'Стандартный проект без тендера · 1 представитель, покупка земли и доставка 3 материалов.':'Выберите район. Если там есть ваш вагонный пансион, можно перестроить его без повторной покупки земли, использовав 1/2/3 Lumber. Требуется основное действие рабочего.'}</span></div><button class="ghost-btn" id="cancelConstruction">Отмена</button>`;
-$('#cancelConstruction').onclick=()=>{state.pendingConstruction=null;mobileContextOpen=false;render();};
+$('#cancelConstruction').onclick=()=>{state.pendingConstruction=null;mobileContextOpen=false;if(MAP_FIRST_MODE){mapFirstSite=null;mapFirstShell.show('actions',{reset:true});}render();};
 }else if(state.developmentComplete){
 mode.className='construction-mode complete';
 mode.innerHTML='<div><strong>Все представители использованы</strong><span>Development Phase завершена.</span></div>';
@@ -4293,7 +4320,8 @@ const whSource=deliveryMode?.step==='source'&&isWarehouse&&con.playerId===delive
 const plantSource=deliveryMode?.step==='source'&&isProducer&&industrialInventory(con).length?` data-delivery-industry="${con.id}"`:``;
 const beerSource=deliveryMode?.step==='source'&&isBeerSource?` data-delivery-goods="${con.id}"`:``;
 const contrabandSource=deliveryMode?.step==='source'&&isContrabandSource?` data-delivery-contraband="${con.id}"`:``;
-const dropAvailable=deliveryMode?.step==='unload'&&isMobile()&&deliveryTargetAcceptsAny(con);
+const dropAvailable=(deliveryMode?.step==='unload'&&(isMobile()||MAP_FIRST_MODE)||MAP_FIRST_MODE&&deliveryMode?.step==='route'&&con.districtId===deliveryDraft.route.at(-1))&&deliveryTargetAcceptsAny(con);
+const pickupAvailable=MAP_FIRST_MODE&&deliveryMode?.step==='route'&&deliveryPickupSources().some(x=>x.id===con.id);
 const dropAttr=dropAvailable?` data-delivery-drop-target="${con.id}"`:``;
 const interactionHit=whSource||plantSource||beerSource||contrabandSource
 ?'<rect class="construction-source-hit" x="-44" y="-32" width="88" height="64" rx="16"/>'
@@ -4302,7 +4330,7 @@ if(plot){
  const v=gameTileView(state,con);
  const tile=renderGameTile(document,v,{namespace:'game-map',diameter:DIGITAL_TILE_DIAMETER,clip:true});
  const group=document.createElementNS('http://www.w3.org/2000/svg','g');
- group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
+ group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource||pickupAvailable?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
  group.setAttribute('transform',tokenTransform);
  group.setAttribute('data-construction-token',con.id);
  if(whSource)group.setAttribute('data-delivery-warehouse',con.id);
@@ -4348,8 +4376,25 @@ $$('[data-construction-token]').forEach(g=>g.onclick=e=>{
 if(['route','unload'].includes(deliveryDraft?.step)&&g.dataset.deliveryDropTarget){
 e.stopPropagation();openDeliveryTargetFromMap(g.dataset.deliveryDropTarget);return;
 }
-if(deliveryDraft)return;
+if(deliveryDraft){
+ if(MAP_FIRST_MODE&&deliveryDraft.step==='route'){
+  e.stopPropagation();
+  const src=deliveryPickupSources().find(x=>x.id===g.dataset.constructionToken);
+  if(src){deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;chooseExtraPickup(src.kind,src.id);}
+  else showToast('Этот объект недоступен для догрузки на текущей остановке.');
+ }return;
+}
 e.stopPropagation();
+if(MAP_FIRST_MODE&&mapFirstDraftTarget('building',g.dataset.constructionToken))return;
+if(MAP_FIRST_MODE&&state.pendingConstruction){
+ const con=state.constructions.find(c=>c.id===g.dataset.constructionToken);
+ if(con?.projectId==='wagonboarding'&&con.status==='complete'&&con.playerId===state.pendingConstruction.playerId){
+   mapFirstSite={districtId:con.districtId,redevelopId:con.id,plotSlot:con.plotSlot};
+   state.selectedDistrictId=con.districtId;state.pendingConstruction.plotDistrictId=null;state.pendingConstruction.plotSlot=null;
+   focusedConstructionId=con.id;render();mapFirstShell.show('details',{reset:true});return;
+ }
+}
+if(MAP_FIRST_MODE)mapFirstSite=null;
 focusConstruction(g.dataset.constructionToken,{fromList:false});
 });
 $$('[data-delivery-warehouse]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'warehouse',id:g.dataset.deliveryWarehouse});});
@@ -4420,7 +4465,7 @@ function renderE614Workers(){
    onActivate:()=>{
     if(!selectable)return;
     const r=selectWorker(state,p.id,w.id);if(!r.ok)return;
-    state.pendingConstruction=null;state.pendingWorkerAction=null;render();
+    state.pendingConstruction=null;state.pendingWorkerAction=null;if(MAP_FIRST_MODE){fireActionDraft=null;justiceDraft=null;}render();
    }
   });
  }
@@ -4439,7 +4484,7 @@ function renderE614Workers(){
  }
  for(const item of legacy)makeToken(item);
 }
-function startConstructionFlow(playerId,projectId){
+function startConstructionFlow(playerId,projectId,site=null){
 deliveryDraft=null;
 const pl=state.players[playerId],pr=projectById(projectId);
 if(state.phase!=='development'){showToast('Сначала завершите тендеры');return;}
@@ -4447,9 +4492,10 @@ if(!canTakeMainAction(state,playerId)){showToast(activeWorker(state,playerId)?'�
 if(!isStandardProject(projectId)&&!pl.portfolio.includes(projectId)){showToast('Проект уже недоступен');return;}
 state.pendingWorkerAction=null;
 state.pendingConstruction={playerId,projectId};
+if(MAP_FIRST_MODE){mapFirstSite=site;fireActionDraft=null;justiceDraft=null;focusedConstructionId=null;if(site){state.selectedDistrictId=site.districtId;state.pendingConstruction.plotSlot=site.redevelopId?null:site.plotSlot;state.pendingConstruction.plotDistrictId=site.redevelopId?null:site.districtId;}}
 state.view='city';state.selectedDistrictId=state.selectedDistrictId||'civic';
 mobileContextOpen=false;closeDrawers();render();
-mapFirstShell?.show('actions');
+mapFirstShell?.show(site?'details':'actions',{reset:true});
 showToast(`Выберите район для «${pr.name}»`);
 }
 function confirmConstructionInDistrict(redevelopId=null){
@@ -4458,6 +4504,7 @@ const plotSlot=PHYSICAL_PLAYTEST&&!redevelopId&&pending.plotDistrictId===state.s
 const r=beginConstruction(state,pending.playerId,pending.projectId,state.selectedDistrictId,{redevelopId,plotSlot});
 if(!r.ok){showToast(r.reasons?.[0]||'Нельзя начать строительство здесь');render();return;}
 mobileContextOpen=false;
+if(MAP_FIRST_MODE){mapFirstSite=null;focusedConstructionId=null;mapFirstShell.show('actions',{reset:true});}
 const land=E614_MODE&&r.bureauDiscount>0?`Земля: $0 (контракт бюро)${r.standardFee?' · сбор за оформление $'+r.standardFee:''}`:r.e05Subsidy?'E05: земля $0 + проектный сбор $0':r.standardFee?`земля $${r.landCost} + проект $${r.standardFee} = $${r.cost}`:r.bureauDiscount>0?`земля $${r.landCost} · contract −$${r.bureauDiscount}`:`земля $${r.landCost}`;
 showToast(`Основное действие: ${r.redevelopment?'перестройка · Lumber ×'+r.redeemedLumber:'стройка начата'} · ${land}${r.completedImmediately?' · сразу завершено':''}. Worker #${r.worker?.number} теперь в ${districtById(state.selectedDistrictId)?.name}.`);
 render();
@@ -4485,6 +4532,244 @@ function redevelopmentOptions(pending,districtId){
 function canBuildOrRedevelop(pending,districtId){
  return constructionEligibility(state,pending.playerId,pending.projectId,districtId).ok||redevelopmentOptions(pending,districtId).some(x=>x.check.ok);
 }
+// UX 2: contextual projection of the existing UI and read-only core selectors.
+// Buttons for existing actions delegate to the already wired canonical buttons;
+// drafts and confirmation continue through the same handlers as the legacy UI.
+function mapFirstSourceClick(source){
+ if(deliveryDraft?.step==='route'){
+  if(deliveryPickupSources().some(x=>x.kind===source.kind&&x.id===source.id)){
+   deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;chooseExtraPickup(source.kind,source.id);
+  }else showToast('Погрузка возможна только на текущей остановке.');
+  return;
+ }
+ if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction)return;
+ const node=[...LOGISTICS_NODES,...NEUTRAL_MATERIAL_SUPPLIERS].find(n=>n.id===source.id);
+ if(!node)return;
+ focusedConstructionId=null;state.selectedDistrictId=node.districtId;
+ mapFirstSite={source};render();mapFirstShell.show('details',{reset:true});
+}
+function mapFirstButton(label,action,{disabled=false,secondary=false,title=''}={}){
+ const b=document.createElement('button');b.type='button';b.className=secondary?'secondary-btn full':'primary-btn full';b.textContent=label;b.disabled=disabled;
+ if(title)b.title=title;
+ b.onclick=action;return b;
+}
+function mapFirstProjects(site,pid){
+ const section=document.createElement('section');section.className='map-first-project-picker';
+ const heading=document.createElement('h3');
+ heading.textContent=site.districtId?districtById(site.districtId).name+(site.redevelopId?' · перестройка':' · участок '+site.plotSlot):'Выберите проект';
+ section.append(heading);
+ const selected=activeWorker(state,pid);
+ const projects=[...new Set([...(state.players[pid]?.portfolio||[]),...STANDARD_PROJECTS.map(p=>p.id)])];
+ const candidates=playerWorkers(state,pid).filter(w=>!w.used&&!w.jailed);
+ for(const id of projects){
+  const pr=projectById(id,state);if(!pr)continue;
+  const opts={plotSlot:site.redevelopId?null:site.plotSlot,redevelopId:site.redevelopId||null};
+  const check=site.districtId?constructionEligibility(state,pid,id,site.districtId,opts):null;
+  const alt=check&&!check.ok?candidates.find(w=>constructionEligibility({...state,activeWorkerId:w.id},pid,id,site.districtId,opts).ok&&canTakeMainAction({...state,activeWorkerId:w.id},pid)):null;
+  const enabled=check?((check.ok&&canTakeMainAction(state,pid))||!!alt):canTakeMainAction(state,pid);
+  const card=document.createElement('div');card.className='map-first-project-choice';
+  const label=document.createElement('b');label.textContent=pr.name;
+  const meta=document.createElement('small');meta.textContent=pr.standard?'Без тендера · '+standardProjectFee(state,id)+'$ за оформление':(pr.prestige||0)+' VP · '+compactCardIncome(pr);
+  const materials=document.createElement('div');materials.className='project-material-line';materials.innerHTML=resourcePills(pr.materials||[]);
+  const note=document.createElement('small');note.textContent=check?(check.bureauDiscount?'Земля $0 (контракт) · ':'Земля $'+check.landCost+' · ')+(check.standardFee?'Сбор $'+check.standardFee+' · ':'')+'Итого $'+check.cost:'Выберите точный участок на карте';
+  const button=mapFirstButton(alt?'Выбрать · представитель #'+alt.number:'Выбрать проект',()=>{
+   if(alt){const r=selectWorker(state,pid,alt.id);if(!r.ok){showToast('Представитель недоступен');return;}}
+   startConstructionFlow(pid,id,site.districtId?{...site}:null);
+  },{disabled:!enabled});
+  button.dataset.mapFirstProject=id;
+  card.append(label,meta,materials,note,button);
+  if(!enabled){const reason=document.createElement('small');reason.textContent=check?.reasons.join(' · ')||'Выберите свободного представителя и свою активацию.';card.append(reason);}
+  section.append(card);
+ }
+ section.prepend(mapFirstButton('← Отмена',()=>{mapFirstSite=null;render();mapFirstShell.show('actions',{reset:true});},{secondary:true}));
+ return section;
+}
+function renderMapFirstContext(){
+ const panel=$('#contextPanel');if(!panel||!mapFirstShell||state.view!=='city')return;
+ panel.querySelectorAll('.map-first-context-top').forEach(n=>n.remove());mapFirstShell.clearContextFooter();
+ if(deliveryDraft)return;
+ const pid=currentDeveloper(state),p=pid==null?null:state.players[pid];
+ const d=districtById(state.selectedDistrictId);
+ const selected=pid==null?null:activeWorker(state,pid);
+ const top=document.createElement('section');top.className='map-first-context-top';
+ const heading=label=>{const el=document.createElement('h3');el.textContent=label;top.append(el);};
+ const note=label=>{const el=document.createElement('p');el.className='map-first-note';el.textContent=label;top.append(el);};
+ const sourceButton=(source,label='Начать доставку отсюда')=>{
+  if(pid==null)return;
+  const info=deliverySourceInfo(state,pid,source);if(!info)return;
+  const ready=canUseFreeAction(state,pid)&&state.lastDeliveryKey!==currentDeliveryKey(state,pid)&&!state.pendingConstruction&&!state.pendingWorkerAction&&!fireActionDraft&&!justiceDraft;
+  const b=mapFirstButton(label,()=>startDeliveryFlow(pid,source),{disabled:!ready||!info.inventory?.length});
+  b.dataset.mapFirstSource=source.id;top.append(b);
+  if(!ready)note('Доставка недоступна в этой активации или сначала завершите текущую операцию.');
+ };
+ // Same canonical buttons, including their disabled state and explanatory text.
+ const proxy=(selector,label)=>{
+  const original=$('#cityActions')?.querySelector(selector);
+  if(!original)return;
+  const hint=original.querySelector('strong')?.textContent||original.closest('.firehouse-choice')?.querySelector('small')?.textContent||'';
+  const b=mapFirstButton(label,()=>{const live=$('#cityActions')?.querySelector(selector);if(live&&!live.disabled){live.click();}},{disabled:original.disabled,title:hint});
+  b.dataset.mapFirstAction=selector;top.append(b);
+  if(original.disabled&&hint)note(hint);
+ };
+ const attr=(name,value)=>'['+name+'="'+CSS.escape(String(value))+'"]';
+ const con=state.constructions.find(c=>c.id===focusedConstructionId&&c.districtId===d?.id&&!['abandoned','redeveloped'].includes(c.status));
+ if(state.pendingConstruction){
+  const pending=state.pendingConstruction,pr=projectById(pending.projectId,state);
+  // Only an exact plot or the actual existing building is a map-first construction target.
+  const site=mapFirstSite?.districtId===d?.id?mapFirstSite:null;
+  heading(pr.name+(site?.plotSlot?' · '+d.name+' №'+site.plotSlot:' · выберите участок'));
+  top.append(mapFirstButton('Отменить строительство',()=>{$('#cancelConstruction')?.click();},{secondary:true}));
+  if(!site){
+   note('Зелёные участки доступны выбранному представителю, янтарные — другому, серые недоступны.');
+   const plots=PLOTS.filter(x=>x.districtId===d?.id&&!state.constructions.some(c=>c.districtId===x.districtId&&c.plotSlot===x.ordinal&&!['abandoned','redeveloped'].includes(c.status)));
+   for(const plot of plots){
+    const b=mapFirstButton('Участок '+plot.ordinal,()=>{handleMapDistrictClick(plot.districtId,plot.ordinal);mapFirstShell.focus('plot',plot.id);},{secondary:true});top.append(b);
+   }
+   const confirm=panel.querySelector('#confirmConstruction');if(confirm)confirm.hidden=true;
+   panel.querySelectorAll('[data-redevelop-wagon]').forEach(b=>b.hidden=true);
+  }else{
+   const opts={plotSlot:site.redevelopId?null:site.plotSlot,redevelopId:site.redevelopId||null};
+   const check=constructionEligibility(state,pending.playerId,pending.projectId,site.districtId,opts);
+   const other=playerWorkers(state,pending.playerId).filter(w=>w.id!==selected?.id&&!w.used&&!w.jailed&&constructionEligibility({...state,activeWorkerId:w.id},pending.playerId,pending.projectId,site.districtId,opts).ok&&canTakeMainAction({...state,activeWorkerId:w.id},pending.playerId));
+   if(!check.ok&&other.length)for(const w of other){
+    const b=mapFirstButton('Выбрать представителя #'+w.number,()=>{if(selectWorker(state,pending.playerId,w.id).ok){render();mapFirstShell.show('details',{reset:true});}},{secondary:true});
+    b.dataset.mapFirstAlternativeWorker=w.id;top.append(b);
+   }
+   const footer=document.createElement('div');footer.className='map-first-construction-footer';
+   const cost=document.createElement('div');cost.className='map-first-price-lines';
+   for(const text of [check.bureauDiscount?'Земля: $0 (контракт бюро)':'Земля: $'+check.landCost,'Сбор за оформление: $'+check.standardFee,'Итого $'+check.cost]){const span=document.createElement('span');span.textContent=text;cost.append(span);}
+   footer.append(cost);
+   const actual=site.redevelopId?panel.querySelector(attr('data-redevelop-wagon',site.redevelopId)):panel.querySelector('#confirmConstruction');
+   if(actual){actual.hidden=true;}
+   const legacyConfirm=panel.querySelector('#confirmConstruction');if(legacyConfirm)legacyConfirm.hidden=true;
+   // Core beginConstruction is still the sole submit path.
+   const confirm=mapFirstButton(site.redevelopId?'Перестроить':'Начать строительство',()=>confirmConstructionInDistrict(site.redevelopId||null),{disabled:!check.ok||!canTakeMainAction(state,pending.playerId)});
+   confirm.dataset.mapFirstConfirmBuild='true';footer.append(confirm);
+   if(!check.ok)note(check.reasons.join(' · '));
+   mapFirstShell.mountContextFooter(footer);
+   const material=document.createElement('div');material.className='project-material-line';material.innerHTML=resourcePills(pr.materials||[]);top.append(material);
+   note((selected?'Представитель #'+selected.number:'Выберите представителя')+(site.redevelopId?' · использовано дерева: '+check.redeemedLumber:''));
+   // Only the chosen redevelopment, not adjacent alternatives, can be confirmed here.
+   panel.querySelectorAll('[data-redevelop-wagon]').forEach(b=>b.hidden=true);
+  }
+  panel.prepend(top);return;
+ }
+ if(mapFirstSite?.source){
+  const source=mapFirstSite.source,info=pid!=null?deliverySourceInfo(state,pid,source):null;
+  const n=[...LOGISTICS_NODES,...NEUTRAL_MATERIAL_SUPPLIERS].find(n=>n.id===source.id);
+  heading(info?.name||n?.name||'Источник');
+  note(d?.name||'');
+  if(info){const inv=document.createElement('div');inv.className='project-material-line';inv.innerHTML=resourcePills(info.unlimited?[n.resource]:info.inventory||[]);top.append(inv);if(info.unlimited)note('Всегда доступен');}
+  sourceButton(source);panel.prepend(top);return;
+ }
+ if(mapFirstSite&&(mapFirstSite.chooseProject||mapFirstSite.districtId===d?.id)&&pid!=null){
+  panel.prepend(mapFirstProjects(mapFirstSite,pid));return;
+ }
+ if(con){
+  const pr=projectById(con.projectId,state);
+  // The actual inspector below still displays tile face, progress and effects.
+  const summary=panel.querySelector('.focused-object-detail');
+  if(summary)top.append(summary);
+  else heading(pr.name);
+  if(pr.effect)note(pr.effect);
+  if(con.status==='under-construction'){
+   if(con.playerId===pid){
+    const ready=canUseFreeAction(state,pid)&&state.lastDeliveryKey!==currentDeliveryKey(state,pid)&&!state.pendingWorkerAction;
+    top.append(mapFirstButton('Доставить материалы',()=>startDeliveryFlow(pid),{disabled:!ready}));
+    // Free completion reuses its canonical core handler, which checks all requirements.
+    const complete=()=>{inspectedOffice=pid;renderOffice();const button=$('#officeContent')?.querySelector(attr('data-complete-build',con.id));if(button){button.click();}else showToast('Полного набора материалов пока нет.');};
+    const stored=canCompleteConstruction(state,con.id);
+    if(stored.ok)top.append(mapFirstButton('Завершить со склада',complete,{disabled:!canUseFreeAction(state,pid)}));
+   }
+  }else if(con.status==='complete'){
+   const defs={bank:['data-bank-action','Взять кредит · +$5'],bureau:['data-bureau-action','Получить контракт на землю'],ad_agency:['data-advertising-action','Реклама · $2 → +2 Income'],shops:['data-shops-action','Закупка · $1'],club:['data-club-action','Приём · $1 → +1 Влияние'],polytechnic_campus:['data-campus-research','Получить исследование']};
+   if(defs[con.projectId]){const [key,label]=defs[con.projectId];proxy(attr(key,con.id),label);}
+   if(con.projectId==='firehouse'){
+    proxy(attr('data-firehouse-id',con.id)+'[data-fire-mode="upgrade"]','Пожарная модернизация');
+    proxy(attr('data-firehouse-id',con.id)+'[data-fire-mode="inspect"]','Инспекция');
+   }
+   if(con.projectId==='hall_of_justice'){
+    proxy(attr('data-justice-hall',con.id)+'[data-justice-mode="register"]','Право собственности · $1');
+    proxy(attr('data-justice-hall',con.id)+'[data-justice-mode="reorganize"]','Реорганизация · $2');
+   }
+   if(con.projectId==='commission_house'&&pid!=null){
+    const enabled=canTakeMainAction(state,pid)&&actionSpaceOccupant(state,con.id)==null&&workerCanReachDistrict(state,pid,con.districtId,selected?.id);
+    for(const [i,id] of p.portfolio.entries())top.append(mapFirstButton('Продать «'+projectById(id,state).name+'» · +$4',()=>{
+      const r=useCommissionHouse(state,pid,con.id,i);showToast(r.ok?'Проект перепродан: +$4 · представитель использован':'Перепродажа недоступна: '+r.reason);render();
+    },{disabled:!enabled}));
+    if(!p.portfolio.length)note('Нет проекта для перепродажи.');
+   }
+   if(con.playerId===pid){
+    const clickOffice=selector=>{inspectedOffice=pid;renderOffice();const el=$('#officeContent')?.querySelector(selector);if(el&&!el.disabled)el.click();else showToast('Действие недоступно');};
+    if(con.projectId==='wagonboarding'){
+     const enabled=canUseFreeAction(state,pid)&&(con.wagonLevel||1)<3&&con.wagonUpgradedRound!==state.round&&p.capital>=2;
+     top.append(mapFirstButton('Пристроить вагон · $2',()=>clickOffice(attr('data-upgrade-wagon',con.id)),{disabled:!enabled,secondary:true}));
+    }
+    if(con.projectId==='bakery'){
+     const enabled=canUseFreeAction(state,pid)&&bakeryFuelSources(state,pid,con.id).length>0&&con.bakeryUsedRound!==state.round;
+     for(const [choice,label] of [['cash','Дерево → $7'],['vp','Дерево → +1 VP']])top.append(mapFirstButton(label,()=>clickOffice(attr('data-bakery-id',con.id)+attr('data-bakery-choice',choice)),{disabled:!enabled,secondary:true}));
+    }
+   }
+   if(con.projectId==='wagonboarding'&&con.playerId===pid){
+    top.append(mapFirstButton('Выбрать проект для перестройки',()=>{mapFirstSite={districtId:con.districtId,plotSlot:con.plotSlot,redevelopId:con.id};renderContext();mapFirstShell.show('details',{reset:true});},{disabled:!p?.portfolio.length||state.activationMainActionUsed}));
+   }
+   if(pid!=null){
+    const sources=[['warehouse',isWarehouseConstruction(con)&&con.playerId===pid],['industry',!!INDUSTRIAL_PRODUCTION[con.projectId]],['goods',con.projectId==='brewery'||con.projectId===BREAD_FACTORY_ID],['contraband',contrabandSourceCapacity(pr)>0]];
+    const source=sources.find(([k,yes])=>yes&&deliverySourceInfo(state,pid,{kind:k,id:con.id})?.inventory?.length);
+    if(source)sourceButton({kind:source[0],id:con.id},'Забрать груз · доставка');
+   }
+  }
+  panel.prepend(top);return;
+ }
+ if(pid!=null&&d){
+  heading(d.name);
+  if(d.id==='civic')proxy('[data-research-open-source="civic"]','Получить исследование');
+  if(selected&&d.id!==selected.districtId&&canTakeMainAction(state,pid)&&workerCanReachDistrict(state,pid,d.id,selected.id)){
+   top.append(mapFirstButton('Переместить представителя #'+selected.number+' сюда',()=>{
+    state.pendingWorkerAction={type:'moveWorker',playerId:pid};confirmMoveWorkerInDistrict(d.id);mapFirstShell.show('actions',{reset:true});
+   },{secondary:true}));
+  }
+  if(top.childElementCount>1)panel.prepend(top);
+ }
+}
+function mapFirstDraftTarget(kind,id){
+ if(!fireActionDraft&&!justiceDraft)return false;
+ const match=kind==='district'&&fireActionDraft?.kind==='inspect'?'data-fire-target':kind==='building'&&fireActionDraft?.kind==='upgrade'?'data-fire-target':kind==='building'&&justiceDraft?.kind==='register'?'data-justice-target':kind==='building'&&justiceDraft?.kind==='reorganize'&&!justiceDraft.siteId?'data-justice-site':null;
+ const b=match?$('#cityActions')?.querySelector('['+match+'="'+CSS.escape(String(id))+'"]'):null;
+ if(!b||b.disabled){showToast('Выберите доступную цель или отмените текущее действие.');return true;}
+ mapFirstShell.show('actions');
+ const list=mapFirstShell.scroll;
+ list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-10;
+ b.focus({preventScroll:true});
+ b.classList.add('map-first-selected-target');
+ showToast('Цель выбрана. Подтвердите действие в панели.');
+ return true;
+}
+function renderMapFirstActions(){
+ if(!mapFirstShell||state.view!=='city')return;
+ const root=$('#cityActions'),grid=root?.querySelector('.city-action-grid');if(!grid)return;
+ // Keep the original bound DOM nodes; no duplicated action logic or handlers.
+ const draft=root.querySelector('#fireTargetPanel, #justiceTargetPanel');
+ if(draft)root.prepend(draft);
+ root.classList.toggle('map-first-special-choice',!!draft);
+ document.querySelectorAll('.map-first-action-target').forEach(n=>n.classList.remove('map-first-action-target'));
+ if(draft){
+  for(const b of draft.querySelectorAll('button:not(:disabled)')){
+   const id=b.dataset.fireTarget||b.dataset.justiceTarget||b.dataset.justiceSite;if(!id)continue;
+   const attr=fireActionDraft?.kind==='inspect'?'data-counter-district':'data-construction-token';
+   document.querySelector('.city-board ['+attr+'="'+CSS.escape(id)+'"]')?.classList.add('map-first-action-target');
+  }
+ }
+ if(!grid.querySelector('.map-first-action-directory')){
+  const extra=[...grid.children].filter(x=>!['actionBuild','actionMoveWorker','actionDelivery'].includes(x.id));
+  const list=document.createElement('details');list.className='map-first-action-directory';
+  const summary=document.createElement('summary');summary.textContent='Все здания и действия';list.append(summary,...extra);grid.append(list);
+ }
+ if(state.pendingConstruction||state.pendingWorkerAction){
+  const mode=$('#constructionMode');if(mode&&mode.classList.contains('active'))root.before(mode);
+ }
+}
+
 function renderContext(){
 const panel=$('#contextPanel');
 const close=isMobile()?'<button class="context-close" id="contextClose" aria-label="Закрыть подробности">×</button>':'';
@@ -4524,7 +4809,7 @@ if(PHYSICAL_PLAYTEST&&focusedHere){
  const desc=document.createElement('p');desc.textContent=tileDetailText(v);
  const rules=document.createElement('p');rules.textContent=focusedHere.status==='under-construction'?(v.catalog.requires||v.live.requirements||''):(v.catalog.effect||'');
  info.append(caption,image,desc);
- if(rules.textContent)info.append(rules);
+ if(rules.textContent&&!(MAP_FIRST_MODE&&focusedHere.status==='complete'))info.append(rules);
  if(!E614_MODE&&focusedHere.status==='complete'&&v.catalog.actionText&&v.catalog.actionText!=='—'){
   const action=document.createElement('p');action.textContent=v.catalog.actionText;info.append(action);
  }
@@ -4616,7 +4901,7 @@ $$('[data-e02-context-venue]').forEach(button=>button.onclick=()=>{
 $$('[data-redevelop-wagon]').forEach(b=>b.onclick=()=>confirmConstructionInDistrict(b.dataset.redevelopWagon));
 $$('[data-open-construction]').forEach(b=>b.onclick=()=>{const con=state.constructions.find(x=>x.id===b.dataset.openConstruction);if(!con)return;if(mapFirstShell){focusConstruction(con.id);return;}inspectedOffice=con.playerId;closeMobileContext();openDrawer('officeDrawer');renderOffice();});
 }
-if(mapFirstShell&&state.view==='city')$$('[data-open-construction]').forEach(b=>b.textContent='На карте');
+if(mapFirstShell&&state.view==='city'){$$('[data-open-construction]').forEach(b=>b.textContent='На карте');renderMapFirstContext();}
 wireContextClose();
 }
 function wireContextClose(){const b=$('#contextClose');if(b)b.onclick=closeMobileContext;}
@@ -4822,7 +5107,7 @@ $$('[data-land]').forEach(b=>b.onclick=()=>{const id=b.dataset.land;setLandValue
 }
 function openDrawer(id){closeMobileContext();closeDrawers();document.body.classList.add('drawer-open');$('#drawerBackdrop').classList.add('open');$('#'+id).classList.add('open');}
 function closeDrawers(){const researchWasOpen=$('#researchDrawer')?.classList.contains('open');document.body.classList.remove('drawer-open');$('#drawerBackdrop').classList.remove('open');$$('.drawer').forEach(d=>d.classList.remove('open'));if(researchWasOpen)$('#researchBtn')?.focus();}
-function newGame(){if(!confirm(MAP_FIRST_MODE?'Начать новую отдельную партию UX? Исходный плейтест E6.14 останется без изменений.':PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
+function newGame(){if(!confirm(MAP_FIRST_MODE?'Начать новую отдельную партию UX? Исходный плейтест E6.14 останется без изменений.':PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.nav-btn[data-view]').forEach(b=>b.onclick=()=>{mobileContextOpen=false;state.view=b.dataset.view;render();});
 $('#officeBtn').onclick=()=>{if(state.phase==='draft'){showToast('Офисы откроются после стартового драфта');return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
@@ -4855,7 +5140,7 @@ $('#modalBackdrop').onclick=()=>{};
 $('#newGameBtn').onclick=newGame;
 $('#copyLogBtn').onclick=async()=>{const text=state.log.map(x=>x.msg).join('\n');try{await navigator.clipboard.writeText(text);showToast('Лог скопирован');}catch{prompt('Скопируйте лог:',text);}};
 $('#endRoundBtn').onclick=()=>{
-deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;state.pendingConstruction=null;state.pendingWorkerAction=null;mobileContextOpen=false;
+deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;state.pendingConstruction=null;state.pendingWorkerAction=null;mobileContextOpen=false;
 const r=cleanupMarket(state);
 if(!r.ok){
 if(r.reason==='development-not-complete')showToast('Сначала используйте всех представителей');
@@ -4893,7 +5178,14 @@ if(newsEmergencyMode){
 }
 if(deliveryDraft?.step==='route'){addDeliveryRouteDistrict(id);return;}
 if(deliveryDraft)return;
+if(MAP_FIRST_MODE&&mapFirstDraftTarget('district',id))return;
 state.selectedDistrictId=id;
+if(MAP_FIRST_MODE){
+ focusedConstructionId=null;
+ if(plotSlot!=null&&!state.pendingWorkerAction&&state.phase==='development')
+  mapFirstSite={districtId:id,plotSlot};
+ else mapFirstSite=null;
+}
 if(PHYSICAL_PLAYTEST&&state.pendingConstruction){
  state.pendingConstruction.plotSlot=plotSlot;
  state.pendingConstruction.plotDistrictId=plotSlot==null?null:id;
