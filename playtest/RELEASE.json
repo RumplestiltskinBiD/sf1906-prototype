@@ -1,6 +1,6 @@
 {
   "stableCommit": "b6d44334f8f0c8d52fd36bef5234baad851d812f",
-  "experimentalCommit": "a3aeaf4503d690c4ecb6702dafea2d03c7fa9e00",
+  "experimentalCommit": "b320fe0499c5da9f33c8e8df66a877533e8bd728",
   "sourcePR": 281,
   "mapVersion": "E6.14-test.1",
   "entry": "index.html?playtest=physical&layout=e614",
@@ -18,14 +18,17 @@
   "industryRun": 50903059492,
   "fullBrowserCommit": "afee577639497704f760247c9551dff0decdeee9",
   "baselineQaRun": 50841667189,
-  "releaseNote": "E6.14 stock cubes and approved UX stage 2: exact material stock squares, white masonry, shared live/lab renderer, color matching; current core 1086/1086; combined targeted E614 and UX browser 39/39; unchanged gameplay, map, save keys and stable root. Prior full legacy browser baseline preserved; not rerun for this release.",
-  "targetedMapFirstBrowserPassed": 8,
-  "targetedCombinedBrowserPassed": 39,
-  "targetedQaRun": 50919669016,
-  "targetedQaCommit": "4ad658a104bd75730aea8562f7812c29f78083ca",
+  "releaseNote": "Isolated UX 3.1 preview: anchored map zoom including two-finger pinch, focus list selections, canonical building descriptions, retained scroll and enlarged mobile logistics controls, automatic compact route. Current lab 19/19 and core 1086/1086. All 31 actual E6.14 browser tests passed before subsequent lab-only fixes; unchanged game, map, save keys and stable root. Prior full legacy baseline not rerun.",
+  "targetedMapFirstBrowserPassed": 19,
+  "targetedQaRun": 51025954068,
+  "targetedQaCommit": "b320fe0499c5da9f33c8e8df66a877533e8bd728",
   "uxLabPreview": {
     "stage": 3,
+    "revision": "3.1",
     "sourcePR": 285,
-    "targetedQaRun": 50923470017
-  }
+    "targetedQaRun": 51025954068
+  },
+  "experimentalGameCommit": "8a5fe2d4f7603cd3f61bb1016a667f483d361d03",
+  "targetedE614QaRun": 51024518359,
+  "targetedE614QaCommit": "2c86f5f47715b8913fdaf0ae26f4ea370156c762"
 }
