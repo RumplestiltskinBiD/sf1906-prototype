@@ -99,3 +99,23 @@ body.map-first-city .district-counter-legend small{display:none!important}
   body.map-first-city .map-first-actions #mobileActionDock .mobile-action-shortcut{min-height:36px!important}
   body.map-first-city .map-first-actions #mobileActionDock .mobile-action-buttons{gap:3px!important}
 }
+/* One authoritative worker selector (above the map), not a duplicate inside
+   the old action list; compact existing turn information rather than losing it. */
+body.map-first-city .map-first-actions #cityActions .worker-selector{display:none!important}
+body.map-first-city .map-first-actions .turn-banner{padding:5px 6px!important;margin:0 0 5px!important;gap:5px}
+body.map-first-city .map-first-actions .turn-banner>div{display:flex!important;flex-wrap:wrap;gap:3px 6px;align-items:center}
+body.map-first-city .map-first-actions .turn-banner>div>span{display:none!important}
+body.map-first-city .map-first-actions .turn-banner>div>small{font-size:9px!important;letter-spacing:0}
+body.map-first-city .map-first-actions .turn-banner>div>strong{font-size:12px!important}
+body.map-first-city .map-first-actions .turn-banner .activation-state{font-size:9px!important;padding:4px 5px!important}
+body.map-first-city .map-first-actions .action-legend{padding:4px!important;margin:4px 0!important}
+body.map-first-city .map-first-actions .action-legend em,body.map-first-city .map-first-actions .visitor-rule{display:none!important}
+body.map-first-city .map-first-actions #endRoundBtn.round-progress-only{min-height:20px!important;padding:0!important;background:transparent!important;border:0!important;color:#665641!important;opacity:1!important;font-size:11px!important;box-shadow:none!important}
+body.map-first-city #workerDock .dock-worker{border:1px solid #ac9a7f;border-radius:8px;background:#fff9ee;color:#4d463e;font-weight:700}
+body.map-first-city #workerDock .dock-worker>span{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;margin:0;color:white;font-size:10px;font-weight:800}
+body.map-first-city #workerDock .dock-worker.token-blue>span{background:var(--blue)}
+body.map-first-city #workerDock .dock-worker.token-red>span{background:var(--red)}
+body.map-first-city #workerDock .dock-worker.token-green>span{background:var(--green)}
+body.map-first-city #workerDock .dock-worker.selected{outline:2px solid #8f7045;outline-offset:-2px;background:#fff2d9}
+body.map-first-city #workerDock .dock-worker.used{opacity:.65}
+body.map-first-city #workerDock .dock-worker:focus-visible{outline:2px solid #315e5c;outline-offset:-2px}
