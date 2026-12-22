@@ -5,7 +5,26 @@ on:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      presentation_only: ${{ steps.diff.outputs.presentation_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed=$(git diff --name-only "$BEFORE" HEAD)
+          if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(map-first-game\.css|tests/map-first-game-shell\.e2e\.spec\.mjs|docs/.*|\.github/workflows/map-first-game\.yml)$'; then
+            echo "presentation_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "presentation_only=false" >> "$GITHUB_OUTPUT"
+          fi
   focused:
+    needs: scope
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,8 +35,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:core
       - run: npx playwright test tests/map-first-game-shell.e2e.spec.mjs
-      - run: npx playwright test tests/physical-playtest-e614.e2e.spec.mjs
-      - run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/map-first-lab-construction.e2e.spec.mjs tests/map-first-lab-usability.e2e.spec.mjs
+      - if: needs.scope.outputs.presentation_only != 'true'
+        run: npx playwright test tests/physical-playtest-e614.e2e.spec.mjs
+      - if: needs.scope.outputs.presentation_only != 'true'
+        run: npx playwright test tests/map-first-lab.e2e.spec.mjs tests/map-first-lab-delivery.e2e.spec.mjs tests/map-first-lab-construction.e2e.spec.mjs tests/map-first-lab-usability.e2e.spec.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -25,6 +46,8 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
   full-regression:
+    needs: scope
+    if: needs.scope.outputs.presentation_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

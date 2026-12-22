@@ -44,6 +44,8 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 1');
   await expect(page.locator('[data-plot-slot]')).toHaveCount(70);
   await expect(page.locator('[data-worker-token]')).toHaveCount(9);
+  await expect(page.locator('#workerDock')).toBeVisible();
+  await expect(page.locator('#cityActions .worker-selector')).toBeHidden();
   await expect.poll(async()=> (await camera(page)).zoom).toBe(1);
   const original=await saved(page,LEGACY);
   expect(original).toBe(JSON.stringify(s));
