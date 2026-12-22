@@ -41,7 +41,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   const context=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   const s=game();await seed(page,s);await page.goto(URL);
-  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2');
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.1');
   await expect(page.locator('[data-plot-slot]')).toHaveCount(70);
   await expect(page.locator('[data-worker-token]')).toHaveCount(9);
   await expect(page.locator('#workerDock')).toBeVisible();
@@ -96,7 +96,7 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:932
   else await page.locator('#mapDistricts [data-district="'+district+'"] path').click({force:true});
   await expect.poll(async()=>JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(JSON.parse(await saved(page)).activationMainActionUsed).toBe(true);
-  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2');
+  await page.reload();await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.1');
   expect(JSON.parse(await saved(page)).players[0].workers[0].districtId).toBe(district);
   expect(await saved(page,LEGACY)).toBe(original);
   await page.screenshot({path:info.outputPath('real-shell-'+viewport.width+'.png')});
@@ -113,3 +113,58 @@ test('new mode keeps the actual original playtest URL independent',async({page})
  await expect(page.locator('.version-badge')).toContainText('E6.14-test.1');
  expect(await saved(page)).toBeNull();await expect(page.locator('.map-first-sidebar')).toHaveCount(0);
 });
+
+// Browser chrome on a real phone reduces the *content* viewport substantially.
+// Cover it separately, including nonzero public counters and the bureau token.
+for(const viewport of [{width:393,height:670},{width:844,height:330}]){
+ test('compact mobile HUD preserves public stats and touch controls '+viewport.width+'×'+viewport.height,async({browser},info)=>{
+  const context=await browser.newContext({viewport,hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  const s=game(),p=s.players[0],opponent=s.players[1];
+  p.capital=146;p.prestige=108;p.influence=13;p.suspicion=3;p.bureauContracts=1;
+  opponent.workers[2].jailed=true;opponent.workers[2].arrestedRound=1;opponent.workersLeft=2;
+  await seed(page,s,KEY);await seed(page,s);await page.goto(URL);
+  await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.1');
+  const hud=page.locator('.map-first-hud'),landscape=viewport.width>viewport.height;
+  await expect(hud).toBeVisible();await expect(hud.locator('.brand-block')).toBeHidden();
+  await expect(hud.locator('#roundStat')).toBeVisible();await expect(hud.locator('#phaseStat')).toContainText('Развитие города');
+  await expect(hud.locator('#firstStat')).toBeHidden();
+  const metrics=await hud.evaluate(el=>{
+   const r=el.getBoundingClientRect(),top=el.querySelector('.topbar').getBoundingClientRect(),players=el.querySelector('#playersBar').getBoundingClientRect();
+   const contained=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
+   return {height:r.height,topHeight:top.height,playersHeight:players.height,sideBySide:players.left>=top.right-1,
+    buttons:[...el.querySelectorAll('.top-actions .icon-btn')].map(b=>{const x=b.getBoundingClientRect();return {w:x.width,h:x.height,inside:contained(x,top)};}),
+    cards:[...el.querySelectorAll('.player-pill')].map(b=>{const x=b.getBoundingClientRect();return {h:x.height,inside:contained(x,players),stats:[...b.querySelectorAll('.compact-player-money,.compact-player-stats,.compact-player-workers,.compact-order,.bureau-contract-token')].every(c=>contained(c.getBoundingClientRect(),x))};})};
+  });
+  expect(metrics.height).toBeLessThanOrEqual(landscape?68:112);
+  expect(metrics.sideBySide).toBe(landscape);
+  expect(metrics.buttons).toHaveLength(3);for(const b of metrics.buttons){expect(b.w).toBeGreaterThanOrEqual(44);expect(b.h).toBeGreaterThanOrEqual(44);expect(b.inside).toBe(true);}
+  expect(metrics.cards).toHaveLength(3);for(const c of metrics.cards){expect(c.h).toBeGreaterThanOrEqual(44);expect(c.inside&&c.stats).toBe(true);}
+  const active=hud.locator('[data-office="0"]');
+  await expect(active).toHaveClass(/dev-active/);
+  await expect(active.locator('.compact-player-money')).toHaveText('$146');
+  await expect(active.locator('.compact-player-stats')).toContainText('VP 108');
+  await expect(active.locator('.compact-player-stats')).toContainText('Вл 13');
+  await expect(active.locator('[data-suspicion-level="3"]')).toHaveText('★3');
+  await expect(active.locator('[data-bureau-contract="1"]')).toBeVisible();
+  await expect(hud.locator('[data-office="1"] .compact-jailed-worker')).toContainText('1');
+  await expect(hud.locator('.compact-free-worker')).toHaveCount(3);
+  const old=await saved(page);await mapUncovered(page);
+  await page.screenshot({path:info.outputPath('compact-hud-'+viewport.width+'.png')});
+  await hud.locator('[data-office="1"]').click();await expect(page.locator('#officeDrawer')).toHaveClass(/open/);
+  await expect(page.locator('#officeTitle')).toContainText(opponent.name);
+  await page.locator('#officeDrawer [data-close-drawer]').click();
+  await page.locator('#settingsBtn').click();await expect(page.locator('#settingsDrawer')).toHaveClass(/open/);
+  await expect(page.locator('#settingsDrawer .map-first-release')).toBeVisible();
+  await expect(page.locator('#settingsDrawer .map-first-release')).toHaveText('Эпицентр · E6.14 · UX 2.1');
+  await page.locator('#settingsDrawer [data-close-drawer]').click();
+  await page.locator('#helpBtn').click();await expect(page.locator('#toast')).toHaveClass(/show/);
+  expect(await saved(page)).toBe(old);
+  await page.setViewportSize(landscape?{width:393,height:670}:{width:844,height:330});
+  await expect.poll(async()=> (await hud.boundingBox()).height).toBeLessThanOrEqual(landscape?112:68);
+  await expect(active.locator('[data-bureau-contract="1"]')).toBeVisible();
+  await page.reload();await expect(active.locator('.compact-player-money')).toHaveText('$146');
+  expect(await saved(page,LEGACY)).toBe(JSON.stringify(s));
+  expect(errors).toEqual([]);await context.close();
+ });
+}

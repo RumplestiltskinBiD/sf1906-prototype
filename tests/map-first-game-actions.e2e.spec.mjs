@@ -17,7 +17,7 @@ function con(id,projectId,districtId,plotSlot,playerId=0,extra={}){
 }
 async function seed(page,s,key=LEGACY){
  await page.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key,value:JSON.stringify(s)});
- await page.goto(URL);await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2');
+ await page.goto(URL);await expect(page.locator('.version-badge')).toHaveText('E6.14 · UX 2.1');
 }
 const saved=(page,key=KEY)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 async function noOverlap(page){
