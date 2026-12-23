@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "c37eb850289b44a756ca8df8a9006144a86474b3",
+  "sourcePR": 296,
+  "previousPublication": "5ab2ae08da7d831373828e2956e659eaef246067",
+  "stage": 2,
+  "version": "E6.14 · UX 2.3",
+  "entry": "map-first-game.html?playtest=physical&layout=e614&ui=map-first",
+  "storageKey": "sf1906_physical_playtest_e614_map_first_v1",
+  "originalStorageKey": "sf1906_physical_playtest_e614_v1",
+  "note": "Compact context panel, single action controls, pinned confirmation/end activation, collapsible details. Same map, save keys and game rules. Main, original E6.14 and lab unchanged.",
+  "sourceFullRegressionCommit": "85a8bdcc4fa085872171048ea3958aca202c96c1",
+  "sourceFullRegressionRun": 51174878360,
+  "sourceFocusedRun": 51176146084,
+  "sourceRegressionEvidence": "Full-regression matrix jobs (1–4) on sourceFullRegressionCommit: 753 passed. The focused job on that commit failed; its CSS-only fixes and corrected disclosure selector are checked on sourceCommit by sourceFocusedRun (including physical and lab suites)."
+}
