@@ -1,0 +1,490 @@
+/* Only the opt-in E6.14 full-game map-first mode. Legacy E6.14 and main
+   keep their previous shell, viewport and storage. */
+body.map-first-game.map-first-city{overflow:hidden}
+body.map-first-city .app-shell{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+body.map-first-city :is(.topbar,.players-bar,.news-strip){position:relative!important;top:auto!important;flex:none}
+body.map-first-city .topbar{height:auto!important;min-height:38px!important;padding:4px 10px!important}
+body.map-first-city .brand-kicker{display:none!important}
+body.map-first-city .brand-line h1{font-size:19px!important}
+body.map-first-city .round-hud{min-width:0}
+body.map-first-city .players-bar{padding:3px 8px!important;min-height:0!important;gap:5px!important}
+body.map-first-city .player-pill{padding:4px 7px!important;min-height:40px!important}
+body.map-first-city .player-flags{display:none!important}
+body.map-first-city .workspace{flex:1;min-height:0!important;display:grid!important;grid-template-columns:66px minmax(0,1fr);overflow:hidden}
+body.map-first-city .nav-rail{position:relative!important;inset:auto!important;height:100%!important;min-height:0!important;padding:4px!important;display:flex!important;flex-direction:column;box-sizing:border-box}
+body.map-first-city .main-stage{display:flex!important;min-width:0;min-height:0;overflow:hidden;padding:0!important}
+body.map-first-city #cityView.active{flex:1;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(280px,345px);grid-template-rows:minmax(0,1fr);gap:5px;min-width:0;min-height:0;overflow:hidden!important;padding:5px!important;background:#ddd1bc}
+body.map-first-city #cityView.active.map-first-collapsed{grid-template-columns:minmax(0,1fr) auto}
+body.map-first-city #workerDock{grid-column:1/-1;grid-row:1;order:unset!important;margin:0!important;padding:0!important;min-width:0;background:transparent;border:0;box-shadow:none}
+body.map-first-city #workerDock .worker-dock-head,body.map-first-city #workerDock .worker-dock-reach{display:none}
+body.map-first-city #workerDock .worker-dock-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px;margin:0!important}
+body.map-first-city #workerDock .dock-worker{min-height:37px!important;padding:4px 6px!important;display:flex!important;justify-content:center;align-items:center;gap:5px;min-width:0}
+body.map-first-city #workerDock .dock-worker b{font-size:12px!important}
+body.map-first-city #workerDock .dock-worker small{font-size:9px!important}
+body.map-first-city .city-board-wrap{grid-column:1;grid-row:1;order:unset!important;margin:0!important;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;border-radius:9px}
+body.map-first-city .city-board-toolbar{flex:none;padding:3px 5px!important;gap:4px!important;flex-wrap:wrap}
+body.map-first-city .map-toolbar-label{display:none}
+body.map-first-city .map-zoom-controls{margin-left:auto;display:inline-flex!important}
+body.map-first-city .map-zoom-controls button,body.map-first-city .city-board-toolbar>button,body.map-first-city #riskViewBtn{min-height:32px!important;padding:4px 8px!important;font-size:11px!important}
+body.map-first-city #mapZoomMinus,body.map-first-city #mapZoomDetail{font-size:20px!important;min-width:36px}
+body.map-first-city #cityBoardScroll{flex:1;min-height:0;min-width:0;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;display:block!important;overflow:auto!important;padding:0!important;touch-action:pan-x pan-y;overscroll-behavior:contain;scrollbar-width:none;cursor:grab}
+body.map-first-city #cityBoardScroll.dragging{cursor:grabbing;user-select:none}
+body.map-first-city .map-first-plane{display:grid;place-items:center;min-width:100%;min-height:100%}
+body.map-first-city #cityBoardScroll .city-board.full-sf-map{flex:none;display:block!important;width:var(--map-first-width,100%)!important;height:var(--map-first-height,auto)!important;max-width:none!important;max-height:none!important;min-height:0!important;aspect-ratio:1536/1024!important;user-select:none}
+body.map-first-city .map-first-sidebar{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#efe6d6;border:1px solid #bcae97;border-radius:9px}
+body.map-first-city .map-first-tabs{display:flex;flex:none;gap:4px;padding:4px;background:#d9cbb5;border-bottom:1px solid #bcae97}
+body.map-first-city .map-first-tabs button{min-height:34px;flex:1;min-width:0;padding:4px 6px;white-space:nowrap;border:1px solid #b19d80;border-radius:6px;background:#fff8eb;color:#473a2b;font-size:12px;font-weight:700}
+body.map-first-city .map-first-tabs button[aria-pressed=true]{background:#365c59;color:#fff;border-color:#365c59}
+body.map-first-city .map-first-sidebar.collapsed .map-first-panel-scroll{display:none}
+body.map-first-city .map-first-sidebar.collapsed .map-first-tabs{flex-direction:column}
+body.map-first-city .map-first-sidebar.collapsed .map-first-tabs [data-map-first-tab]{display:none}
+body.map-first-city .map-first-panel-scroll{flex:1;overflow:auto;min-width:0;min-height:0;overscroll-behavior:contain;padding:7px;scrollbar-width:thin}
+body.map-first-city .map-first-actions,body.map-first-city .map-first-details{min-width:0}
+body.map-first-city .map-first-actions>[hidden],body.map-first-city .map-first-details[hidden],body.map-first-city .map-first-actions[hidden]{display:none!important}
+body.map-first-city .map-first-actions>.view-head{display:flex!important;align-items:center;margin:0 0 6px!important;padding:0;gap:5px}
+body.map-first-city .map-first-actions>.view-head>div{display:none}
+body.map-first-city .map-first-actions>.view-head #endRoundBtn{width:100%;min-height:32px!important}
+body.map-first-city #cityActions{display:block!important;margin:0 0 8px!important;padding:6px!important;min-width:0}
+body.map-first-city .city-action-grid,body.map-first-city .standard-projects-grid{grid-template-columns:1fr!important}
+body.map-first-city .map-first-actions #standardProjects{margin:0 0 8px}
+body.map-first-city .map-first-actions #resourceSupply{min-width:0;overflow-wrap:anywhere}
+body.map-first-city .map-first-details #contextPanel{position:relative!important;inset:auto!important;display:block!important;transform:none!important;opacity:1!important;visibility:visible!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:4px!important;border:0!important;background:transparent;box-shadow:none!important;pointer-events:auto!important}
+body.map-first-city #contextPanel .context-close,body.map-first-city #contextBackdrop{display:none!important;pointer-events:none!important}
+body.map-first-city .map-first-actions #mobileActionDock{position:static!important;inset:auto!important;transform:none!important;display:none!important}
+body.map-first-city .map-first-actions #mobileActionDock.delivery-source-top{display:block!important;width:100%!important;padding:4px!important;margin:0 0 5px!important}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-actions>:not(#deliveryPanel):not(#mobileActionDock){display:none!important}
+body.map-first-city .map-first-actions #deliveryPanel.active{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;box-shadow:none!important;padding:6px!important}
+body.map-first-city .map-first-actions #deliveryPanel .delivery-head{position:static!important}
+body.map-first-city .map-first-actions .delivery-source-grid{grid-template-columns:1fr!important}
+body.map-first-city .map-first-actions .delivery-panel .ux3-route-dock,body.map-first-city .map-first-actions .delivery-panel .ux3-unload-dock{display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+body.map-first-city .map-first-actions .delivery-panel :is(.ux3-route-copy,.ux3-unload-footer){flex:1 1 100%;min-width:0;white-space:normal!important}
+body.map-first-city .map-first-actions .delivery-panel button{max-width:100%;overflow-wrap:anywhere}
+body.map-first-city .map-first-actions .delivery-panel .delivery-footer{position:static!important}
+body.map-first-city .map-first-object-link{margin-top:5px}
+@media(min-width:961px){body.map-first-city .nav-rail .nav-btn{min-height:48px}}
+@media(max-width:640px) and (orientation:portrait){
+  body.map-first-city .workspace{display:flex!important;flex-direction:column-reverse}
+  body.map-first-city .nav-rail{height:44px!important;flex:none;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center;padding:2px!important}
+  body.map-first-city .nav-rail .nav-btn{min-height:38px!important;padding:2px!important;font-size:10px!important}
+  body.map-first-city .nav-spacer{display:none!important}
+  body.map-first-city .main-stage{flex:1}
+  body.map-first-city #cityView.active{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(160px,1fr) minmax(126px,32%);gap:4px;padding:4px!important}
+  body.map-first-city #cityView.active.map-first-collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  body.map-first-city .city-board-wrap{grid-column:1;grid-row:1}
+  body.map-first-city .map-first-sidebar{grid-column:1;grid-row:2}
+  body.map-first-city .map-first-sidebar.collapsed .map-first-tabs{flex-direction:row}
+  body.map-first-city #workerDock .dock-worker{gap:3px;min-height:35px!important}
+  body.map-first-city #workerDock .dock-worker small{font-size:8px!important}
+  body.map-first-city #workerDock .dock-worker b{font-size:10px!important}
+}
+@media(max-height:500px) and (orientation:landscape){
+  body.map-first-city .workspace{grid-template-columns:52px minmax(0,1fr)}
+  body.map-first-city .nav-rail .nav-btn{min-height:36px!important;font-size:9px!important;padding:2px!important}
+  body.map-first-city .nav-rail .nav-icon{font-size:14px}
+  body.map-first-city .nav-spacer{display:none!important}
+  body.map-first-city #cityView.active{grid-template-columns:minmax(0,1fr) minmax(240px,36%);gap:4px;padding:3px!important}
+  body.map-first-city #cityView.active.map-first-collapsed{grid-template-columns:minmax(0,1fr) auto}
+  body.map-first-city .topbar{padding:2px 6px!important}
+  body.map-first-city .mobile-object-strip{display:none!important}
+  body.map-first-city #workerDock .dock-worker{min-height:31px!important}
+}
+body.map-first-city #workerDock.active{display:block!important}
+body.map-first-city.delivery-active #workerDock{display:none!important}
+body.map-first-city .map-first-actions #cityActions{min-height:0}
+body.map-first-city .map-first-actions .city-action-grid{grid-template-columns:1fr!important}
+body.map-first-city .district-counter-legend{flex:none;padding:3px 5px!important;font-size:10px!important;gap:4px!important}
+body.map-first-city .district-counter-legend small{display:none!important}
+@media(max-width:640px),(max-height:500px) and (max-width:960px){
+  body.map-first-city:not(.delivery-active) .map-first-actions #mobileActionDock.active{display:block!important;position:static!important;z-index:auto!important;inset:auto!important;margin:0 0 6px!important;padding:3px!important;}
+  body.map-first-city .map-first-actions #mobileActionDock .mobile-action-shortcut{min-height:36px!important}
+  body.map-first-city .map-first-actions #mobileActionDock .mobile-action-buttons{gap:3px!important}
+}
+/* One authoritative worker selector (above the map), not a duplicate inside
+   the old action list; compact existing turn information rather than losing it. */
+body.map-first-city .map-first-actions #cityActions .worker-selector{display:none!important}
+body.map-first-city .map-first-actions .turn-banner{padding:5px 6px!important;margin:0 0 5px!important;gap:5px}
+body.map-first-city .map-first-actions .turn-banner>div{display:flex!important;flex-wrap:wrap;gap:3px 6px;align-items:center}
+body.map-first-city .map-first-actions .turn-banner>div>span{display:none!important}
+body.map-first-city .map-first-actions .turn-banner>div>small{font-size:9px!important;letter-spacing:0}
+body.map-first-city .map-first-actions .turn-banner>div>strong{font-size:12px!important}
+body.map-first-city .map-first-actions .turn-banner .activation-state{font-size:9px!important;padding:4px 5px!important}
+body.map-first-city .map-first-actions .action-legend{padding:4px!important;margin:4px 0!important}
+body.map-first-city .map-first-actions .action-legend em,body.map-first-city .map-first-actions .visitor-rule{display:none!important}
+body.map-first-city .map-first-actions #endRoundBtn.round-progress-only{min-height:20px!important;padding:0!important;background:transparent!important;border:0!important;color:#665641!important;opacity:1!important;font-size:11px!important;box-shadow:none!important}
+body.map-first-city #workerDock .dock-worker{border:1px solid #ac9a7f;border-radius:8px;background:#fff9ee;color:#4d463e;font-weight:700}
+body.map-first-city #workerDock .dock-worker>span{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;margin:0;color:white;font-size:10px;font-weight:800}
+body.map-first-city #workerDock .dock-worker.token-blue>span{background:var(--blue)}
+body.map-first-city #workerDock .dock-worker.token-red>span{background:var(--red)}
+body.map-first-city #workerDock .dock-worker.token-green>span{background:var(--green)}
+body.map-first-city #workerDock .dock-worker.selected{outline:2px solid #8f7045;outline-offset:-2px;background:#fff2d9}
+body.map-first-city #workerDock .dock-worker.used{opacity:.65}
+body.map-first-city #workerDock .dock-worker:focus-visible{outline:2px solid #315e5c;outline-offset:-2px}
+
+/* UX 2: one actionable panel for the object in view; the original fallback
+   action catalogue remains available without forcing the user through it. */
+body.map-first-city .map-first-context-top,body.map-first-city .map-first-project-picker{display:grid;gap:7px;margin:0 0 10px;padding:8px;background:#fff9ed;border:1px solid #c7b89d;border-radius:8px}
+body.map-first-city .map-first-context-top h3,body.map-first-city .map-first-project-picker h3{margin:0;font-size:16px;line-height:1.2}
+body.map-first-city .map-first-note{font-size:12px;line-height:1.35;color:#53473a;margin:0;white-space:normal;overflow-wrap:anywhere}
+body.map-first-city .map-first-context-top button,body.map-first-city .map-first-project-choice button{min-height:40px;line-height:1.2;white-space:normal}
+body.map-first-city .map-first-project-choice{display:grid;gap:5px;padding:8px 0;border-top:1px solid #d5c7b0}
+body.map-first-city .map-first-project-choice small{font-size:11px;line-height:1.4;color:#584b40}
+body.map-first-city .map-first-action-directory{grid-column:1/-1;min-width:0}
+body.map-first-city .map-first-action-directory summary{font-weight:700;cursor:pointer;padding:12px 8px;background:#e6d9c4;border-radius:6px;margin-bottom:5px}
+body.map-first-city .map-first-action-directory .city-action-card{margin:4px 0}
+body.map-first-city .map-first-special-choice .city-action-grid,body.map-first-city .map-first-special-choice .action-legend{display:none!important}
+body.map-first-city .map-first-actions #constructionMode.active{margin:0 0 7px!important;padding:7px!important}
+body.map-first-city .city-action-grid>.city-action-card{padding:9px!important;min-height:0!important}
+body.map-first-city .city-action-grid>.city-action-card span{line-height:1.3}
+body.map-first-city .city-action-grid>.city-action-card strong{font-size:10px}
+body.map-first-city .map-first-footer{flex:none;padding:6px;background:#f8eedc;border-top:1px solid #bcae97;min-width:0}
+body.map-first-city .map-first-footer[hidden]{display:none!important}
+body.map-first-city .map-first-footer :is(.delivery-footer,.ux3-unload-footer,.map-first-delivery-footer,.map-first-construction-footer){position:static!important;display:flex!important;flex-wrap:wrap;gap:4px;align-items:center;margin:0!important;padding:0!important;width:100%;min-width:0;background:none!important}
+body.map-first-city .map-first-footer button{font-size:12px!important;min-height:38px!important;padding:5px 8px!important;flex:0 1 auto;white-space:normal;line-height:1.15}
+body.map-first-city .map-first-footer .primary-btn{flex:1 1 125px}
+body.map-first-city .map-first-footer .map-first-price-lines{flex:1 1 100%;font-size:11px;font-weight:700;line-height:1.3}
+body.map-first-city .map-first-footer .ux3-unload-footer>span{display:none}
+body.map-first-city .map-first-footer .ux3-unload-footer #cancelDelivery{margin:0!important}
+body.map-first-city #deliveryPanel .ux3-route-dock{display:grid!important;grid-template-columns:minmax(0,1fr) 40px auto;align-items:center}
+body.map-first-city #deliveryPanel .ux3-route-copy{min-width:0;max-width:100%;padding:4px}
+body.map-first-city #deliveryPanel .ux3-route-copy strong{font-size:12px!important;white-space:normal!important}
+body.map-first-city #deliveryPanel .ux3-route-copy span{font-size:10px!important;white-space:normal!important}
+body.map-first-city #deliveryPanel :is(.delivery-extra-loading,.delivery-route-quickdrop){position:static!important;max-height:none!important;overflow:visible!important;width:100%!important;margin:4px 0!important;transform:none!important;padding:4px!important;box-shadow:none!important}
+body.map-first-city #deliveryPanel :is(.delivery-extra-loading,.delivery-route-quickdrop) button{min-height:38px!important}
+body.map-first-city #deliveryPanel .load-resource-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;margin:3px 0!important}
+body.map-first-city #deliveryPanel .load-resource-grid button{min-height:58px!important;padding:4px!important;overflow-wrap:anywhere}
+body.map-first-city #deliveryPanel .load-resource-grid button b{font-size:11px!important}
+body.map-first-city #deliveryPanel .cargo-box{margin:4px 0!important;padding:5px!important}
+body.map-first-city #deliveryPanel .delivery-head{padding:0!important;margin:0 0 3px!important}
+body.map-first-city #deliveryPanel .delivery-instruction{margin:3px 0!important;padding:4px!important;font-size:12px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target{display:grid!important;grid-template-columns:1fr!important;gap:4px;padding:4px!important;min-width:0}
+body.map-first-city #deliveryPanel .drop-buttons{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0!important}
+body.map-first-city #deliveryPanel .drop-buttons button{min-height:38px!important;padding:4px!important}
+body.map-first-city #deliveryPanel .ux3-unload-copy{flex:1 1 100%;min-width:0}
+body.map-first-city #deliveryPanel .ux3-unload-copy :is(strong,span){white-space:normal!important}
+body.map-first-city #deliveryPanel .delivery-map-prompt{margin:0!important;padding:5px!important}
+body.map-first-city #deliveryPanel .delivery-map-prompt button{min-height:38px!important}
+body.map-first-city #deliveryPanel .load-resource-grid button:disabled{opacity:.42}
+body.map-first-city #deliveryPanel .delivery-construction-needs{margin:4px 0}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs{display:none}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-panel-scroll{padding:4px}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs{display:flex}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs [data-map-first-tab]{display:none}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs #mapFirstCollapse{min-height:24px;padding:1px;font-size:10px}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-actions #mobileActionDock{display:none!important}
+body.map-first-city .plot-slot.map-first-plot-ok polygon{stroke:#3a8261!important;stroke-width:3!important;fill:#bde6a8!important;fill-opacity:.46!important}
+body.map-first-city .plot-slot.map-first-plot-other polygon{stroke:#b78528!important;stroke-width:3!important;fill:#f4d276!important;fill-opacity:.5!important}
+body.map-first-city .plot-slot.map-first-plot-blocked polygon{stroke:#79796f!important;stroke-width:2!important;fill:#a8a6a0!important;fill-opacity:.55!important}
+body.map-first-city .plot-slot.selected polygon{stroke:#3b4e47!important;stroke-width:4!important;fill-opacity:.8!important}
+body.map-first-city .plot-slot.selectable polygon{cursor:pointer}
+body.map-first-city #supplyNodeLayer [data-delivery-node],body.map-first-city #supplyNodeLayer [data-delivery-supplier]{cursor:pointer}
+@media(max-width:640px) and (orientation:portrait){
+ body.map-first-city #cityView.active.map-first-route-compact:not(.map-first-collapsed){grid-template-rows:minmax(0,1fr) minmax(130px,30%)}
+ body.map-first-city #cityView.active.map-first-delivery-expanded:not(.map-first-collapsed){grid-template-rows:minmax(125px,1fr) minmax(225px,48%)}
+ body.map-first-city #cityView.active:has(.map-first-footer[data-tab="details"]:not([hidden])):not(.map-first-collapsed){grid-template-rows:minmax(125px,1fr) minmax(205px,43%)}
+ body.map-first-city #cityView.active:has(.map-first-details:not([hidden]) .map-first-project-picker):not(.map-first-collapsed){grid-template-rows:minmax(125px,1fr) minmax(220px,47%)}
+ body.map-first-city #deliveryPanel .ux3-route-copy strong{font-size:11px!important}
+ body.map-first-city .map-first-footer button{min-height:40px!important}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body.map-first-city .map-first-footer button{min-height:32px!important;font-size:11px!important}
+ body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs{padding:2px!important}
+ body.map-first-city #cityView.active.map-first-route-compact:not(.map-first-collapsed){grid-template-columns:minmax(0,1fr) minmax(215px,29%)}
+}
+body.map-first-city .e614-node .e614-node-box{pointer-events:all!important}
+body.map-first-city .map-first-construction-footer .map-first-price-lines{white-space:normal}
+body.map-first-city #contextPanel .construction-confirm button[hidden]{display:none!important}
+body.map-first-city .map-first-context-top .focused-object-detail{margin:0!important}
+body.map-first-city #deliveryPanel .ux3-route-price small{font-size:9px!important}
+body.map-first-city .map-first-construction-footer .map-first-price-lines{display:flex;flex-wrap:wrap;gap:3px 8px}
+body.map-first-city .map-first-construction-footer .map-first-price-lines span:first-child{flex-basis:100%}
+body.map-first-city .map-first-action-target .game-tile-hit,body.map-first-city .map-first-action-target .e614-counter-hit{stroke:#35885d!important;stroke-width:3!important}
+body.map-first-city .map-first-selected-target{outline:2px solid #38805e!important;outline-offset:-2px}
+body.map-first-city .map-first-actions:has(#constructionMode.active) #cityActions{display:none!important}
+body.map-first-city .map-first-actions:has(#constructionMode.active) #standardProjects{display:none!important}
+/* Final three-viewport review: avoid inheriting the desktop price columns
+   inside the narrow load cards, and use the entire panel for target actions. */
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource{display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;grid-template-rows:auto auto auto;align-content:center;align-items:center;gap:3px!important;min-height:77px!important;text-align:center;border-radius:8px!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>span{grid-row:1;grid-column:1;justify-self:start;margin:0!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>strong{grid-row:1;grid-column:2;justify-self:end;font-size:12px!important;margin:0!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>b{grid-row:2;grid-column:1/-1;white-space:nowrap;overflow-wrap:normal!important;word-break:normal!important;font-size:12px!important}
+body.map-first-city #deliveryPanel .load-resource-grid .load-resource>small{grid-row:3;grid-column:1/-1;line-height:1.15;font-size:10px!important;white-space:normal;overflow-wrap:normal!important}
+body.map-first-city #deliveryPanel .ux3-unload-dock{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%;gap:5px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target{width:100%;box-sizing:border-box;align-items:stretch;padding:7px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child :is(small,strong,span,em){display:block;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child small{font-size:10px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child strong{font-size:15px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child :is(span,em){font-size:12px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target .drop-buttons{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body.map-first-city #deliveryPanel .ux3-unload-target .drop-buttons button{width:100%;min-height:42px!important;font-size:14px!important}
+body.map-first-city #deliveryPanel .ux3-unload-target #deliveryCloseTarget{font-size:12px!important}
+body.map-first-city .map-first-footer .ux3-unload-footer>span{display:flex;flex-basis:100%;gap:5px;font-size:10px;justify-content:space-between}
+body.map-first-city .map-first-footer .ux3-unload-footer>span small{font-size:10px!important}
+@media(max-height:500px) and (orientation:landscape){
+ body.map-first-city #deliveryPanel .ux3-unload-target{padding:4px!important;gap:3px}
+ body.map-first-city #deliveryPanel .ux3-unload-target>div:first-child{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+ body.map-first-city #deliveryPanel .ux3-unload-target .drop-buttons button{min-height:34px!important}
+ body.map-first-city #deliveryPanel .ux3-unload-target #deliveryCloseTarget{min-height:30px!important}
+}
+
+/* UX 2.1 — first review step: compact mobile HUD only.
+   Keep the actual status/office buttons, and reserve touch targets.
+   The worker dock, map toolbar, city panel and transaction footer are untouched. */
+body.map-first-city .map-first-hud{display:flex;flex-direction:column;flex:none;min-width:0}
+body.map-first-game .map-first-release{font-size:13px;font-weight:700;color:#6b5d4c;margin:0 0 10px}
+@media (max-width:640px), (orientation:landscape) and (max-width:960px) and (max-height:500px){
+  body.map-first-city .topbar{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto!important;
+    min-height:0!important;height:auto!important;padding:2px 6px!important;gap:6px!important;
+  }
+  body.map-first-city .topbar .brand-block,body.map-first-city .topbar .mobile-object-strip{display:none!important}
+  body.map-first-city .round-hud{
+    grid-column:1!important;grid-row:1!important;width:auto!important;display:flex!important;align-items:center;
+    justify-content:flex-start!important;justify-self:stretch!important;gap:6px!important;margin:0!important;
+    padding:0!important;border:0;border-radius:0;background:transparent;
+  }
+  body.map-first-city .round-hud .hud-item{
+    flex:none;display:flex;align-items:center;min-width:0!important;padding:0!important;border:0!important;
+  }
+  body.map-first-city .round-hud .hud-item:last-child{display:none}
+  body.map-first-city .round-hud .hud-item>span{display:none}
+  body.map-first-city .round-hud .hud-item strong{
+    margin:0!important;line-height:1.15!important;font-size:13px!important;font-weight:700;
+    white-space:normal!important;text-align:left;overflow:visible!important;
+  }
+  body.map-first-city .round-hud #roundStat{white-space:nowrap!important;color:#fff4db}
+  body.map-first-city .round-hud .phase{flex:1;min-width:0}
+  body.map-first-city .round-hud .phase::before{content:'·';color:#b4a893;margin-right:6px}
+  body.map-first-city .top-actions{grid-column:2!important;grid-row:1!important;gap:3px!important;align-self:center!important;justify-self:end}
+  body.map-first-city .top-actions .icon-btn{width:44px!important;height:44px!important;border-radius:8px!important;font-size:18px!important}
+  body.map-first-city #playersBar{padding:3px 6px!important;gap:5px!important;box-shadow:none}
+  body.map-first-city #playersBar .player-pill.player-pill-compact{
+    display:flex!important;flex-wrap:wrap;align-items:center;align-content:center!important;justify-content:space-between;
+    min-height:44px!important;padding:4px 5px!important;gap:3px!important;overflow:visible!important;
+    border-radius:7px!important;text-align:left!important;
+  }
+  body.map-first-city #playersBar .compact-player-head{flex:1 0 100%;gap:3px;min-width:0}
+  body.map-first-city #playersBar .compact-player-name{font-size:10px;font-weight:800}
+  body.map-first-city #playersBar .compact-player-money{font-size:12px}
+  body.map-first-city #playersBar .compact-player-stats{
+    display:flex;flex:0 0 auto;align-items:center;gap:3px;min-width:0;font-size:10px;line-height:1.15;
+  }
+  body.map-first-city #playersBar .compact-player-stats .suspicion-stars{font-size:10px;letter-spacing:0;white-space:nowrap}
+  body.map-first-city #playersBar .compact-player-workers{flex:0 0 auto;gap:3px;line-height:1.15;font-size:10px}
+  body.map-first-city #playersBar .compact-player-workers b{font-size:10px}
+  body.map-first-city #playersBar :is(.compact-free-worker,.compact-jailed-worker){gap:1px}
+  body.map-first-city #playersBar .compact-jailed-worker .arrested-worker-icon{width:12px;height:12px}
+  body.map-first-city #playersBar .bureau-contract-token{width:14px;height:14px}
+}
+@media(orientation:landscape) and (min-width:630px) and (max-width:960px) and (max-height:500px){
+  body.map-first-city .map-first-hud{flex-direction:row;align-items:stretch}
+  body.map-first-city .map-first-hud .topbar{flex:0 0 clamp(240px,32vw,290px);min-width:0}
+  body.map-first-city .map-first-hud #playersBar{flex:1 1 0;min-width:0;align-items:stretch}
+}
+
+/* UX 2.2: controls live on the map's edges, not in dedicated grid rows.
+   Transparent overlay areas don't intercept map interaction. */
+body.map-first-city .city-board-wrap{
+  position:relative;container-type:size;container-name:map-first-map;
+}
+body.map-first-city #cityBoardScroll{position:relative;z-index:0}
+body.map-first-city .city-board-toolbar{
+  position:absolute!important;inset:0!important;z-index:2;
+  display:block!important;padding:0!important;margin:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  pointer-events:none;min-height:0!important;
+}
+body.map-first-city .city-board-toolbar button{pointer-events:auto}
+body.map-first-city .city-board-toolbar button[hidden]{display:none!important}
+body.map-first-city .map-zoom-controls{
+  position:absolute;top:5px;right:5px;margin:0!important;
+  display:flex!important;flex-direction:column;gap:4px;
+}
+body.map-first-city .map-risk-controls{
+  position:absolute;bottom:5px;right:5px;margin:0!important;display:flex;
+}
+body.map-first-city .city-board-toolbar :is(#mapZoomFit,#mapZoomMinus,#mapZoomDetail,#riskViewBtn){
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;display:grid;place-items:center;line-height:1!important;letter-spacing:0;
+  border-radius:9px!important;box-shadow:0 2px 6px #302c2544;
+}
+body.map-first-city .city-board-toolbar #mapZoomFit{font-size:11px!important}
+body.map-first-city .city-board-toolbar #riskViewBtn{font-size:11px!important}
+body.map-first-city .city-board-toolbar #mapZoomMinus,body.map-first-city .city-board-toolbar #mapZoomDetail{font-size:25px!important}
+body.map-first-city .city-board-toolbar .map-first-special-tools{
+  position:absolute;bottom:5px;left:5px;max-width:calc(100% - 104px);
+  display:flex;flex-wrap:wrap;gap:4px;pointer-events:none;
+}
+body.map-first-city .city-board-toolbar .map-first-special-tools>button{
+  position:static!important;max-width:100%;min-height:44px!important;
+  margin:0!important;pointer-events:auto;white-space:normal;
+}
+body.map-first-city #workerDock{
+  position:absolute!important;top:5px;left:5px;right:auto!important;bottom:auto!important;z-index:3;
+  width:auto!important;max-width:none!important;margin:0!important;padding:0!important;
+  border:0!important;box-shadow:none!important;background:transparent!important;pointer-events:none;
+}
+body.map-first-city #workerDock .worker-dock-grid{
+  display:flex!important;flex-direction:column;gap:4px!important;
+}
+body.map-first-city #workerDock .dock-worker{
+  position:relative;pointer-events:auto;flex:none;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;display:grid!important;place-items:center!important;gap:0!important;
+  border-radius:50%!important;box-shadow:0 2px 6px #302c2544;
+}
+body.map-first-city #workerDock .dock-worker>span{width:32px;height:32px;font-size:12px}
+body.map-first-city #workerDock .dock-worker :is(b,small){display:none!important}
+body.map-first-city #workerDock .dock-worker.selected{outline:2px solid #8f7045;outline-offset:-2px;background:#ffe8b6}
+body.map-first-city #workerDock .dock-worker.used{opacity:1;background:#e3ddcf}
+body.map-first-city #workerDock .dock-worker.used>span{filter:saturate(.6)}
+body.map-first-city #workerDock .dock-worker.used::after{
+  content:'✓';position:absolute;right:-1px;bottom:-1px;width:15px;height:15px;display:grid;place-items:center;
+  border-radius:50%;border:1px solid #fff9ee;background:#595f58;color:white;font-size:11px;font-weight:900;
+}
+body.map-first-city #workerDock .dock-worker:disabled::after{content:'×';background:#935044}
+body.map-first-city #workerDock .dock-worker:disabled>span{filter:grayscale(1)}
+body.map-first-city .district-counter-legend{
+  position:absolute;bottom:5px;right:54px;z-index:2;
+  max-width:calc(100% - 60px);padding:4px 6px!important;
+  gap:4px!important;border:1px solid #bcae97;border-radius:7px;
+  pointer-events:none;box-shadow:0 2px 6px #302c2533;
+}
+body.map-first-city .city-board-wrap:not(:has(#riskViewBtn[aria-pressed="true"])) .district-counter-legend{display:none!important}
+/* The legend and special shortcuts share the bottom edge; lift the
+   shortcuts to a free strip while the legend is visible. */
+body.map-first-city .city-board-wrap:has(#riskViewBtn[aria-pressed="true"]) .map-first-special-tools{bottom:auto;top:5px;left:54px;max-width:calc(100% - 112px)}
+@container map-first-map (max-height:195px){
+  body.map-first-city #workerDock .worker-dock-grid{flex-direction:row}
+  body.map-first-city .map-zoom-controls{flex-direction:row}
+  body.map-first-city .city-board-wrap:has(#riskViewBtn[aria-pressed="true"]) .map-first-special-tools{top:auto;bottom:46px;left:5px;max-width:calc(100% - 60px)}
+}
+@container map-first-map (max-width:305px) and (max-height:195px){
+  body.map-first-city .map-zoom-controls{display:grid!important;grid-template-columns:repeat(2,44px)}
+  body.map-first-city .map-zoom-controls #mapZoomFit{grid-column:1/-1;justify-self:end}
+}
+
+/* UX 2.3 — one compact context header, one action list, and a pinned submit.
+   All selectors are scoped to the opt-in City view. No page-level scrolling. */
+body.map-first-city .map-first-tabs{
+  display:flex!important;flex-direction:row!important;align-items:center;
+  gap:4px;padding:2px 4px!important;min-height:44px;background:#e1d5c0
+}
+body.map-first-city .map-first-panel-caption{
+  flex:1;min-width:0;padding:0 4px;font-size:13px;font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#493b2c
+}
+body.map-first-city .map-first-tabs button{
+  flex:0 0 auto;min-height:40px!important;padding:4px 8px!important;font-size:12px!important
+}
+body.map-first-city .map-first-tabs [data-map-first-tab][aria-pressed=true],
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs [data-map-first-tab],
+body.map-first-city .map-first-sidebar.collapsed .map-first-tabs [data-map-first-tab]{
+  display:none!important
+}
+body.map-first-city .map-first-tabs #mapFirstCollapse{
+  height:40px!important;width:44px!important;min-width:44px!important;
+  font-size:23px!important;line-height:1!important;padding:0!important
+}
+body.map-first-city .map-first-header-action{display:flex;flex:none}
+body.map-first-city .map-first-header-action[hidden]{display:none!important}
+body.map-first-city .map-first-header-action .delivery-close{
+  position:static!important;width:auto!important;min-width:0!important;color:#684033!important;
+  border:1px solid #bcae97!important;background:#fff8eb!important
+}
+body.map-first-city .map-first-sidebar.collapsed .map-first-panel-caption{display:none}
+body.map-first-city .map-first-sidebar .map-first-panel-scroll{padding:5px!important}
+body.map-first-city .map-first-actions>.view-head{margin:0!important}
+body.map-first-city .map-first-actions>.view-head:has(#endRoundBtn:disabled){display:none!important}
+body.map-first-city .map-first-actions>#mobileActionDock{display:none!important}
+body.map-first-city .map-first-actions #cityActions{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+body.map-first-city .map-first-actions #cityActions .map-first-turn-status{
+  display:block!important;background:transparent!important;border:0!important;color:#594b3d!important;
+  padding:1px 3px 4px!important;font-size:11px!important;font-weight:650;line-height:1.3;
+}
+body.map-first-city .map-first-actions #cityActions .action-legend[hidden]{display:none!important}
+body.map-first-city .map-first-actions #cityActions .action-legend:not([hidden]){font-size:11px!important;padding:3px!important;margin:0 0 4px!important}
+body.map-first-city .map-first-actions #cityActions .city-action-grid{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important
+}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action{
+  min-width:0;min-height:46px!important;padding:5px 6px!important;margin:0!important;align-content:center;
+  line-height:1.15!important;white-space:normal!important;text-align:left!important;border-radius:6px!important;
+  overflow-wrap:anywhere;box-shadow:none!important
+}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action b{font-size:12px!important;line-height:1.15!important}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action span{font-size:10px!important;line-height:1.2!important}
+body.map-first-city .map-first-actions #cityActions #mapFirstFreeActions{display:block!important;font-size:12px!important;color:#fff}
+body.map-first-city .map-first-actions #cityActions .map-first-quick-action::after{content:none!important}
+body.map-first-city .map-first-actions #cityActions .map-first-free-only :is(#actionBuild,#actionMoveWorker){display:none!important}
+body.map-first-city .map-first-sidebar .map-first-turn-footer{
+  flex:none;padding:4px;background:#f8eedc;border-top:1px solid #bcae97;min-width:0
+}
+body.map-first-city .map-first-turn-footer[hidden]{display:none!important}
+body.map-first-city .map-first-turn-footer :is(.end-activation-btn,.service-turn-actions>button){
+  font-size:12px!important;min-height:44px!important;padding:4px 6px!important;
+  margin:0!important;width:100%!important;line-height:1.15!important;white-space:normal!important
+}
+body.map-first-city .map-first-turn-footer .service-turn-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0!important}
+body.map-first-city :is(.map-first-reference,.map-first-context-more){margin:4px 0 0;border:1px solid #c7b89d;border-radius:6px;background:#f5eddf;padding:0 5px}
+body.map-first-city :is(.map-first-reference,.map-first-context-more,.map-first-action-directory)>summary{
+  display:list-item;cursor:pointer;font-size:12px!important;font-weight:700;line-height:1.2;min-height:38px;
+  padding:10px 5px!important;margin:0!important
+}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-reference,
+body.map-first-city .map-first-actions:has(#constructionMode.active) .map-first-reference,
+body.map-first-city .map-first-actions:has(.map-first-special-choice) .map-first-reference{display:none!important}
+body.map-first-city .map-first-actions #cityActions.map-first-special-choice .city-action-grid{display:none!important}
+body.map-first-city #contextPanel .construction-confirm[hidden]{display:none!important}
+body.map-first-city .map-first-details #contextPanel{padding:0!important}
+body.map-first-city :is(.map-first-context-top,.map-first-project-picker){padding:5px!important;gap:5px!important;margin:0!important}
+body.map-first-city .map-first-context-heading{display:flex;align-items:flex-start;gap:4px}
+body.map-first-city .map-first-context-heading h3{flex:1;min-width:0;font-size:14px!important;line-height:1.2}
+body.map-first-city .map-first-context-heading button{flex:none;width:auto!important;min-width:58px;min-height:38px!important;padding:4px!important;font-size:11px!important;margin:0!important}
+body.map-first-city .map-first-context-top .map-first-note{font-size:12px!important;line-height:1.25}
+body.map-first-city .map-first-context-more .game-tile-inspector{margin-top:5px}
+body.map-first-city .map-first-context-more .district-placeholder{display:none!important}
+body.map-first-city .map-first-project-choice{border:0!important;padding:0!important;gap:0!important}
+body.map-first-city .map-first-project-select{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 5px;
+  width:100%;min-height:54px;padding:5px;text-align:left;background:#fff8eb;color:#473a2b;border:1px solid #bcae97;border-radius:6px
+}
+body.map-first-city .map-first-project-select:not(:disabled):hover{border-color:#365c59;background:#e8f0df}
+body.map-first-city .map-first-project-select:disabled{opacity:.68}
+body.map-first-city .map-first-project-select>b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+body.map-first-city .map-first-project-select small{grid-column:1/-1;font-size:10px!important;line-height:1.25!important}
+body.map-first-city .map-first-project-select .project-material-line{margin:0!important;gap:2px!important}
+body.map-first-city .map-first-project-select .map-first-blocked-reason{color:#8f4036}
+body.map-first-city .map-first-build-requirements{font-size:11px}
+body.map-first-city .map-first-build-risk :is(.detail-section,.construction-risk-preview){padding:4px!important;margin:0!important}
+body.map-first-city .map-first-construction-footer .map-first-price-lines{gap:2px 8px;font-size:11px}
+body.map-first-city .map-first-construction-footer .map-first-price-lines span:first-child{flex-basis:auto}
+body.map-first-city .map-first-footer .primary-btn{min-height:44px!important}
+body.map-first-city #deliveryPanel.active{padding:3px!important;border:0!important;background:transparent!important}
+body.map-first-city .map-first-sidebar.delivery-in-progress .map-first-tabs{padding:2px 4px!important}
+
+/* Size to the task, not a fixed map/menu split. Route selection still gives
+   the map priority; inspection, load/unload and construction get real space. */
+@media(max-width:640px) and (orientation:portrait){
+ body.map-first-city #cityView.active:not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(185px,42%)}
+ body.map-first-city #cityView.active:has(.map-first-sidebar[data-tab="details"]):not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(220px,48%)}
+ body.map-first-city #cityView.active.map-first-delivery-expanded:not(.map-first-collapsed),
+ body.map-first-city #cityView.active:has(.map-first-details:not([hidden]) .map-first-project-picker):not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(240px,50%)}
+ body.map-first-city #cityView.active.map-first-route-compact:not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(150px,30%)}
+ body.map-first-city #cityView.active:has(.map-first-footer[data-tab="details"]:not([hidden])):not(.map-first-collapsed){grid-template-rows:minmax(135px,1fr) minmax(225px,49%)}
+ body.map-first-city .map-first-sidebar.collapsed .map-first-panel-caption{display:block}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body.map-first-city .map-first-tabs{min-height:40px;padding:1px 3px!important}
+ body.map-first-city .map-first-tabs button{min-height:36px!important}
+ body.map-first-city .map-first-tabs #mapFirstCollapse{height:36px!important;min-height:36px!important}
+ body.map-first-city .map-first-sidebar.collapsed{width:50px}
+ body.map-first-city .map-first-sidebar:not(.collapsed) .map-first-panel-scroll{padding:4px!important}
+ body.map-first-city .map-first-action-directory summary{min-height:32px;padding:8px 4px!important}
+}
+body.map-first-city .map-first-actions #constructionMode.muted,
+body.map-first-city .map-first-actions #constructionMode.complete{display:none!important}
+body.map-first-city .map-first-actions #deliveryPanel.active{padding:3px!important;border:0!important;background:transparent!important}
+body.map-first-city .map-first-build-risk .risk-preview-box{margin:0!important;padding:4px!important}
+body.map-first-city .map-first-build-risk .risk-preview-title{font-size:10px!important}
+body.map-first-city .map-first-context-top .focused-object-detail{padding:5px!important}
