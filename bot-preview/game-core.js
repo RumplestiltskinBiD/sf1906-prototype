@@ -487,7 +487,7 @@ const E614_CARD_COPY=Object.freeze({
  customs_warehouse:{r:'Портовый район',b:'Запас: до 2 кубиков контрабанды в год. +$1 за проданный кубик.'},
  chinese_herbal_pharmacy:{b:'Земля в Chinatown $0. При завершении: постоянный +1 доход, если в своём или соседнем районе есть готовая клиника/амбулатория. Принимает контрабанду: +$1 за кубик.'},
  rare_goods_shop:{b:'При завершении: фиксированный доход +$1 за каждое другое готовое торговое здание в своём и соседних районах (все игроки). Принимает контрабанду: +$1 за кубик.'},
- bakery:{a:'Быстрое, раз в год: 1 дерево из пекарни или своего местного склада → $7 или +1 VP. Хранит 1 дерево.'},
+ bakery:{a:'Раз в год: доставьте 1 дерево и сразу выберите $7 или +1 VP. Кубик остаётся до конца года. Можно также взять дерево со своего местного склада без рабочего.'},
  orphanage:{b:'При завершении: +1 Влияние. После катастрофы: +4 VP, если приют не уничтожен.'},
  tenement:{},
  speculative:{r:'Земля ≤ 2'},
@@ -1045,6 +1045,7 @@ export function completedActionSpaces(state,projectId){
   return (state.constructions||[]).filter(c=>c.projectId===projectId&&c.status==='complete');
 }
 export function canTakeMainAction(state,playerId){
+  if(currentBakeryReward(state))return false;
   if(f04PendingSelections(state)||currentE01PendingContract(state))return false;
   if((state.pendingReinforcements||[]).length)return false;
   if((state.pendingBreadProduction||[]).length)return false;
@@ -1054,6 +1055,7 @@ export function canTakeMainAction(state,playerId){
     &&developmentSlotsRemaining(state,playerId)>0&&(state.players[playerId]?.workersLeft??0)>0&&!state.activationMainActionUsed&&!!worker;
 }
 export function canUseFreeAction(state,playerId){
+  if(currentBakeryReward(state))return false;
   if(f04PendingSelections(state)||currentE01PendingContract(state))return false;
   if((state.pendingReinforcements||[]).length)return false;
   if((state.pendingBreadProduction||[]).length)return false;
@@ -1076,6 +1078,7 @@ export function consumeMainAction(state,playerId,targetDistrictId=null){
 }
 
 export function endActivation(state,playerId,{skipRemainingService=false}={}){
+  if(currentBakeryReward(state))return {ok:false,reason:'pending-building-choice'};
   if((state.pendingReinforcements||[]).length)return {ok:false,reason:'reinforcement-choice'};
   // A completed building's mandatory choice must be resolved before handing
   // the activation to another player; otherwise no one owns its modal turn.
@@ -1597,6 +1600,7 @@ export function createInitialState({rng=Math.random,boundedDistrictRisks=false,p
     residentialMixedV1:true,
     steamBakeryExpansionV1:true,
     pendingBreadProduction:[],
+    pendingBakeryRewards:[],
     breadSpoilageSettledRound:0,
     pendingWorkforceLinks:[],
     pendingPressCampaigns:[],
@@ -2304,9 +2308,25 @@ export function bakeryInventory(construction){
   return construction.bakeryInventory;
 }
 
+// In the E6.14 experiment, the spent wood is a visual annual marker,
+ // not usable stock. Derive it from bakeryUsedRound (also works on old saves).
+export function bakeryDisplayInventory(state,construction){
+  if(usesE614(state)&&!state.finished&&construction?.projectId==='bakery'&&construction.status==='complete'&&construction.bakeryUsedRound===state.round)return ['Lumber'];
+  return [...bakeryInventory({...construction})];
+}
+export function currentBakeryReward(state){
+  if(!usesE614(state))return null;
+  return (state.pendingBakeryRewards||[]).map(id=>(state.constructions||[]).find(c=>c.id===id))
+    .find(c=>c&&c.projectId==='bakery'&&c.status==='complete'&&c.bakeryUsedRound!==state.round&&bakeryInventory({...c}).includes('Lumber'))||null;
+}
+export function resolveBakeryReward(state,bakeryId,choice){
+  const bakery=currentBakeryReward(state);
+  if(!bakery||bakery.id!==bakeryId)return {ok:false,reason:'bakery-choice'};
+  return activateBakery(state,bakery.playerId,bakeryId,choice,{kind:'bakery',id:bakeryId});
+}
 export function bakeryFuelSources(state,playerId,bakeryId){
   const bakery=(state.constructions||[]).find(c=>c.id===bakeryId&&c.projectId==='bakery'&&c.status==='complete'&&c.playerId===playerId);
-  if(!bakery)return [];
+  if(!bakery||(usesE614(state)&&bakery.bakeryUsedRound===state.round))return [];
   return [{kind:'bakery',id:bakery.id,inventory:bakeryInventory(bakery)},
     ...completedWarehouses(state,playerId,bakery.districtId).map(w=>({kind:'warehouse',id:w.id,inventory:warehouseInventory(w)}))]
     .filter(source=>source.inventory.includes('Lumber'))
@@ -2314,7 +2334,10 @@ export function bakeryFuelSources(state,playerId,bakeryId){
 }
 
 export function activateBakery(state,playerId,bakeryId,choice,source=null){
-  if(!canUseFreeAction(state,playerId))return {ok:false,reason:'not-active-player'};
+  const pending=currentBakeryReward(state);
+  const ownPending=pending?.id===bakeryId&&pending.playerId===playerId&&currentDeveloper(state)===playerId;
+  if(ownPending)source={kind:'bakery',id:bakeryId};
+  if(!ownPending&&!canUseFreeAction(state,playerId))return {ok:false,reason:'not-active-player'};
   const bakery=(state.constructions||[]).find(c=>c.id===bakeryId&&c.projectId==='bakery'&&c.status==='complete'&&c.playerId===playerId);
   if(!bakery)return {ok:false,reason:'bakery'};
   if(bakery.bakeryUsedRound===state.round)return {ok:false,reason:'already-used'};
@@ -2328,6 +2351,7 @@ export function activateBakery(state,playerId,bakeryId,choice,source=null){
   if(pos<0)return {ok:false,reason:'lumber'};
   inventory.splice(pos,1);
   bakery.bakeryUsedRound=state.round;
+  if(ownPending)state.pendingBakeryRewards=(state.pendingBakeryRewards||[]).filter(id=>id!==bakeryId);
   const player=state.players[playerId];
   if(choice==='cash')player.capital+=7;else player.prestige=(player.prestige||0)+1;
   logEvent(state,`${player.name}: Пекарный сезон («${districtById(bakery.districtId).name}»), 1 Lumber из ${selected.kind==='bakery'?'пекарни':'склада'} → ${choice==='cash'?'$7':'+1 VP'}.`,'good');
@@ -2986,6 +3010,7 @@ export function validateDeliveryPlan(state,plan){
     }else if(drop.kind==='bakery'){
       const bakery=(state.constructions||[]).find(c=>c.id===drop.id);
       if(!bakery||bakery.playerId!==plan.playerId||bakery.projectId!=='bakery'||bakery.status!=='complete')return {ok:false,reason:'target'};
+      if(usesE614(state)&&bakery.bakeryUsedRound===state.round)return {ok:false,reason:'bakery-used'};
       if(drop.materials.some(t=>t!=='Lumber'))return {ok:false,reason:'target-material'};
       const staged=[...(warehouseDraft.get('bakery:'+bakery.id)||bakeryInventory(bakery)),...drop.materials];
       if(staged.length>1)return {ok:false,reason:'target-capacity'};
@@ -3144,6 +3169,10 @@ function executeDeliveryCore(state,plan){
       logEvent(state,`${player.name}: контрабанда продана в «${projectById(receiving.projectId).name}» — перевозчик +${CONTRABAND_CARRIER_PAYMENT}, источник +$1, получатель +$1; +1 ★ организатору.`,'bad');
     }else if(drop.kind==='bakery'){
       bakeryInventory(state.constructions.find(c=>c.id===drop.id)).push(...drop.materials);
+      if(usesE614(state)){
+        state.pendingBakeryRewards=state.pendingBakeryRewards||[];
+        if(!state.pendingBakeryRewards.includes(drop.id))state.pendingBakeryRewards.push(drop.id);
+      }
     }else if(drop.kind==='warehouse'){
       const wh=state.constructions.find(c=>c.id===drop.id);
       if(wh.status==='complete')warehouseInventory(wh).push(...drop.materials);
@@ -3769,6 +3798,7 @@ export function closeConstructionForUpkeep(state,playerId,constructionId,{rng=Ma
 }
 
 export function cleanupMarket(state,{rng=Math.random}={}){
+  if(currentBakeryReward(state))return {ok:false,reason:'pending-building-choice'};
   if((state.pendingReinforcements||[]).length)return {ok:false,reason:'reinforcement-choice'};
   if(currentE01PendingContract(state))return {ok:false,reason:'e01-choice'};
   if(state.phase==='crime-assessment')return {ok:false,reason:'crime-choice',options:currentAnnualCrimeAssessment(state)};

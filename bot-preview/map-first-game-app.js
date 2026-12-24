@@ -1,12 +1,12 @@
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra} from './delivery-draft-preview.mjs?v=4';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=5';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=2';
-import {setupBotUI} from './bot-ui.mjs?v=bureau4';
+import {setupBotUI} from './bot-ui.mjs?v=bakery5';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=physical-playtest-e614-r9-bureau4';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=physical-playtest-e614-r9-bakery5';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
 import {alignReviewedRows} from './physical-tile-layouts.js?v=bureau4';
@@ -18,11 +18,11 @@ isE05CivicSubsidy,projectById,projectTypes,cityGoalById,cityGoalEvaluation,cityG
 createWorkers,playerWorkers,activeWorker,jailWorker,ensureDevelopmentSlots,developmentSlotsRemaining,workerCanReachDistrict,workerReachableDistricts,selectWorker,
 createInitialState,enableBoundedDistrictRisks,ensureResearchState,researchCardState,researchAcquisitionSources,acquireResearch,researchFundingPreview,fundResearch,researchLogisticsForecast,researchLogisticsArrivalReport,cityGoalAdvanceOptions,claimProject,claimCityGoal,passDeclaration,beginBidding,currentBidTask,submitBid,
 resolveTenders,cleanupMarket,closeConstructionForUpkeep,ensureNewspaper,activeNewspaper,newsPreview,takeNewspaperEmergency,c03CurrentOffer,c03OfferPlayer,c03OfferOptions,acceptC03Offer,declineC03Offer,f01NoticeOptions,fileF01Notice,f02OperationOptions,completeF02Operation,h02Preview,h02ExpeditionOptions,completeH02Expedition,paidRoadEdgeCost,c01Preview,c01RaidOptions,completeC01Raid,c02Preview,c02ReturnOptions,returnC02Lot,h01Preview,h01ActiveIncident,h01ExpeditionOptions,completeH01Expedition,f04NoticeOptions,chooseF04Notice,resolveF04Notice,districtConstructionCount,unfinishedConstructions,constructionUpkeepDue,standardProjectFee,constructionEligibility,beginConstruction,setLandValue,
-constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bakeryFuelSources,activateBakery,completedIndustrialProducers,industrialInventory,INDUSTRIAL_PRODUCTION,industrialProductionCapacity,canneryIncomeBonus,migrateRetiredFreightYard,canCompleteConstruction,completeConstructionFromStorage,constructionReinforcementOption,currentReinforcementChoice,resolveReinforcementChoice,
+constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bakeryDisplayInventory,currentBakeryReward,resolveBakeryReward,bakeryFuelSources,activateBakery,completedIndustrialProducers,industrialInventory,INDUSTRIAL_PRODUCTION,industrialProductionCapacity,canneryIncomeBonus,migrateRetiredFreightYard,canCompleteConstruction,completeConstructionFromStorage,constructionReinforcementOption,currentReinforcementChoice,resolveReinforcementChoice,
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-e614-r9-bureau4';
+} from './game-core.js?v=physical-playtest-e614-r9-bakery5';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -577,6 +577,7 @@ migrateHerbalPrivatePracticeSnapshot(parsed);
 parsed.pendingWorkforceLinks=Array.isArray(parsed.pendingWorkforceLinks)?parsed.pendingWorkforceLinks.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='workers_complex'&&c.status==='complete'&&!c.linkedIndustryId)):[];
 parsed.pendingPressCampaigns=Array.isArray(parsed.pendingPressCampaigns)?parsed.pendingPressCampaigns.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='press_tower'&&c.status==='complete'&&c.pressCampaignRound!==parsed.round)):[];
 parsed.pressCampaignQueuedRound=Number(parsed.pressCampaignQueuedRound)||0;
+parsed.pendingBakeryRewards=[...new Set((Array.isArray(parsed.pendingBakeryRewards)?parsed.pendingBakeryRewards:[]).filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='bakery'&&c.status==='complete'&&c.bakeryUsedRound!==parsed.round&&c.bakeryInventory.includes('Lumber'))))];
 parsed.pendingSailorRecruitments=Array.isArray(parsed.pendingSailorRecruitments)?parsed.pendingSailorRecruitments.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='sailorlodging'&&c.status==='complete')):[];
 // Pending R02 choices are part of the real game state, not a transient modal.
 parsed.pendingReinforcements=Array.isArray(parsed.pendingReinforcements)
@@ -1181,7 +1182,7 @@ if(!con||!deliveryDraft.route.includes(con.districtId))return false;
 if(kind==='goods-sale')return con.status==='complete'&&goodsBuyerCapacity(con.projectId)>0&&PINK_GOODS.includes(type)&&goodsBuyerRemaining(state,con)>assigned.length&&!!deliveryPinkOriginForDrop(con.id,type);
 if(kind==='contraband-sale')return acceptsContraband(con.projectId)&&con.status==='complete'&&type===CONTRABAND_CARGO&&!(deliveryDraft.drops||[]).some(d=>d.kind==='contraband-sale'&&d.materials?.includes(CONTRABAND_CARGO));
 if(con.playerId!==deliveryDraft.playerId||type===CONTRABAND_CARGO||PINK_GOODS.includes(type))return false;
-if(kind==='bakery')return con.projectId==='bakery'&&con.status==='complete'&&type==='Lumber'&&bakeryInventory(con).length+assigned.length<1;
+if(kind==='bakery')return con.projectId==='bakery'&&con.status==='complete'&&con.bakeryUsedRound!==state.round&&type==='Lumber'&&bakeryInventory(con).length+assigned.length<1;
 if(kind==='warehouse')return deliveryWarehouseReadyHere(con)&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===id)&&warehouseInventory(con).length+assigned.length<warehouseStorageCapacity(con);
 if(kind!=='construction'||con.status!=='under-construction')return false;
 const req=deliveryCounts(projectById(con.projectId)?.materials||[]),staged=[...(con.materialsDelivered||[]),...assigned],have=deliveryCounts(staged);
@@ -1201,7 +1202,7 @@ if(con.status==='complete'&&goodsBuyerCapacity(con.projectId)>0)return 'goods-sa
 if(con.status==='complete'&&acceptsContraband(con.projectId))return 'contraband-sale';
 if(con.playerId!==deliveryDraft.playerId)return null;
 if(deliveryWarehouseReadyHere(con)&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===con.id))return 'warehouse';
-return con.status==='under-construction'?'construction':con.projectId==='bakery'&&con.status==='complete'?'bakery':null;
+return con.status==='under-construction'?'construction':con.projectId==='bakery'&&con.status==='complete'&&con.bakeryUsedRound!==state.round?'bakery':null;
 }
 function deliveryTargetKind(con){return deliveryDropPhase()?deliveryRouteTargetKind(con):null;}
 function deliveryRouteTargets(){const a=(state.constructions||[]).filter(x=>deliveryRouteTargetKind(x));
@@ -1212,7 +1213,7 @@ const kind=deliveryRouteTargetKind(con);if(!kind)return false;
 if(kind==='e03-aid')return E03_AID_MATERIALS.some(type=>deliveryCanDrop(kind,con.id,type));
 if(kind==='goods-sale')return PINK_GOODS.some(type=>deliveryCanDrop(kind,con.id,type));
 if(kind==='contraband-sale')return deliveryCanDrop(kind,con.id,CONTRABAND_CARGO);
-if(kind==='bakery')return bakeryInventory(con).length<1;
+if(kind==='bakery')return con.bakeryUsedRound!==state.round&&bakeryInventory(con).length<1;
 if(kind==='warehouse')return warehouseInventory(con).length<warehouseStorageCapacity(con);
 const req=deliveryCounts(projectById(con.projectId)?.materials||[]),have=deliveryCounts(con.materialsDelivered||[]),cargo=deliveryCounts(deliveryAllCargo(deliveryDraft));
 const missing=Object.fromEntries(RESOURCE_ORDER.map(t=>[t,Math.max(0,(req[t]||0)-(have[t]||0))]));
@@ -1329,7 +1330,7 @@ deliveryDraft.step='route';deliveryDraft.focusTargetId=null;render();
 if(deliveryDraft.route?.length)focusMapOnDistrict(deliveryDraft.route.at(-1));
 }
 function deliveryValidationMessage(reason){
-return ({'stolen-lot':'Выкуп возможен только всей партией','illegal-mix':'Нельзя объединить выкуп и контрабанду','arrest-worker':'При ★★★ выберите работника для ареста',unassigned:'Разгрузите весь груз',capital:'Недостаточно денег',capacity:'Превышена вместимость: разгрузите груз до следующей погрузки','goods-buyer-capacity':'У покупателя заполнены места для розового товара','source-stock':'Недостаточно ресурсов','unload-before-pickup':'Груз разгружен раньше погрузки','duplicate-pickup':'Повторная погрузка из одного источника на той же остановке','target-capacity':'У получателя нет свободного места','target-material':'Получателю не нужен этот материал','target-route':'Точка разгрузки вне маршрута','pickup-route':'Источник погрузки вне маршрута','target':'Недоступная точка разгрузки','source-goods':'Ошибка источника розового товара'}[reason])||'Маршрут недопустим: '+reason;
+return ({'stolen-lot':'Выкуп возможен только всей партией','illegal-mix':'Нельзя объединить выкуп и контрабанду','arrest-worker':'При ★★★ выберите работника для ареста',unassigned:'Разгрузите весь груз',capital:'Недостаточно денег',capacity:'Превышена вместимость: разгрузите груз до следующей погрузки','goods-buyer-capacity':'У покупателя заполнены места для розового товара','source-stock':'Недостаточно ресурсов','unload-before-pickup':'Груз разгружен раньше погрузки','duplicate-pickup':'Повторная погрузка из одного источника на той же остановке','bakery-used':'Артель уже получила награду в этом году','target-capacity':'У получателя нет свободного места','target-material':'Получателю не нужен этот материал','target-route':'Точка разгрузки вне маршрута','pickup-route':'Источник погрузки вне маршрута','target':'Недоступная точка разгрузки','source-goods':'Ошибка источника розового товара'}[reason])||'Маршрут недопустим: '+reason;
 }
 function confirmDelivery(){
 if(!deliveryDraft)return;const plan=deliveryPlan(),check=validateDeliveryPlan(state,plan);
@@ -3092,12 +3093,27 @@ function renderNewProjectDecisions(){
   }else ps.innerHTML='';
  }
 }
+function renderBakeryReward(){
+ const con=currentBakeryReward(state);
+ let dialog=$('#bakeryRewardDialog');
+ if(!dialog&&con){
+  dialog=document.createElement('dialog');dialog.id='bakeryRewardDialog';dialog.setAttribute('aria-label','Пекарный сезон');
+  dialog.style.cssText='max-width:min(94vw,480px);width:100%;border:0;border-radius:16px;background:transparent;padding:0;max-height:90dvh;overflow:auto';
+  dialog.addEventListener('cancel',e=>e.preventDefault());
+  document.body.append(dialog);
+ }
+ if(!dialog)return;
+ if(!con){if(dialog.open)dialog.close();dialog.replaceChildren();return;}
+ dialog.innerHTML='<div class="recruitment-card"><small>ПЕКАРНЫЙ СЕЗОН · '+escapeHtml(districtById(con.districtId).name)+'</small><h2>Семейная пекарная артель</h2><p>Дерево доставлено. Выберите награду; кубик останется на тайле до конца года. Второй раз в этом году доставлять нельзя.</p><div class="recruitment-actions"><button class="primary-btn" data-bakery-reward="cash">+$7</button><button class="secondary-btn" data-bakery-reward="vp">+1 VP</button></div></div>';
+ $$('[data-bakery-reward]').forEach(b=>b.onclick=()=>{const r=resolveBakeryReward(state,con.id,b.dataset.bakeryReward);if(!r.ok){showToast('Выбор награды недоступен');return;}showToast('Пекарный сезон: '+(r.choice==='cash'?'+$7':'+1 VP'));render();});
+ if(!dialog.open)dialog.showModal();
+}
 function render(){
 mapFirstShell?.setCity(state.view==='city');
 const oldPanelScroll=mapFirstShell?.scroll.scrollTop;
 if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
 saveState();
-renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
+renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
 if(mapFirstShell){renderMapFirstActions();mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft,{busy:!!(state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft||mapFirstSite?.chooseProject||mapFirstSite?.plotSlot&&!mapFirstSite?.source)});}
 if(state.phase==='bids'&&!botUI?.controlsDecision(state)&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
 botUI?.refresh();
@@ -3549,7 +3565,7 @@ const closedPort=f03CurrentPortIncident(state)?.portId;
 const card=PHYSICAL_PLAYTEST?'<rect class="playtest-node-back" x="-70" y="-40" width="140" height="116" rx="8"/>':'';
 const districtLabel=n=>PHYSICAL_PLAYTEST?'<text class="playtest-node-district" y="71">'+shortDistrictName(n.districtId)+'</text>':'';
 const nodes=LOGISTICS_NODES.map(n=>{
- const stock=supply[n.id]||[],start=-((stock.length-1)*7);
+ const stock=projectedSourceStock(supply[n.id]||[],{kind:'node',id:n.id},deliveryDraft).stock,start=-((stock.length-1)*7);
  const shown=PHYSICAL_PLAYTEST&&stock.length>12?stock.slice(0,11):stock;
  const pips=shown.map((t,i)=>{
   const row=PHYSICAL_PLAYTEST?Math.floor(i/6):0,nInRow=PHYSICAL_PLAYTEST?Math.min(6,shown.length-row*6):shown.length;
@@ -3562,7 +3578,12 @@ const suppliers=NEUTRAL_MATERIAL_SUPPLIERS.map(n=>'<g class="neutral-supplier-no
 if(E614_MODE){
  const render=e614Components.renderE614Node;
  const extra=MAP_FIRST_MODE&&deliveryDraft?.step==='route'?deliveryPickupSources():[];
- layer.replaceChildren(...LOGISTICS_NODES.map(n=>render(document,n,{stock:supply[n.id]||[],selecting:selecting&&(supply[n.id]||[]).length>0||extra.some(x=>x.kind==='node'&&x.id===n.id),closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)})),
+ layer.replaceChildren(...LOGISTICS_NODES.map(n=>{
+  const preview=projectedSourceStock(supply[n.id]||[],{kind:'node',id:n.id},deliveryDraft);
+  const node=render(document,n,{stock:preview.stock,selecting:selecting&&preview.stock.length>0||extra.some(x=>x.kind==='node'&&x.id===n.id),closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)});
+  if(preview.count){node.dataset.pendingPickup=String(preview.count);node.querySelector('title').textContent+=' · в черновике взято '+preview.count;}
+  return node;
+ }),
  ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>render(document,n,{supplier:true,selecting:selecting||extra.some(x=>x.kind==='supplier'&&x.id===n.id),price:purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource),resourceClass:materialClass(n.resource)})));
 }else layer.innerHTML=nodes+suppliers;
 $$('[data-delivery-node]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'node',id:g.dataset.deliveryNode});else if(MAP_FIRST_MODE)mapFirstSourceClick({kind:'node',id:g.dataset.deliveryNode});});
@@ -3572,7 +3593,7 @@ function loadDevMapBackground(){
 const image=$('#devMapImage');if(!image)return;
 if(PHYSICAL_PLAYTEST){
  if(E614_MODE){
-  image.setAttribute('href','./maps/SF1906_E6_14_test1.svg');
+  image.setAttribute('href','./maps/SF1906_E6_14_test1.svg?v=district-slots5');
   image.removeAttribute('display');
   image.closest('svg').setAttribute('aria-label','San Francisco 1906 · E6.14-test.1');
  }else image.setAttribute('display','none');
@@ -4392,11 +4413,12 @@ const interactionHit=whSource||plantSource||beerSource||contrabandSource
 ?'<rect class="construction-source-hit" x="-44" y="-32" width="88" height="64" rx="16"/>'
 :dropAvailable?'<rect class="construction-drop-hit" x="-46" y="-34" width="92" height="68" rx="17"/>':'';
 if(plot){
- const preview=projectedDeliveryTarget(state,con,deliveryMode?.drops||[]);
+ const pickupPreview=projectedPickupConstruction(con,deliveryMode);
+ const preview=projectedDeliveryTarget(state,pickupPreview.construction,deliveryMode?.drops||[]);
  const v=gameTileView(state,preview.construction);
  const tile=renderGameTile(document,v,{namespace:'game-map',diameter:DIGITAL_TILE_DIAMETER,clip:true});
  if(preview.count){
-  const base=renderGameTile(document,gameTileView(state,con),{namespace:'delivery-preview-base',diameter:DIGITAL_TILE_DIAMETER,clip:true});
+  const base=renderGameTile(document,gameTileView(state,pickupPreview.construction),{namespace:'delivery-preview-base',diameter:DIGITAL_TILE_DIAMETER,clip:true});
   flagProjectedPieces(base,tile);
  }
  const group=document.createElementNS('http://www.w3.org/2000/svg','g');
@@ -4411,11 +4433,13 @@ if(plot){
  const hit=document.createElementNS('http://www.w3.org/2000/svg','polygon');
  hit.setAttribute('points',plot.vertices.map(p=>(p.x-plot.x)+','+(p.y-plot.y)).join(' '));
  hit.setAttribute('class','game-tile-hit');group.append(hit,tile);
+ if(pickupPreview.count)group.dataset.pendingPickup=String(pickupPreview.count);
+ if(con.projectId==='bakery'&&con.bakeryUsedRound===state.round)group.dataset.bakeryUsed='true';
  if(preview.count){
   group.dataset.pendingDelivery=String(preview.count);
   appendPendingExtra(group,preview.extra,DIGITAL_TILE_DIAMETER);
  }
- const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=v.name+' · '+tileDetailText(v)+(preview.count?' · Запланировано к доставке: '+preview.count+' (рейс не подтверждён)':'');group.append(title);
+ const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=v.name+' · '+tileDetailText(v)+(pickupPreview.count?' · В черновике взято: '+pickupPreview.count:'')+(con.projectId==='bakery'&&con.bakeryUsedRound===state.round?' · Сезон завершён, кубик до конца года':'')+(preview.count?' · Запланировано к доставке: '+preview.count+' (рейс не подтверждён)':'');group.append(title);
  html+=group.outerHTML;
  return;
 }
@@ -4800,6 +4824,7 @@ function renderMapFirstContext(){
      top.append(mapFirstButton('Пристроить вагон · $2',()=>clickOffice(attr('data-upgrade-wagon',con.id)),{disabled:!enabled,secondary:true}));
     }
     if(con.projectId==='bakery'){
+     if(con.bakeryUsedRound===state.round)note('Сезон завершён · кубик остаётся до конца года.');
      const enabled=canUseFreeAction(state,pid)&&bakeryFuelSources(state,pid,con.id).length>0&&con.bakeryUsedRound!==state.round;
      for(const [choice,label] of [['cash','Дерево → $7'],['vp','Дерево → +1 VP']])top.append(mapFirstButton(label,()=>clickOffice(attr('data-bakery-id',con.id)+attr('data-bakery-choice',choice)),{disabled:!enabled,secondary:true}));
     }
@@ -5129,9 +5154,9 @@ const bakeryRows=active.filter(c=>c.projectId==='bakery'&&c.status==='complete')
  const sources=bakeryFuelSources(state,p.id,con.id),used=con.bakeryUsedRound===state.round;
  const available=!!sources.length&&!used&&isActive&&canUseFreeAction(state,p.id);
  const status=used?'Сезон завершён':!isActive?'Только в свою активацию':sources.length?'Можно переработать 1 Дерево':'Нужно 1 Дерево в пекарне или местном складе';
- return '<div class="wagon-upgrade-row bakery-action-row"><div><b>'+districtById(con.districtId).name+' · пекарня</b><small>Дерево в пекарне: '+bakeryInventory(con).length+'/1 · '+status+'</small></div><div class="bakery-buttons"><button class="secondary-btn" data-bakery-id="'+con.id+'" data-bakery-choice="cash" '+(available?'':'disabled')+'>1 Д → $7</button><button class="secondary-btn" data-bakery-id="'+con.id+'" data-bakery-choice="vp" '+(available?'':'disabled')+'>1 Д → +1 VP</button></div></div>';
+ return '<div class="wagon-upgrade-row bakery-action-row"><div><b>'+districtById(con.districtId).name+' · пекарня</b><small>Дерево в пекарне: '+bakeryDisplayInventory(state,con).length+'/1 · '+status+'</small></div><div class="bakery-buttons"><button class="secondary-btn" data-bakery-id="'+con.id+'" data-bakery-choice="cash" '+(available?'':'disabled')+'>1 Д → $7</button><button class="secondary-btn" data-bakery-id="'+con.id+'" data-bakery-choice="vp" '+(available?'':'disabled')+'>1 Д → +1 VP</button></div></div>';
 }).join('');
-const bakeryQuick=bakeryRows?'<div class="wagon-upgrades bakery-actions"><b>🥖 Пекарный сезон · быстрое действие</b><small>Раз в год на пекарню. Дерево можно доставить в неё напрямую или взять из своего склада в этом же районе. Без рабочего.</small>'+bakeryRows+'</div>':'';
+const bakeryQuick=bakeryRows?'<div class="wagon-upgrades bakery-actions"><b>🥖 Пекарный сезон · быстрое действие</b><small>Раз в год на пекарню. После доставки выберите награду сразу; кубик остаётся до конца года. Можно взять дерево из своего склада в этом же районе. Без рабочего.</small>'+bakeryRows+'</div>':'';
 const caseOptions=legalCaseOptions(state,p.id);
 const caseUsed=caseOptions.ok&&caseOptions.used;
 const caseVisible=caseOptions.ok&&(caseOptions.level>0||caseUsed);
@@ -5221,7 +5246,7 @@ $$('[data-start-project]').forEach(b=>b.onclick=()=>startConstructionFlow(+b.dat
 document.querySelectorAll('[data-bakery-choice]').forEach(b=>b.onclick=()=>{
  const r=activateBakery(state,p.id,b.dataset.bakeryId,b.dataset.bakeryChoice);
  if(!r.ok){showToast(r.reason==='lumber'?'Привезите Дерево в пекарню или свой склад':r.reason==='already-used'?'Пекарный сезон уже завершён':'Действие пекарни сейчас недоступно');render();return;}
- showToast('Пекарный сезон: '+(r.choice==='cash'?'+$7':'+1 VP')+' · Дерево израсходовано');render();
+ showToast('Пекарный сезон: '+(r.choice==='cash'?'+$7':'+1 VP')+' · кубик остаётся до конца года');render();
 });
 document.querySelectorAll('[data-upgrade-wagon]').forEach(b=>b.onclick=()=>{
  const r=upgradeWagonBoarding(state,p.id,b.dataset.upgradeWagon);

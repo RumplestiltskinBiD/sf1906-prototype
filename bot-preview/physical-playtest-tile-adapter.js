@@ -1,9 +1,9 @@
 // Adapter from the canonical game state to the shared, immutable tile view.
 // No new rule engine, no independent inventory and no guessed art.
 import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseStorageCapacity,warehouseInventory,
- industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryInventory,breadInventory,beerInventory,
+ industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryDisplayInventory,breadInventory,beerInventory,
  goodsBuyerCapacity,goodsBuyerUsed,contrabandSourceCapacity,contrabandInventory,canneryIncomeBonus,
- herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=physical-playtest-e614-r9-bureau4';
+ herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=physical-playtest-e614-r9-bakery5';
 import {createTileView} from './physical-tile-view.js?v=physical-playtest-e614-r6';
 import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=bureau4';
 import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
@@ -33,7 +33,7 @@ export function liveTileFacts(state,construction,project){
  let stock,capacity,stockKind='';
  if(warehouse){stock=warehouseInventory(copy);capacity=warehouse;stockKind='storage';}
  else if(INDUSTRIAL_PRODUCTION[c.projectId]){stock=industrialInventory(copy);capacity=industrialProductionCapacity(state,c);stockKind='stock';}
- else if(c.projectId==='bakery'){stock=bakeryInventory(copy);capacity=1;stockKind='stock';}
+ else if(c.projectId==='bakery'){stock=bakeryDisplayInventory(state,copy);capacity=1;stockKind='stock';}
  else if(c.projectId==='brewery'){stock=beerInventory(copy);capacity=2;stockKind='stock';}
  else if(c.projectId==='steam_bakery'){stock=breadInventory(copy);capacity=c.breadProductionQuantity??0;stockKind='stock';}
  else if(contraband){stock=contrabandInventory(copy);capacity=contraband;stockKind='stock';}
