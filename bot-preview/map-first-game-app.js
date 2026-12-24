@@ -1,15 +1,15 @@
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra} from './delivery-draft-preview.mjs?v=3';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra} from './delivery-draft-preview.mjs?v=4';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=2';
-import {setupBotUI} from './bot-ui.mjs?v=delivery3';
+import {setupBotUI} from './bot-ui.mjs?v=bureau4';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=physical-playtest-e614-r9-delivery3';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=physical-playtest-e614-r9-bureau4';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
-import {alignReviewedRows} from './physical-tile-layouts.js?v=physical-playtest-e614-r6';
+import {alignReviewedRows} from './physical-tile-layouts.js?v=bureau4';
 import {measureTileBlocks} from './physical-tile-zones.js';
 import {
 PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
@@ -22,7 +22,7 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=physical-playtest-e614-r9-delivery3';
+} from './game-core.js?v=physical-playtest-e614-r9-bureau4';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -3128,7 +3128,7 @@ function renderPlayers(){
     const workerPlaces=[...new Set(workers.filter(w=>!w.jailed).map(w=>districtById(w.districtId)?.name).filter(Boolean))];
     const activeEffect=dev===i&&(state.procurementRemaining||0)>0?'Закупка ×'+state.procurementRemaining:'';
     const hasBureauContract=E614_MODE&&(p.bureauContracts||0)>0;
-    const bureauToken=hasBureauContract?'<span class="bureau-contract-token" data-bureau-contract="1" role="img" aria-label="Контракт бюро: 1" title="Контракт бюро · следующая платная земля $0"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z" fill="#ead9ad" stroke="#75582f" stroke-width="1"/><path d="M10 1.5V5h3M5 7h6M5 9.5h6M5 12h4" fill="none" stroke="#75582f" stroke-width="1" stroke-linecap="round"/></svg></span>':'';
+    const bureauToken=hasBureauContract?'<span class="bureau-contract-token" data-bureau-contract="1" role="img" aria-label="Контракт бюро: 1" title="Контракт бюро · один платный участок на выбор за $0"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z" fill="#ead9ad" stroke="#75582f" stroke-width="1"/><path d="M10 1.5V5h3M5 7h6M5 9.5h6M5 12h4" fill="none" stroke="#75582f" stroke-width="1" stroke-linecap="round"/></svg></span>':'';
     const flags=['Порядок года #'+orderPos,upkeep?'Простой −$'+upkeep:'','Проекты '+p.portfolio.length+'/'+HAND_LIMIT,'Представители: '+workerPlaces.join(' / '),debt?'Кредиты '+debt:'',(p.bureauContracts||0)>0?'Контракт':'',activeEffect].filter(Boolean).join(' · ');
     pill.setAttribute('aria-label',p.name+'. Порядок хода '+orderPos+'. Деньги $'+p.capital+'. Победные очки '+(p.prestige||0)+'. Влияние '+p.influence+'. Свободных работников '+free+'. Арестовано '+jailed+'. Подозрение '+suspicion+' из 3.'+(hasBureauContract?' Контракт бюро: 1.':'')+' Открыть офис.');
     if(compact){
@@ -3991,7 +3991,7 @@ ${mainUsed?'<button class="end-activation-btn" id="actionEndActivation">Заве
 <button class="city-action-card delivery ${deliveryDisabled?'':'free-action-available'}" id="actionDelivery" ${deliveryDisabled?'disabled':''}><b>Доставка · СВОБОДНОЕ ДЕЙСТВИЕ</b><span>${E614_MODE?'До 3 кубиков · найм $1 за рейс · +$1 за дополнительную погрузку':'Несколько источников по пути (+$1 за дополнительную погрузку)'}</span><strong>${deliveryDisabled?'НЕДОСТУПНО':'НАЧАТЬ'}</strong></button>
 <div class="city-action-card research-action-card"><b>Исследования · Civic Center / кампус</b><span>Получение — основное действие представителя. Финансирование — быстрое действие в собственную активацию.</span><div class="action-space-list">${researchSourceButtons}</div><button type="button" class="secondary-btn full" id="openResearchCatalog">Каталог и финансирование R01–R08</button></div>
  <div class="city-action-card bank-card ${bankAvailable?'action-available':''}"><b>Банковский кредит</b><span>+$5 · постоянный −1 Income · 1 использование за год</span><div class="action-space-list">${bankButtons}</div></div>
-<div class="city-action-card bureau-card ${bureauAvailable?'action-available':''}"><b>Строительное бюро</b><span>${E614_MODE?'1 представитель → контракт на следующую платную землю $0. Сохраняется между годами; пока есть контракт, бюро недоступно.':'Нужно добраться до Bureau · 1 use / round'}</span><div class="action-space-list">${bureauButtons}</div></div>
+<div class="city-action-card bureau-card ${bureauAvailable?'action-available':''}"><b>Строительное бюро</b><span>${E614_MODE?'1 представитель → контракт: один платный участок на выбор за $0. Сохраняется между годами; пока есть контракт, бюро недоступно.':'Нужно добраться до Bureau · 1 use / round'}</span><div class="action-space-list">${bureauButtons}</div></div>
 <div class="city-action-card ${advertisingAvailable?'action-available':''}"><b>Рекламное агентство</b><span>$2 → +2 Income</span><div class="action-space-list">${advertisingButtons}</div></div>
  <div class="city-action-card shops-card ${shopsAvailable?'action-available':''}"><b>Торговый ряд · Закупка</b><span>$1 → до 2 стройматериалов по $0 из любых платных источников; перевозка оплачивается</span><div class="action-space-list">${shopsButtons}</div></div>
 <div class="city-action-card club-card ${clubAvailable?'action-available':''}"><b>Ресторан и клуб</b><span>Нужно добраться до клуба · −$1 → +1 Влияние</span><div class="action-space-list">${clubButtons}</div></div>
@@ -4082,7 +4082,7 @@ showToast(`Bank Loan +$${r.received}. Представитель #${r.worker.num
 $$('[data-bureau-action]').forEach(b=>b.onclick=()=>{
 const r=takeBureauContract(state,pid,b.dataset.bureauAction);
 if(!r.ok){showToast(r.reason==='worker-range'?'Выбранный представитель слишком далеко':r.reason==='worker'?'Сначала выберите представителя':r.reason==='occupied'?'Это Bureau уже занято в этом раунде':r.reason==='has-contract'?'Контракт уже есть':'Bureau сейчас недоступно');return;}
-showToast(`${E614_MODE?'Контракт бюро получен: следующая платная земля $0.':'Construction Contract получен.'} Представитель #${r.worker.number} теперь в ${districtById(r.worker.districtId)?.name}.`);render();
+showToast(`${E614_MODE?'Контракт бюро получен: один платный участок на выбор за $0.':'Construction Contract получен.'} Представитель #${r.worker.number} теперь в ${districtById(r.worker.districtId)?.name}.`);render();
 });
 $$('[data-advertising-action]').forEach(b=>b.onclick=()=>{
  const result=useAdvertisingAgency(state,pid,b.dataset.advertisingAction);
@@ -4565,7 +4565,7 @@ if(state.phase!=='development'){showToast('Сначала завершите т�
 if(!canTakeMainAction(state,playerId)){showToast(activeWorker(state,playerId)?'Сейчас нельзя начать новое main action':'Сначала выберите одного из 3 представителей');return;}
 if(!isStandardProject(projectId)&&!pl.portfolio.includes(projectId)){showToast('Проект уже недоступен');return;}
 state.pendingWorkerAction=null;
-state.pendingConstruction={playerId,projectId};
+state.pendingConstruction={playerId,projectId,useBureauContract:false};
 if(MAP_FIRST_MODE){mapFirstSite=site;fireActionDraft=null;justiceDraft=null;focusedConstructionId=null;if(site){state.selectedDistrictId=site.districtId;state.pendingConstruction.plotSlot=site.redevelopId?null:site.plotSlot;state.pendingConstruction.plotDistrictId=site.redevelopId?null:site.districtId;}}
 state.view='city';state.selectedDistrictId=state.selectedDistrictId||'civic';
 mobileContextOpen=false;closeDrawers();render();
@@ -4575,7 +4575,7 @@ showToast(`Выберите район для «${pr.name}»`);
 function confirmConstructionInDistrict(redevelopId=null){
 const pending=state.pendingConstruction;if(!pending)return;
 const plotSlot=PHYSICAL_PLAYTEST&&!redevelopId&&pending.plotDistrictId===state.selectedDistrictId?pending.plotSlot:null;
-const r=beginConstruction(state,pending.playerId,pending.projectId,state.selectedDistrictId,{redevelopId,plotSlot});
+const r=beginConstruction(state,pending.playerId,pending.projectId,state.selectedDistrictId,{redevelopId,plotSlot,useBureauContract:pending.useBureauContract===true});
 if(!r.ok){showToast(r.reasons?.[0]||'Нельзя начать строительство здесь');render();return;}
 mobileContextOpen=false;
 if(MAP_FIRST_MODE){mapFirstSite=null;focusedConstructionId=null;mapFirstShell.show('actions',{reset:true});}
@@ -4647,7 +4647,7 @@ function mapFirstProjects(site,pid){
   const label=document.createElement('b');label.textContent=pr.name;
   const meta=document.createElement('small');meta.textContent=pr.standard?'Без тендера · '+standardProjectFee(state,id)+'$ за оформление':(pr.prestige||0)+' VP · '+compactCardIncome(pr);
   const materials=document.createElement('div');materials.className='project-material-line';materials.innerHTML=resourcePills(pr.materials||[]);
-  const note=document.createElement('small');note.textContent=check?(check.bureauDiscount?'Земля $0 (контракт) · ':'Земля $'+check.landCost+' · ')+(check.standardFee?'Сбор $'+check.standardFee+' · ':'')+'Итого $'+check.cost:pr.standard?'Земля по району':'';
+  const note=document.createElement('small');note.textContent=check?(check.bureauDiscountAvailable?'Земля $'+check.baseCost+' или $0 с договором · ':'Земля $'+check.landCost+' · ')+(check.standardFee?'Сбор $'+check.standardFee+' · ':'')+'Итого от $'+check.cost:pr.standard?'Земля по району':'';
   const button=mapFirstButton('',()=>{
    if(alt){const r=selectWorker(state,pid,alt.id);if(!r.ok){showToast('Представитель недоступен');return;}}
    startConstructionFlow(pid,id,site.districtId?{...site}:null);
@@ -4710,7 +4710,7 @@ function renderMapFirstContext(){
    const confirm=panel.querySelector('#confirmConstruction');if(confirm)confirm.hidden=true;
    panel.querySelectorAll('[data-redevelop-wagon]').forEach(b=>b.hidden=true);
   }else{
-   const opts={plotSlot:site.redevelopId?null:site.plotSlot,redevelopId:site.redevelopId||null};
+   const opts={plotSlot:site.redevelopId?null:site.plotSlot,redevelopId:site.redevelopId||null,useBureauContract:pending.useBureauContract===true};
    const check=constructionEligibility(state,pending.playerId,pending.projectId,site.districtId,opts);
    const other=playerWorkers(state,pending.playerId).filter(w=>w.id!==selected?.id&&!w.used&&!w.jailed&&constructionEligibility({...state,activeWorkerId:w.id},pending.playerId,pending.projectId,site.districtId,opts).ok&&canTakeMainAction({...state,activeWorkerId:w.id},pending.playerId));
    if(!check.ok&&other.length)for(const w of other){
@@ -4720,6 +4720,15 @@ function renderMapFirstContext(){
    const footer=document.createElement('div');footer.className='map-first-construction-footer';
    const cost=document.createElement('div');cost.className='map-first-price-lines';
    for(const text of [check.bureauDiscount?'Земля: $0 (контракт бюро)':'Земля: $'+check.landCost,'Сбор за оформление: $'+check.standardFee,'Итого $'+check.cost]){const span=document.createElement('span');span.textContent=text;cost.append(span);}
+   if(check.bureauDiscountAvailable>0){
+    const label=document.createElement('label');label.className='map-first-bureau-choice';
+    label.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;font-weight:600;cursor:pointer';
+    const input=document.createElement('input');input.type='checkbox';input.id='useBureauContract';input.checked=pending.useBureauContract===true;
+    input.style.cssText='width:18px;height:18px;flex-shrink:0;accent-color:#795c37';
+    input.onchange=()=>{pending.useBureauContract=input.checked;render();};
+    const desc=document.createElement('span');desc.textContent='Использовать договор (−$'+check.bureauDiscountAvailable+')';
+    label.append(input,desc);footer.append(label);
+   }
    footer.append(cost);
    const actual=site.redevelopId?panel.querySelector(attr('data-redevelop-wagon',site.redevelopId)):panel.querySelector('#confirmConstruction');
    if(actual){actual.hidden=true;}
@@ -4957,7 +4966,7 @@ workerActionHtml=`<div class="construction-confirm ${canMove?'ok':'blocked'}"><d
 }
 let constructionHtml='';
 if(state.pendingConstruction){
-const pending=state.pendingConstruction,pl=state.players[pending.playerId],pr=projectById(pending.projectId,state),check=constructionEligibility(state,pending.playerId,pending.projectId,d.id,{plotSlot:PHYSICAL_PLAYTEST&&pending.plotDistrictId===d.id?pending.plotSlot:null});
+const pending=state.pendingConstruction,pl=state.players[pending.playerId],pr=projectById(pending.projectId,state),check=constructionEligibility(state,pending.playerId,pending.projectId,d.id,{plotSlot:PHYSICAL_PLAYTEST&&pending.plotDistrictId===d.id?pending.plotSlot:null,useBureauContract:pending.useBureauContract===true});
 const redeemHtml=redevelopmentOptions(pending,d.id).map(({con,check:rc})=>'<div class="redevelop-option"><b>Перестроить «Виста-дель-Мар» · уровень '+(con.wagonLevel||1)+'</b><small>Без повторной покупки земли · Lumber ×'+rc.redeemedLumber+' · 1 рабочий</small><button class="primary-btn full" data-redevelop-wagon="'+con.id+'" '+(rc.ok?'':'disabled')+'>Перестроить на этом участке</button>'+(rc.ok?'':'<small>'+rc.reasons.join(' · ')+'</small>')+(PHYSICAL_PLAYTEST&&rc.ok?constructionRiskPreviewHtml(d.id,pr.id,con.id):'')+'</div>').join('');
 const landPriceLine=check.e05Subsidy?'<span class="e05-discount-note">E05 · город оплачивает землю и оформление</span><span>Земля <b>$0</b></span><span>Стандартный проект <b>$0</b></span>':check.bureauDiscount>0?(E614_MODE?'<span class="bureau-land-waiver">Земля: $0 (контракт бюро)</span>':`<span>Земля <b>$${check.baseCost} → $${check.landCost}</b></span><span>Contract <b>−$${check.bureauDiscount}</b></span>`):`<span>Земля <b>$${check.landCost}</b></span>`;
 const priceLine=landPriceLine+(check.standardFee?`<span>${E614_MODE?'Сбор за оформление:':'Проект'} <b>$${check.standardFee}</b></span><span>Итого <b>$${check.cost}</b></span>`:check.e05Subsidy?'<span>Итого <b>$0</b></span><span>Представитель <b>1</b></span>':'<span>Представитель <b>1</b></span>');
@@ -5070,7 +5079,7 @@ const wh=isWarehouseConstruction(con)?`<div class="warehouse-note">${E614_MODE?'
 let actionNote='';
 if(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice'].includes(con.projectId)){
 const occupant=actionSpaceOccupant(state,con.id);
-const labels={bank:'Bank Loan',bureau:E614_MODE?'Контракт бюро · следующая платная земля $0':'Construction Contract −$2 land',ad_agency:'Рекламная кампания · $2 → +2 Income',shops:'Procurement: $1 → до 2 стройматериалов по $0 из любых платных источников; перевозка оплачивается',club:'Networking Dinner: −$1 → +1 Влияние',commission_house:'Перепродажа неначатого проекта за $4 (через карту в офисе)',hall_of_justice:'Право собственности ($1) / Реорганизация ($2)',firehouse:'Модернизация / пожарная инспекция (в действиях города)'};
+const labels={bank:'Bank Loan',bureau:E614_MODE?'Контракт бюро · один платный участок на выбор за $0':'Construction Contract −$2 land',ad_agency:'Рекламная кампания · $2 → +2 Income',shops:'Procurement: $1 → до 2 стройматериалов по $0 из любых платных источников; перевозка оплачивается',club:'Networking Dinner: −$1 → +1 Влияние',commission_house:'Перепродажа неначатого проекта за $4 (через карту в офисе)',hall_of_justice:'Право собственности ($1) / Реорганизация ($2)',firehouse:'Модернизация / пожарная инспекция (в действиях города)'};
 actionNote=`<div class="action-building-note ${occupant!=null?'used':''}">Ячейка действия: ${E614_MODE?'':labels[con.projectId]+' · '}${occupant!=null?`ИСПОЛЬЗОВАНО В ЭТОМ РАУНДЕ · ${state.players[occupant].name}`:'доступно в этом раунде'}</div>`;
 }else if(!E614_MODE&&['firehouse','clinic','police','publicworks','streetcar','std_fire','std_police','std_clinic'].includes(con.projectId)){
 actionNote=con.projectId==='streetcar'?'<div class="land-building-note">Архивный объект из прежнего сохранения. При завершении повысил стоимость земли на $1; дополнительных переходов не даёт.</div>':'<div class="land-building-note">После завершения этот объект повысил стоимость земли района на $1.</div>';
@@ -5092,7 +5101,7 @@ const finishBtn=isActive&&finish.ok
 :'';
 return `<div class="portfolio-card construction-card active-build typed-project" ${projectTypeStyle(pr)}><div class="construction-card-head"><span><strong>${pr.name}</strong><small>${d.name}</small></span><span class="status-badge">${prog.delivered}/${prog.required}</span></div><div class="project-material-line large">${resourcePills(pr.materials,con.materialsDelivered)}</div><div class="construction-need-label">${remainingText}</div><div class="site-capacity"><span>${E614_MODE?'На стройке':'Staging'}</span><b>${prog.delivered} / ${CONSTRUCTION_STAGING_CAPACITY}</b>${E614_MODE?'':'<small>Ресурсы привозятся через Delivery</small>'}</div>${E614_MODE?'':'<div class="upkeep-note">Простой: <b>−$'+CONSTRUCTION_UPKEEP_COST+'</b> после income при переходе года, пока объект не завершён.</div>'}${warehouseLine}${con.justiceReorganized?'<div class="warehouse-support">⚖ Судебная реорганизация проведена</div>':''}${finishBtn}</div>`;
 }).join('');
-const contract=(p.bureauContracts||0)>0?(E614_MODE?'<span class="contract-chip">Контракт бюро ×1 · следующая платная земля $0 · не сгорает</span>':'<span class="contract-chip">Construction Contract · −$2 next paid land</span>'):(E614_MODE?'<span class="contract-chip empty">Нет контракта бюро</span>':'<span class="contract-chip empty">No Construction Contract</span>');
+const contract=(p.bureauContracts||0)>0?(E614_MODE?'<span class="contract-chip">Контракт бюро ×1 · один платный участок на выбор за $0 · не сгорает</span>':'<span class="contract-chip">Construction Contract · −$2 next paid land</span>'):(E614_MODE?'<span class="contract-chip empty">Нет контракта бюро</span>':'<span class="contract-chip empty">No Construction Contract</span>');
 const procurementChip=procurement?`<span class="procurement-chip">Procurement · ${procurement} material${procurement===1?'':'s'} at $0</span>`:'';
 const activationNote=isActive
 ?`<div class="office-activation active"><b>АКТИВАЦИЯ ${p.name}</b><span>Доставка / завершение со склада доступны до и после основного действия. Ход не перейдёт дальше, пока вы не завершите активацию.</span></div>`
@@ -5322,6 +5331,7 @@ if(MAP_FIRST_MODE){
  else mapFirstSite=null;
 }
 if(PHYSICAL_PLAYTEST&&state.pendingConstruction){
+ if(state.pendingConstruction.plotSlot!==plotSlot||state.pendingConstruction.plotDistrictId!==id)state.pendingConstruction.useBureauContract=false;
  state.pendingConstruction.plotSlot=plotSlot;
  state.pendingConstruction.plotDistrictId=plotSlot==null?null:id;
 }

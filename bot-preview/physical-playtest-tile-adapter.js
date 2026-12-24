@@ -3,12 +3,12 @@
 import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseStorageCapacity,warehouseInventory,
  industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryInventory,breadInventory,beerInventory,
  goodsBuyerCapacity,goodsBuyerUsed,contrabandSourceCapacity,contrabandInventory,canneryIncomeBonus,
- herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=physical-playtest-e614-r9-delivery3';
+ herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=physical-playtest-e614-r9-bureau4';
 import {createTileView} from './physical-tile-view.js?v=physical-playtest-e614-r6';
-import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=physical-playtest-e614-r6';
+import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=bureau4';
 import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
 import {usesE614,E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {renderPhysicalTile} from './physical-tile-renderer.js?v=physical-playtest-e614-r6';
+import {renderPhysicalTile} from './physical-tile-renderer.js?v=bureau4';
 import {shapeVertices,OWNERS} from './physical-map-geometry.js';
 const MAIN_ACTIONS=new Set(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice']);
 const OWNER_BY_KEY=Object.freeze({blue:0,red:1,green:2,purple:3,yellow:4});
@@ -96,7 +96,7 @@ export function tileDetailText(view){
   info.push('VP '+(view.live.vp??view.catalog.baseVP??'—'));
   if(view.live.stockKind==='goods')info.push('Приём товаров '+view.live.goodsUsed+'/'+view.live.capacity);
   else if(stock)info.push('Запас '+stock.length+'/'+view.live.capacity+(stock.length?' · '+stock.join(', '):''));
-  if(view.catalog.bureauFreeLand)info.push('Контракт бюро: следующая платная земля $0');
+  if(view.catalog.bureauFreeLand)info.push('Контракт бюро: один платный участок на выбор за $0');
   if(view.live.hasAction)info.push(view.live.occupantId==null?'Ячейка действия не занята':'Действие использовано: '+OWNERS[view.live.occupantId]?.name);
  }
  return info.join(' · ');

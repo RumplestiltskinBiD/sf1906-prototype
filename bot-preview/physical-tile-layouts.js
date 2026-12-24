@@ -503,7 +503,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
     target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
    }else if(layout.action==='land-contract-in-slot'||layout.action==='advertising-in-slot'){
     const formula=e(doc,'g',{'data-worker-formula':layout.action==='land-contract-in-slot'?'land-contract':'advertising'}),label=(x,y,v,size)=>e(doc,'text',{x:s.x+x,y:s.y+y,'font-size':size,'font-family':STYLE.textFont,'font-weight':'bold','text-anchor':'middle',fill:ink,style:'fill:'+ink+';stroke:none;text-anchor:middle;font-weight:bold'},v);
-    if(layout.action==='land-contract-in-slot')formula.append(label(7,2.7,view.catalog.bureauFreeLand?'След. платн.':'След. участок',1.65),renderTileIcon(doc,'land',{x:s.x+4,y:s.y+2.9,size:6,ink,surface,value:view.catalog.bureauFreeLand?'$0':'−$2'}));
+    if(layout.action==='land-contract-in-slot')formula.append(label(7,2.7,view.catalog.bureauFreeLand?'На выбор':'След. участок',1.65),renderTileIcon(doc,'land',{x:s.x+4,y:s.y+2.9,size:6,ink,surface,value:view.catalog.bureauFreeLand?'$0':'−$2'}));
     else formula.append(label(3.1,5.3,'$2',2.4),e(doc,'path',{d:'M'+(s.x+5.3)+' '+(s.y+4.5)+'h2.4m-.75-.75l.75.75-.75.75',stroke:ink,'stroke-width':.3,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}),renderTileIcon(doc,'income',{x:s.x+8,y:s.y+2.1,size:4.8,ink,surface,value:'+2'}));
     target.append(formula);if(used)target.append(e(doc,'rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:.5,fill:'#DF5B42','data-placed':'worker'}));
    }else if(layout.action==='commission-in-slot'){
