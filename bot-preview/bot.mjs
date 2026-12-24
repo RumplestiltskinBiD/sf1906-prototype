@@ -1,6 +1,6 @@
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=physical-playtest-e614-r9-bureau4';
+import * as G from './game-core.js?v=physical-playtest-e614-r9-bakery5';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -208,6 +208,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  const act=(p,method,...args)=>{if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};const result=G[method](s,...args);return {...result,method,playerId:p};};
  const global=(method,...args)=>advanceShared?{...G[method](s,...args),method}:{ok:false,waiting:'shared',method};
  if(s.finished)return {ok:true,finished:true};
+ const bakery=G.currentBakeryReward(s);if(bakery)return act(bakery.playerId,'resolveBakeryReward',bakery.id,'cash');
  let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return act(x.playerId,'chooseF04Notice',x.playerId,x.candidateIds[0]);
  x=G.currentReinforcementChoice(s);if(x){const c=s.constructions.find(c=>c.id===(x.id??x.constructionId));return act(c?.playerId,'resolveReinforcementChoice',c?.id,false)}
  x=G.currentBreadProductionChoice(s);if(x)return act(x.playerId,'chooseBreadProduction',x.id,2);

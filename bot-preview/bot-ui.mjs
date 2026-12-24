@@ -1,11 +1,12 @@
-import {stepBot} from './bot.mjs?v=bureau4';
-import * as G from './game-core.js?v=physical-playtest-e614-r9-bureau4';
+import {stepBot} from './bot.mjs?v=bakery5';
+import * as G from './game-core.js?v=physical-playtest-e614-r9-bakery5';
 
 const CONFIG='sf1906_bot_preview_config_v1';
 const DEFAULT=['human','economist','builder'];
 const valid=roles=>Array.isArray(roles)&&roles.length===3&&roles.every(r=>['human','economist','builder'].includes(r));
 export function decisionOwner(s){
  if(s.finished)return null;
+ const bakery=G.currentBakeryReward(s);if(bakery)return bakery.playerId;
  let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return x.playerId;
  x=G.currentReinforcementChoice(s);if(x)return s.constructions.find(c=>c.id===(x.id??x.constructionId))?.playerId;
  for(const fn of ['currentBreadProductionChoice','currentSailorRecruitment','currentWorkforceLink','currentPressCampaign','currentE01PendingContract']){
@@ -19,7 +20,7 @@ export function decisionOwner(s){
  if(s.phase==='development'&&!s.developmentComplete)return G.currentDeveloper(s);
  return null;
 }
-const names={revealStarterDraft:'открывает стартовые проекты',toggleStarterDraftCard:'выбирает проект',confirmStarterDraft:'подтверждает стартовые проекты',claimProject:'подаёт заявку',passDeclaration:'заканчивает заявки',submitBid:'делает ставку',selectWorker:'выбирает представителя',beginConstruction:'начинает стройку',executeDelivery:'организует доставку',moveWorker:'перемещает представителя',endActivation:'завершает ход',fundResearch:'финансирует исследование',claimCityGoal:'берёт цель',beginBidding:'начинаются торги',resolveTenders:'подводятся итоги торгов',cleanupMarket:'завершение года',activateBakery:'активирует пекарню',useAdvertisingAgency:'заказывает рекламу',takeBankLoan:'берёт кредит'};
+const names={revealStarterDraft:'открывает стартовые проекты',toggleStarterDraftCard:'выбирает проект',confirmStarterDraft:'подтверждает стартовые проекты',claimProject:'подаёт заявку',passDeclaration:'заканчивает заявки',submitBid:'делает ставку',selectWorker:'выбирает представителя',beginConstruction:'начинает стройку',executeDelivery:'организует доставку',moveWorker:'перемещает представителя',endActivation:'завершает ход',fundResearch:'финансирует исследование',claimCityGoal:'берёт цель',beginBidding:'начинаются торги',resolveTenders:'подводятся итоги торгов',cleanupMarket:'завершение года',activateBakery:'активирует пекарню',resolveBakeryReward:'выбирает награду артели',useAdvertisingAgency:'заказывает рекламу',takeBankLoan:'берёт кредит'};
 export function setupBotUI({getState,render,beforeAction,afterAction}){
  let config;
  try{config=JSON.parse(localStorage.getItem(CONFIG)||'null')}catch{}
