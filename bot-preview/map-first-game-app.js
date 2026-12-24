@@ -3593,7 +3593,7 @@ function loadDevMapBackground(){
 const image=$('#devMapImage');if(!image)return;
 if(PHYSICAL_PLAYTEST){
  if(E614_MODE){
-  image.setAttribute('href','./maps/SF1906_E6_14_test1.svg?v=district-slots5');
+  image.setAttribute('href','./maps/SF1906_E6_14_test1.svg?v=district-v8-6');
   image.removeAttribute('display');
   image.closest('svg').setAttribute('aria-label','San Francisco 1906 · E6.14-test.1');
  }else image.setAttribute('display','none');
