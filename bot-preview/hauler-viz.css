@@ -9,3 +9,5 @@
 .hauler-flying-cube{position:fixed;z-index:2147483640;pointer-events:none;width:19px;height:19px}
 @container map-first-map (max-width:330px){#haulerViz{max-width:calc(100% - 100px);padding:3px 4px}.hv-cell{width:19px;height:18px}.hv-cube{width:14px;height:14px}.hv-meta small{font-size:8px}}
 @container map-first-map (max-height:140px){#haulerViz{bottom:3px}.hv-meta strong,.hv-meta small{font-size:8px}}
+
+[data-delivery-preview-piece]{stroke:#ffe29a!important;stroke-linejoin:round;filter:drop-shadow(0 0 .45px #a76414)}

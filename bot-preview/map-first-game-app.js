@@ -1,4 +1,5 @@
-import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker} from './hauler-viz.mjs?v=1';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra} from './delivery-draft-preview.mjs?v=1';
+import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=2';
 import {setupBotUI} from './bot-ui.mjs?v=strategy2';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
@@ -1256,7 +1257,7 @@ function addDeliveryDrop(kind,id,type){
  let d=deliveryTarget(kind,id);if(!d){d={kind,id,routeIndex:at,materials:[]};deliveryDraft.drops.push(d);}d.materials.push(type);
  if(kind==='goods-sale'){d.goodsSourceIds=d.goodsSourceIds||[];d.goodsSourceIds.push(origin);}
  render();
- requestAnimationFrame(()=>animateTransfer(type,from,mapPoint(dest)||to));
+ requestAnimationFrame(()=>animateTransfer(type,from,mapDropPoint(dest,type)||mapPoint(dest)||to));
 }
 
 function e03WarehouseContributionButtons(id){
@@ -1839,6 +1840,12 @@ function renderE03MapTokens(preview){
     label.setAttribute('x',x);label.setAttribute('y',y+6);label.setAttribute('text-anchor','middle');
     label.textContent=token.claimed?'✓':'▣';
     marker.append(circle,label);
+    const draftDrop=deliveryDraft?.drops?.find(d=>d.kind==='e03-aid'&&d.id===token.districtId);
+    if(draftDrop){
+      const pending=[...(draftDrop.materials||[]),...(draftDrop.warehouseContributions||[]).map(c=>c.type)];
+      appendPendingExtra(marker,pending,40);
+      if(pending.length)marker.querySelector('.delivery-preview-extra')?.setAttribute('transform','translate('+x+' '+y+')');
+    }
     marker.addEventListener('click',event=>{
       if(!token.claimed&&deliveryDraft?.step==='unload'&&deliveryDraft.route?.includes(token.districtId)&&
          deliveryRouteTargets().some(t=>t.kind==='e03-aid'&&t.id===token.districtId)){
@@ -4378,8 +4385,13 @@ const interactionHit=whSource||plantSource||beerSource||contrabandSource
 ?'<rect class="construction-source-hit" x="-44" y="-32" width="88" height="64" rx="16"/>'
 :dropAvailable?'<rect class="construction-drop-hit" x="-46" y="-34" width="92" height="68" rx="17"/>':'';
 if(plot){
- const v=gameTileView(state,con);
+ const preview=projectedDeliveryTarget(state,con,deliveryMode?.drops||[]);
+ const v=gameTileView(state,preview.construction);
  const tile=renderGameTile(document,v,{namespace:'game-map',diameter:DIGITAL_TILE_DIAMETER,clip:true});
+ if(preview.count){
+  const base=renderGameTile(document,gameTileView(state,con),{namespace:'delivery-preview-base',diameter:DIGITAL_TILE_DIAMETER,clip:true});
+  flagProjectedPieces(base,tile);
+ }
  const group=document.createElementNS('http://www.w3.org/2000/svg','g');
  group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource||pickupAvailable?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
  group.setAttribute('transform',tokenTransform);
@@ -4392,7 +4404,11 @@ if(plot){
  const hit=document.createElementNS('http://www.w3.org/2000/svg','polygon');
  hit.setAttribute('points',plot.vertices.map(p=>(p.x-plot.x)+','+(p.y-plot.y)).join(' '));
  hit.setAttribute('class','game-tile-hit');group.append(hit,tile);
- const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=v.name+' · '+tileDetailText(v);group.append(title);
+ if(preview.count){
+  group.dataset.pendingDelivery=String(preview.count);
+  appendPendingExtra(group,preview.extra,DIGITAL_TILE_DIAMETER);
+ }
+ const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=v.name+' · '+tileDetailText(v)+(preview.count?' · Запланировано к доставке: '+preview.count+' (рейс не подтверждён)':'');group.append(title);
  html+=group.outerHTML;
  return;
 }

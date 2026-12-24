@@ -15,11 +15,18 @@ function visibleCenter(el){
 }
 export function mapObject(source){
  if(!source)return null;
- const attr=source.kind==='node'||source.kind==='stolen'?'data-delivery-node':source.kind==='supplier'?'data-delivery-supplier':source.kind==='e03-aid'?'data-district':'data-construction-token';
+ if(source.kind==='e03-aid')return q('.city-board [data-e03-token="'+esc(source.id)+'"]')||q('.city-board [data-district="'+esc(source.id)+'"]');
+ const attr=source.kind==='node'||source.kind==='stolen'?'data-delivery-node':source.kind==='supplier'?'data-delivery-supplier':'data-construction-token';
  return q('.city-board ['+attr+'="'+esc(source.id)+'"]');
 }
 export function mapPoint(source,fallback){
  return visibleCenter(mapObject(source))||(fallback?.getBoundingClientRect().width?center(fallback.getBoundingClientRect()):null);
+}
+export function mapDropPoint(source,type){
+ const object=mapObject(source);
+ const candidates=[...(object?.querySelectorAll('[data-delivery-preview-piece]')||[])];
+ const match=candidates.filter(n=>n.dataset.deliveryPreviewMaterial===type||(n.dataset.deliveryPreviewMaterial==='goods'&&['Beer','Bread'].includes(type)));
+ return visibleCenter(match.at(-1)||candidates.at(-1));
 }
 export function cargoPoint(index){
  const el=q('#haulerViz [data-cargo-slot="'+Math.max(0,index)+'"]');
