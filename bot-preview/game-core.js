@@ -3014,19 +3014,27 @@ export function validateDeliveryPlan(state,plan){
       for(let k=0;k<drop.materials.length;k++){
         const type=drop.materials[k],sourceId=PINK_GOODS.includes(type)?drop.goodsSourceIds?.[k]:null;
         if(PINK_GOODS.includes(type)&&!sourceId)return {ok:false,reason:'source-goods'};
-        const pos=onBoard.findIndex(unit=>unit.type===type&&(!PINK_GOODS.includes(type)||unit.sourceId===sourceId));
-        if(pos>=0)onBoard.splice(pos,1);
-        else remaining.push({type,sourceId});
+        remaining.push({type,sourceId});
       }
     }
-    const extras=pickups.slice(1).filter(p=>p.routeIndex===idx).flatMap(pickupUnits);
-    onBoard.push(...extras);
-    if(onBoard.length>hauler.capacity)return {ok:false,reason:'capacity'};
-    for(const item of remaining){
-      const pos=onBoard.findIndex(unit=>unit.type===item.type&&(!PINK_GOODS.includes(item.type)||unit.sourceId===item.sourceId));
-      if(pos<0)return {ok:false,reason:'unload-before-pickup'};
-      onBoard.splice(pos,1);
+    // A district can contain multiple separate loading points. Unload the
+    // matching cargo before the next pickup, rather than bundling all of
+    // the district's additional pickups into an impossible single load.
+    const unloadAvailable=()=>{
+      for(let k=0;k<remaining.length;){
+        const {type,sourceId}=remaining[k];
+        const pos=onBoard.findIndex(unit=>unit.type===type&&(!PINK_GOODS.includes(type)||unit.sourceId===sourceId));
+        if(pos<0){k++;continue;}
+        onBoard.splice(pos,1);remaining.splice(k,1);
+      }
+    };
+    unloadAvailable();
+    for(const pickup of pickups.slice(1).filter(p=>p.routeIndex===idx)){
+      onBoard.push(...pickupUnits(pickup));
+      if(onBoard.length>hauler.capacity)return {ok:false,reason:'capacity'};
+      unloadAvailable();
     }
+    if(remaining.length)return {ok:false,reason:'unload-before-pickup'};
   }
   if(onBoard.length)return {ok:false,reason:'unassigned'};
   const cost=deliveryPlanCost(state,plan);
