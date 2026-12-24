@@ -1,6 +1,7 @@
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
 import * as G from './game-core.js?v=physical-playtest-e614-r9-balance1';
+import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);
@@ -9,18 +10,105 @@ const missing=c=>subtract(G.projectById(c.projectId).materials,c.materialsDelive
 function subtract(a,b){const out=[...a];for(const x of b){const i=out.indexOf(x);if(i>=0)out.splice(i,1)}return out}
 function match(stock,need,max=3){const remaining=[...need],out=[];for(const x of stock){const i=remaining.indexOf(x);if(i>=0&&out.length<max){out.push(x);remaining.splice(i,1)}}return out}
 function route(from,to){const q=[[from]],seen=new Set([from]);while(q.length){const p=q.shift();if(p.at(-1)===to)return p;for(const n of G.deliveryNeighbors(p.at(-1))){if(!seen.has(n)){seen.add(n);q.push([...p,n])}}}return null}
-function projectValue(s,id,style='economist'){
+// Goal evaluation is delegated to the real engine. Synthetic completed sites
+// are used only on read-only shallow copies, never inserted into the real game.
+const activeGoals=(s,p)=>(s.players[p].goals||[]).filter(g=>g.status==='active'&&!G.cityGoalEvaluation(s,p,g.id).complete);
+const withSites=(s,sites)=>({...s,constructions:[...s.constructions,...sites]});
+const virtualSite=(p,id,d,serial=0)=>({id:'bot-probe-'+serial,playerId:p,projectId:id,districtId:d,status:'complete'});
+function goalDelta(s,p,goal,site){
+ const before=G.cityGoalEvaluation(s,p,goal.id);if(before.complete)return 0;
+ const after=G.cityGoalEvaluation(withSites(s,[site]),p,goal.id);
+ return after.complete?2:after.progress>before.progress?1:0;
+}
+function plausibleDistricts(s,p,id){
+ const card=G.projectById(id);if(!card||card.retired||id==='workers_complex')return [];
+ const workers=G.playerWorkers(s,p).filter(w=>!w.jailed);
+ const local=new Set(workers.flatMap(w=>[w.districtId,...G.districtNeighbors(w.districtId)]));
+ return G.DISTRICTS.filter(d=>{
+  const ds=s.districts[d.id];if(!d.buildable||!ds||!local.has(d.id)||G.districtConstructionCount(s,d.id)>=ds.sites)return false;
+  if((card.landMin??0)>ds.landValue||(card.landMax??999)<ds.landValue)return false;
+  if(card.wagonDistricts&&!card.wagonDistricts.includes(d.id))return false;
+  if(id==='sailorlodging'&&!G.LOGISTICS_NODES.some(n=>n.districtId===d.id&&n.kind.includes('port')))return false;
+  if(id==='customs_warehouse'&&!d.port)return false;
+  const access=G.districtAccess(s,d.id);
+  if(card.accessAll?.some(key=>!access[key])||card.accessAny?.length&&!card.accessAny.some(key=>access[key]))return false;
+  const families=[['firehouse','std_fire'],['clinic','std_clinic'],['police','std_police']];
+  const family=families.find(f=>f.includes(id));
+  if(family&&s.constructions.some(c=>c.districtId===d.id&&family.includes(c.projectId)&&!['abandoned','redeveloped'].includes(c.status)))return false;
+  return true;
+ }).map(d=>d.id);
+}
+function goalBuildBonus(s,p,id,d=null){
+ const goals=activeGoals(s,p);if(!goals.length)return 0;
+ const ds=d?[d]:plausibleDistricts(s,p,id);
+ return Math.max(0,...ds.map(district=>goals.reduce((sum,g)=>{
+  const delta=goalDelta(s,p,g,virtualSite(p,id,district));
+  return sum+(delta===2?10+(s.round>=5?4:0):delta===1?4:0);
+ },0)));
+}
+function chooseGoal(s,p){
+ const player=s.players[p],unfinished=activeGoals(s,p);
+ let best=null;
+ for(const [i,g] of s.goalMarket.entries()){
+  if(!g)continue;
+  const goal=G.cityGoalById(g.id),evaluation=G.cityGoalEvaluation(s,p,g.id);
+  let score=-1;
+  if(evaluation.complete)score=20+goal.reward.prestige+goal.reward.capital*.3;
+  else if(!unfinished.length&&s.round<=5&&player.capital>=8){
+   // Take a realistic promise, not a random one: require a legal-looking
+   // completion in the hand or a standard public service. Two-site plans are
+   // allowed earlier only, and use distinct cards/sites.
+   const ids=[...player.portfolio,...(g.id==='C04'?['std_fire','std_clinic','std_police']:[])];
+   const pending=own(s,p).filter(c=>c.status==='under-construction'&&missing(c).length<=2);
+   const prospective=pending.map((c,j)=>({...c,id:'bot-pending-'+j,status:'complete'}));
+   const base=withSites(s,prospective);
+   const sites=ids.flatMap((id,k)=>plausibleDistricts(s,p,id).map(d=>({...virtualSite(p,id,d,k+'-'+d),cardIndex:k})));
+   const one=sites.filter(site=>G.cityGoalEvaluation(withSites(base,[site]),p,g.id).complete);
+   if(G.cityGoalEvaluation(base,p,g.id).complete||one.length)score=8+goal.reward.prestige+goal.reward.capital*.25;
+   else if(s.round<=3&&player.capital>=14&&g.id!=='C05'){
+    const first=sites.filter(site=>goalDelta(base,p,g,site)>0);
+    if(first.some(a=>sites.some(b=>a.cardIndex!==b.cardIndex&&a.districtId!==b.districtId&&G.cityGoalEvaluation(withSites(base,[a,b]),p,g.id).complete)))score=4+goal.reward.prestige;
+   }
+  }
+  if(score>=0&&(!best||score>best.score))best={i,score,complete:evaluation.complete};
+ }
+ return best;
+}
+function projectValue(s,id,style='economist',pid=null){
  const p=G.projectById(id);if(!p)return -999;
  const years=Math.max(0,6-s.round);const early=style==='economist'?1.1:.7;
- const utility={bakery:5,brewery:3,pub:2,shops:3,club:2,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:2,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
- return 8+(p.income??0)*years*early+(p.prestige??0)*(style==='builder'?2.2:1.3)+utility*Math.min(1,years/2)-p.materials.length*1.7-(p.landMin??0)*1.5-(p.accessAll?.length??0)*5-(['workers_complex','wagonboarding'].includes(id)?4:0);
+ const producers=completed(s).filter(c=>['brewery',G.BREAD_FACTORY_ID].includes(c.projectId));
+ const buyers=completed(s).filter(c=>G.goodsBuyerCapacity(c.projectId)>0);
+ const tradeWeight=style==='economist'?1.5:1;
+ const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
+ const late=s.round>=5?1.5:0;
+ return 8+(p.income??0)*years*early+(p.prestige??0)*(style==='builder'?2.4+late:1.6+late)+utility*Math.min(1,years/2)-p.materials.length*(1.7+(s.round===6?1:0))-(p.landMin??0)*1.5-(p.accessAll?.length??0)*5-(['workers_complex','wagonboarding'].includes(id)?4:0)+(pid!==null?goalBuildBonus(s,pid,id):0);
+}
+// Public claims, opening price and visible influence only, never inspect sealed bids.
+export function chooseBid(s,q,style='economist'){
+ const m=s.market[q.slot],p=s.players[q.player],min=G.openingPrice(m);
+ const rival=m.claims.some(c=>c.player!==q.player&&(s.players[c.player].influence>p.influence||
+   (s.players[c.player].influence===p.influence&&c.order<(m.claims.find(a=>a.player===q.player)?.order??99))));
+ const reserve=Math.max(6,G.projectById(m.id).materials.length+3)+(s.constructions.some(c=>c.playerId===q.player&&c.status==='under-construction')?2:0);
+ const room=Math.max(0,p.capital-min-reserve);
+ const value=projectValue(s,m.id,style,q.player)-min;
+ const increment=rival?1+(value>=12&&room>=2?1:0):value>=16&&room>=2?1:0;
+ return Math.min(p.capital,min+Math.min(room,increment));
+}
+function tradeSiteBonus(s,id,district,style){
+ if(s.round>=5)return 0;
+ const source=['brewery',G.BREAD_FACTORY_ID].includes(id),buyer=G.goodsBuyerCapacity(id)>0;
+ if(!source&&!buyer)return 0;
+ const partners=completed(s).filter(c=>source?G.goodsBuyerCapacity(c.projectId)>0:['brewery',G.BREAD_FACTORY_ID].includes(c.projectId));
+ const distance=Math.min(9,...partners.map(c=>(route(district,c.districtId)?.length??10)-1));
+ return Math.max(0,4-distance*2)*(style==='economist'?1.5:1);
 }
 function materialSources(s,p){return [...G.LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),...G.NEUTRAL_MATERIAL_SUPPLIERS.map(n=>({kind:'supplier',id:n.id})),...completed(s).filter(c=>G.INDUSTRIAL_PRODUCTION[c.projectId]).map(c=>({kind:'industry',id:c.id})),...G.completedWarehouses(s,p).map(c=>({kind:'warehouse',id:c.id}))].map(source=>({source,info:G.deliverySourceInfo(s,p,source)})).filter(x=>x.info?.inventory.length)}
-function bestDelivery(s,p){
+function bestDelivery(s,p,targetId=null){
  if(!G.canUseFreeAction(s,p)||s.lastDeliveryKey===G.currentDeliveryKey(s,p))return null;
  const hauler=G.availableDeliveryHaulers(s).find(h=>h.id==='standard'&&h.available);if(!hauler)return null;
  let best=null;const sources=materialSources(s,p);
- function consider(plan,score){const checked=G.validateDeliveryPlan(s,plan);if(!checked.ok)return;const value=score-checked.cost.total;if(value>0&&(!best||value>best.value))best={plan,value,cost:checked.cost.total};}
+ function consider(plan,score,kind='construction',bonus=0){if(targetId!==null&&!plan.drops.some(d=>d.kind==='construction'&&d.id===targetId))return;const checked=G.validateDeliveryPlan(s,plan);if(!checked.ok||kind==='goods'&&score<=checked.cost.total)return;const value=score-checked.cost.total+bonus;if(value>0&&(!best||value>best.value))best={plan,value,cost:checked.cost.total,kind};}
  function buildPlan(c,need,first,second=null){
   const a=match(first.info.inventory,need,hauler.capacity);if(!a.length)return;
   const b=second?match(second.info.inventory,subtract(need,a),hauler.capacity-a.length):[];if(second&&!b.length)return;
@@ -30,23 +118,36 @@ function bestDelivery(s,p){
   const plan={playerId:p,haulerId:hauler.id,source:first.source,cargo:a,route:path,drops:[{kind:'construction',id:c.id,routeIndex:path.length-1,materials:cargo}]};
   if(second)plan.pickups=[{source:second.source,cargo:b,routeIndex:mid.length-1}];
   const finishes=cargo.length===need.length;
-  consider(plan,(finishes?12:0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8);
+  consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0));
  }
  for(const c of own(s,p).filter(c=>c.status==='under-construction')){
   const need=missing(c);for(const a of sources){buildPlan(c,need,a);for(const b of sources){if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;buildPlan(c,need,a,b)}}
  }
- for(const c of completed(s).filter(c=>['brewery','steam_bakery'].includes(c.projectId))){
+ const buyers=completed(s).filter(x=>G.goodsBuyerRemaining(s,x)>0);
+ for(const c of [...G.completedBreweries(s),...G.completedBreadFactories(s)]){
   const source={kind:'goods',id:c.id},info=G.deliverySourceInfo(s,p,source);
-  for(const buyer of completed(s).filter(x=>G.goodsBuyerRemaining(s,x)>0)){
+  if(!info?.inventory.length)continue;
+  const stock=info.inventory.slice(0,hauler.capacity);
+  const gross=(buyer,n)=>n*(3+Number(c.playerId===p)+Number(buyer.playerId===p));
+  const drop=(buyer,materials,index)=>({kind:'goods-sale',id:buyer.id,routeIndex:index,materials,goodsSourceIds:materials.map(()=>c.id)});
+  const cash=s.players[p].capital;
+  for(const buyer of buyers){
    const path=route(c.districtId,buyer.districtId);if(!path)continue;
-   const cargo=info.inventory.slice(0,Math.min(hauler.capacity,G.goodsBuyerRemaining(s,buyer)));if(!cargo.length)continue;
-   const gross=cargo.length*(3+Number(c.playerId===p)+Number(buyer.playerId===p));
-   consider({playerId:p,haulerId:hauler.id,source,cargo,route:path,drops:[{kind:'goods-sale',id:buyer.id,routeIndex:path.length-1,materials:cargo,goodsSourceIds:cargo.map(()=>c.id)}]},gross);
+   const a=stock.slice(0,G.goodsBuyerRemaining(s,buyer));if(!a.length)continue;
+   const buildPlan=(cargo,route,drops,reward)=>consider({playerId:p,haulerId:hauler.id,source,cargo,route,drops},reward,'goods',(cash<12&&s.round<6?5:0)+(c.projectId===G.BREAD_FACTORY_ID&&c.playerId===p?cargo.length*Math.max(1,6-s.round):0));
+   buildPlan(a,path,[drop(buyer,a,path.length-1)],gross(buyer,a.length));
+   // Split a load between two establishments when the first cannot take it.
+   for(const other of buyers.filter(b=>b.id!==buyer.id&&a.length<stock.length)){
+    const b=stock.slice(a.length,a.length+G.goodsBuyerRemaining(s,other));
+    const tail=route(buyer.districtId,other.districtId);if(!b.length||!tail)continue;
+    const full=[...path,...tail.slice(1)];
+    buildPlan([...a,...b],full,[drop(buyer,a,path.length-1),drop(other,b,full.length-1)],gross(buyer,a.length)+gross(other,b.length));
+   }
   }
  }
  for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round&&!G.bakeryFuelSources(s,p,c.id).length))for(const a of sources){
   if(!a.info.inventory.includes('Lumber'))continue;const path=route(a.info.districtId,c.districtId);if(!path)continue;
-  consider({playerId:p,haulerId:hauler.id,source:a.source,cargo:['Lumber'],route:path,drops:[{kind:'bakery',id:c.id,materials:['Lumber'],routeIndex:path.length-1}]},7);
+  consider({playerId:p,haulerId:hauler.id,source:a.source,cargo:['Lumber'],route:path,drops:[{kind:'bakery',id:c.id,materials:['Lumber'],routeIndex:path.length-1}]},7,'bakery');
  }
  return best;
 }
@@ -62,11 +163,11 @@ function chooseMain(s,p,style){
    for(const id of new Set([...player.portfolio,...(player.capital>=9?['std_fire','std_clinic','std_police']:[])])){
     const check=G.constructionEligibility(probe,p,id,d);if(!check.ok)continue;
     const tmp=structuredClone(probe);const start=G.beginConstruction(tmp,p,id,d);if(!start.ok)continue;
-    const trip=bestDelivery(tmp,p);if(!trip||!trip.plan.drops.some(x=>x.id===start.construction.id))continue;
+    const trip=bestDelivery(tmp,p,start.construction.id);if(!trip)continue;
     const finishes=trip.plan.drops.some(x=>x.id===start.construction.id&&x.materials.length===missing(start.construction).length);
     if(open.length&&!finishes)continue;
-    let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0);
-    if(finishes)score+=6; if(G.projectById(id).standard)score-=12; if(!finishes&&s.lastDeliveryKey===G.currentDeliveryKey(s,p))score-=10;
+    let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0)+goalBuildBonus(s,p,id,d)+tradeSiteBonus(s,id,d,style);
+    if(finishes)score+=6; if(s.round===6&&!finishes)score-=8; if(G.projectById(id).standard)score-=goalBuildBonus(s,p,id,d)>0?3:12; if(s.round===6&&!finishes&&G.developmentSlotsRemaining(s,p)<=1)continue; if(!finishes&&s.lastDeliveryKey===G.currentDeliveryKey(s,p))score-=10;
     consider(worker.id,score,'beginConstruction',[p,id,d]);
    }
   }
@@ -74,20 +175,26 @@ function chooseMain(s,p,style){
    if(c.projectId==='ad_agency'&&player.capital>=2&&s.round<6)consider(worker.id,2*(6-s.round)-2,'useAdvertisingAgency',[p,c.id]);
    if(c.projectId==='bank'&&player.capital<5&&player.loans.length<G.MAX_ACTIVE_LOANS)consider(worker.id,8,'takeBankLoan',[p,c.id]);
    if(c.projectId==='commission_house'&&player.capital<7&&player.portfolio.length)consider(worker.id,6,'useCommissionHouse',[p,c.id,player.portfolio.map(id=>projectValue(s,id,style)).indexOf(Math.min(...player.portfolio.map(id=>projectValue(s,id,style))))]);
-   if(c.projectId==='club'&&player.capital>=3)consider(worker.id,2,'useSocialClub',[p,c.id]);
-   if(c.projectId==='bureau'&&!player.bureauContracts&&player.portfolio.length&&player.capital>=3)consider(worker.id,3,'takeBureauContract',[p,c.id]);
+   if(c.projectId==='club'&&player.capital>=3&&s.round<6){const lead=Math.max(...s.players.filter(x=>x.id!==p).map(x=>x.influence));if(player.influence<=lead)consider(worker.id,player.influence>=lead-1?3:.5,'useSocialClub',[p,c.id]);}
+   if(c.projectId==='bureau'&&!player.bureauContracts&&player.portfolio.length&&player.capital>=3&&(s.round<6||G.developmentSlotsRemaining(s,p)>1))consider(worker.id,3,'takeBureauContract',[p,c.id]);
    if(c.projectId==='shops'&&open.length&&player.capital>=1&&s.lastDeliveryKey!==G.currentDeliveryKey(s,p)){
     const tmp=structuredClone(probe);const r=G.useShoppingProcurement(tmp,p,c.id);if(r.ok){const trip=bestDelivery(tmp,p);if(trip&&G.deliveryPlanCost(tmp,trip.plan).procurementDiscount>1)consider(worker.id,6+trip.value,'useShoppingProcurement',[p,c.id]);}
    }
   }
-  if(player.capital>=8&&districts.includes('civic')){const id=['R01','R06','R05','R02','R08','R04','R03','R07'].find(id=>G.researchCardState(s,id)?.status==='available'&&!['R03','R04'].includes(id));if(id)consider(worker.id,1,'acquireResearch',[p,id,{kind:'civic'}]);}
+  if(districts.includes('civic'))for(const card of RESEARCH_CARDS){
+   if(G.researchCardState(s,card.id)?.status!=='available'||player.capital<card.fundingCost+(s.round<5?5:0))continue;
+   const req=card.requirement?.completedCitywide;
+   if(req&&completed(s).filter(c=>req.projectIds?.includes(c.projectId)).length<req.count)continue;
+   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+(s.round<6?card.sponsorReward.influence*.7:0);
+   consider(worker.id,score,'acquireResearch',[p,card.id,{kind:'civic'}]);
+  }
   if(G.e06ReliefOptions(probe,p).honest)consider(worker.id,style==='builder'?5:1,'chooseE06Relief',[p,'honest']);
   // Move toward affordable materials and buildable cheap land rather than idling.
   for(const d of districts.filter(d=>d!==worker.districtId)){
    const land=s.districts[d]?.landValue??9;
    const near=Math.min(...G.LOGISTICS_NODES.map(n=>(route(d,n.districtId)?.length??99)-1));
    const room=(s.districts[d]?.sites??0)-G.districtConstructionCount(s,d);
-   consider(worker.id,-5-land-near+Math.min(room,3),'moveWorker',[p,d]);
+   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,-5-land-near+Math.min(room,3)+civicReach+Math.min(actions,2),'moveWorker',[p,d]);
   }
  }
  return best;
@@ -120,12 +227,12 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   const p=G.currentDeclarer(s);if(p==null)return global('beginBidding');
   if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};
   const player=s.players[p];
-  if(player.goalTakenRound!==s.round){const idx=s.goalMarket.findIndex(c=>c&&G.cityGoalEvaluation(s,p,c.id).complete);if(idx>=0)return act(p,'claimCityGoal',idx,{takeAdvance:G.cityGoalAdvanceOptions(s,p).available})}
+  if(player.goalTakenRound!==s.round){const goal=chooseGoal(s,p);if(goal)return act(p,'claimCityGoal',goal.i,{takeAdvance:goal.complete&&G.cityGoalAdvanceOptions(s,p).available&&player.capital<12})}
   if(player.portfolio.length>=4||player.portfolio.filter(id=>!G.projectById(id).accessAll?.length&&G.projectById(id).materials.length<=4).length>=2)return act(p,'passDeclaration');
-  const candidates=s.market.map((m,i)=>({m,i})).filter(({m})=>m&&player.capital>=G.openingPrice(m)+6).map(({m,i})=>({i,v:projectValue(s,m.id,style(p))-G.openingPrice(m)-m.claims.length*2})).sort((a,b)=>b.v-a.v);
+  const candidates=s.market.map((m,i)=>({m,i})).filter(({m})=>m&&player.capital>=G.openingPrice(m)+6&&(s.round<6||G.projectById(m.id).prestige>0||goalBuildBonus(s,p,m.id)>0)).map(({m,i})=>({i,v:projectValue(s,m.id,style(p),p)-G.openingPrice(m)-m.claims.length})).sort((a,b)=>b.v-a.v);
   if(candidates[0]?.v>0)return act(p,'claimProject',candidates[0].i);return act(p,'passDeclaration');
  }
- if(s.phase==='bids'){const q=G.currentBidTask(s);return act(q.player,'submitBid',G.openingPrice(s.market[q.slot]));}
+ if(s.phase==='bids'){const q=G.currentBidTask(s);return act(q.player,'submitBid',chooseBid(s,q,style(q.player)));}
  if(s.phase==='ready')return global('resolveTenders',{rng});
  if(s.phase==='upkeep'){const p=s.yearTransition.playerId,c=G.unfinishedConstructions(s,p)[0];return act(p,'closeConstructionForUpkeep',p,c.id,{rng});}
  if(s.phase==='crime-assessment'){
@@ -135,10 +242,10 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  if(s.developmentComplete)return global('cleanupMarket',{rng});
  const p=G.currentDeveloper(s);if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};
  for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round))if(G.bakeryFuelSources(s,p,c.id).length)return act(p,'activateBakery',p,c.id,'cash');
- if(s.players[p].capital>=8){for(const id of Object.keys(s.research)){if(G.researchFundingPreview(s,p,id).ok)return act(p,'fundResearch',p,id,{rng})}}
+ for(const id of Object.keys(s.research)){const preview=G.researchFundingPreview(s,p,id);if(preview.ok&&s.players[p].capital>=preview.cost+(s.round<5?4:0))return act(p,'fundResearch',p,id,{rng})}
  if(!s.activationMainActionUsed&&G.availableWorkers(s,p).length){
-  const candidate=chooseMain(s,p,style(p));
   const existingTrip=bestDelivery(s,p);
+  const candidate=chooseMain(s,p,style(p));
   if(existingTrip&&candidate?.method!=='useShoppingProcurement'&&existingTrip.plan.drops.some(d=>d.kind==='construction'||d.kind==='goods-sale'||d.kind==='bakery'))return act(p,'executeDelivery',existingTrip.plan);
   if(!candidate)return {ok:false,reason:'no-legal-main-candidate',playerId:p};
   if(s.activeWorkerId!==candidate.worker)return act(p,'selectWorker',p,candidate.worker);
@@ -150,9 +257,10 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
 export function initialBotGame(rng=Math.random){return G.createInitialState({rng,boundedDistrictRisks:true,physicalLayout:E614_LAYOUT_ID})}
 // Simple, repeatable RNG solely for experiments.
 export function seeded(seed){let n=seed>>>0;return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)}
-export function simulate(seed,{maxSteps=1000}={}){
+export function simulate(seed,{maxSteps=1000,capital=null,incomeAdjustment=0,styles={}}={}){
  const rng=seeded(seed),state=initialBotGame(rng),actions={};let steps=0;
- while(!state.finished&&steps<maxSteps){const r=stepBot(state,{controlled:[0,1,2],advanceShared:true,rng});steps++;actions[r.method??r.reason??'unknown']=(actions[r.method??r.reason??'unknown']??0)+1;
+ for(const player of state.players){if(capital!==null)player.capital=capital;player.debugIncomeAdjustment=incomeAdjustment;}
+ while(!state.finished&&steps<maxSteps){const r=stepBot(state,{controlled:[0,1,2],advanceShared:true,rng,styles});steps++;actions[r.method??r.reason??'unknown']=(actions[r.method??r.reason??'unknown']??0)+1;
   // Several engine calls legitimately signal a mandatory decision while advancing state.
   if(!r.ok&&!['pending-press-campaign','upkeep-choice','crime-choice'].includes(r.reason))return {ok:false,seed,steps,result:r,state,actions};
  }

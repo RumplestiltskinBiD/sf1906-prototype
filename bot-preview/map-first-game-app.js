@@ -1,4 +1,4 @@
-import {setupBotUI} from './bot-ui.mjs?v=balance1';
+import {setupBotUI} from './bot-ui.mjs?v=strategy2';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
@@ -59,7 +59,7 @@ if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
   document.title='Эпицентр · E6.14 · Боты';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='E6.14 · BOT';badge.title='Изолированная партия с ботами; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='E6.14 · BOT 2';badge.title='Изолированная партия с ботами; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
