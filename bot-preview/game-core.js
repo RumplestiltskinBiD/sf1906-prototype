@@ -3292,8 +3292,13 @@ export function advertisingIncomeBonus(state,playerId){
   return Number.isInteger(bonus)?Math.max(0,bonus):0;
 }
 
+// Only the isolated bot playtest can set this explicit balance adjustment.
+export function debugIncomeAdjustment(state,playerId){
+  const n=state.players?.[playerId]?.debugIncomeAdjustment;
+  return Number.isSafeInteger(n)?n:0;
+}
 export function grossRoundIncome(state,playerId){
-  return BASE_ROUND_INCOME+buildingIncome(state,playerId)+advertisingIncomeBonus(state,playerId);
+  return BASE_ROUND_INCOME+buildingIncome(state,playerId)+advertisingIncomeBonus(state,playerId)+debugIncomeAdjustment(state,playerId);
 }
 
 export function roundIncome(state,playerId){
@@ -3830,7 +3835,9 @@ export function cleanupMarket(state,{rng=Math.random}={}){
     const breadText=breadPenalty?` − ${breadPenalty} потери Income от порчи хлеба`:'';
     const advertising=advertisingIncomeBonus(state,p.id);
     const adText=advertising?(' + $'+advertising+' реклама'):'';
-    logEvent(state,p.name+' получает доход $'+amount+' ($'+BASE_ROUND_INCOME+' базовый + $'+buildingIncome(state,p.id)+' здания'+adText+interestText+fireText+breadText+').','good');
+    const adjustment=debugIncomeAdjustment(state,p.id);
+    const adjustmentText=adjustment?(adjustment>0?' + $':' − $')+Math.abs(adjustment)+' тестовая поправка':'';
+    logEvent(state,p.name+' получает доход $'+amount+' ($'+BASE_ROUND_INCOME+' базовый + $'+buildingIncome(state,p.id)+' здания'+adText+adjustmentText+interestText+fireText+breadText+').','good');
   });
 
   state.market=[...survivors];
