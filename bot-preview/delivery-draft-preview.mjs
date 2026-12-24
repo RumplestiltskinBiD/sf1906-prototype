@@ -1,5 +1,5 @@
 // Presentation only. Never change canonical state before the delivery is confirmed.
-import {goodsBuyerUsed} from './game-core.js?v=physical-playtest-e614-r9-delivery3';
+import {goodsBuyerUsed} from './game-core.js?v=physical-playtest-e614-r9-bureau4';
 import {RESOURCE_COLORS} from './physical-tile-icons.js';
 const NS='http://www.w3.org/2000/svg';
 const colors={...RESOURCE_COLORS,Contraband:'#9462bd'};

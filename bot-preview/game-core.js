@@ -504,7 +504,7 @@ const E614_CARD_COPY=Object.freeze({
  woodworks:{b:'+$2 за каждое новое завершённое жилое здание любого игрока в своём или соседнем районе.'},
  foundry:{b:'Запас 1 стали/год. Цена $2; для владельца $1. При чужой покупке владельцу $1 за кубик.'},
  cannery:{b:'Ежегодно +$1 дохода за каждое готовое жилое здание любого игрока в своём районе.'},
- bureau:{a:'Основное: получите контракт — следующая платная земля $0. Макс. 1 контракт на игрока; не сгорает и не тратится на бесплатную землю.'},
+ bureau:{a:'Основное: получите контракт — один платный участок на ваш выбор за $0 при начале стройки. Макс. 1 контракт на игрока; не сгорает и не тратится на бесплатную землю.'},
  ad_agency:{r:'Земля 2+',a:'Основное: $2 → +2 к постоянному годовому доходу.'},
  insurance:{r:'Земля 2+'},
  firehouse:{r:'Нет другой пожарной службы в районе',b:'При завершении: земля +1. Пожарная защита: свой и соседние районы.',a:'Основное: модернизация своего здания за $2 ($1 с мастерскими) или инспекция района. Радиус 1.'},
@@ -2102,7 +2102,7 @@ export function standardProjectFee(state,projectId){
   return STANDARD_PROJECT_FEE+surcharge;
 }
 
-export function constructionEligibility(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null}={}){
+export function constructionEligibility(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null,useBureauContract=true}={}){
   const reasons=[];
   const former=redevelopId?(state.constructions||[]).find(c=>c.id===redevelopId):null;
   const replacing=!!(former&&former.status==='complete'&&former.projectId==='wagonboarding'&&former.playerId===playerId&&former.districtId===districtId);
@@ -2160,7 +2160,8 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
   // building materials, move workers, or consume a saved Bureau contract.
   const e05Subsidy=isE05CivicSubsidy(state,projectId);
   const districtLandWaived=!!(project?.freeLandDistrict&&project.freeLandDistrict===districtId&&ds);
-  const bureauDiscount=!districtLandWaived&&!e05Subsidy&&!replacing&&player&&ds&&(player.bureauContracts||0)>0&&ds.landValue>0?Math.min(usesE614(state)?ds.landValue:BUREAU_LAND_DISCOUNT,ds.landValue):0;
+  const bureauDiscountAvailable=!districtLandWaived&&!e05Subsidy&&!replacing&&player&&ds&&(player.bureauContracts||0)>0&&ds.landValue>0?Math.min(usesE614(state)?ds.landValue:BUREAU_LAND_DISCOUNT,ds.landValue):0;
+  const bureauDiscount=useBureauContract?bureauDiscountAvailable:0;
   const landCost=ds?(e05Subsidy||replacing||districtLandWaived?0:Math.max(0,ds.landValue-bureauDiscount)):0;
   const standardFee=standardProjectFee(state,projectId);
   const totalCost=landCost+standardFee;
@@ -2177,6 +2178,7 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
     districtLandWaived,
     baseCost:ds?.landValue??0,
     bureauDiscount,
+    bureauDiscountAvailable,
     redevelopment:replacing,
     redeemedLumber:replacing?Math.min(former.wagonLevel||1,(project?.materials||[]).filter(x=>x==='Lumber').length,CONSTRUCTION_STAGING_CAPACITY):0,
     landValue:ds?.landValue??0,
@@ -2188,8 +2190,8 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
   };
 }
 
-export function beginConstruction(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null}={}){
-  const check=constructionEligibility(state,playerId,projectId,districtId,{redevelopId,plotSlot});
+export function beginConstruction(state,playerId,projectId,districtId,{redevelopId=null,plotSlot=null,useBureauContract=true}={}){
+  const check=constructionEligibility(state,playerId,projectId,districtId,{redevelopId,plotSlot,useBureauContract});
   if(!check.ok)return {ok:false,...check};
   const player=state.players[playerId];
   const idx=player.portfolio.indexOf(projectId);
@@ -3372,7 +3374,7 @@ export function takeBureauContract(state,playerId,bureauConstructionId){
     logEvent(state,`${owner.name} получает $1: другой игрок использовал его Construction Bureau.`,'good');
   }
   const freeLand=usesE614(state);
-  logEvent(state,`${player.name} получает контракт бюро: ${freeLand?'следующая платная земля $0, контракт сохраняется между годами':'следующая платная земля дешевле до $2'}.${workerMovementText(consumed)}`,'accent');
+  logEvent(state,`${player.name} получает контракт бюро: ${freeLand?'один платный участок на выбор за $0, контракт сохраняется между годами':'следующая платная земля дешевле до $2'}.${workerMovementText(consumed)}`,'accent');
   return freeLand?{ok:true,freeLand:true,worker:consumed.worker}:{ok:true,discount:BUREAU_LAND_DISCOUNT,worker:consumed.worker};
 }
 

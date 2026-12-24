@@ -1,5 +1,5 @@
-import {stepBot} from './bot.mjs?v=delivery3';
-import * as G from './game-core.js?v=physical-playtest-e614-r9-delivery3';
+import {stepBot} from './bot.mjs?v=bureau4';
+import * as G from './game-core.js?v=physical-playtest-e614-r9-bureau4';
 
 const CONFIG='sf1906_bot_preview_config_v1';
 const DEFAULT=['human','economist','builder'];
