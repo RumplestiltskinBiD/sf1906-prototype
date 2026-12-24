@@ -1,3 +1,4 @@
+import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
 import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=5';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=2';
 import {setupBotUI} from './bot-ui.mjs?v=bakery5';
@@ -1161,7 +1162,7 @@ deliveryDraft.menuOpen=false;
 render();
 }
 function deliveryTarget(kind,id){
-return (deliveryDraft?.drops||[]).find(d=>d.kind===kind&&d.id===id);
+return targetAssignment(deliveryDraft?.drops,kind,id);
 }
 function deliveryDropPhase(){
 return deliveryDraft?.step==='unload'||deliveryDraft?.step==='route';
@@ -1169,10 +1170,12 @@ return deliveryDraft?.step==='unload'||deliveryDraft?.step==='route';
 function deliveryCanDrop(kind,id,type){
 if(!deliveryDropPhase()||(deliveryRemaining()[type]||0)<=0)return false;
 const assigned=deliveryTarget(kind,id)?.materials||[];
+const visit=deliveryDraft.route.lastIndexOf(deliveryTargetDistrict({kind,id}));
+if(visit<0||!deliveryOnboardAt(visit).includes(type))return false;
 if(kind==='e03-aid'){
   const preview=e03AidPreview(state);
   const drop=deliveryTarget(kind,id),fromStorage=(drop?.warehouseContributions||[]).map(x=>x.type);
-  return preview.active&&E03_AID_DISTRICTS.includes(id)&&deliveryDraft.route.includes(id)&&
+  return (!drop||drop.routeIndex===visit)&&preview.active&&E03_AID_DISTRICTS.includes(id)&&deliveryDraft.route.includes(id)&&
     !preview.claims.some(x=>x.playerId===deliveryDraft.playerId||x.districtId===id)&&
     E03_AID_MATERIALS.includes(type)&&assigned.length+fromStorage.length<2&&
     ![...assigned,...fromStorage].includes(type);
@@ -1192,7 +1195,7 @@ const cc=deliveryCounts(candidate),left={...deliveryRemaining()};left[type]=Math
 return RESOURCE_ORDER.every(t=>Math.max(0,(req[t]||0)-(cc[t]||0))<=(left[t]||0));
 }
 function deliveryWarehouseReadyHere(con){
- const at=deliveryTarget('warehouse',con.id)?.routeIndex??deliveryDraft.route.lastIndexOf(con.districtId);
+ const at=deliveryDraft.route.lastIndexOf(con.districtId);
  return deliveryWarehouseReady(state,con,deliveryDraft.route,deliveryDraft.drops,at);
 }
 function deliveryRouteTargetKind(con){
@@ -1232,7 +1235,7 @@ deliveryDraft.focusTargetId=id;render();
 function deliveryPinkOriginForDrop(targetId,type){
   const d=deliveryDraft,con=(state.constructions||[]).find(c=>c.id===targetId);
   if(!d||!con||!d.route?.includes(con.districtId)||!PINK_GOODS.includes(type))return null;
-  const stop=deliveryTarget('goods-sale',targetId)?.routeIndex??(d.step==='route'?d.route.length-1:d.route.lastIndexOf(con.districtId));
+  const stop=d.route.lastIndexOf(con.districtId);
   const loads=[{source:d.source,routeIndex:0,cargo:d.cargo},...(d.pickups||[])];
   const bySource=new Map();
   for(const load of loads){
@@ -1249,13 +1252,15 @@ function deliveryPinkOriginForDrop(targetId,type){
 function addDeliveryDrop(kind,id,type){
  if(!deliveryCanDrop(kind,id,type)){showToast('Этот объект не может принять ресурс');return;}
  const district=deliveryTargetDistrict({kind,id});
- const at=deliveryTarget(kind,id)?.routeIndex??(deliveryDraft.step==='route'?deliveryDraft.route.length-1:deliveryDraft.route.lastIndexOf(district));
+ const at=deliveryDraft.route.lastIndexOf(district);
  const before=deliveryOnboardAt(at),idx=before.indexOf(type),from=cargoPoint(idx<0?0:idx);
  const dest={kind:kind==='e03-aid'?'e03-aid':'building',id};
  const btn=document.querySelector('[data-drop-id="'+CSS.escape(id)+'"][data-drop-type="'+type+'"]');
  const to=mapPoint(dest,btn);
  const origin=kind==='goods-sale'?deliveryPinkOriginForDrop(id,type):null;
- let d=deliveryTarget(kind,id);if(!d){d={kind,id,routeIndex:at,materials:[]};deliveryDraft.drops.push(d);}d.materials.push(type);
+ // Aid remains a single claim; all other recipients have separate drops per visit.
+ const d=kind==='e03-aid'?(deliveryTarget(kind,id)||dropForVisit(deliveryDraft.drops,kind,id,at)):dropForVisit(deliveryDraft.drops,kind,id,at);
+ d.materials.push(type);
  if(kind==='goods-sale'){d.goodsSourceIds=d.goodsSourceIds||[];d.goodsSourceIds.push(origin);}
  render();
  requestAnimationFrame(()=>animateTransfer(type,from,mapDropPoint(dest,type)||mapPoint(dest)||to));
