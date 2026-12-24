@@ -1,3 +1,4 @@
+import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker} from './hauler-viz.mjs?v=1';
 import {setupBotUI} from './bot-ui.mjs?v=strategy2';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
@@ -1008,7 +1009,9 @@ if(deliveryDraft.cargo.length>=h.capacity){showToast('Перевозчик за�
 const have=deliveryCounts(src.inventory),used=deliveryCounts(deliveryDraft.cargo);
 if((used[type]||0)>=(have[type]||0)){showToast('Больше такого ресурса нет');return;}
 if(type===CONTRABAND_CARGO&&deliveryAllCargo(deliveryDraft).includes(CONTRABAND_CARGO)){showToast('Только одна скрытая партия за Доставку');return;}
+const from=mapPoint(deliveryDraft.source,document.querySelector('[data-load="'+type+'"]')),slot=deliveryDraft.cargo.length;
 deliveryDraft.cargo.push(type);render();
+requestAnimationFrame(()=>animateTransfer(type,from,cargoPoint(slot)));
 }
 function clearDeliveryCargo(){if(deliveryDraft?.step==='load'&&deliveryDraft.source?.kind!=='stolen'){deliveryDraft.cargo=[];render();}}
 function beginDeliveryRoute(){
@@ -1076,9 +1079,12 @@ if(type===CONTRABAND_CARGO&&deliveryAllCargo(d).includes(CONTRABAND_CARGO)){show
   if(!info.unlimited&&(deliveryCounts(total)[type]||0)>=(deliveryCounts(info.inventory)[type]||0)){
     showToast('Материала больше нет на складе источника');return;
   }
+  const slot=deliveryOnboardAt(at).length,from=mapPoint(d.pickupSource,document.querySelector('[data-extra-cargo="'+type+'"]'));
   const p=d.pickups.find(p=>p.routeIndex===at&&p.source.kind===d.pickupSource.kind&&p.source.id===d.pickupSource.id);
   if(p)p.cargo.push(type);else d.pickups.push({source:{...d.pickupSource},routeIndex:at,cargo:[type]});
-  d.pickupSource=null;d.pickupOpen=false;render();
+  // Stay at the same source so multiple cubes share this pickup fee.
+  d.pickupOpen=true;render();
+  requestAnimationFrame(()=>animateTransfer(type,from,cargoPoint(slot)));
 }
 function pickupSelectorHtml(){
   const d=deliveryDraft;if(d?.step!=='route'||d.routeDropOpen||d.focusTargetId)return '';
@@ -1093,15 +1099,17 @@ function pickupSelectorHtml(){
     if(d.pickupSource){
       const src=d.pickupSource,info=deliverySourceInfo(state,d.playerId,src),used=deliveryCounts([{source:d.source,cargo:d.cargo},...d.pickups].filter(p=>p.source.kind===src.kind&&p.source.id===src.id).flatMap(p=>p.cargo));
       const stock=deliveryCounts(info.inventory);
-      html+='<b>'+info.name+'</b><div class="delivery-extra-load-buttons">';
+      const paidHere=d.pickups.some(p=>p.routeIndex===d.route.length-1&&p.source.kind===src.kind&&p.source.id===src.id);
+      html+='<b>'+info.name+'</b><small>'+(paidHere?'Погрузка уже учтена ($1 за все кубики)':'Погрузка $1 за все кубики')+'</small><div class="delivery-extra-load-buttons">';
       for(const t of CARGO_ORDER){
+        if(info.unlimited&&t!==info.resource)continue;
         const n=info.unlimited?'∞':Math.max(0,(stock[t]||0)-(used[t]||0));
         const loadHere=d.pickups.find(p=>p.routeIndex===d.route.length-1&&p.source.kind===src.kind&&p.source.id===src.id)?.cargo||[];
         const price=src.kind==='industry'?deliveryMaterialCost({...state,procurementRemaining:0},src,[...loadHere,t],d.playerId).cost-deliveryMaterialCost({...state,procurementRemaining:0},src,loadHere,d.playerId).cost:
           ['node','supplier'].includes(src.kind)?purchaseMaterialUnitPrice(state,src,t):0;
         html+='<button data-extra-cargo="'+t+'" '+((n===0||free<=0||(t===CONTRABAND_CARGO&&deliveryAllCargo(d).includes(CONTRABAND_CARGO)))?'disabled':'')+'>'+materialLabel(t)+' · '+n+' · $'+price+'</button>';
       }
-      html+='</div>';
+      html+='</div><button id="deliveryFinishPickup" class="ghost-btn">Готово</button>';
     }else for(const src of sources){
       const info=deliverySourceInfo(state,d.playerId,src);
       html+='<button data-extra-source-kind="'+src.kind+'" data-extra-source-id="'+src.id+'">'+info.name+'</button>';
@@ -1111,9 +1119,10 @@ function pickupSelectorHtml(){
 }
 function routeEarlyUnloadHtml(){
   const d=deliveryDraft;if(d?.step!=='route'||(!isMobile()&&!MAP_FIRST_MODE)||d.pickupOpen)return '';
-  const targets=deliveryRouteTargets().filter(x=>x.districtId===d.route.at(-1)&&deliveryRouteTargetCanAcceptAny(x));
-  if(!targets.length)return '';
-  const focus=d.focusTargetId?targets.find(x=>x.id===d.focusTargetId):null;
+  const localTargets=deliveryRouteTargets().filter(x=>x.districtId===d.route.at(-1));
+  const targets=localTargets.filter(deliveryRouteTargetCanAcceptAny);
+  const focus=d.focusTargetId?localTargets.find(x=>x.id===d.focusTargetId):null;
+  if(!targets.length&&!focus)return '';
   let html='<div class="delivery-route-quickdrop '+(d.routeDropOpen||focus?'expanded':'collapsed')+'">';
   if(!d.routeDropOpen&&!focus)html+='<button id="deliveryShowRouteDrops">↓ Разгрузить здесь</button>';
   else if(!focus){
@@ -1221,22 +1230,33 @@ deliveryDraft.focusTargetId=id;render();
 function deliveryPinkOriginForDrop(targetId,type){
   const d=deliveryDraft,con=(state.constructions||[]).find(c=>c.id===targetId);
   if(!d||!con||!d.route?.includes(con.districtId)||!PINK_GOODS.includes(type))return null;
-  const stop=d.step==='route'?d.route.length-1:d.route.lastIndexOf(con.districtId);
+  const stop=deliveryTarget('goods-sale',targetId)?.routeIndex??(d.step==='route'?d.route.length-1:d.route.lastIndexOf(con.districtId));
   const loads=[{source:d.source,routeIndex:0,cargo:d.cargo},...(d.pickups||[])];
-  for(let i=0;i<loads.length;i++){
-    const load=loads[i];
-    if(load.source?.kind!=='goods'||load.routeIndex>stop||(load.routeIndex===stop&&i>0))continue;
-    const loaded=(load.cargo||[]).filter(t=>t===type).length;
-    const assigned=(d.drops||[]).reduce((sum,drop)=>sum+(drop.materials||[]).filter((t,j)=>t===type&&drop.goodsSourceIds?.[j]===load.source.id).length,0);
-    if(assigned<loaded)return load.source.id;
+  const bySource=new Map();
+  for(const load of loads){
+    if(load.source?.kind!=='goods'||load.routeIndex>stop)continue;
+    bySource.set(load.source.id,(bySource.get(load.source.id)||0)+(load.cargo||[]).filter(t=>t===type).length);
+  }
+  for(const [id,loaded] of bySource){
+    const assigned=(d.drops||[]).reduce((sum,drop)=>sum+(drop.materials||[]).filter((t,j)=>t===type&&drop.goodsSourceIds?.[j]===id).length,0);
+    if(assigned<loaded)return id;
   }
   return null;
 }
+
 function addDeliveryDrop(kind,id,type){
-if(!deliveryCanDrop(kind,id,type)){showToast('Этот объект не может принять ресурс');return;}
-let d=deliveryTarget(kind,id);if(!d){const district=deliveryTargetDistrict({kind,id});const at=deliveryDraft.step==='route'?deliveryDraft.route.length-1:deliveryDraft.route.lastIndexOf(district);d={kind,id,routeIndex:at,materials:[]};deliveryDraft.drops.push(d);}d.materials.push(type);
-if(kind==='goods-sale'){d.goodsSourceIds=d.goodsSourceIds||[];d.goodsSourceIds.push(deliveryPinkOriginForDrop(id,type));}
-render();
+ if(!deliveryCanDrop(kind,id,type)){showToast('Этот объект не может принять ресурс');return;}
+ const district=deliveryTargetDistrict({kind,id});
+ const at=deliveryTarget(kind,id)?.routeIndex??(deliveryDraft.step==='route'?deliveryDraft.route.length-1:deliveryDraft.route.lastIndexOf(district));
+ const before=deliveryOnboardAt(at),idx=before.indexOf(type),from=cargoPoint(idx<0?0:idx);
+ const dest={kind:kind==='e03-aid'?'e03-aid':'building',id};
+ const btn=document.querySelector('[data-drop-id="'+CSS.escape(id)+'"][data-drop-type="'+type+'"]');
+ const to=mapPoint(dest,btn);
+ const origin=kind==='goods-sale'?deliveryPinkOriginForDrop(id,type):null;
+ let d=deliveryTarget(kind,id);if(!d){d={kind,id,routeIndex:at,materials:[]};deliveryDraft.drops.push(d);}d.materials.push(type);
+ if(kind==='goods-sale'){d.goodsSourceIds=d.goodsSourceIds||[];d.goodsSourceIds.push(origin);}
+ render();
+ requestAnimationFrame(()=>animateTransfer(type,from,mapPoint(dest)||to));
 }
 
 function e03WarehouseContributionButtons(id){
@@ -1570,22 +1590,42 @@ $$('[data-delivery-unload-target]').forEach(b=>b.onclick=()=>{
 });
 $('#deliveryShowPickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=true;deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;render();});
 $('#deliveryHidePickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
+$('#deliveryFinishPickup')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
 $$('[data-extra-source-kind]').forEach(b=>b.onclick=()=>{chooseExtraPickup(b.dataset.extraSourceKind,b.dataset.extraSourceId);if(MAP_FIRST_MODE)mapFirstShell?.focus(['node','supplier'].includes(b.dataset.extraSourceKind)?b.dataset.extraSourceKind:'building',b.dataset.extraSourceId);});
 $$('[data-extra-cargo]').forEach(b=>b.onclick=()=>addExtraPickupCargo(b.dataset.extraCargo));
 $('#deliveryShowRouteDrops')?.addEventListener('click',()=>{deliveryDraft.routeDropOpen=true;deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
 $('#deliveryHideRouteDrops')?.addEventListener('click',()=>{deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;render();});
 $$('[data-early-drop-target]').forEach(b=>b.onclick=()=>{deliveryDraft.focusTargetId=b.dataset.earlyDropTarget;render();if(MAP_FIRST_MODE)mapFirstShell?.focus(districtById(b.dataset.earlyDropTarget)?'district':'building',b.dataset.earlyDropTarget);});
-$('#deliveryBackLoad')?.addEventListener('click',()=>{deliveryDraft.step='load';deliveryDraft.route=[];deliveryDraft.drops=[];deliveryDraft.listOpen=false;deliveryDraft.focusTargetId=null;render();});
+$('#deliveryBackLoad')?.addEventListener('click',()=>{deliveryDraft.step='load';deliveryDraft.route=[];deliveryDraft.drops=[];deliveryDraft.pickups=[];deliveryDraft.pickupSource=null;deliveryDraft.pickupOpen=false;deliveryDraft.listOpen=false;deliveryDraft.focusTargetId=null;render();});
 $('#deliveryConfirm')?.addEventListener('click',confirmDelivery);
+}
+function haulerVisualState(){
+ const d=deliveryDraft;
+ if(!d||!d.source||state.view!=='city'||!['load','route','unload'].includes(d.step))return {visible:false};
+ const hauler=deliveryHauler(state,d.haulerId);
+ if(!hauler)return {visible:false};
+ const src=deliverySourceInfo(state,d.playerId,d.source);
+ let at=d.route.length-1,district=src?.districtId,cargo=[...d.cargo];
+ if(d.step!=='load'){
+  const loc=d.focusTargetId?deliveryRouteTargets().find(x=>x.id===d.focusTargetId)?.districtId:null;
+  if(loc&&d.step==='unload')at=d.route.lastIndexOf(loc);
+  if(at>=0){district=d.route[at];cargo=deliveryOnboardAt(at);}
+ }
+ const plan=d.step==='load'?{...d,route:[district]}:d;
+ const cost=deliveryPlanCost(state,plan)?.total??null;
+ const goodsRevenue=(d.drops||[]).reduce((sum,drop)=>sum+(drop.kind==='goods-sale'?drop.materials.length*3:drop.kind==='contraband-sale'?6:0),0);
+ return {visible:true,cargo,capacity:hauler.capacity,district:shortDistrictName(district),at,cost,goodsRevenue};
 }
 function renderDeliveryRouteOverlay(){
 const layer=$('#deliveryRouteLayer');if(!layer)return;
+const visual=haulerVisualState();
+renderHaulerViz(visual);
 if(!['route','unload'].includes(deliveryDraft?.step)||!deliveryDraft.route?.length){layer.innerHTML='';return;}
 const pts=deliveryDraft.route.map(id=>DISTRICT_POS[id]).filter(Boolean);let html='';
 for(let i=1;i<pts.length;i++)html+='<line class="delivery-route-line" x1="'+pts[i-1][0]+'" y1="'+pts[i-1][1]+'" x2="'+pts[i][0]+'" y2="'+pts[i][1]+'"/>';
 pts.forEach((p,i)=>{
  const [x,y]=PHYSICAL_PLAYTEST?panelEventPosition(deliveryDraft.route[i],'route'):p;
- html+='<g class="delivery-route-stop '+(i===pts.length-1?'current':'')+'" transform="translate('+x+' '+y+')'+(PHYSICAL_PLAYTEST?' scale('+PANEL_EVENT_SCALE+')':'')+'"><circle r="17"/><text y="4">'+i+'</text></g>';
+ html+='<g class="delivery-route-stop '+(i===visual.at?'current':'')+'" transform="translate('+x+' '+y+')'+(PHYSICAL_PLAYTEST?' scale('+PANEL_EVENT_SCALE+')':'')+'">'+(i===visual.at?cartMarker(visual.cargo,visual.capacity):'<circle r="17"/><text y="4">'+i+'</text>')+'</g>';
 });
 layer.innerHTML=html;
 }
