@@ -1,4 +1,4 @@
-import {renderCompanyOffice} from './office-ui.mjs?v=1';
+import {renderCompanyOffice} from './office-ui.mjs?v=2';
 import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=1';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
 import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=5';
@@ -3166,7 +3166,7 @@ function renderPlayers(){
       pill.innerHTML='<span class="turn-order-badge" title="Порядок зафиксирован до следующего года">#'+orderPos+'</span><span class="player-dot '+p.key+'"></span><span class="player-main"><span class="player-name">'+p.name+'</span><span class="player-stats"><span>👤 '+free+'</span>'+(jailed?'<span class="player-jailed-count" title="Арестовано: '+jailed+'">'+arrestedWorkerIcon+jailed+'</span>':'')+'<span>VP '+(p.prestige||0)+'</span><span>Вл '+p.influence+'</span>'+stars+'<span>+$'+roundIncome(state,p.id)+'</span>'+(upkeep?'<span class="upkeep-mini">−$'+upkeep+' простой</span>':'')+'</span>'+(flags?'<span class="player-flags">'+flags+'</span>':'')+'</span><span class="player-money">'+bureauToken+'$'+p.capital+'</span>';
     }
     pill.onclick=()=>{
-      if(state.phase==='draft'){showToast('Стартовые руки скрыты до завершения драфта');return;}
+      if(state.phase==='draft'){openDraftOffice();return;}
       inspectedOffice=i;openDrawer('officeDrawer');renderOffice();
     };
     el.appendChild(pill);
@@ -3415,6 +3415,11 @@ card.querySelector('[data-slot]')?.addEventListener('click',e=>{e.stopPropagatio
 el.appendChild(card);
 }
 }
+function openDraftOffice(){
+ if(state.phase!=='draft')return;
+ inspectedOffice=currentDraftPlayer(state)??state.firstPlayer;
+ openDrawer('officeDrawer');renderOffice();
+}
 function renderStarterDraft(){
 const el=$('#starterDraft');if(!el)return;
 if(state.phase!=='draft'){el.classList.remove('active');el.innerHTML='';return;}
@@ -3426,8 +3431,9 @@ return `<div class="draft-market-item typed-project type-stripe-compact ${typeCl
 }).join('');
 const marketRef=`<div class="draft-market-ref"><div class="draft-market-ref-head"><b>OPEN MARKET</b><span>Публичный рынок уже открыт — учитывайте его при выборе стартовой стратегии.</span></div><div class="draft-market-strip">${marketStrip}</div></div>`;
 if(!state.draftRevealed){
-el.innerHTML=`<div class="draft-handoff"><div><span class="draft-kicker">PRIVATE STARTING HAND</span><h3>Передайте устройство: ${player.name}</h3><p>${player.name} получит 5 случайных проектов, оставит 2 и сбросит 3. Совпадающие проекты допустимы. Рынок остаётся общедоступной информацией.</p></div><button class="primary-btn" id="revealStarterDraft">Показать 5 карт</button></div>${marketRef}`;
+el.innerHTML=`<div class="draft-handoff"><div><span class="draft-kicker">PRIVATE STARTING HAND</span><h3>Передайте устройство: ${player.name}</h3><p>${player.name} получит 5 случайных проектов, оставит 2 и сбросит 3. Совпадающие проекты допустимы. Рынок остаётся общедоступной информацией.</p></div><div class="draft-office-buttons"><button class="secondary-btn" data-draft-office>Офис · планирование</button><button class="primary-btn" id="revealStarterDraft">Показать 5 карт</button></div></div>${marketRef}`;
 $('#revealStarterDraft').onclick=()=>{revealStarterDraft(state);render();};
+el.querySelector('[data-draft-office]').onclick=openDraftOffice;
 return;
 }
 const hand=state.starterDraftHands?.[pid]||[];
@@ -3446,7 +3452,8 @@ const cards=hand.map((card,i)=>{
     extraClass:'draft-card',extraTop:confirm,footer:hit
   });
 }).join('');
-el.innerHTML=`<div class="draft-head"><div><span class="draft-kicker">STARTING DRAFT · ${player.name}</span><h3>Выберите 2 карты из 5</h3><p>Нажмите на карту для выбора; повторное нажатие отменяет его.</p></div></div>${marketRef}<div class="starter-draft-cards">${cards}</div>`;
+el.innerHTML=`<div class="draft-head"><div><span class="draft-kicker">STARTING DRAFT · ${player.name}</span><h3>Выберите 2 карты из 5</h3><p>Нажмите на карту для выбора; повторное нажатие отменяет его.</p></div><button class="secondary-btn" data-draft-office>Офис · планирование</button></div>${marketRef}<div class="starter-draft-cards">${cards}</div>`;
+el.querySelector('[data-draft-office]').onclick=openDraftOffice;
 $$('[data-draft-card]').forEach(b=>b.onclick=()=>{
   const oldCarousel=$('.starter-draft-cards');
   const oldX=oldCarousel?.scrollLeft||0,oldY=window.scrollY;
@@ -5085,6 +5092,15 @@ wireContextClose();
 }
 function wireContextClose(){const b=$('#contextClose');if(b)b.onclick=closeMobileContext;}
 function renderOffice(){
+if(state.phase==='draft'){
+  // Public planning reference only: never render private starting hands,
+  // other player portfolios or active office actions while drafting.
+  const pid=currentDraftPlayer(state)??state.firstPlayer;
+  $('#officeTitle').textContent='Офис · планирование';
+  $('#officeContent').innerHTML='<div class="office-mini-note">Сравните требования отделов перед выбором проектов. Получение опыта и действия руководителя начнутся после драфта, на этапе развития города.</div><div id="companyOfficeRoot"></div>';
+  renderCompanyOffice($('#companyOfficeRoot'),state,pid,{refresh:render,notify:showToast,startDelivery:()=>{},busy:true,planning:true});
+  return;
+}
 const p=state.players[inspectedOffice]||state.players[0];$('#officeTitle').textContent=`Офис · ${p.name}`;
 const activePlayerId=currentDeveloper(state);
 const isActive=state.phase==='development'&&!state.developmentComplete&&activePlayerId===p.id;
@@ -5292,7 +5308,7 @@ function closeDrawers(){const researchWasOpen=$('#researchDrawer')?.classList.co
 function newGame(){if(!confirm(MAP_FIRST_MODE?'Начать новую офисную партию? Исходный BOT 2 останется без изменений.':PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;botUI?.pause('Новая партия');state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.nav-btn[data-view]').forEach(b=>b.onclick=()=>{mobileContextOpen=false;state.view=b.dataset.view;render();});
-$('#officeBtn').onclick=()=>{if(state.phase==='draft'){showToast('Офисы откроются после стартового драфта');return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
+$('#officeBtn').onclick=()=>{if(state.phase==='draft'){openDraftOffice();return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
 $('#researchBtn').onclick=()=>openResearchDrawer();
 $('#logBtn').onclick=()=>openDrawer('logDrawer');
 $('#settingsBtn').onclick=()=>openDrawer('settingsDrawer');

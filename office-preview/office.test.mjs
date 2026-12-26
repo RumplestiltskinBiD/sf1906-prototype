@@ -80,3 +80,15 @@ test('extra delivery before ordinary one does not consume normal delivery; bad e
  assert.notEqual(s.lastDeliveryKey,G.currentDeliveryKey(s,0));assert.equal(G.executeDelivery(s,{...plan,officeDelivery:false,cargo:['Masonry'],drops:[{kind:'warehouse',id:'C1',routeIndex:0,materials:['Masonry']}]}).ok,true);
 });
 test('debug partnership only grants one explicitly marked card per click',()=>{const s=fixture();grantDebugPartner(s,0);grantDebugPartner(s,0);const a=officeAvailableCards(s,0,'partner');assert.equal(a.length,2);assert.ok(a.every(c=>c.debug));});
+
+test('draft planning does not permit office assignment or leader actions even for a fully developed fixture',()=>{
+ const s=fixture();unlock(s,'architecture',1);
+ const research=grant(s,'research','draft-research');
+ s.phase='draft';s.starterDraftPlayer=0;s.draftRevealed=true;
+ const before=JSON.stringify(s);
+ assert.equal(officeLevel(s,0,'architecture'),1);
+ assert.equal(assignOfficeCard(s,0,'architecture',1,1,research).ok,false);
+ assert.equal(officeBlindProject(s,0).ok,false);
+ assert.equal(beginOfficeProjectChoice(s,0).ok,false);
+ assert.equal(JSON.stringify(s),before);
+});
