@@ -1,7 +1,7 @@
-import * as G from './game-core.js?v=physical-playtest-e614-r9-bakery5';
+import * as G from './game-core.js?v=office-market3';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=1';
-import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=1';
+import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=market3';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const roman=['I','II','III'];
 const labels=OFFICE_TYPE_LABELS;

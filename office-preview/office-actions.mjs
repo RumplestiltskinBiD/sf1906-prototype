@@ -1,4 +1,4 @@
-import * as G from './game-core.js?v=physical-playtest-e614-r9-bakery5';
+import * as G from './game-core.js?v=office-market3';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
 import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel} from './office-state.mjs?v=1';
 const bad=reason=>({ok:false,reason});

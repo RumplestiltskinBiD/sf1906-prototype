@@ -1,8 +1,8 @@
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=1';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=1';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=market3';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=physical-playtest-e614-r9-bakery5';
+import * as G from './game-core.js?v=office-market3';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 

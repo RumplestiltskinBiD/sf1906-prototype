@@ -1642,6 +1642,8 @@ export function createInitialState({rng=Math.random,boundedDistrictRisks=false,p
     researchLogisticsForecast:null,
     researchLogisticsArrival:null,
     market,
+    projectMarketRefreshedRound:0,
+    lastProjectTenderResults:null,
     deck:pool,
     expired:[],
     goalMarket:goalSetup.market,
@@ -1930,7 +1932,7 @@ export function failIncompleteCityGoals(state){
 export function claimProject(state,slot){
   if(state.phase!=='declare') return {ok:false,reason:'wrong-phase'};
   const pid=currentDeclarer(state); if(pid==null) return {ok:false,reason:'no-declarer'};
-  const m=state.market[slot]; if(!m) return {ok:false,reason:'empty-slot'};
+  const m=state.market[slot]; if(!m||m.sold) return {ok:false,reason:'empty-slot'};
   if(!PROJECTS.some(p=>p.id===m.id))return {ok:false,reason:'retired-project'};
   if(state.market.some(x=>x&&x.claims.some(c=>c.player===pid))) return {ok:false,reason:'already-declared'};
   if((state.players[pid].portfolio||[]).length>=HAND_LIMIT)return {ok:false,reason:'hand-limit'};
@@ -2005,6 +2007,7 @@ export function resolveTenders(state,{rng=Math.random}={}){
   });
   const goalRefresh=refreshCityGoalMarket(state,{rng});
   state.phase='development';
+  refreshProjectMarketAfterTenders(state);
   state.developmentSlotsUsed=state.players.map(()=>0);
   state.developmentPlayer=state.firstPlayer;
   state.developmentComplete=false;
@@ -2013,7 +2016,7 @@ export function resolveTenders(state,{rng=Math.random}={}){
   state.pendingWorkerAction=null;
   clearActionSpaces(state);
   state.bureauOwnerRewarded={};
-  logEvent(state,`City Hall завершён. Целей взято: ${goalRefresh.claims}; рынок целей обновлён. Development Phase начинает ${state.players[state.developmentPlayer].name}.`,'accent');
+  logEvent(state,`City Hall завершён. Целей взято: ${goalRefresh.claims}; рынки целей и проектов обновлены. Development Phase начинает ${state.players[state.developmentPlayer].name}.`,'accent');
   return {ok:true,goalRefresh};
 }
 
@@ -3680,13 +3683,57 @@ export function setLandValue(state,districtId,value){
   return {ok:true,value:v};
 }
 
-function finishYearTransition(state,{rng=Math.random}={}){
-  const survivors=(state.market||[]).filter(Boolean);
-  const needed=5-survivors.length;
+// Once per completed City Hall session: age the cards that actually went to
+// tender, then expose the next row. Office purchases do not draw replacements.
+export function refreshProjectMarketAfterTenders(state){
+  if(!['development','crime-assessment'].includes(state.phase)||state.finished||
+     state.projectMarketRefreshedRound===state.round)return false;
+  const previous=(state.market||[]).filter(Boolean);
+  state.lastProjectTenderResults={round:state.round,results:tenderSummary(state)};
+  const remaining=previous.filter(m=>!m.sold);
+  state.expired=state.expired||[];
+  const old=remaining.filter(m=>m.age===1);
+  old.forEach(m=>{state.expired.push({uid:m.uid,id:m.id});logEvent(state,`«${projectById(m.id).name}» сгорел: последний шанс истёк.`,'bad');});
+  const fresh=remaining.filter(m=>m.age!==1);
+  const survivors=fresh.slice(0,2);
+  fresh.slice(2).forEach(m=>{state.expired.push({uid:m.uid,id:m.id});logEvent(state,`«${projectById(m.id).name}» сброшен с правого края рынка.`,'bad');});
+  survivors.forEach(m=>{m.age=1;m.discount=1;m.claims=[];m.bids={};m.result=null;m.sold=false;});
   const incoming=[];
-  while(incoming.length<needed&&state.deck.length)incoming.push(emptyMarketCard(state.deck.shift()));
-  const blanks=Array(Math.max(0,5-incoming.length-survivors.length)).fill(null);
-  state.market=[...incoming,...blanks,...survivors];
+  while(incoming.length<5-survivors.length&&state.deck.length)incoming.push(emptyMarketCard(state.deck.shift()));
+  state.market=[...incoming,...Array(5-incoming.length-survivors.length).fill(null),...survivors];
+  state.projectMarketRefreshedRound=state.round;
+  const first=state.market.find(Boolean);
+  state.selectedMarketUid=first?.uid||null;
+  state.selectedProjectId=first?.id||null;
+  logEvent(state,'Рынок проектов обновлён после мэрии: новые проекты открыты, до двух прежних со скидкой $1.','accent');
+  return true;
+}
+
+// Old OFFICE 1/2 saves mid-year still contain the already-resolved tender row.
+// Never invalidate a currently open leader choice; migrate after its resolution.
+export function ensureProjectMarketPreview(state){
+  if(state.projectMarketRefreshedRound===state.round||state.phase!=='development')return false;
+  if(state.players.some(p=>p.office?.projectChoice?.key===currentDeliveryKey(state,p.id)&&
+       state.developmentPlayer===p.id&&!state.developmentComplete))return false;
+  return refreshProjectMarketAfterTenders(state);
+}
+
+function finishYearTransition(state,{rng=Math.random}={}){
+  if(state.projectMarketRefreshedRound===state.round){
+    // Preserve every advertised unsold project and its price/position. Fill
+    // only vacancies (including office sales), without ageing a second time.
+    state.market=Array.from({length:5},(_,i)=>{
+      const m=state.market[i];
+      return m&&!m.sold?m:state.deck.length?emptyMarketCard(state.deck.shift()):null;
+    });
+  }else{
+    // Compatibility: a legacy save already in upkeep completed its old
+    // year-end ageing before migration. Refill that old survivor row once.
+    const survivors=(state.market||[]).filter(m=>m&&!m.sold);
+    const incoming=[];
+    while(incoming.length<5-survivors.length&&state.deck.length)incoming.push(emptyMarketCard(state.deck.shift()));
+    state.market=[...incoming,...Array(Math.max(0,5-incoming.length-survivors.length)).fill(null),...survivors];
+  }
   state.round++;
   // H01 persists alongside subsequent newspaper editions. Its infection
   // radius grows once when the next calendar year actually starts.
@@ -3762,7 +3809,7 @@ function finishYearTransition(state,{rng=Math.random}={}){
   state.selectedMarketUid=first?.uid||null;
   state.selectedProjectId=first?.id||null;
   const order=turnOrder(state).map(pid=>state.players[pid].name).join(' → ');
-  logEvent(state,`Раунд ${state.round}. Порядок по Influence: ${order}. Старые проекты сдвинуты вправо и стоят на $1 дешевле.`,'accent');
+  logEvent(state,`Раунд ${state.round}. Порядок по Influence: ${order}. Рынок проектов сохранён; пополнены только свободные места.`,'accent');
   logEvent(state,'Поставки в портах и на станциях полностью обновлены: Lumber 40% · Masonry 35% · Steel 25%.','accent');
   return {ok:true,finished:false};
 }
@@ -3846,13 +3893,9 @@ export function cleanupMarket(state,{rng=Math.random}={}){
   if(state.pendingPressCampaigns.length)return {ok:false,reason:'pending-press-campaign'};
   const crime=beginAnnualCrimeAssessment(state);
   if(!crime.ok)return crime;
-  const remaining=state.market.filter(m=>m&&!m.sold);
-  const old=remaining.filter(m=>m.age===1);
-  old.forEach(m=>{state.expired.push({uid:m.uid,id:m.id});logEvent(state,`«${projectById(m.id).name}» сгорел: последний шанс истёк.`,'bad');});
-  const fresh=remaining.filter(m=>m.age===0);
-  const survivors=fresh.slice(0,2);
-  fresh.slice(2).forEach(m=>{state.expired.push({uid:m.uid,id:m.id});logEvent(state,`«${projectById(m.id).name}» сброшен с правого края рынка.`,'bad');});
-  survivors.forEach(m=>{m.age=1;m.discount=1;m.claims=[];m.bids={};m.result=null;m.sold=false;});
+  // The new market was already prepared after City Hall. Old saves that
+  // reached annual settlement before migration receive that transition once.
+  refreshProjectMarketAfterTenders(state);
 
   // Spoilage is assessed before annual income (including the final 1905 year).
   // It cannot be reversed by cleanup/upkeep re-entry.
@@ -3865,7 +3908,6 @@ export function cleanupMarket(state,{rng=Math.random}={}){
     failIncompleteCityGoals(state);
     state.round=MAX_ROUNDS;
     state.finished=true;state.phase='finished';
-    state.market=[...survivors];
     state.procurementRemaining=0;state.procurementSource=null;
     const score=state.players.map(p=>`${p.name}: ${p.prestige||0} VP`).join(' · ');
     logEvent(state,`VP после Phase I — ${score}.`,'accent');
@@ -3890,7 +3932,6 @@ export function cleanupMarket(state,{rng=Math.random}={}){
     logEvent(state,p.name+' получает доход $'+amount+' ($'+BASE_ROUND_INCOME+' базовый + $'+buildingIncome(state,p.id)+' здания'+adText+adjustmentText+interestText+fireText+breadText+').','good');
   });
 
-  state.market=[...survivors];
   state.yearTransition={stage:'upkeep',fromRound:state.round,cursor:0,playerId:null,due:0,playerOrder:turnOrder(state)};
   return advanceConstructionUpkeep(state,{rng});
 }
@@ -3979,6 +4020,8 @@ export function applyFinalPrisonPenalty(state){
 }
 
 export function tenderSummary(state){
+  if(state.projectMarketRefreshedRound===state.round&&state.lastProjectTenderResults?.round===state.round)
+    return state.lastProjectTenderResults.results;
   return state.market.filter(Boolean).map(m=>({
     uid:m.uid,
     id:m.id,

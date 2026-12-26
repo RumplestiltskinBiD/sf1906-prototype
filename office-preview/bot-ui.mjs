@@ -1,5 +1,5 @@
-import {stepBot} from './bot.mjs?v=bakery5';
-import * as G from './game-core.js?v=physical-playtest-e614-r9-bakery5';
+import {stepBot} from './bot.mjs?v=market3';
+import * as G from './game-core.js?v=office-market3';
 
 const CONFIG='sf1906_office_preview_config_v1';
 const DEFAULT=['human','economist','builder'];
