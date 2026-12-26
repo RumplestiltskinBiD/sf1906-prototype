@@ -1,4 +1,5 @@
-import {renderCompanyOffice} from './office-ui.mjs?v=market5';
+import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=1';
+import {renderCompanyOffice} from './office-ui.mjs?v=tablet6';
 import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=4';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
 import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=market5';
@@ -64,7 +65,7 @@ if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
   document.title='Эпицентр · Офис 1';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 5';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 6';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -3694,9 +3695,10 @@ function researchSourceKey(source){
   return source?.kind==='civic'?'civic':
     source?.kind==='building'?'building:'+source.constructionId:null;
 }
-function openResearchDrawer(source=null,{focusLogistics=false}={}){
+function openResearchDrawer(source=null,{focusLogistics=false,fromOffice=false}={}){
   researchSourceDraft=source&&researchSourceKey(source)?{...source}:null;
   openDrawer('researchDrawer');
+  $('#researchOfficeBack').hidden=!fromOffice;
   renderResearch();
   if(focusLogistics)requestAnimationFrame(()=>$('#researchLogisticsSection')?.scrollIntoView({block:'start'}));
   else $('#researchDrawer .close-btn')?.focus();
@@ -4063,7 +4065,7 @@ $$('[data-research-open-source]').forEach(button=>button.onclick=()=>{
 $('#openResearchCatalog')?.addEventListener('click',()=>openResearchDrawer());
 const build=$('#actionBuild');if(build&&!buildDisabled)build.onclick=()=>{if(MAP_FIRST_MODE){mapFirstSite={chooseProject:true};focusedConstructionId=null;renderContext();mapFirstShell.show('details',{reset:true});return;}inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();};
 const deliveryBtn=$('#actionDelivery');if(deliveryBtn&&!deliveryDisabled)deliveryBtn.onclick=()=>startDeliveryFlow(pid);
-const commissionBtn=$('#actionCommission');if(commissionBtn&&!commissionBtn.disabled)commissionBtn.onclick=()=>{inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();};
+const commissionBtn=$('#actionCommission');if(commissionBtn&&!commissionBtn.disabled)commissionBtn.onclick=()=>{inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();selectOfficeTabletSector('projects');};
 const move=$('#actionMoveWorker');if(move&&!moveDisabled)move.onclick=()=>{
 deliveryDraft=null;
 state.pendingConstruction=null;
@@ -4152,7 +4154,7 @@ showToast(`Ужин и связи: −$1 · +1 Влияние. Представ�
 function openActiveFreeActions(){
 const pid=currentDeveloper(state);if(pid==null)return;
 inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();
-requestAnimationFrame(()=>$('#officeContent .office-activation')?.scrollIntoView({block:'start'}));
+if(isMobile())selectOfficeTabletSector('staff');else requestAnimationFrame(()=>$('#officeContent .office-activation')?.scrollIntoView({block:'start'}));
 }
 function renderMobileActionDock(){
 const el=$('#mobileActionDock');if(!el)return;
@@ -5107,8 +5109,9 @@ if(state.phase==='draft'){
   // other player portfolios or active office actions while drafting.
   const pid=currentDraftPlayer(state)??state.firstPlayer;
   $('#officeTitle').textContent='Офис · планирование';
-  $('#officeContent').innerHTML='<div class="office-mini-note">Сравните требования отделов перед выбором проектов. Получение опыта и действия руководителя начнутся после драфта, на этапе развития города.</div><div id="companyOfficeRoot"></div>';
+  $('#officeContent').innerHTML='<div data-office-group="planning" class="office-mini-note">Сравните требования отделов перед выбором проектов. Получение опыта и действия руководителя начнутся после драфта, на этапе развития города.</div><div id="companyOfficeRoot" data-office-group="company"></div>';
   renderCompanyOffice($('#companyOfficeRoot'),state,pid,{refresh:render,notify:showToast,startDelivery:()=>{},busy:true,planning:true});
+  mountOfficeTablet($('#officeContent'),{state,pid,planning:true,mobile:isMobile()});
   return;
 }
 const p=state.players[inspectedOffice]||state.players[0];$('#officeTitle').textContent=`Офис · ${p.name}`;
@@ -5248,7 +5251,9 @@ const researchOfficeLink='<button type="button" class="secondary-btn full office
 const mapObjectsBtn=active.length
 ?`<button class="secondary-btn full office-map-objects" id="showOfficeObjectsMap">Показать объекты ${p.name} на карте</button>`
 :`<button class="secondary-btn full office-map-objects" disabled>Объектов на карте пока нет</button>`;
-$('#officeContent').innerHTML=`<div class="office-tabs">${state.players.map((x,i)=>`<button class="office-tab ${i===inspectedOffice?'active':''}" data-office-tab="${i}">${x.name}</button>`).join('')}</div><div id="companyOfficeRoot"></div>${activationNote}${rosterHtml}${caseInfo}${hireInfo}${mapObjectsBtn}${researchOfficeLink}${wagonQuick}${bakeryQuick}<div class="office-summary four"><div class="office-stat"><span>Капитал</span><strong>$${p.capital}</strong></div><div class="office-stat"><span>VP</span><strong>${p.prestige||0}</strong></div><div class="office-stat"><span>Влияние / порядок</span><strong>${p.influence} · #${Math.max(0,turnOrder(state).indexOf(p.id))+1}</strong></div><div class="office-stat"><span>Income / простой</span><strong>+$${roundIncome(state,p.id)} / −$${upkeep}${fireFine?' · пожарный штраф −$'+fireFine+'/год':''}${breadFine?' · порча хлеба: постоянный Income −'+breadFine:''}</strong></div></div><div class="office-mini-note">Представители: <b>${p.workersLeft??0}/3</b> · Рука: <b>${p.portfolio.length}/${HAND_LIMIT}</b> · Доставка / завершение со склада = свободные действия только во время собственной активации.${suspicionInfo}</div><div class="loan-panel"><div class="loan-head"><span><b>КРЕДИТЫ ${loans.length}/${MAX_ACTIVE_LOANS}</b><small>Постоянный Income −${interest}/год</small></span></div></div><div class="contract-line">${contract}${procurementChip}</div><div class="detail-label">Городские цели</div><div class="office-goals">${goalHtml}</div><div class="detail-label office-subhead">Доступные проекты</div><div style="margin-top:7px">${available||'<div class="empty-state">Нет доступных проектов. Получите их на сессии мэрии.</div>'}</div><div class="detail-label office-subhead" id="officeConstructionsTitle">Стройки и здания</div><div style="margin-top:7px">${activeHtml||'<div class="empty-state compact">Объектов пока нет.</div>'}</div><div class="district-placeholder"><b>v0.44:</b> City Hall Goals учитывают все построенные здания, включая завершённые до получения цели, без доплаты. Отчёт и награда — в следующей City Hall Session.</div>`;
+const myResearch=RESEARCH_CARDS.filter(c=>researchCardState(state,c.id)?.holderId===p.id);
+const researchMobileHtml=isMobile()?'<div class="office-research-owned"><h4>Исследования компании</h4>'+(myResearch.length?myResearch.map(c=>{const r=researchCardState(state,c.id);return '<article class="office-research-mini"><b>'+escapeHtml(c.name)+'</b><small>'+(r.status==='funded'?'Профинансировано · эффект открыт всем':'Получено · финансирование $'+c.fundingCost)+'</small></article>';}).join(''):'<p>Пока нет полученных исследований.</p>')+'</div>':'';
+$('#officeContent').innerHTML=`<div class="office-tabs">${state.players.map((x,i)=>`<button class="office-tab ${i===inspectedOffice?'active':''}" data-office-tab="${i}">${x.name}</button>`).join('')}</div><div id="companyOfficeRoot" data-office-group="company"></div><div class="office-sector-group" data-office-group="staff">${activationNote}${rosterHtml}${caseInfo}${hireInfo}</div><div class="office-sector-group" data-office-group="buildings">${mapObjectsBtn}</div><div class="office-sector-group" data-office-group="research">${researchMobileHtml}${researchOfficeLink}</div><div class="office-sector-group" data-office-group="staff">${wagonQuick}${bakeryQuick}</div><div class="office-sector-group" data-office-group="finances"><div class="office-summary four"><div class="office-stat"><span>Капитал</span><strong>$${p.capital}</strong></div><div class="office-stat"><span>VP</span><strong>${p.prestige||0}</strong></div><div class="office-stat"><span>Влияние / порядок</span><strong>${p.influence} · #${Math.max(0,turnOrder(state).indexOf(p.id))+1}</strong></div><div class="office-stat"><span>Income / простой</span><strong>+$${roundIncome(state,p.id)} / −$${upkeep}${fireFine?' · пожарный штраф −$'+fireFine+'/год':''}${breadFine?' · порча хлеба: постоянный Income −'+breadFine:''}</strong></div></div><div class="office-mini-note">Представители: <b>${p.workersLeft??0}/3</b> · Рука: <b>${p.portfolio.length}/${HAND_LIMIT}</b> · Доставка / завершение со склада = свободные действия только во время собственной активации.${suspicionInfo}</div><div class="loan-panel"><div class="loan-head"><span><b>КРЕДИТЫ ${loans.length}/${MAX_ACTIVE_LOANS}</b><small>Постоянный Income −${interest}/год</small></span></div></div><div class="contract-line">${contract}${procurementChip}</div></div><div class="office-sector-group" data-office-group="goals"><div class="detail-label">Городские цели</div><div class="office-goals">${goalHtml}</div></div><div class="office-sector-group" data-office-group="projects"><div class="detail-label office-subhead">Доступные проекты · ${p.portfolio.length}/${HAND_LIMIT}</div>${p.portfolio.length>1?'<small class="office-project-swipe">Листайте карты влево и вправо</small>':''}<div class="office-project-hand" style="margin-top:7px">${available||'<div class="empty-state">Нет доступных проектов. Получите их на сессии мэрии.</div>'}</div></div><div class="office-sector-group" data-office-group="buildings"><div class="detail-label office-subhead" id="officeConstructionsTitle">Стройки и здания</div><div style="margin-top:7px">${activeHtml||'<div class="empty-state compact">Объектов пока нет.</div>'}</div></div><div class="office-sector-group" data-office-group="goals"><div class="district-placeholder"><b>v0.44:</b> City Hall Goals учитывают все построенные здания, включая завершённые до получения цели, без доплаты. Отчёт и награда — в следующей City Hall Session.</div></div>`;
 if(mapFirstShell){
   [...$('#officeContent').querySelectorAll('.construction-card')].forEach((card,index)=>{
     const con=active[index];if(!con)return;
@@ -5257,6 +5262,7 @@ if(mapFirstShell){
   });
 }
 renderCompanyOffice($('#companyOfficeRoot'),state,p.id,{refresh:render,notify:showToast,startDelivery:pid=>startDeliveryFlow(pid,null,true),busy:!!(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction)});
+mountOfficeTablet($('#officeContent'),{state,pid:p.id,mobile:isMobile(),researchCount:myResearch.length,activeResearch:myResearch.filter(c=>researchCardState(state,c.id)?.status==='held').length,income:roundIncome(state,p.id),upkeep});
 $$('[data-office-tab]').forEach(b=>b.onclick=()=>{inspectedOffice=+b.dataset.officeTab;renderOffice();});
 $$('[data-hire-worker]').forEach(b=>b.onclick=()=>{
  const result=hireReplacementWorker(state,p.id,b.dataset.hireWorker);
@@ -5279,7 +5285,7 @@ $$('[data-legal-case]').forEach(b=>b.onclick=()=>{
  showToast('Дело улажено · подозрение −1');render();
 });
 $('#showOfficeObjectsMap')?.addEventListener('click',()=>showObjectsOnMap(p.id));
-$('#officeResearchBtn')?.addEventListener('click',()=>openResearchDrawer());
+$('#officeResearchBtn')?.addEventListener('click',()=>openResearchDrawer(null,{fromOffice:isMobile()}));
 $$('[data-start-project]').forEach(b=>b.onclick=()=>startConstructionFlow(+b.dataset.player,b.dataset.startProject));
 document.querySelectorAll('[data-bakery-choice]').forEach(b=>b.onclick=()=>{
  const r=activateBakery(state,p.id,b.dataset.bakeryId,b.dataset.bakeryChoice);
@@ -5313,13 +5319,14 @@ $$('[data-workers]').forEach(b=>b.onclick=()=>{const pid=+b.dataset.workers;stat
 $$('[data-b2-jail-all]').forEach(b=>b.onclick=()=>{const pid=+b.dataset.b2JailAll;if(state.phase!=='development'||currentDeveloper(state)!==pid)return;for(const w of playerWorkers(state,pid)){if(!w.jailed)jailWorker(state,pid,w.id);}showToast('Тестер B2: сотрудники под стражей без штрафов. Сервисный ход доступен.');render();});
 $$('[data-land]').forEach(b=>b.onclick=()=>{const id=b.dataset.land;setLandValue(state,id,state.districts[id].landValue+(+b.dataset.delta));render();});
 }
-function openDrawer(id){closeMobileContext();closeDrawers();document.body.classList.add('drawer-open');$('#drawerBackdrop').classList.add('open');$('#'+id).classList.add('open');}
+function openDrawer(id){closeMobileContext();closeDrawers();if(id==='officeDrawer')resetOfficeTablet();document.body.classList.add('drawer-open');$('#drawerBackdrop').classList.add('open');$('#'+id).classList.add('open');}
 function closeDrawers(){const researchWasOpen=$('#researchDrawer')?.classList.contains('open');document.body.classList.remove('drawer-open');$('#drawerBackdrop').classList.remove('open');$$('.drawer').forEach(d=>d.classList.remove('open'));if(researchWasOpen)$('#researchBtn')?.focus();}
 function newGame(){if(!confirm(MAP_FIRST_MODE?'Начать новую офисную партию? Исходный BOT 2 останется без изменений.':PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;botUI?.pause('Новая партия');state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.nav-btn[data-view]').forEach(b=>b.onclick=()=>{mobileContextOpen=false;state.view=b.dataset.view;render();});
 $('#officeBtn').onclick=()=>{if(state.phase==='draft'){openDraftOffice();return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
 $('#researchBtn').onclick=()=>openResearchDrawer();
+$('#researchOfficeBack').onclick=()=>{openDrawer('officeDrawer');renderOffice();selectOfficeTabletSector('research');};
 $('#logBtn').onclick=()=>openDrawer('logDrawer');
 $('#settingsBtn').onclick=()=>openDrawer('settingsDrawer');
 $('#newsOpenBtn').onclick=()=>openNewspaper();
@@ -5411,7 +5418,7 @@ $$('[data-district]').forEach(g=>g.onclick=()=>handleMapDistrictClick(g.dataset.
 window.addEventListener('resize',()=>{if(!isMobile())mobileContextOpen=false;syncMobileContext();syncMapZoom();renderDistrictCounters();syncStickyLayout();});
 if(MAP_FIRST_MODE){
   mapFirstShell=mapFirstModule.setupMapFirstGameShell({onDetails:renderContext});
-  matchMedia('(max-width:640px), (max-height:500px) and (max-width:960px)').addEventListener('change',()=>{renderPlayers();syncStickyLayout();});
+  matchMedia('(max-width:640px), (max-height:500px) and (max-width:960px)').addEventListener('change',()=>{renderPlayers();renderOffice();syncStickyLayout();});
   const link=document.createElement('a');link.className='secondary-btn full link-btn';link.href='../playtest/map-first-game.html?playtest=physical&layout=e614&ui=map-first';link.textContent='Открыть исходный плейтест E6.14';
   $('#settingsDrawer .drawer-actions').prepend(link);
 }

@@ -21,7 +21,7 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
  let departments='';
  for(const d of OFFICE_DEPARTMENTS){
   const level=officeLevel(state,pid,d.id),current=officeLevel(state,pid,d.id);
-  if(!d.tiers.length){departments+='<article class="company-dept placeholder" style="--dept-color:'+colors[d.type]+'"><header><b>'+esc(d.name)+'</b><small>'+esc(d.type)+'</small></header><div class="company-placeholder">Будущий отдел · в этом тесте не работает</div></article>';continue;}
+  if(!d.tiers.length){departments+='<article class="company-dept placeholder" data-company-dept="'+d.id+'" style="--dept-color:'+colors[d.type]+'"><header><b>'+esc(d.name)+'</b><small>'+esc(d.type)+'</small></header><div class="company-placeholder">Будущий отдел · в этом тесте не работает</div></article>';continue;}
   departments+='<article class="company-dept" style="--dept-color:'+colors[d.type]+'" data-company-dept="'+d.id+'"><header><b>'+esc(d.name)+'</b><span>'+level+'/3</span></header>'+d.tiers.map((t,i)=>{
    const open=level>i,slots=o.assignments[d.id][i];
    const fields=t.needs.map((need,j)=>{

@@ -18,3 +18,102 @@
 /* Planning access during starter draft; preserve the card carousel. */
 .draft-office-buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #starterDraft [data-draft-office]{flex-shrink:0;white-space:normal}
+
+/* Office 6: one tablet overview, then a focused sector. Desktop keeps the
+   existing document flow. No cloned controls or second representation of state. */
+.office-sector-group{display:contents}
+.office-tablet [hidden]{display:none!important}
+.office-tablet .office-sector-group{display:block}
+.office-tablet-overview{padding:10px;border:1px solid #bba78a;border-radius:12px;background:linear-gradient(145deg,#fff8eb,#e5d4b8)}
+.office-tablet-top{position:sticky;top:0;z-index:3;background:#f3ead9;padding:0 0 7px}
+.office-tablet-breadcrumb{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:5px}
+.office-tablet-breadcrumb strong{min-width:0;font:700 16px Georgia,serif;color:#3d3326;line-height:1.15}
+.office-tablet-back{padding:8px 10px;min-height:40px;border:1px solid #b7a688;border-radius:8px;color:#403527;font-weight:700;background:#fff9ed;white-space:nowrap;font-size:13px}
+.office-tablet-status{display:grid;grid-template-columns:1.7fr repeat(4,minmax(0,1fr));gap:4px;padding:7px;background:#304b40;color:#fff4db;border-radius:9px}
+.office-tablet-status:has(.tablet-leader:only-child){grid-template-columns:1fr}
+.tablet-leader,.tablet-stat{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:2px 3px}
+.tablet-stat{border-left:1px solid #6c8374;text-align:center}
+.tablet-leader b{font-size:12px;line-height:1.2}.tablet-stat b{font-size:15px;line-height:1.2}
+.tablet-leader small,.tablet-stat small{font-size:10px;line-height:1.15;color:#e8d8ae;margin-top:3px}
+.tablet-panel-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:2px 0 7px;color:#63513d}
+.tablet-panel-header span{font-size:10px;font-weight:800;letter-spacing:.07em}
+.tablet-panel-header small{font-size:10px;text-align:right}
+.tablet-departments,.tablet-sectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tablet-departments+.tablet-panel-header{margin-top:11px}
+.tablet-sector{min-width:0;min-height:59px;display:flex;flex-direction:column;gap:6px;justify-content:center;text-align:left;background:#fffaf0;color:#3e3426;border:1px solid #bca88c;border-radius:8px;padding:7px;box-shadow:0 1px 2px #5e4d3020;touch-action:manipulation}
+.tablet-sector:active{background:#e8dfc9}
+.tablet-department{border-top:4px solid var(--sector-color);min-height:72px}
+.tablet-department.future{background:repeating-linear-gradient(45deg,#f7efdf,#f7efdf 7px,#f2e7d4 7px,#f2e7d4 14px)}
+.tablet-sector-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px;line-height:1.15}
+.tablet-sector-top b{font-size:12px;overflow-wrap:anywhere}
+.tablet-sector-top strong{font-size:13px;font-weight:800;white-space:nowrap;color:#664822}
+.tablet-icon{font-size:17px;font-weight:800;color:#6b563d}
+.tablet-sector>small{font-size:10px;color:#74634c;line-height:1.2;display:flex;flex-wrap:wrap;gap:3px}
+.tablet-tier-track{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.tablet-tier-track i{height:4px;background:#d9cebb;border-radius:3px}
+.tablet-tier-track i.filled{background:#50795e}
+.tablet-need{white-space:nowrap;border-bottom:2px solid var(--need-color);line-height:1.15}
+.office-tablet .company-board{margin:0;padding:0;border:0;background:none}
+.office-tablet .company-grid{display:block}
+.office-tablet .company-dept{overflow:visible}
+.office-tablet .company-tier-head b{font-size:14px}
+.office-tablet .company-tier-head small{font-size:12px}
+.office-tablet .company-slot>b{font-size:12px}
+.office-tablet .company-slot>small{font-size:11px}
+.office-tablet .company-slot select,.office-tablet .company-action-form select{font-size:16px;min-height:38px}
+.office-tablet .company-action,.office-tablet .company-slot .company-assign,.office-tablet .company-project-pick{min-height:42px}
+.office-tablet .company-inbox{margin-top:0}
+.office-tablet .office-research-owned{padding:10px;background:#fffaf0;border:1px solid #bca88c;border-radius:8px;margin-bottom:10px}
+.office-research-owned h4{margin:0 0 6px;font-size:15px}.office-research-owned p,.office-research-mini small{font-size:12px;color:#6a5a46}
+.office-research-mini{padding:9px 0;border-top:1px solid #dbceb9;display:grid;gap:4px}
+.office-tablet .office-project-hand{display:grid;grid-auto-flow:column;grid-auto-columns:min(83vw,340px);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 5px 12px;overscroll-behavior-x:contain}
+.office-tablet .office-project-hand .hand-card{scroll-snap-align:start;min-width:0!important;margin:0!important}
+.office-tablet .office-project-hand:has(.hand-card:only-child){grid-auto-columns:min(100%,360px)}
+.office-tablet .office-project-hand .empty-state{min-width:0}
+@media(max-width:640px),(max-height:500px) and (max-width:960px){
+ #officeDrawer{height:100dvh;top:0;bottom:0;right:0;width:100vw;max-width:none;border-radius:0;padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+ #officeDrawer .drawer-head{flex:0 0 auto;min-height:48px;height:auto;padding:7px 12px}
+ #officeDrawer .drawer-head .eyebrow{font-size:9px;line-height:1}
+ #officeDrawer .drawer-head h3{font-size:18px}
+ #officeDrawer .drawer-body{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:7px 9px max(12px,env(safe-area-inset-bottom))}
+ #officeDrawer .office-tabs{margin:0 0 6px;gap:5px}
+ #officeDrawer .office-tab{min-height:34px;padding:5px}
+}
+@media(max-height:500px) and (min-width:641px) and (max-width:960px){
+ .office-tablet .tablet-departments{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .office-tablet .tablet-sectors{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .office-tablet .tablet-department{min-height:62px}
+ .office-tablet .company-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:500px) and (min-width:641px) and (max-width:960px){
+ .office-tablet .office-tablet-overview{padding:7px}
+ .office-tablet .tablet-sector{min-height:53px;padding:5px}
+ .office-tablet .tablet-department{min-height:60px}
+ .office-tablet .tablet-departments+.tablet-panel-header{margin-top:7px}
+}
+/* Short portrait viewports (including Safari with browser chrome visible):
+   retain the full overview; shrink padding, not the sector touch targets. */
+@media(max-width:640px) and (max-height:740px){
+ .office-tablet .office-tablet-overview{padding:5px}
+ .office-tablet .tablet-departments,.office-tablet .tablet-sectors{gap:4px}
+ .office-tablet .tablet-panel-header{margin:1px 0 4px}
+ .office-tablet .tablet-departments+.tablet-panel-header{margin-top:5px}
+ .office-tablet .tablet-sector{min-height:44px;padding:4px 6px;gap:3px}
+ .office-tablet .tablet-department{min-height:55px;gap:4px}
+ .office-tablet .office-tablet-status{padding:4px;gap:3px}
+ .office-tablet .office-tablet-top{padding-bottom:4px}
+ .office-tablet .tablet-sector-top{gap:4px}
+ .office-tablet .tablet-icon{font-size:15px}
+}
+.office-tablet .office-project-swipe{display:block;color:#79674f;font-size:12px;margin:5px 0}
+.office-project-swipe{display:none}
+@media(max-height:500px) and (min-width:641px) and (max-width:960px){
+ .office-tablet:not([data-tablet-sector="overview"]) .office-tablet-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);align-items:center;gap:8px}
+ .office-tablet:not([data-tablet-sector="overview"]) .office-tablet-breadcrumb{margin:0}
+ .office-tablet .company-dept:not(.placeholder):not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .office-tablet .company-dept>header{grid-column:1/-1}
+ .office-tablet .company-tier{min-width:0;display:flex;flex-direction:column;border-bottom:0;border-right:1px solid #d5c6ae}
+ .office-tablet .company-tier:last-child{border-right:0}
+ .office-tablet .company-tier .company-slots{grid-template-columns:repeat(auto-fit,minmax(72px,1fr));align-content:start}
+ .office-tablet .company-tier .company-action{margin-top:auto}
+}
