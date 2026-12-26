@@ -3420,6 +3420,13 @@ export function takeBureauContract(state,playerId,bureauConstructionId){
   return freeLand?{ok:true,freeLand:true,worker:consumed.worker}:{ok:true,discount:BUREAU_LAND_DISCOUNT,worker:consumed.worker};
 }
 
+// Procurement is temporary: spending a representative can only be useful
+// while an ordinary or an unlocked leader delivery remains in this activation.
+export function shoppingDeliveryAvailable(state,playerId){
+  return canUseFreeAction(state,playerId)&&(
+    state.lastDeliveryKey!==currentDeliveryKey(state,playerId)||
+    officeLeaderReady(state,playerId,'dispatch',3));
+}
 export function useShoppingProcurement(state,playerId,shopsConstructionId){
   if(!canTakeMainAction(state,playerId))return {ok:false,reason:activeWorker(state,playerId)?'turn':'worker'};
   const shops=(state.constructions||[]).find(c=>c.id===shopsConstructionId&&c.projectId==='shops'&&c.status==='complete');
@@ -3430,6 +3437,7 @@ export function useShoppingProcurement(state,playerId,shopsConstructionId){
   if(player.capital<1)return {ok:false,reason:'capital'};
   const hasConstruction=(state.constructions||[]).some(c=>c.playerId===playerId&&c.status==='under-construction');
   if(!hasConstruction)return {ok:false,reason:'no-construction'};
+  if(!shoppingDeliveryAvailable(state,playerId))return {ok:false,reason:'no-delivery-left'};
   const consumed=consumeMainAction(state,playerId,shops.districtId);
   if(!consumed.ok)return consumed;
   player.capital-=1;

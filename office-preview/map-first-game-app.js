@@ -1,15 +1,15 @@
-import {renderCompanyOffice} from './office-ui.mjs?v=market4';
+import {renderCompanyOffice} from './office-ui.mjs?v=market5';
 import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=4';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=market4';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=market5';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=2';
-import {setupBotUI} from './bot-ui.mjs?v=market4';
+import {setupBotUI} from './bot-ui.mjs?v=market5';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=market4';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=market5';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
 import {alignReviewedRows} from './physical-tile-layouts.js?v=bureau4';
@@ -24,8 +24,8 @@ resolveTenders,ensureProjectMarketPreview,cleanupMarket,closeConstructionForUpke
 constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bakeryDisplayInventory,currentBakeryReward,resolveBakeryReward,bakeryFuelSources,activateBakery,completedIndustrialProducers,industrialInventory,INDUSTRIAL_PRODUCTION,industrialProductionCapacity,canneryIncomeBonus,migrateRetiredFreightYard,canCompleteConstruction,completeConstructionFromStorage,constructionReinforcementOption,currentReinforcementChoice,resolveReinforcementChoice,
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
-activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=office-market4';
+activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
+} from './game-core.js?v=office-market5';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -64,7 +64,7 @@ if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
   document.title='Эпицентр · Офис 1';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 4';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 5';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -3917,7 +3917,8 @@ const spaceFree=con=>actionSpaceOccupant(state,con.id)==null;
 const bankAvailable=!mainUsed&&!!selected&&debt<MAX_ACTIVE_LOANS&&banks.some(x=>actionReach(x)&&spaceFree(x));
 const bureauAvailable=!mainUsed&&!!selected&&!contract&&bureaus.some(x=>actionReach(x)&&spaceFree(x));
 const advertisingAvailable=!mainUsed&&!!selected&&p.capital>=ADVERTISING_CAMPAIGN_COST&&advertisingAgencies.some(x=>actionReach(x)&&spaceFree(x));
-const shopsAvailable=!mainUsed&&!!selected&&p.capital>=1&&hasConstruction&&shops.some(x=>actionReach(x)&&spaceFree(x));
+const shopsDeliveryReady=shoppingDeliveryAvailable(state,pid);
+const shopsAvailable=!mainUsed&&!!selected&&p.capital>=1&&hasConstruction&&shopsDeliveryReady&&shops.some(x=>actionReach(x)&&spaceFree(x));
 const clubAvailable=!mainUsed&&!!selected&&p.capital>=1&&clubs.some(x=>actionReach(x)&&spaceFree(x));
 const commissionAvailable=!mainUsed&&!!selected&&availableProjects>0&&commissionHouses.some(x=>actionReach(x)&&spaceFree(x));
 const fireAvailable=!mainUsed&&!!selected&&firehouses.some(x=>actionReach(x)&&spaceFree(x));
@@ -3949,9 +3950,9 @@ const advertisingButtons=advertisingAgencies.length?advertisingAgencies.map(agen
 const shopsButtons=shops.length?shops.map(shop=>{
 const owner=state.players[shop.playerId],d=districtById(shop.districtId),occupiedBy=actionSpaceOccupant(state,shop.id);
 const occupied=occupiedBy!=null,range=actionReach(shop);
-const disabled=mainUsed||!selected||!range||occupied||p.capital<1||!hasConstruction;
+const disabled=mainUsed||!selected||!range||occupied||p.capital<1||!hasConstruction||!shopsDeliveryReady;
 const ownerText=E614_MODE?'Закупка $1 в банк':shop.playerId===pid?'$1 procurement cost':'$1 → владельцу';
-const usedText=occupied?`ИСПОЛЬЗОВАНО · ${state.players[occupiedBy].name}`:!selected?'ВЫБЕРИТЕ ПРЕДСТАВИТЕЛЯ':!range?'СЛИШКОМ ДАЛЕКО':!hasConstruction?'НЕТ СТРОЙКИ':p.capital<1?'НУЖЕН $1':mainUsed?'ДЕЙСТВИЕ ИСП.':'следующая доставка · 2 бесплатно';
+const usedText=occupied?`ИСПОЛЬЗОВАНО · ${state.players[occupiedBy].name}`:!selected?'ВЫБЕРИТЕ ПРЕДСТАВИТЕЛЯ':!range?'СЛИШКОМ ДАЛЕКО':!hasConstruction?'НЕТ СТРОЙКИ':!shopsDeliveryReady?'ВСЕ ДОСТАВКИ ИСПОЛЬЗОВАНЫ':p.capital<1?'НУЖЕН $1':mainUsed?'ДЕЙСТВИЕ ИСП.':'следующая доставка · 2 бесплатно';
 return `<button class="action-space-btn shops ${disabled?'':'available-action'} ${occupied?'occupied':''} ${!range&&selected?'out-of-range':''}" data-shops-action="${shop.id}" ${disabled?'disabled':''}><b>Shopping Row · ${owner.name}</b><span>${d.name} · ${occupied?`занят ${state.players[occupiedBy].name}`:ownerText}</span><strong>${usedText}</strong></button>`;
 }).join(''):'<div class="action-space-locked">Shopping Row ещё не построен</div>';
 const clubButtons=clubs.length?clubs.map(club=>{
@@ -4139,7 +4140,7 @@ $$('[data-advertising-action]').forEach(b=>b.onclick=()=>{
 });
 $$('[data-shops-action]').forEach(b=>b.onclick=()=>{
 const r=useShoppingProcurement(state,pid,b.dataset.shopsAction);
-if(!r.ok){showToast(r.reason==='worker-range'?'Выбранный представитель слишком далеко':r.reason==='worker'?'Сначала выберите представителя':r.reason==='occupied'?'Этот Shopping Row уже занят':r.reason==='capital'?'Нужен $1':r.reason==='no-construction'?'Нет незавершённой стройки':'Procurement недоступен');return;}
+if(!r.ok){showToast(r.reason==='worker-range'?'Выбранный представитель слишком далеко':r.reason==='worker'?'Сначала выберите представителя':r.reason==='occupied'?'Этот Shopping Row уже занят':r.reason==='capital'?'Нужен $1':r.reason==='no-construction'?'Нет незавершённой стройки':r.reason==='no-delivery-left'?'Все доступные доставки в этой активации уже использованы':'Procurement недоступен');return;}
 showToast(`Procurement активирован. Представитель #${r.worker.number} теперь в ${districtById(r.worker.districtId)?.name}.`);render();
 });
 $$('[data-club-action]').forEach(b=>b.onclick=()=>{

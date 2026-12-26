@@ -1,5 +1,5 @@
 // Presentation only. Never change canonical state before the delivery is confirmed.
-import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory} from './game-core.js?v=office-market4';
+import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory} from './game-core.js?v=office-market5';
 import {RESOURCE_COLORS} from './physical-tile-icons.js';
 const NS='http://www.w3.org/2000/svg';
 const colors={...RESOURCE_COLORS,Contraband:'#9462bd'};

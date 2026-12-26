@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=office-market4';
+import * as G from './game-core.js?v=office-market5';
 import {initialBotGame,seeded,simulate} from './bot.mjs';
 import {grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=4';
-import {beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice} from './office-actions.mjs?v=market4';
+import {beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice} from './office-actions.mjs?v=market5';
 
 function fixture(round=1){
  const s=initialBotGame(seeded(141));
