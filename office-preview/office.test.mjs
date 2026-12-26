@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=physical-playtest-e614-r9-bakery5';
+import * as G from './game-core.js?v=office-market4';
 import {initialBotGame,seeded,simulate} from './bot.mjs';
-import {OFFICE_DEPARTMENTS,grantOfficeCard,grantDebugPartner,assignOfficeCard,officeAvailableCards,officeLevel,ensureOffice} from './office-state.mjs?v=1';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=1';
+import {OFFICE_DEPARTMENTS,grantOfficeCard,grantDebugPartner,assignOfficeCard,officeAvailableCards,officeLevel,ensureOffice} from './office-state.mjs?v=4';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=market4';
 function fixture(){
- const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.players.forEach(p=>p.capital=30);s.players[0].portfolio=['tenement','pub'];s.constructions=[];s.nextConstructionId=1;
+ const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.projectMarketRefreshedRound=3;s.players.forEach(p=>p.capital=30);s.players[0].portfolio=['tenement','pub'];s.constructions=[];s.nextConstructionId=1;
  return s;
 }
 function grant(s,type,id=type){grantOfficeCard(s,0,{id:'test:'+id,types:[type],name:id});return 'test:'+id}
@@ -45,13 +45,43 @@ test('blind unaffordable returns top, reveal spends leader; full hand does not s
  const s=fixture();unlock(s,'architecture',1);s.players[0].capital=0;const top=s.deck[0];assert.equal(officeBlindProject(s,0).unaffordable,true);assert.equal(s.deck[0].uid,top.uid);assert.equal(s.players[0].office.leaderUsedRound,s.round);
  const t=fixture();unlock(t,'architecture',1);t.players[0].portfolio=Array(5).fill('pub');assert.equal(officeBlindProject(t,0).reason,'hand-limit');assert.equal(t.players[0].office.leaderUsedRound,null);
 });
-test('level II reveal and pick open market or top five, persists through reload and cannot peek before use',()=>{
- const s=fixture();unlock(s,'architecture',2);assert.equal(officeProjectChoices(s,0).length,0);assert.equal(beginOfficeProjectChoice(s,0).ok,true);const t=JSON.parse(JSON.stringify(s));const options=officeProjectChoices(t,0);assert.ok(options.filter(x=>x.source==='deck').length<=5);
- const c=options.find(x=>x.source==='market');assert.ok(c);const before=t.players[0].capital;assert.equal(finishOfficeProjectChoice(t,0,c.uid).ok,true);assert.equal(t.players[0].capital,before-c.price);assert.equal(t.market.find(x=>x?.uid===c.uid).sold,true);assert.equal(finishOfficeProjectChoice(t,0,c.uid).ok,false);
- const y=fixture();unlock(y,'architecture',2);beginOfficeProjectChoice(y,0);const x=officeProjectChoices(y,0).find(c=>c.source==='deck');assert.equal(finishOfficeProjectChoice(y,0,x.uid).ok,true);assert.equal(y.deck.some(c=>c.uid===x.uid),false);
+test('level II source is exclusive, top two only, persists through reload, no peek before use',()=>{
+ const s=fixture();unlock(s,'architecture',2);const before=JSON.stringify(s);
+ assert.equal(officeProjectChoices(s,0).length,0);
+ assert.equal(beginOfficeProjectChoice(s,0).ok,false);assert.equal(JSON.stringify(s),before);
+ assert.equal(beginOfficeProjectChoice(s,0,'deck').ok,true);
+ const t=JSON.parse(JSON.stringify(s)),options=officeProjectChoices(t,0);
+ assert.deepEqual(options.map(x=>x.uid),t.deck.slice(0,2).map(x=>x.uid));
+ assert.ok(options.every(x=>x.source==='deck'));
+ const snapshot=JSON.stringify(t);
+ assert.equal(beginOfficeProjectChoice(t,0,'market').ok,false);
+ assert.equal(finishOfficeProjectChoice(t,0,t.market[0].uid).ok,false);
+ assert.equal(finishOfficeProjectChoice(t,0,t.deck[2].uid).ok,false);
+ assert.equal(JSON.stringify(t),snapshot);
+ const c=options[1],row=structuredClone(t.market),deck=t.deck.map(x=>x.uid),capital=t.players[0].capital;
+ assert.equal(finishOfficeProjectChoice(t,0,c.uid).ok,true);
+ assert.equal(t.players[0].capital,capital-c.price);assert.equal(t.players[0].portfolio.at(-1),c.id);
+ assert.deepEqual(t.deck.map(x=>x.uid),deck.filter(uid=>uid!==c.uid));
+ assert.deepEqual(t.market,row);assert.equal(finishOfficeProjectChoice(t,0,c.uid).ok,false);
 });
-test('cancel revealed project choice retains used leader and leaves deck intact',()=>{
- const s=fixture();unlock(s,'architecture',2);const deck=JSON.stringify(s.deck);beginOfficeProjectChoice(s,0);assert.equal(cancelOfficeProjectChoice(s,0).ok,true);assert.equal(JSON.stringify(s.deck),deck);assert.equal(s.players[0].office.leaderUsedRound,s.round);
+test('level II market cannot peek at the deck, cancellation leaves leader spent',()=>{
+ const s=fixture();unlock(s,'architecture',2);const deck=JSON.stringify(s.deck),market=JSON.stringify(s.market);
+ assert.equal(beginOfficeProjectChoice(s,0,'market').ok,true);
+ assert.equal(officeProjectChoices(s,0).length,5);
+ assert.ok(officeProjectChoices(s,0).every(c=>c.source==='market'));
+ assert.equal(finishOfficeProjectChoice(s,0,s.deck[0].uid).ok,false);
+ assert.equal(cancelOfficeProjectChoice(s,0).ok,true);
+ assert.equal(JSON.stringify(s.deck),deck);assert.equal(JSON.stringify(s.market),market);
+ assert.equal(s.players[0].office.leaderUsedRound,s.round);
+ assert.equal(beginOfficeProjectChoice(s,0,'deck').ok,false);
+});
+test('closed peek without affordable project spends the leader without moving cards',()=>{
+ const s=fixture();unlock(s,'architecture',2);s.players[0].capital=0;
+ const before=JSON.stringify(s.deck);
+ assert.equal(beginOfficeProjectChoice(s,0,'deck').ok,true);
+ assert.equal(finishOfficeProjectChoice(s,0,s.deck[0].uid).reason,'capital-or-hand');
+ assert.equal(cancelOfficeProjectChoice(s,0).ok,true);assert.equal(JSON.stringify(s.deck),before);
+ assert.equal(beginOfficeProjectChoice(s,0,'market').ok,false);
 });
 test('dispatch I and II move free available worker, no worker action; II costs $1 and respects graph',()=>{
  for(const level of [1,2]){

@@ -1,5 +1,5 @@
-import {stepBot} from './bot.mjs?v=market3';
-import * as G from './game-core.js?v=office-market3';
+import {stepBot} from './bot.mjs?v=market4';
+import * as G from './game-core.js?v=office-market4';
 
 const CONFIG='sf1906_office_preview_config_v1';
 const DEFAULT=['human','economist','builder'];

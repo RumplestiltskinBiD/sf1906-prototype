@@ -1,8 +1,8 @@
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=1';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=market3';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=4';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=market4';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=office-market3';
+import * as G from './game-core.js?v=office-market4';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -266,8 +266,14 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   if(officeLeaderReady(s,p,'dispatch',3)&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)){
    const extra=bestDelivery(s,p,null,true);if(extra)return act(p,'executeDelivery',extra.plan);
   }
-  if(s.round<6&&player.portfolio.length<2&&player.capital>=12&&s.deck.length&&officeLeaderReady(s,p,'architecture',1)){
-   return officeResult(officeLevel(s,p,'architecture')>=2?beginOfficeProjectChoice(s,p):officeBlindProject(s,p),'officeProject');
+  if(s.round<6&&player.portfolio.length<2&&player.capital>=12&&officeLeaderReady(s,p,'architecture',1)){
+   if(officeLevel(s,p,'architecture')>=2){
+    // Choose before revealing: evaluate only the public row, never closed cards.
+    const affordable=s.market.filter(m=>m&&!m.sold&&G.openingPrice(m)<=player.capital-5);
+    const good=affordable.some(m=>projectValue(s,m.id,style(p),p)-G.openingPrice(m)>0);
+    if(good||(!s.deck.length&&affordable.length))return officeResult(beginOfficeProjectChoice(s,p,'market'),'officeProject');
+    if(s.deck.length)return officeResult(beginOfficeProjectChoice(s,p,'deck'),'officeProject');
+   }else if(s.deck.length)return officeResult(officeBlindProject(s,p),'officeProject');
   }
  }
  for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round))if(G.bakeryFuelSources(s,p,c.id).length)return act(p,'activateBakery',p,c.id,'cash');

@@ -1,14 +1,14 @@
-import * as G from './game-core.js?v=office-market3';
+import * as G from './game-core.js?v=office-market4';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=1';
-import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=market3';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=4';
+import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=market4';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const roman=['I','II','III'];
 const labels=OFFICE_TYPE_LABELS;
 const colors={...BUILDING_TYPE_COLORS,research:'#3c8490',partner:'#96725d',goal:'#aa6e42'};
 const stripe=types=>types.length===1?colors[types[0]]:categoryStripe(types,colors);
 const cardChip=c=>'<span class="company-doc" style="--doc-color:'+stripe(c.types)+'" title="'+esc(c.name)+'"><b>'+esc(c.name)+'</b><small>'+esc(c.types.map(t=>labels[t]).join(' / '))+(c.debug?' · ТЕСТ':'')+'</small></span>';
-const reasonText=r=>({'office-turn':'Доступно в свою активацию','office-leader-unavailable':'Лидер уже занят или отдел не открыт','capital':'Недостаточно денег','hand-limit':'Рука заполнена','empty-deck':'Колода пуста','empty-market':'Нет доступных проектов','capital-or-hand':'Недостаточно денег или рука заполнена','office-card':'Нет подходящей свободной карты','office-slot':'Сначала завершите предыдущий уровень','office-action':'Нужен свободный представитель','first-construction':'Первая стройка или расстояние недоступны','office-transit':'Перемещение недоступно'}[r]||r);
+const reasonText=r=>({'office-turn':'Доступно в свою активацию','office-leader-unavailable':'Лидер уже занят или отдел не открыт','capital':'Недостаточно денег','hand-limit':'Рука заполнена','empty-deck':'Колода пуста','empty-market':'Нет доступных проектов','project-source':'Сначала выберите источник','capital-or-hand':'Недостаточно денег или рука заполнена','office-card':'Нет подходящей свободной карты','office-slot':'Сначала завершите предыдущий уровень','office-action':'Нужен свободный представитель','first-construction':'Первая стройка или расстояние недоступны','office-transit':'Перемещение недоступно'}[r]||r);
 export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery,busy=false,planning=false}){
  const player=state.players[pid],o=ensureOffice(state,pid);
  const docs=officeAvailableCards(state,pid);
@@ -16,7 +16,8 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
  const used=o.leaderUsedRound===state.round;
  const slotsFilled=Object.values(o.assignments).flat(2).filter(Boolean).length;
  const options=busy||planning?[]:officeProjectChoices(state,pid);
- const choice=options.length?'<div class="company-choice" id="companyProjectChoice"><h4>Выбор проекта · руководитель уже использован</h4><p>Один проект по указанной цене. Отказ не возвращает действие лидера.</p><div class="company-projects">'+options.map(c=>'<button type="button" class="company-project-pick" data-company-project="'+esc(c.uid)+'" '+(player.capital<c.price||player.portfolio.length>=G.HAND_LIMIT?'disabled':'')+'><small>'+(c.source==='deck'?'Колода':'Мэрия')+'</small><b>'+esc(G.projectById(c.id).name)+'</b><strong>$'+c.price+'</strong></button>').join('')+'</div><button type="button" class="secondary-btn" data-company-cancel-project>Отказаться</button></div>':'';
+ const source=o.projectChoice?.source;
+ const choice=options.length?'<div class="company-choice" id="companyProjectChoice"><h4>'+(source==='deck'?'Закрытая колода':source==='market'?'Открытый рынок':'Выбор проекта')+' · руководитель уже использован</h4><p>Один проект по указанной цене. Отказ не возвращает действие лидера.</p><div class="company-projects">'+options.map(c=>'<button type="button" class="company-project-pick" data-company-project="'+esc(c.uid)+'" '+(player.capital<c.price||player.portfolio.length>=G.HAND_LIMIT?'disabled':'')+'><small>'+(c.source==='deck'?'Колода':'Мэрия')+'</small><b>'+esc(G.projectById(c.id).name)+'</b><strong>$'+c.price+'</strong></button>').join('')+'</div><button type="button" class="secondary-btn" data-company-cancel-project>Отказаться</button></div>':'';
  let departments='';
  for(const d of OFFICE_DEPARTMENTS){
   const level=officeLevel(state,pid,d.id),current=officeLevel(state,pid,d.id);
@@ -39,6 +40,10 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
   notify(success);refresh();return true;
  }
  function actionForm(key){root.querySelectorAll('.company-action-form').forEach(el=>el.replaceChildren());return root.querySelector('[data-company-form="'+key+'"]');}
+ function projectSourceForm(key){
+  const form=actionForm(key),sources=officeProjectSources(state);
+  form.innerHTML='<p>Выбери источник. После выбора действие лидера расходуется; сменить источник нельзя.</p><button type="button" class="primary-btn" data-company-project-source="market" '+(sources.market?'':'disabled')+'>Открытый рынок · '+sources.market+' проектов</button> <button type="button" class="secondary-btn" data-company-project-source="deck" '+(sources.deck?'':'disabled')+'>Посмотреть '+(sources.deck===1?'1 закрытый проект':sources.deck+' закрытых проекта')+'</button>';
+ }
  function transitForm(key,level){
   const form=actionForm(key),workers=G.availableWorkers(state,pid);
   form.innerHTML='<label>Представитель<select data-transit-worker>'+workers.map(w=>'<option value="'+esc(w.id)+'">#'+w.number+' · '+esc(G.districtById(w.districtId).name)+'</option>').join('')+'</select></label><label>Район назначения<select data-transit-target></select></label><button type="button" class="primary-btn" data-transit-confirm>Переместить · $'+(level===2?1:0)+'</button>';
@@ -69,11 +74,12 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
    const key=b.dataset.companyAction,[dept,l]=key.split(':'),level=+l;
    if(dept==='architecture'&&level===1){
     const r=officeBlindProject(state,pid);finish(r,r.unaffordable?'Проект «'+G.projectById(r.projectId).name+'» стоит $'+r.cost+'; возвращён, лидер использован.':'Получен проект: '+G.projectById(r.projectId)?.name);
-   }else if(dept==='architecture'&&level===2){finish(beginOfficeProjectChoice(state,pid),'Выбери проект из колоды или мэрии');}
+   }else if(dept==='architecture'&&level===2){projectSourceForm(key);}
    else if(dept==='architecture'&&level===3)buildForm(key);
    else if(dept==='dispatch'&&level<=2)transitForm(key,level);
    else if(dept==='dispatch'&&level===3)startDelivery(pid);
-  }else if(b.dataset.companyProject){const r=finishOfficeProjectChoice(state,pid,b.dataset.companyProject);finish(r,r.ok?'Получен проект: '+G.projectById(r.projectId).name:'');}
+  }else if(b.dataset.companyProjectSource){if(finish(beginOfficeProjectChoice(state,pid,b.dataset.companyProjectSource),'Выбери один проект из выбранного источника'))root.querySelector('#companyProjectChoice')?.scrollIntoView({block:'nearest'});}
+  else if(b.dataset.companyProject){const r=finishOfficeProjectChoice(state,pid,b.dataset.companyProject);finish(r,r.ok?'Получен проект: '+G.projectById(r.projectId).name:'');}
   else if(b.hasAttribute('data-company-cancel-project'))finish(cancelOfficeProjectChoice(state,pid),'Выбор закрыт, лидер использован');
  };
 }

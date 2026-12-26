@@ -1,4 +1,4 @@
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=1';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=4';
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
 import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
@@ -3684,7 +3684,7 @@ export function setLandValue(state,districtId,value){
 }
 
 // Once per completed City Hall session: age the cards that actually went to
-// tender, then expose the next row. Office purchases do not draw replacements.
+// tender, then expose the next row. Office purchases only refill vacancies.
 export function refreshProjectMarketAfterTenders(state){
   if(!['development','crime-assessment'].includes(state.phase)||state.finished||
      state.projectMarketRefreshedRound===state.round)return false;
@@ -3709,23 +3709,36 @@ export function refreshProjectMarketAfterTenders(state){
   return true;
 }
 
-// Old OFFICE 1/2 saves mid-year still contain the already-resolved tender row.
-// Never invalidate a currently open leader choice; migrate after its resolution.
+// Refill only empty/sold slots, without ageing, reordering or resetting prices.
+export function refillProjectMarketVacancies(state){
+  let changed=false;
+  state.market=Array.from({length:5},(_,i)=>{
+    const m=state.market[i];
+    if(m&&!m.sold)return m;
+    const next=state.deck.length?emptyMarketCard(state.deck.shift()):null;
+    if(m||next)changed=true;
+    return next;
+  });
+  if(changed&&!state.market.some(m=>m?.uid===state.selectedMarketUid)){
+    const first=state.market.find(Boolean);
+    state.selectedMarketUid=first?.uid||null;
+    state.selectedProjectId=first?.id||null;
+  }
+  return changed;
+}
+// Preserve an already exposed choice from an older save until it is resolved.
 export function ensureProjectMarketPreview(state){
-  if(state.projectMarketRefreshedRound===state.round||state.phase!=='development')return false;
+  if(state.phase!=='development')return false;
   if(state.players.some(p=>p.office?.projectChoice?.key===currentDeliveryKey(state,p.id)&&
        state.developmentPlayer===p.id&&!state.developmentComplete))return false;
+  if(state.projectMarketRefreshedRound===state.round)return refillProjectMarketVacancies(state);
   return refreshProjectMarketAfterTenders(state);
 }
 
 function finishYearTransition(state,{rng=Math.random}={}){
   if(state.projectMarketRefreshedRound===state.round){
-    // Preserve every advertised unsold project and its price/position. Fill
-    // only vacancies (including office sales), without ageing a second time.
-    state.market=Array.from({length:5},(_,i)=>{
-      const m=state.market[i];
-      return m&&!m.sold?m:state.deck.length?emptyMarketCard(state.deck.shift()):null;
-    });
+    // Normally the row is already full; compatibility with older saves.
+    refillProjectMarketVacancies(state);
   }else{
     // Compatibility: a legacy save already in upkeep completed its old
     // year-end ageing before migration. Refill that old survivor row once.

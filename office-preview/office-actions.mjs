@@ -1,10 +1,10 @@
-import * as G from './game-core.js?v=office-market3';
+import * as G from './game-core.js?v=office-market4';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel} from './office-state.mjs?v=1';
+import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel} from './office-state.mjs?v=4';
 const bad=reason=>({ok:false,reason});
 const ready=(s,p,d,l)=>G.canUseFreeAction(s,p)&&officeLeaderReady(s,p,d,l);
 const canBuy=(s,p)=>s.players[p]?.portfolio.length<G.HAND_LIMIT;
-const deckOptions=s=>(s.deck||[]).slice(0,5).map(c=>({...c,source:'deck',price:G.projectById(c.id)?.open})).filter(c=>Number.isFinite(c.price));
+const deckOptions=(s,n=2)=>(s.deck||[]).slice(0,n).map(c=>({...c,source:'deck',price:G.projectById(c.id)?.open})).filter(c=>Number.isFinite(c.price));
 const marketOptions=s=>(s.market||[]).filter(m=>m&&!m.sold&&G.projectById(m.id)).map(c=>({...c,source:'market',price:G.openingPrice(c)}));
 function buyProject(s,p,option){
  const player=s.players[p];
@@ -17,6 +17,7 @@ function buyProject(s,p,option){
   const c=s.market.find(c=>c?.uid===option.uid&&!c.sold);
   if(!c)return bad('project-unavailable');
   c.sold=true;c.result={player:p,price:option.price,reason:'Архитектурное бюро'};
+  if(s.projectMarketRefreshedRound===s.round)G.refillProjectMarketVacancies(s);
  }
  player.capital-=option.price;player.portfolio.push(option.id);
  G.logEvent(s,player.name+': архитектурное бюро получает проект «'+G.projectById(option.id).name+'» за $'+option.price+'.','good');
@@ -34,30 +35,34 @@ export function officeBlindProject(s,p){
  }
  return buyProject(s,p,card);
 }
-export function beginOfficeProjectChoice(s,p){
+export function officeProjectSources(s){return {market:marketOptions(s).length,deck:Math.min(2,s.deck?.length||0)};}
+export function beginOfficeProjectChoice(s,p,source){
  if(!ready(s,p,'architecture',2))return bad('office-leader-unavailable');
  if(!canBuy(s,p))return bad('hand-limit');
- const options=[...deckOptions(s),...marketOptions(s)];if(!options.length)return bad('empty-market');
+ if(!['market','deck'].includes(source))return bad('project-source');
+ const options=source==='deck'?deckOptions(s):marketOptions(s);if(!options.length)return bad('empty-market');
  spendOfficeLeader(s,p,'architecture',2);
- ensureOffice(s,p).projectChoice={key:G.currentDeliveryKey(s,p),uids:options.map(c=>c.uid)};
- G.logEvent(s,s.players[p].name+': руководитель изучает проекты архитектурного бюро.','accent');
+ ensureOffice(s,p).projectChoice={key:G.currentDeliveryKey(s,p),source,uids:options.map(c=>c.uid)};
+ G.logEvent(s,s.players[p].name+': руководитель выбирает '+(source==='deck'?'закрытую колоду (до двух проектов)':'открытый рынок')+' архитектурного бюро.','accent');
  return {ok:true};
 }
 export function officeProjectChoices(s,p){
  const pending=s.players[p]?.office?.projectChoice;
  if(!pending||!G.canUseFreeAction(s,p)||pending.key!==G.currentDeliveryKey(s,p))return [];
- return [...deckOptions(s),...marketOptions(s)].filter(c=>pending.uids.includes(c.uid));
+ // Old OFFICE 3 saves may already have exposed five deck cards and the market.
+ const options=pending.source==='deck'?deckOptions(s):pending.source==='market'?marketOptions(s):[...deckOptions(s,5),...marketOptions(s)];
+ return options.filter(c=>pending.uids.includes(c.uid));
 }
 export function finishOfficeProjectChoice(s,p,uid){
  const option=officeProjectChoices(s,p).find(c=>c.uid===uid);
  if(!option)return bad('project-unavailable');
  const r=buyProject(s,p,option);
- if(r.ok)delete ensureOffice(s,p).projectChoice;
+ if(r.ok){delete ensureOffice(s,p).projectChoice;G.ensureProjectMarketPreview(s);}
  return r;
 }
 export function cancelOfficeProjectChoice(s,p){
  if(!offIceActiveChoice(s,p))return bad('office-turn');
- delete ensureOffice(s,p).projectChoice;return {ok:true};
+ delete ensureOffice(s,p).projectChoice;G.ensureProjectMarketPreview(s);return {ok:true};
 }
 function offIceActiveChoice(s,p){return G.canUseFreeAction(s,p)&&s.players[p]?.office?.projectChoice?.key===G.currentDeliveryKey(s,p);}
 export function officeTransitTargets(s,p,workerId,level){
