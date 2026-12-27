@@ -1,4 +1,4 @@
-import {DISTRICTS,districtNeighbors,districtRisk,createInitialState,fireServiceProtection,researchCardState} from './game-core.js?v=factory11';
+import {DISTRICTS,districtNeighbors,districtRisk,createInitialState,fireServiceProtection,researchCardState} from './game-core.js?v=factory12';
 import {RESEARCH_CARDS} from './research-cards.js';
 
 // A separate Phase II laboratory: it does not change Phase I state or saves.

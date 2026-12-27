@@ -3,12 +3,12 @@
 import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseStorageCapacity,warehouseInventory,
  industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryDisplayInventory,breadInventory,beerInventory,pinkInventory,pinkProducerInfo,pinkProducerCapacity,
  goodsBuyerCapacity,goodsBuyerUsed,contrabandSourceCapacity,contrabandInventory,canneryIncomeBonus,
- herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=factory11';
-import {createTileView} from './physical-tile-view.js?v=factory11';
-import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=factory11';
+ herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=factory12';
+import {createTileView} from './physical-tile-view.js?v=factory12';
+import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=factory12';
 import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
 import {usesE614,E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {renderPhysicalTile} from './physical-tile-renderer.js?v=factory11';
+import {renderPhysicalTile} from './physical-tile-renderer.js?v=factory12';
 import {shapeVertices,OWNERS} from './physical-map-geometry.js';
 const MAIN_ACTIONS=new Set(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice']);
 const OWNER_BY_KEY=Object.freeze({blue:0,red:1,green:2,purple:3,yellow:4});

@@ -1,6 +1,6 @@
 {
-  "version": "OFFICE 11",
-  "entry": "map-first-game.html?office=11",
-  "base": "9cc8d943a1fe4874a0069e6d774e7cf85718cd1b",
+  "version": "OFFICE 12",
+  "entry": "map-first-game.html?office=12",
+  "base": "ede21af2b70b8cd5370b5e1ca409a5ae54a0c174",
   "storage": "sf1906_office_preview_v1"
 }
