@@ -488,3 +488,38 @@ body.map-first-city .map-first-actions #deliveryPanel.active{padding:3px!importa
 body.map-first-city .map-first-build-risk .risk-preview-box{margin:0!important;padding:4px!important}
 body.map-first-city .map-first-build-risk .risk-preview-title{font-size:10px!important}
 body.map-first-city .map-first-context-top .focused-object-detail{padding:5px!important}
+
+/* Office 7: persistent newspaper shortcut; same original newspaper sheet. */
+.newspaper-top-btn{display:grid;place-items:center;flex-shrink:0}
+.newspaper-top-btn svg{display:block;pointer-events:none}
+.annual-news-dialog{box-sizing:border-box;width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:0;border:2px solid #816d4a;border-radius:12px;background:#efe3cb;color:#30251a;overflow:hidden;box-shadow:0 20px 70px #0007}
+.annual-news-dialog::backdrop{background:#141c20a6}
+.annual-news-paper{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.annual-news-masthead{padding:10px 12px;text-align:center;background:#e1d0ad;border-bottom:3px double #806744;flex:none}
+.annual-news-masthead small{display:block;font-size:10px;font-weight:900;letter-spacing:.1em;color:#6b563d}
+.annual-news-masthead strong{display:block;font:800 clamp(19px,5vw,27px) Georgia,serif;margin-top:3px}
+.annual-news-body{padding:13px 15px;overflow:auto;min-height:0;overscroll-behavior:contain}
+.annual-news-category{text-transform:uppercase;font-size:10px;letter-spacing:.12em;font-weight:900;color:#795f3f}
+.annual-news-body h2{font:800 clamp(20px,5vw,27px)/1.15 Georgia,serif;text-align:center;margin:8px 0 11px;padding:8px 0;border-block:1px solid #8e7650}
+.annual-news-article{font:15px/1.45 Georgia,serif;margin:0 0 12px}
+.annual-news-effect{background:#fff6e2;padding:11px;border:1px solid #bba37d;border-left:4px solid #98663b;border-radius:6px;display:grid;gap:6px}
+.annual-news-effect b{font-size:10px;letter-spacing:.08em;color:#795133}
+.annual-news-effect span{font-size:14px;line-height:1.35;font-weight:700}
+.annual-news-footer{padding:8px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;background:#e1d0ad;border-top:1px solid #bba37d}
+.annual-news-footer button{min-height:44px}
+@media(max-width:640px),(max-height:500px) and (max-width:960px){
+ body.physical-e614 .top-actions{gap:3px!important}
+ body.physical-e614 .top-actions .icon-btn,body.map-first-city .top-actions .icon-btn{width:39px!important;height:39px!important;flex:0 0 39px;font-size:17px!important}
+ body.physical-e614 .brand-line{overflow:hidden}
+ body.physical-e614 .brand-line h1{font-size:16px!important;text-overflow:ellipsis;overflow:hidden}
+ body.physical-e614 .brand-line .version-badge{font-size:9px!important;flex:none}
+ body.map-first-city .round-hud .phase strong{font-size:12px!important}
+}
+@media(max-width:355px){
+ body.physical-e614 .brand-line .version-badge{display:none!important}
+ body.physical-e614 .top-actions .icon-btn,body.map-first-city .top-actions .icon-btn{width:35px!important;height:38px!important;flex-basis:35px}
+}
+@media(orientation:landscape) and (min-width:630px) and (max-width:960px) and (max-height:500px){
+ body.map-first-city .map-first-hud .topbar{flex-basis:clamp(267px,36vw,334px)!important}
+ .annual-news-masthead{padding:4px 12px}.annual-news-body{padding:8px 12px}
+}

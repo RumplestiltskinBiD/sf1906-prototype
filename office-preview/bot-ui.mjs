@@ -21,7 +21,7 @@ export function decisionOwner(s){
  return null;
 }
 const names={officeAssign:'развивает отдел',officeProject:'работает с проектами через бюро',officeTransit:'организует поездку руководителем',revealStarterDraft:'открывает стартовые проекты',toggleStarterDraftCard:'выбирает проект',confirmStarterDraft:'подтверждает стартовые проекты',claimProject:'подаёт заявку',passDeclaration:'заканчивает заявки',submitBid:'делает ставку',selectWorker:'выбирает представителя',beginConstruction:'начинает стройку',executeDelivery:'организует доставку',moveWorker:'перемещает представителя',endActivation:'завершает ход',fundResearch:'финансирует исследование',claimCityGoal:'берёт цель',beginBidding:'начинаются торги',resolveTenders:'подводятся итоги торгов',cleanupMarket:'завершение года',activateBakery:'активирует пекарню',resolveBakeryReward:'выбирает награду артели',useAdvertisingAgency:'заказывает рекламу',takeBankLoan:'берёт кредит'};
-export function setupBotUI({getState,render,beforeAction,afterAction}){
+export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=>false}){
  let config;
  try{config=JSON.parse(localStorage.getItem(CONFIG)||'null')}catch{}
  let roles=valid(config?.roles)?config.roles:DEFAULT.slice();
@@ -38,7 +38,8 @@ export function setupBotUI({getState,render,beforeAction,afterAction}){
  document.body.append(status);
  const $=id=>document.getElementById(id);
  const controlled=()=>roles.flatMap((r,i)=>r==='human'?[]:[i]);
- const controlsDecision=s=>!paused&&(controlled().includes(decisionOwner(s))||(decisionOwner(s)==null&&controlled().length===3&&!s.finished));
+ const automaticOnly=()=>!paused&&controlled().length===3;
+ const controlsDecision=s=>!blocked()&&!paused&&(controlled().includes(decisionOwner(s))||(decisionOwner(s)==null&&controlled().length===3&&!s.finished));
  function paint(){
    const s=getState(),owner=decisionOwner(s);
    button.title=paused?'Боты: пауза / настройки':'Боты: '+(controlsDecision(s)?'выполняют ход':'ожидание человека');
@@ -103,5 +104,5 @@ export function setupBotUI({getState,render,beforeAction,afterAction}){
  }
  if(!valid(config?.roles))open();
  else note='Сохранение загружено. Нажмите 🤖, чтобы продолжить автоматические ходы.';
- return {refresh,pause,controlsDecision};
+ return {refresh,pause,controlsDecision,automaticOnly};
 }

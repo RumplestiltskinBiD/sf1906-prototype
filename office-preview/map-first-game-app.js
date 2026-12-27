@@ -1,10 +1,11 @@
+import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
 import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=1';
 import {renderCompanyOffice} from './office-ui.mjs?v=tablet6';
 import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=4';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
 import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=market5';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=2';
-import {setupBotUI} from './bot-ui.mjs?v=market5';
+import {setupBotUI} from './bot-ui.mjs?v=news7';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
@@ -63,9 +64,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 1';
+  document.title='Эпицентр · Офис 7';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 6';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 7';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -83,6 +84,7 @@ let overviewPlayerId=null;
 let focusedConstructionId=null;
 let riskViewActive=false;
 let newsSheetOpen=false;
+let newsAnnouncementReading=false;
 let newsArchiveIndex=null;
 let newsMapVisible=false;
 let newsEmergencyMode=false;
@@ -136,7 +138,7 @@ function retireStreetcarCardsInSave(parsed){
   }
   return newMarketSlots.size;
 }
-function freshGameState(){return createInitialState({boundedDistrictRisks:PHYSICAL_PLAYTEST,physicalLayout:E614_MODE?E614_LAYOUT_ID:null});}
+function freshGameState(){const s=createInitialState({boundedDistrictRisks:PHYSICAL_PLAYTEST,physicalLayout:E614_MODE?E614_LAYOUT_ID:null});s.uiNewsAnnouncementRound=0;return s;}
 function validateBoundedSave(parsed){
   if(parsed.districtRiskModel!=='bounded-v1')throw new Error('Unsupported playtest save model');
   const ids=Object.keys(parsed.districts||{});
@@ -656,7 +658,7 @@ if(!['0.22','0.23','0.24','0.25','0.28','0.30a','0.43a','0.43b','0.44'].includes
 ensureResearchState(parsed);
 ensureNewspaper(parsed);
 ensureProjectMarketPreview(parsed);
-return parsed;
+return initializeNewsAnnouncement(parsed);
 }
 function isMobile(){return window.matchMedia('(max-width:640px), (max-height:500px) and (max-width:960px)').matches;}
 function closeMobileContext(){mobileContextOpen=false;syncMobileContext();}
@@ -668,7 +670,7 @@ document.body.classList.toggle('context-open',open);
 function gameplayFingerprint(source){
 const {
 view,selectedDistrictId,selectedProjectId,selectedMarketUid,
-pendingConstruction,pendingWorkerAction,activeWorkerId,e614WorkerPositions,
+pendingConstruction,pendingWorkerAction,activeWorkerId,e614WorkerPositions,uiNewsAnnouncementRound,
 ...gameplay
 }=source||{};
 return JSON.stringify(gameplay);
@@ -714,6 +716,8 @@ const snapshot=undoHistory.pop();
 undoApplying=true;
 const restored=JSON.parse(snapshot);
 if(PHYSICAL_PLAYTEST)validateBoundedSave(restored);
+// An announcement already presented this year is UI metadata, not an undoable move.
+if(restored.round===state.round)restored.uiNewsAnnouncementRound=Math.max(restored.uiNewsAnnouncementRound||0,state.uiNewsAnnouncementRound||0);
 state=restored;
 deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;
 mobileContextOpen=false;pendingBidReveal=false;
@@ -1724,16 +1728,33 @@ function newsArchiveText(report){
       (e.actual>0?'+':'')+e.actual+' '+(report.cardId==='E05'?'Влияние/ПО/$':'ед.'));
   }).join('\n');
 }
+// New issues are announced once at the entrance to City Hall, not at every
+// player's declaration, and are unrelated to resolution of the event itself.
+function maybeAnnounceNewspaper(){
+  const issue=activeNewspaper(state),dialog=$('#annualNewsDialog');
+  if(!annualNewsDue(state,issue)||$('#botSetup')?.open||dialog.open)return;
+  state.uiNewsAnnouncementRound=state.round;
+  // Fully automated games must still run unattended.
+  if(botUI.automaticOnly())return;
+  $('#annualNewsYear').textContent=String(1899+state.round);
+  $('#annualNewsCategory').textContent=issue.category;
+  $('#annualNewsTitle').textContent=issue.title;
+  $('#annualNewsArticle').textContent=issue.article||'';
+  $('#annualNewsEffect').textContent=newspaperEffectShort(issue);
+  dialog.showModal();
+}
 function openNewspaper(index=null){
   newsArchiveIndex=index;newsSheetOpen=true;
   renderNewspaper();
   $('#newsCloseBtn')?.focus();
 }
 function closeNewspaper(){
+  const wasAnnouncement=newsAnnouncementReading;newsAnnouncementReading=false;
   newsSheetOpen=false;newsArchiveIndex=null;
   $('#newsSheet').hidden=true;$('#newsBackdrop').hidden=true;
   document.body.classList.remove('news-sheet-open');
-  (isMobile()?$('#callBuildingNode'):$('#newsOpenBtn'))?.focus();
+  $('#newsTopBtn')?.focus();
+  if(wasAnnouncement)botUI.refresh();
 }
 function startNewsEmergency(){
   const news=activeNewspaper(state);
@@ -3126,6 +3147,7 @@ mapFirstShell?.setCity(state.view==='city');
 const oldPanelScroll=mapFirstShell?.scroll.scrollTop;
 if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
 ensureProjectMarketPreview(state);
+maybeAnnounceNewspaper();
 saveState();
 renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
 if(mapFirstShell){renderMapFirstActions();mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft,{busy:!!(state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft||mapFirstSite?.chooseProject||mapFirstSite?.plotSlot&&!mapFirstSite?.source)});}
@@ -5321,7 +5343,7 @@ $$('[data-land]').forEach(b=>b.onclick=()=>{const id=b.dataset.land;setLandValue
 }
 function openDrawer(id){closeMobileContext();closeDrawers();if(id==='officeDrawer')resetOfficeTablet();document.body.classList.add('drawer-open');$('#drawerBackdrop').classList.add('open');$('#'+id).classList.add('open');}
 function closeDrawers(){const researchWasOpen=$('#researchDrawer')?.classList.contains('open');document.body.classList.remove('drawer-open');$('#drawerBackdrop').classList.remove('open');$$('.drawer').forEach(d=>d.classList.remove('open'));if(researchWasOpen)$('#researchBtn')?.focus();}
-function newGame(){if(!confirm(MAP_FIRST_MODE?'Начать новую офисную партию? Исходный BOT 2 останется без изменений.':PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsArchiveIndex=null;upkeepSelectedConstructionId=null;botUI?.pause('Новая партия');state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
+function newGame(){if(!confirm(MAP_FIRST_MODE?'Начать новую офисную партию? Исходный BOT 2 останется без изменений.':PHYSICAL_PLAYTEST?'Начать новый физический плейтест? Обычная партия не изменится.':'Начать новую тестовую партию?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsAnnouncementReading=false;newsArchiveIndex=null;$('#annualNewsDialog')?.close();upkeepSelectedConstructionId=null;botUI?.pause('Новая партия');state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.nav-btn[data-view]').forEach(b=>b.onclick=()=>{mobileContextOpen=false;state.view=b.dataset.view;render();});
 $('#officeBtn').onclick=()=>{if(state.phase==='draft'){openDraftOffice();return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
@@ -5330,6 +5352,10 @@ $('#researchOfficeBack').onclick=()=>{openDrawer('officeDrawer');renderOffice();
 $('#logBtn').onclick=()=>openDrawer('logDrawer');
 $('#settingsBtn').onclick=()=>openDrawer('settingsDrawer');
 $('#newsOpenBtn').onclick=()=>openNewspaper();
+$('#newsTopBtn').onclick=()=>openNewspaper();
+$('#annualNewsContinue').onclick=()=>$('#annualNewsDialog').close();
+$('#annualNewsRead').onclick=()=>{newsAnnouncementReading=true;$('#annualNewsDialog').close();openNewspaper();};
+$('#annualNewsDialog').addEventListener('close',()=>botUI.refresh());
 $('#newsCloseBtn').onclick=closeNewspaper;
 $('#newsBackdrop').onclick=closeNewspaper;
 $('#newsMapBtn').onclick=toggleNewspaperMap;
@@ -5424,6 +5450,7 @@ if(MAP_FIRST_MODE){
 }
 const botUI=setupBotUI({
   getState:()=>state,
+  blocked:()=>$('#annualNewsDialog').open||newsAnnouncementReading,
   render,
   beforeAction:()=>{
     deliveryDraft=null;fireActionDraft=null;justiceDraft=null;researchSourceDraft=null;
