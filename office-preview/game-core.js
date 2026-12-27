@@ -18,15 +18,17 @@ export const FARM_CARGO = 'FarmProduce';
 export const FARM_PROJECT_ID='family_farm';
 export const LIVERY_STABLE_ID='livery_stable';
 export const LUMBER_YARD_ID='lumber_yard';
+export const COASTAL_RESORT_ID='coastal_resort';
+export const RESORT_FREE_LAND_DISTRICTS=Object.freeze(['marina','northbeach']);
 export const RICHMOND_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond']);
 export const FARM_STOCK_CAPACITY=2;
 export const FARM_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond','innersunset','sunset']);
-// Only registered legal trade goods are accepted by the four shared-capacity buyers.
+// Only registered legal trade goods are accepted by the shared-capacity buyers.
 export const PINK_GOODS = Object.freeze([BEER_CARGO,BREAD_CARGO,FARM_CARGO]);
 export const BREAD_FACTORY_ID='steam_bakery';
 export const BREAD_FACTORY_OUTPUTS=Object.freeze([2,4]);
 // All completed copies have their own shared yearly sale capacity across pink goods.
-export const GOODS_BUYER_CAPACITIES = Object.freeze({wholesale_market:3,shops:1,club:2,pub:2});
+export const GOODS_BUYER_CAPACITIES = Object.freeze({wholesale_market:3,shops:1,club:2,pub:2,[COASTAL_RESORT_ID]:2});
 export const BREWERY_STOCK_CAPACITY = 2;
 export const BEER_CARRIER_PAYMENT = 3;
 // One common pink-goods payout, regardless of which factory made the cube.
@@ -372,6 +374,7 @@ export function applyF03PortFire(state,{rng=Math.random}={}){
 }
 
 export const PROJECTS = [
+  {prestige:2,income:2,id:COASTAL_RESORT_ID,types:['Бизнес','Общественное'],risk:{earthquake:0,fire:1},name:'Курортный комплекс',type:'Бизнес / Общественное',open:4,materials:['Lumber','Masonry','Steel'],freeLandDistricts:RESORT_FREE_LAND_DISTRICTS,requires:'Земля $0 в Marina и North Beach · в остальных районах обычная цена',effect:'Доход +$2/год · приём 2 розовых товаров/год · земля $0 в Marina и North Beach',benefit:'Купальни, отдых и ресторан · обычный приём 2 розовых товаров в год',actionName:'—',actionText:'Принимает любые розовые товары по общему лимиту 2 в год. Обычные выплаты $3/$1/$1. Отдельная ячейка рабочего не требуется.',limits:'Не ограничен районом. Земля бесплатно в Marina и North Beach; сохранённый контракт Строительного бюро не тратится. В остальных районах обычные правила.'},
   {prestige:1,income:1,id:LUMBER_YARD_ID,types:['Торговое'],risk:{earthquake:0,fire:1},name:'Лесоторговая компания',type:'Коммерция',open:3,materials:['Lumber','Masonry','Steel'],allowedDistricts:RICHMOND_DISTRICTS,requires:'Только Inner/Outer Richmond',supply:Object.freeze({resource:'Lumber',unitPrice:3,unlimited:true}),effect:'Доход +$1/год · древесина без ограничения по $3 за единицу для всех',benefit:'Неограниченная закупка Lumber по $3/шт. (обычные ценовые модификаторы). Без комиссий владельцу.',actionName:'—',actionText:'Любой игрок покупает древесину здесь по обычным правилам доставки. Не требуется представитель. Владелец получает только годовой доход.',limits:'Только Inner/Outer Richmond. Цена базовая $3, в том числе для владельца; запас не исчерпывается. Обычная Procurement и глобальные цены действуют.'},
   {prestige:0,income:2,id:LIVERY_STABLE_ID,types:['Промышленное','Торговое'],risk:{earthquake:0,fire:1},name:'Конный двор',type:'Промышленность / Торговля',open:4,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · П+1 · бесплатное пересечение границ района',benefit:'Любой перевозчик бесплатно въезжает в район и выезжает из него.',actionName:'—',actionText:'При любой грузовой доставке любое пересечение границы района с завершённым конным двором стоит $0. Не требуется представитель. Нет выплат за рейсы.',limits:'Только четыре района Richmond/Sunset. Эффект не суммируется и не отменяет найм, материалы, допогрузки, выкуп, забастовки или выезды городских служб.'},
   {prestige:1,income:2,id:FARM_PROJECT_ID,types:['Жилое','Промышленное'],risk:{earthquake:0,fire:1},name:'Семейное фермерское хозяйство',type:'Жильё / Промышленность',open:3,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · 2 розовых товара/год · П+1',benefit:'Молоко, яйца, мясо и другая сельскохозяйственная продукция · обычные выплаты розовых товаров $3/$1/$1',actionName:'Фермерская торговля',actionText:'Сразу после завершения и в начале года запас до 2 розовых товаров; любой игрок доставляет их обычному получателю розовых товаров по общему лимиту.',limits:'Только четыре района Richmond/Sunset. Запас ежегодно обновляется до 2, не накапливается и не хранится на строительных складах. Нет штрафа за остаток.'},
@@ -499,6 +502,7 @@ export function shuffle(items, rng=Math.random){
 // General costs, yearly action-space occupancy, suspicion/sanctions and delivery
 // are in the common rules, not repeated in each project description.
 const E614_CARD_COPY=Object.freeze({
+ [COASTAL_RESORT_ID]:{r:'Земля $0 · Marina / North Beach',b:'Принимает 2 розовых товара/год. Доход $2.'},
  [LUMBER_YARD_ID]:{r:'Inner / Outer Richmond',b:'Древесина без ограничения, базовая цена $3 за кубик для всех. Доход $1.'},
  [LIVERY_STABLE_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Въезд и выезд для всех перевозчиков $0. Доход $2.'},
  [FARM_PROJECT_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Выпуск: до 2 розовых товаров в год. +$1 за проданный кубик.'},
@@ -2199,7 +2203,9 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
   // E05 pays BOTH the land and the standard project fee, but does not buy
   // building materials, move workers, or consume a saved Bureau contract.
   const e05Subsidy=isE05CivicSubsidy(state,projectId);
-  const districtLandWaived=!!(project?.freeLandDistrict&&project.freeLandDistrict===districtId&&ds);
+  // OFFICE 16: a concession may cover several named districts; the existing
+  // single-district pharmacy exemption continues to use the same price path.
+  const districtLandWaived=!!(ds&&(project?.freeLandDistrict===districtId||project?.freeLandDistricts?.includes(districtId)));
   const bureauDiscountAvailable=!districtLandWaived&&!e05Subsidy&&!replacing&&player&&ds&&(player.bureauContracts||0)>0&&ds.landValue>0?Math.min(usesE614(state)?ds.landValue:BUREAU_LAND_DISCOUNT,ds.landValue):0;
   const bureauDiscount=useBureauContract?bureauDiscountAvailable:0;
   const landCost=ds?(e05Subsidy||replacing||districtLandWaived?0:Math.max(0,ds.landValue-bureauDiscount)):0;
@@ -2265,7 +2271,7 @@ export function beginConstruction(state,playerId,projectId,districtId,{redevelop
   if(check.bureauDiscount>0)player.bureauContracts=Math.max(0,(player.bureauContracts||0)-1);
   state.pendingConstruction=null;
   state.selectedDistrictId=districtId;
-  const discountText=check.e05Subsidy?' (E05: город оплачивает землю и оформление)':check.districtLandWaived?' (связи в Chinatown: земля бесплатно)':check.bureauDiscount>0?(usesE614(state)?' (контракт бюро)':` (Construction Contract −${check.bureauDiscount})`):'';
+  const discountText=check.e05Subsidy?' (E05: город оплачивает землю и оформление)':check.districtLandWaived?(projectId==='chinese_herbal_pharmacy'?' (связи в Chinatown: земля бесплатно)': ' (льгота: земля бесплатно)'):check.bureauDiscount>0?(usesE614(state)?' (контракт бюро)':` (Construction Contract −${check.bureauDiscount})`):'';
   logEvent(state,`${player.name} ${former?'перестраивает пансион в':'начал строительство'} «${projectById(projectId).name}» в ${districtById(districtId).name}: земля $${check.landCost}${discountText}${check.standardFee?' + стандартный проект $'+check.standardFee:''}${former?', повторно использовано Lumber ×'+check.redeemedLumber:''}.${workerMovementText(consumed)}`,'good');
   const completedImmediately=!!(former&&completeConstruction(state,construction).ok);
   return {ok:true,construction,cost:check.cost,landCost:check.landCost,standardFee:check.standardFee,bureauDiscount:check.bureauDiscount,e05Subsidy:check.e05Subsidy,worker:consumed.worker,redevelopment:!!former,redeemedLumber:check.redeemedLumber||0,completedImmediately};

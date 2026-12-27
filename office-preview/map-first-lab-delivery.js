@@ -1,7 +1,7 @@
 // UI-only delivery draft for the isolated UX lab. All final costs, route,
 // capacity, target legality and effects use the existing game-core functions.
-import {LOGISTICS_NODES,materialSuppliers,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=coast15';
-import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=coast15';
+import {LOGISTICS_NODES,materialSuppliers,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=resort16';
+import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=resort16';
 const TYPES=['Lumber','Masonry','Steel'];
 const labels={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь'};
 const short={Lumber:'Д',Masonry:'К',Steel:'С'};

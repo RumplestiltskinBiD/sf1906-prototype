@@ -1,9 +1,9 @@
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=coast15';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=resort16';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=4';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=coast15';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=resort16';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=coast15';
+import * as G from './game-core.js?v=resort16';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -92,7 +92,7 @@ function projectValue(s,id,style='economist',pid=null,planner=null){
  const producers=completed(s).filter(c=>G.pinkProducerInfo(c.projectId));
  const buyers=completed(s).filter(c=>G.goodsBuyerCapacity(c.projectId)>0);
  const tradeWeight=style==='economist'?1.5:1;
- const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.LUMBER_YARD_ID]:3,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
+ const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.LUMBER_YARD_ID]:3,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,[G.COASTAL_RESORT_ID]:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
  const late=s.round>=5?1.5:0;
  const safeSites=planner&&pid!==null?plausibleDistricts(s,pid,id):[];
  const preparation=safeSites.length?Math.max(...safeSites.map(d=>planner.project(id,d).score))*.35:0;
@@ -219,7 +219,8 @@ function chooseMain(s,p,style,planner=null){
    const westTargets=s.round<6&&player.capital>=8?[...new Set(player.portfolio.flatMap(id=>[G.FARM_PROJECT_ID,G.LIVERY_STABLE_ID,G.LUMBER_YARD_ID].includes(id)?G.projectById(id).allowedDistricts:[]))].filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
    const coastalTarget=activeGoals(s,p).some(g=>g.id===G.COASTAL_GOAL_ID)?
      G.COASTAL_GOAL_DISTRICTS.filter(id=>!own(s,p).some(c=>c.status==='complete'&&c.districtId===id)&&G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
-   const destinations=[...new Set([...westTargets,...coastalTarget])];
+   const resortTargets=s.round<6&&player.capital>=8&&player.portfolio.includes(G.COASTAL_RESORT_ID)?G.RESORT_FREE_LAND_DISTRICTS.filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
+   const destinations=[...new Set([...westTargets,...coastalTarget,...resortTargets])];
    const travelDistance=(from)=>Math.min(99,...destinations.map(id=>(route(from,id)?.length??100)-1));const farmMove=destinations.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
    const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2)+(planner?planner.movement(d):0),'moveWorker',[p,d]);
   }
