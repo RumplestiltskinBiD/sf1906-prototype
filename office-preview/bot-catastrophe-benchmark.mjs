@@ -1,7 +1,7 @@
 // Run: node office-preview/bot-catastrophe-benchmark.mjs [number of seeds]
 // Default 12 paired six-year tests, $20 starting cash and base income +$2
 // debug adjustment (total $5 before buildings). No game/save writes.
-import {simulate} from './bot.mjs?v=fishery18';
+import {simulate} from './bot.mjs?v=regional19';
 import {catastropheForecast} from './bot-catastrophe.mjs?v=fishery18';
 const n=Math.max(1,Math.min(100,Number(process.argv[2])||12));
 const rows=[];

@@ -1,3 +1,4 @@
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=regional19';
 import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=fishery18';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=4';
 import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=fishery18';
@@ -66,7 +67,10 @@ function chooseGoal(s,p){
   const goal=G.cityGoalById(g.id),evaluation=G.cityGoalEvaluation(s,p,g.id);
   let score=-1;
   if(evaluation.complete)score=20+goal.reward.prestige+goal.reward.capital*.3;
-  else if(!unfinished.length&&s.round<=5&&player.capital>=8){
+  else if(!unfinished.length&&s.round<=5&&player.capital>=8&&REGIONAL_GOAL_IDS.includes(g.id)){
+   const plan=regionalGoalPlan(s,p,g.id,{allowMarket:true});
+   if(plan&&plan.score>0)score=plan.score;
+  }else if(!unfinished.length&&s.round<=5&&player.capital>=8){
    // Take a realistic promise, not a random one: require a legal-looking
    // completion in the hand or a standard public service. Two-site plans are
    // allowed earlier only, and use distinct cards/sites.
@@ -169,6 +173,25 @@ function chooseMain(s,p,style,planner=null){
  const player=s.players[p];let best=null;
  function consider(worker,score,method,args){if(!best||score>best.score)best={worker,score,method,args}}
  const open=own(s,p).filter(c=>c.status==='under-construction');
+ const regional=activeGoals(s,p).filter(g=>REGIONAL_GOAL_IDS.includes(g.id)).map(g=>regionalGoalPlan(s,p,g.id)).filter(Boolean);
+ const investments=regionalInvestmentPlans(s,p);
+ const activeTarget=regional.flatMap(plan=>plan.steps.filter(t=>t.kind!=='pending').map(t=>({...t,plan})));
+ const regionalPriority=(id,d)=>Math.max(0,...activeTarget.filter(t=>t.district===d&&t.id===id).map(t=>Math.min(8,(G.cityGoalById(t.plan.goalId).reward.prestige*2+G.cityGoalById(t.plan.goalId).reward.capital*.4)/Math.max(1,t.plan.actions))));
+ function plannedMove(worker,d){
+  let score=-Infinity;
+  for(const t of [...activeTarget,...investments]){
+   if(t.workerId!==worker.id)continue;
+   const before=workerDistance(worker.districtId,t.district),after=workerDistance(d,t.district);
+   if(before<=1||after>=before)continue;
+   // Compare move now with ordinary future-build value per activation.
+   // Concessions and freight change the estimate, not the actual rules.
+   const card=G.projectById(t.id),regionalBonus=t.plan?regionalPriority(t.id,t.district)+4:0;
+   const future=projectValue(s,t.id,style)+12+card.materials.length*4+(card.income??0)*.8-t.deliveryCost-t.buildCost-8+6
+      -(card.standard?(t.plan?3:12):0)+regionalBonus+tradeSiteBonus(s,t.id,t.district,style);
+   score=Math.max(score,future/Math.max(2,before)-1);
+  }
+  return score;
+ }
  for(const worker of G.availableWorkers(s,p)){
   const probe=structuredClone(s);if(!G.selectWorker(probe,p,worker.id).ok)continue;
   const districts=G.workerReachableDistricts(probe,p,worker.id);
@@ -180,7 +203,7 @@ function chooseMain(s,p,style,planner=null){
     const trip=bestDelivery(tmp,p,start.construction.id);if(!trip)continue;
     const finishes=trip.plan.drops.some(x=>x.id===start.construction.id&&x.materials.length===missing(start.construction).length);
     if(open.length&&!finishes)continue;
-    let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0)+goalBuildBonus(s,p,id,d)+tradeSiteBonus(s,id,d,style)+(planner?planner.project(id,d).score:0);
+    let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0)+goalBuildBonus(s,p,id,d)+tradeSiteBonus(s,id,d,style)+regionalPriority(id,d)+(planner?planner.project(id,d).score:0);
     if(finishes)score+=6; if(s.round===6&&!finishes)score-=8; if(G.projectById(id).standard)score-=goalBuildBonus(s,p,id,d)>0?3:12; if(s.round===6&&!finishes&&G.developmentSlotsRemaining(s,p)<=1)continue; if(!finishes&&s.lastDeliveryKey===G.currentDeliveryKey(s,p))score-=10;
     consider(worker.id,score,'beginConstruction',[p,id,d]);
    }
@@ -222,7 +245,7 @@ function chooseMain(s,p,style,planner=null){
    const resortTargets=s.round<6&&player.capital>=8?[...new Set(player.portfolio.flatMap(id=>G.projectById(id)?.freeLandDistricts??[]))].filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
    const destinations=[...new Set([...westTargets,...coastalTarget,...resortTargets])];
    const travelDistance=(from)=>Math.min(99,...destinations.map(id=>(route(from,id)?.length??100)-1));const farmMove=destinations.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
-   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2)+(planner?planner.movement(d):0),'moveWorker',[p,d]);
+   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,Math.max(-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2),plannedMove(worker,d))+(planner?planner.movement(d):0),'moveWorker',[p,d]);
   }
  }
  return best;
@@ -260,9 +283,10 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};
   const player=s.players[p];
   if(player.goalTakenRound!==s.round){const goal=chooseGoal(s,p);if(goal)return act(p,'claimCityGoal',goal.i,{takeAdvance:goal.complete&&G.cityGoalAdvanceOptions(s,p).available&&player.capital<12})}
-  if(player.portfolio.length>=4||player.portfolio.filter(id=>!G.projectById(id).accessAll?.length&&G.projectById(id).materials.length<=4).length>=2)return act(p,'passDeclaration');
   const planner=plannerFor(p);
-  const candidates=s.market.map((m,i)=>({m,i})).filter(({m})=>m&&player.capital>=G.openingPrice(m)+6&&(s.round<6||G.projectById(m.id).prestige>0||goalBuildBonus(s,p,m.id)>0)).map(({m,i})=>({i,v:projectValue(s,m.id,style(p),p,planner)-G.openingPrice(m)-m.claims.length})).sort((a,b)=>b.v-a.v);
+  const regionalMarket=activeGoals(s,p).filter(g=>REGIONAL_GOAL_IDS.includes(g.id)).map(g=>regionalGoalPlan(s,p,g.id,{allowMarket:true})).filter(Boolean).flatMap(plan=>plan.steps.filter(x=>x.kind==='market'));
+  if(player.portfolio.length>=4||(!regionalMarket.length&&player.portfolio.filter(id=>!G.projectById(id).accessAll?.length&&G.projectById(id).materials.length<=4).length>=2))return act(p,'passDeclaration');
+  const candidates=s.market.map((m,i)=>({m,i})).filter(({m})=>m&&player.capital>=G.openingPrice(m)+6&&(s.round<6||G.projectById(m.id).prestige>0||goalBuildBonus(s,p,m.id)>0)).map(({m,i})=>({i,v:projectValue(s,m.id,style(p),p,planner)-G.openingPrice(m)-m.claims.length+(regionalMarket.some(x=>x.key==='market:'+m.uid)?5:0)})).sort((a,b)=>b.v-a.v);
   if(candidates[0]?.v>0)return act(p,'claimProject',candidates[0].i);return act(p,'passDeclaration');
  }
  if(s.phase==='bids'){const q=G.currentBidTask(s);return act(q.player,'submitBid',chooseBid(s,q,style(q.player),plannerFor(q.player)));}
