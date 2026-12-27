@@ -4,7 +4,8 @@ export const TRANSIT_ICON_DRAFTS=Object.freeze([
  {id:'T0',title:'Сейчас',caption:'Существующий знак доставки, контрольный вариант.'},
  {id:'T1',title:'Радиус + стрелки',caption:'Утверждённый знак радиуса: въезд и выезд показаны внутри противоположных соседей.'},
  {id:'T2',title:'Два района',caption:'Два соприкасающихся гекса, встречные стрелки пересекают общую границу.'},
- {id:'T3',title:'Транзит через район',caption:'Выделенный центральный гекс и сквозная двусторонняя стрелка.'}
+ {id:'T3',title:'Транзит через район',caption:'Выделенный центральный гекс и сквозная двусторонняя стрелка.'},
+ {id:'T4',title:'Пересечение границы',caption:'Два соседних гекса и одна компактная стрелка через их общую границу.'}
 ].map(Object.freeze));
 const ns='http://www.w3.org/2000/svg';
 const e=(doc,tag,a={})=>{const el=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(a))el.setAttribute(k,String(v));return el;};
@@ -27,6 +28,11 @@ export function renderTransitDraft(doc,id,{x=0,y=0,size=24,ink=TILE_INK,surface=
   svg.append(hex(doc,50-dx/2,50,r,ink),hex(doc,50+dx/2,50,r,ink));
   const top='M23 41H77 M66 30L77 41L66 52',bottom='M77 59H23 M34 48L23 59L34 70';
   svg.append(arrow(doc,top,surface,10),arrow(doc,bottom,surface,10),arrow(doc,top,ink,5.5),arrow(doc,bottom,ink,5.5));
+ }else if(id==='T4'){
+  const r=26,dx=Math.sqrt(3)*r;
+  svg.append(hex(doc,50-dx/2,50,r,ink),hex(doc,50+dx/2,50,r,ink));
+  const cross='M34 50H66 M57 42L66 50L57 58';
+  svg.append(arrow(doc,cross,surface,9),arrow(doc,cross,ink,5.5));
  }else{
   const r=18,dx=Math.sqrt(3)*r;
   svg.append(hex(doc,50-dx,50,r,ink),hex(doc,50,50,r,ink,true),hex(doc,50+dx,50,r,ink));

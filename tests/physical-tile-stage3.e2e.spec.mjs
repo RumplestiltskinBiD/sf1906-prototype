@@ -148,10 +148,10 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
 });
 
 for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('transit icon laboratory compares draft glyphs without changing the existing tile '+viewport.width+'x'+viewport.height,async({page})=>{
- await page.setViewportSize(viewport);await page.goto('/physical-icon-lab.html');await expect(page.locator('[data-candidate]')).toHaveCount(4);
+ await page.setViewportSize(viewport);await page.goto('/physical-icon-lab.html');await expect(page.locator('[data-candidate]')).toHaveCount(5);
  for(const d of [40,45,50,55,65]){
   await page.locator('#diameter').selectOption(String(d));
-  for(const id of ['T0','T1','T2','T3']){
+  for(const id of ['T0','T1','T2','T3','T4']){
    const card=page.locator('[data-candidate="'+id+'"]'),tile=card.locator('svg.tile');await expect(tile).toHaveCount(1);await expect(tile.locator('[data-layout-block=transit-price]')).toHaveText('$0');
    if(id!=='T0')await expect(tile.locator('[data-transit-draft="'+id+'"]')).toHaveCount(1);
    const issues=await tile.evaluate(async svg=>{const {measureTileBlocks,auditTileBlocks}=await import('/physical-tile-zones.js');const root=svg.querySelector('[data-reviewed-layout]');return auditTileBlocks(measureTileBlocks(root),{diameter:+root.dataset.diameterMm,side:'back',cutMm:8}).issues});
