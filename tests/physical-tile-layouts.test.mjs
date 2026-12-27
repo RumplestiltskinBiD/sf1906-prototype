@@ -279,3 +279,13 @@ test('Richmond approved lumber yard: no root engine project, unlimited public sa
   else{assert.equal(slots.length,0);assert.ok(nodes.some(x=>x.textContent==='∞'));assert.ok(nodes.some(x=>x.textContent==='$3'));assert.ok(nodes.some(x=>x.attrs['data-icon']==='lumber'));assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);assert.deepEqual(v.catalog.supply,{resource:'Lumber',unitPrice:3,unlimited:true});}
  }
 });
+
+test('resort candidate: only visual, two receipt cells, geographically free land not a placement restriction',async()=>{
+ const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='coastal_resort'),doc=docStub();
+ assert.ok(p.draft&&!p.labApproved);assert.ok(!PROJECTS.some(x=>x.id===p.id));assert.deepEqual(p.types,['Бизнес','Общественное']);assert.deepEqual(p.freeLandDistricts,['marina','northbeach']);assert.equal(p.allowedDistricts,undefined);assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[4,2,2,1,0]);
+ for(const d of [40,50,65])for(const side of ['front','back']){
+  const v=createTileView({slot:{id:p.id,districtId:'test',n:1},building:{projectId:p.id,status:side==='front'?'under':'complete',owner:0,delivered:[]},project:p,facts:{capacity:p.goodsBuyerCapacity,landChange:0}}),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,d,{surface:'#624D73'}),true);const nodes=flat(g),slots=reviewedTileSlots(v,d);
+  if(side==='front'){assert.deepEqual(slots.map(x=>x.resource),p.materials);assert.ok(slots.every(x=>x.w===8&&x.h===8));assert.ok(nodes.some(x=>x.textContent==='Marina'));assert.ok(nodes.some(x=>x.textContent==='North Beach'));assert.equal(nodes.filter(x=>x.attrs['data-icon']==='land').length,1);}
+  else{assert.equal(slots.length,2);assert.ok(slots.every(x=>x.kind==='goods'&&x.w===8&&x.h===8));assert.equal(nodes.filter(x=>x.attrs['data-icon']==='production').length,0);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);}
+ }
+});

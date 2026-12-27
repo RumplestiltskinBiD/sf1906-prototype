@@ -1,9 +1,9 @@
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=company14';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=coast15';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=4';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=company14';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=coast15';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=company14';
+import * as G from './game-core.js?v=coast15';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -70,7 +70,7 @@ function chooseGoal(s,p){
    // Take a realistic promise, not a random one: require a legal-looking
    // completion in the hand or a standard public service. Two-site plans are
    // allowed earlier only, and use distinct cards/sites.
-   const ids=[...player.portfolio,...(g.id==='C04'?['std_fire','std_clinic','std_police']:[])];
+   const ids=[...player.portfolio,...(['C04',G.COASTAL_GOAL_ID].includes(g.id)?['std_fire','std_clinic','std_police']:[])];
    const pending=own(s,p).filter(c=>c.status==='under-construction'&&missing(c).length<=2);
    const prospective=pending.map((c,j)=>({...c,id:'bot-pending-'+j,status:'complete'}));
    const base=withSites(s,prospective);
@@ -217,7 +217,10 @@ function chooseMain(s,p,style,planner=null){
    const near=Math.min(...G.LOGISTICS_NODES.map(n=>(route(d,n.districtId)?.length??99)-1));
    const room=(s.districts[d]?.sites??0)-G.districtConstructionCount(s,d);
    const westTargets=s.round<6&&player.capital>=8?[...new Set(player.portfolio.flatMap(id=>[G.FARM_PROJECT_ID,G.LIVERY_STABLE_ID,G.LUMBER_YARD_ID].includes(id)?G.projectById(id).allowedDistricts:[]))].filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
-   const travelDistance=(from)=>Math.min(99,...westTargets.map(id=>(route(from,id)?.length??100)-1));const farmMove=westTargets.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
+   const coastalTarget=activeGoals(s,p).some(g=>g.id===G.COASTAL_GOAL_ID)?
+     G.COASTAL_GOAL_DISTRICTS.filter(id=>!own(s,p).some(c=>c.status==='complete'&&c.districtId===id)&&G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
+   const destinations=[...new Set([...westTargets,...coastalTarget])];
+   const travelDistance=(from)=>Math.min(99,...destinations.map(id=>(route(from,id)?.length??100)-1));const farmMove=destinations.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
    const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2)+(planner?planner.movement(d):0),'moveWorker',[p,d]);
   }
  }

@@ -1,5 +1,12 @@
 // Design-only data, never imported by the game engine.
 export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
+ id:'coastal_resort',name:'Курортный комплекс',types:Object.freeze(['Бизнес','Общественное']),type:'Бизнес / Общественное',
+ open:4,materials:Object.freeze(['Lumber','Masonry','Steel']),income:2,prestige:2,risk:Object.freeze({earthquake:0,fire:1}),
+ freeLandDistricts:Object.freeze(['marina','northbeach']),requires:'Бесплатная земля в Marina и North Beach; в других районах обычная цена',
+ effect:'Доход +$2/год · приём 2 розовых товаров/год · земля $0 в Marina и North Beach',
+ benefit:'Комплекс купален, отдыха и ресторана. Обычный приём розовых товаров, без отдельной ячейки действия.',
+ goodsBuyerCapacity:2,draft:true
+ }),Object.freeze({
  id:'lumber_yard',name:'Лесоторговая компания',types:Object.freeze(['Торговое']),type:'Коммерция',
  open:3,materials:Object.freeze(['Lumber','Masonry','Steel']),income:1,prestige:1,risk:Object.freeze({earthquake:0,fire:1}),
  requires:'Только Inner/Outer Richmond',effect:'Доход +$1/год · древесина без ограничения по $3 за единицу для всех',
