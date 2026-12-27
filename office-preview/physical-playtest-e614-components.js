@@ -1,6 +1,6 @@
 import {COUNTERS,NODE_PLACEMENTS} from './physical-playtest-e614-map.js';
 import {MAP_UNITS_PER_MM as U} from './physical-playtest-map.js';
-import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=farm9';
+import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=stable10';
 const NS='http://www.w3.org/2000/svg';
 function el(doc,tag,attrs,text){
  const e=doc.createElementNS(NS,tag);

@@ -1,12 +1,12 @@
 // Isolated UX lab. Uses the experiment's existing map, tile renderer and core.
 // No localStorage/sessionStorage, no changes to the production app or rules.
-import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant,LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,setLandValue,isStandardProject} from './game-core.js?v=farm9';
+import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant,LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,setLandValue,isStandardProject} from './game-core.js?v=stable10';
 import {PLOTS,plotByOrdinal,districtPolygon,panelWorkerPosition,DIGITAL_TILE_DIAMETER,PLAYTEST_DISTRICT_POS} from './physical-playtest-e614-map.js';
 import {E614} from './physical-playtest-e614-data.js';
-import {gameTileView,renderGameTile} from './physical-playtest-tile-adapter.js?v=farm9';
+import {gameTileView,renderGameTile} from './physical-playtest-tile-adapter.js?v=stable10';
 import {createDeliveryLab} from './map-first-lab-delivery.js?v=3.1';
 import {createConstructionLab} from './map-first-lab-construction.js?v=3.1';
-import {renderE614Node} from './physical-playtest-e614-components.js?v=stock-cubes-1';
+import {renderE614Node} from './physical-playtest-e614-components.js?v=stable10';
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg', PID=0, W=1536,H=1024;
 const colors=['#286baa','#a84b42','#417a48'];

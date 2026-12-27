@@ -1,9 +1,9 @@
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=farm9';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=stable10';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=4';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=farm9';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=stable10';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=farm9';
+import * as G from './game-core.js?v=stable10';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -13,6 +13,14 @@ const missing=c=>subtract(G.projectById(c.projectId).materials,c.materialsDelive
 function subtract(a,b){const out=[...a];for(const x of b){const i=out.indexOf(x);if(i>=0)out.splice(i,1)}return out}
 function match(stock,need,max=3){const remaining=[...need],out=[];for(const x of stock){const i=remaining.indexOf(x);if(i>=0&&out.length<max){out.push(x);remaining.splice(i,1)}}return out}
 function route(from,to){const q=[[from]],seen=new Set([from]);while(q.length){const p=q.shift();if(p.at(-1)===to)return p;for(const n of G.deliveryNeighbors(p.at(-1))){if(!seen.has(n)){seen.add(n);q.push([...p,n])}}}return null}
+export function freightRoute(s,from,to){
+ const yards=G.completedLiveryDistricts(s);if(!yards.size)return route(from,to);
+ const q=[{path:[from],cost:0}],seen=new Set();
+ while(q.length){q.sort((a,b)=>a.cost-b.cost||a.path.length-b.path.length);const a=q.shift(),last=a.path.at(-1);if(seen.has(last))continue;seen.add(last);if(last===to)return a.path;
+  for(const n of G.deliveryNeighbors(last))if(!seen.has(n))q.push({path:[...a.path,n],cost:a.cost+G.freightRoadEdgeCost(s,last,n,yards)});
+ }
+ return null;
+}
 // Goal evaluation is delegated to the real engine. Synthetic completed sites
 // are used only on read-only shallow copies, never inserted into the real game.
 const activeGoals=(s,p)=>(s.players[p].goals||[]).filter(g=>g.status==='active'&&!G.cityGoalEvaluation(s,p,g.id).complete);
@@ -84,7 +92,7 @@ function projectValue(s,id,style='economist',pid=null,planner=null){
  const producers=completed(s).filter(c=>G.pinkProducerInfo(c.projectId));
  const buyers=completed(s).filter(c=>G.goodsBuyerCapacity(c.projectId)>0);
  const tradeWeight=style==='economist'?1.5:1;
- const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
+ const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
  const late=s.round>=5?1.5:0;
  const safeSites=planner&&pid!==null?plausibleDistricts(s,pid,id):[];
  const preparation=safeSites.length?Math.max(...safeSites.map(d=>planner.project(id,d).score))*.35:0;
@@ -118,8 +126,8 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false){
  function buildPlan(c,need,first,second=null){
   const a=match(first.info.inventory,need,hauler.capacity);if(!a.length)return;
   const b=second?match(second.info.inventory,subtract(need,a),hauler.capacity-a.length):[];if(second&&!b.length)return;
-  const cargo=[...a,...b];const mid=second?route(first.info.districtId,second.info.districtId):[first.info.districtId];
-  const tail=route(mid?.at(-1),c.districtId);if(!mid||!tail)return;
+  const cargo=[...a,...b];const mid=second?freightRoute(s,first.info.districtId,second.info.districtId):[first.info.districtId];
+  const tail=freightRoute(s,mid?.at(-1),c.districtId);if(!mid||!tail)return;
   const path=[...mid,...tail.slice(1)];
   const plan={playerId:p,haulerId:hauler.id,source:first.source,cargo:a,route:path,drops:[{kind:'construction',id:c.id,routeIndex:path.length-1,materials:cargo}]};
   if(second)plan.pickups=[{source:second.source,cargo:b,routeIndex:mid.length-1}];
@@ -138,21 +146,21 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false){
   const drop=(buyer,materials,index)=>({kind:'goods-sale',id:buyer.id,routeIndex:index,materials,goodsSourceIds:materials.map(()=>c.id)});
   const cash=s.players[p].capital;
   for(const buyer of buyers){
-   const path=route(c.districtId,buyer.districtId);if(!path)continue;
+   const path=freightRoute(s,c.districtId,buyer.districtId);if(!path)continue;
    const a=stock.slice(0,G.goodsBuyerRemaining(s,buyer));if(!a.length)continue;
    const buildPlan=(cargo,route,drops,reward)=>consider({playerId:p,haulerId:hauler.id,source,cargo,route,drops},reward,'goods',(cash<12&&s.round<6?5:0)+(c.projectId===G.BREAD_FACTORY_ID&&c.playerId===p?cargo.length*Math.max(1,6-s.round):0));
    buildPlan(a,path,[drop(buyer,a,path.length-1)],gross(buyer,a.length));
    // Split a load between two establishments when the first cannot take it.
    for(const other of buyers.filter(b=>b.id!==buyer.id&&a.length<stock.length)){
     const b=stock.slice(a.length,a.length+G.goodsBuyerRemaining(s,other));
-    const tail=route(buyer.districtId,other.districtId);if(!b.length||!tail)continue;
+    const tail=freightRoute(s,buyer.districtId,other.districtId);if(!b.length||!tail)continue;
     const full=[...path,...tail.slice(1)];
     buildPlan([...a,...b],full,[drop(buyer,a,path.length-1),drop(other,b,full.length-1)],gross(buyer,a.length)+gross(other,b.length));
    }
   }
  }
  for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round&&!G.bakeryFuelSources(s,p,c.id).length))for(const a of sources){
-  if(!a.info.inventory.includes('Lumber'))continue;const path=route(a.info.districtId,c.districtId);if(!path)continue;
+  if(!a.info.inventory.includes('Lumber'))continue;const path=freightRoute(s,a.info.districtId,c.districtId);if(!path)continue;
   consider({playerId:p,haulerId:hauler.id,source:a.source,cargo:['Lumber'],route:path,drops:[{kind:'bakery',id:c.id,materials:['Lumber'],routeIndex:path.length-1}]},7,'bakery');
  }
  return best;
@@ -208,7 +216,7 @@ function chooseMain(s,p,style,planner=null){
    const land=s.districts[d]?.landValue??9;
    const near=Math.min(...G.LOGISTICS_NODES.map(n=>(route(d,n.districtId)?.length??99)-1));
    const room=(s.districts[d]?.sites??0)-G.districtConstructionCount(s,d);
-   const westTargets=player.portfolio.includes(G.FARM_PROJECT_ID)&&s.round<6&&player.capital>=8?G.FARM_DISTRICTS.filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
+   const westTargets=(player.portfolio.includes(G.FARM_PROJECT_ID)||player.portfolio.includes(G.LIVERY_STABLE_ID))&&s.round<6&&player.capital>=8?G.FARM_DISTRICTS.filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
    const travelDistance=(from)=>Math.min(99,...westTargets.map(id=>(route(from,id)?.length??100)-1));const farmMove=westTargets.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
    const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2)+(planner?planner.movement(d):0),'moveWorker',[p,d]);
   }

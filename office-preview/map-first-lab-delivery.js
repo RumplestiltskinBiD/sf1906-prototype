@@ -1,7 +1,7 @@
 // UI-only delivery draft for the isolated UX lab. All final costs, route,
 // capacity, target legality and effects use the existing game-core functions.
-import {LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=farm9';
-import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=farm9';
+import {LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=stable10';
+import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=stable10';
 const TYPES=['Lumber','Masonry','Steel'];
 const labels={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь'};
 const short={Lumber:'Д',Masonry:'К',Steel:'С'};
