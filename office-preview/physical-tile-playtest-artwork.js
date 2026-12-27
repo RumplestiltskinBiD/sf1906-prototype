@@ -1,7 +1,7 @@
 // Temporary live presentation layered on the shared printed design.
 // No game rules, no catalog lookup, no changes to approved printed artwork.
-import {reviewedTileSlots} from './physical-tile-layouts.js?v=coast15';
-import {renderTileIcon,RESOURCE_COLORS,TILE_INK,materialIconId} from './physical-tile-icons.js?v=coast15';
+import {reviewedTileSlots} from './physical-tile-layouts.js?v=resort16';
+import {renderTileIcon,RESOURCE_COLORS,TILE_INK,materialIconId} from './physical-tile-icons.js?v=resort16';
 import {OWNERS} from './physical-map-geometry.js';
 const NS='http://www.w3.org/2000/svg';
 function e(doc,tag,attrs={},value){
