@@ -10,10 +10,10 @@
 <details id="legendDetails"><summary>Вся текущая библиотека SVG</summary><div id="legend"></div></details></main>
 <script type="module">
 import {TRANSIT_ICON_DRAFTS,renderTransitDraft} from './physical-transit-icon-drafts.js?t56=2';
-import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=2';
+import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?factory-final=1';
 import {TILE_DRAFT_PROJECTS} from './physical-tile-drafts.js';
 import {createTileView} from './physical-tile-view.js';
-import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?stable-final=2';
+import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?factory-final=1';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
 const $=id=>document.getElementById(id),el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
 const project=TILE_DRAFT_PROJECTS.find(p=>p.id==='livery_stable'),surface='#5d583f',pxPerMm=96/25.4;

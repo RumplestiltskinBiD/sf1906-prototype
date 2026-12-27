@@ -256,3 +256,16 @@ test('livery stable remains lab-only, with exact cost, shared transit and no ext
   else{assert.equal(slots.length,0);assert.equal(icons.filter(x=>x==='district-transit-area').length,1);assert.equal(icons.filter(x=>x==='delivery').length,0);assert.equal(icons.filter(x=>x==='fire').length,1);assert.equal(icons.filter(x=>x==='income').length,0);for(const label of ['=','$0'])assert.ok(n.some(x=>x.textContent===label));}
  }
 });
+
+test('Office 11 approved lab factory revision keeps fixed stock, removes owner formula and sets new income without modifying root engine',async()=>{
+ const {TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');const doc=docStub();
+ for(const [id,n,income] of [['brickworks',2,2],['foundry',1,3]]){
+  const legacy=PROJECTS.find(p=>p.id===id);assert.equal(legacy.income,income-1);const p={...legacy,...TILE_LAB_PROJECT_OVERRIDES[id]};assert.equal(p.income,income);
+  for(const d of [40,50,65])for(const side of ['front','back']){
+   const v=view(p,side),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#353B40'});const nodes=flat(g),slots=reviewedTileSlots(v,d);
+   assert.ok(!nodes.some(x=>['owner-price','owner-bundle'].includes(x.attrs['data-layout-block'])));
+   if(side==='back'){assert.equal(slots.length,n);assert.ok(slots.every(s=>s.w===8&&s.h===8));if(n===2)assert.equal(slots[1].x-slots[0].x,9);}
+   else{assert.equal(v.catalog.baseIncome,income);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,1);}
+  }
+ }
+});

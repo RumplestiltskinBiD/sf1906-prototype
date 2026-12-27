@@ -23,16 +23,16 @@
 </main>
 <script type="module">
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js';
-import {TILE_DRAFT_PROJECTS} from './physical-tile-drafts.js?lab-approved=1';
-import {createTileView} from './physical-tile-view.js';
-import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?stable-final=2';
+import {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES} from './physical-tile-drafts.js?lab-approved=2';
+import {createTileView} from './physical-tile-view.js?factory-final=1';
+import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?factory-final=1';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
-import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js?stable-final=2';
+import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js?factory-final=1';
 import {TILE_ZONES,TILE_SAFE_MARGIN_MM,tileSafePolygon,measureTileBlocks,auditTileBlocks} from './physical-tile-zones.js';
-import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=2';
+import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?factory-final=1';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 const $=id=>document.getElementById(id),pxPerMm=96/25.4;
-const projects=[...PROJECTS,...STANDARD_PROJECTS,...TILE_DRAFT_PROJECTS].filter(p=>Object.hasOwn(REVIEWED_TILE_LAYOUTS,p.id));
+const projects=[...PROJECTS,...STANDARD_PROJECTS,...TILE_DRAFT_PROJECTS].filter(p=>Object.hasOwn(REVIEWED_TILE_LAYOUTS,p.id)).map(p=>Object.hasOwn(TILE_LAB_PROJECT_OVERRIDES,p.id)?{...p,...TILE_LAB_PROJECT_OVERRIDES[p.id]}:p);
 // The design data stays isolated from the root engine even after visual approval.
 const isCandidate=p=>REVIEWED_TILE_LAYOUTS[p.id].draft&&!p.labApproved;
 const e=(tag,a={},text)=>svgElement(document,tag,a,text);
@@ -78,7 +78,7 @@ function render(){
  const catalog=$('catalog');catalog.style.setProperty('--card-min',(Math.max(...ds)*pxPerMm*zoom*cal*(sides.length===2?2:1)+48)+'px');catalog.replaceChildren();
  for(const p of projects.filter(p=>($('batch').value==='review'||($('batch').value==='all'&&!isCandidate(p))||String(REVIEWED_TILE_LAYOUTS[p.id].batch??1)===$('batch').value)&&($('building').value==='all'||$('building').value===p.id)&&($('category').value==='all'||p.types.includes($('category').value)))){
   const article=document.createElement('article');article.className='building';article.dataset.projectId=p.id;
-  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=isCandidate(p)?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent=(isCandidate(p)?'На согласовании · общий стиль':'Согласовано · в OFFICE 10')+(p.id==='family_farm'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Общие правила розовых товаров.':p.id==='livery_stable'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Бесплатный въезд и выезд для всех перевозчиков.':'');article.append(status);}
+  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=isCandidate(p)?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent=(isCandidate(p)?'На согласовании · общий стиль':'Согласовано · в OFFICE 11')+(p.id==='family_farm'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Общие правила розовых товаров.':p.id==='livery_stable'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Бесплатный въезд и выезд для всех перевозчиков.':'');article.append(status);}
   const faces=document.createElement('div');faces.className='faces';article.append(faces);
   for(const size of ds)for(const side of sides){
    const slot={id:p.id+'-'+side+'-'+size,districtId:'preview',n:1};

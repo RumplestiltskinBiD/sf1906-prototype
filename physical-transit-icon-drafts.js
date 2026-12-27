@@ -1,5 +1,5 @@
 // Laboratory-only candidate glyphs. Do not register as approved icons before review.
-import {renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=2';
+import {renderTileIcon,TILE_INK} from './physical-tile-icons.js?factory-final=1';
 export const TRANSIT_ICON_DRAFTS=Object.freeze([
  {id:'T0',title:'Было',caption:'Существующий знак доставки, контрольный вариант.'},
  {id:'T1',title:'Радиус + стрелки',caption:'Утверждённый знак радиуса: въезд и выезд показаны внутри противоположных соседей.'},
