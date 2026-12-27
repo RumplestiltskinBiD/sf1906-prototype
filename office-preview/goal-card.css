@@ -1,0 +1,21 @@
+/* Shared physical-style goal face, used unchanged in the lab and game. */
+.sf-goal-face{font:15px/1.45 system-ui,sans-serif;box-sizing:border-box;width:100%;aspect-ratio:63/88;background:#f6efdb;color:#293b3e;border:1px solid #a68e60;border-radius:6px;overflow:hidden;padding:0;box-shadow:0 3px 13px #38342819;container-type:inline-size}.sf-goal-card-inner{height:100%;padding:4.2cqw 5.5cqw 4.2cqw;display:flex;flex-direction:column;gap:1.55cqw;position:relative}.sf-goal-card-header{display:flex;justify-content:space-between;font-size:3.9cqw;letter-spacing:.11em;font-weight:800;border-bottom:1px solid #ac9671;padding-bottom:1.6cqw}.sf-goal-card-header span:last-child{letter-spacing:.03em}.sf-goal-face h3{font:800 7.1cqw/1.08 Georgia,serif;margin:0;min-height:12.4cqw;display:flex;align-items:center}.sf-goal-face h3.sf-goal-long{font-size:6.25cqw}.sf-goal-map-frame{flex-shrink:0;background:#d7e3df;border:1px solid #9aab9e;border-radius:3px;overflow:hidden;position:relative}.sf-goal-map-frame svg{width:100%;display:block;aspect-ratio:820/574}.sf-goal-badge{display:flex;align-items:center;justify-content:center;gap:3cqw;background:#efe2c4;padding:1.6cqw 2cqw;border:1px solid #d4bc8b;border-radius:3px;line-height:1}.sf-goal-badge strong{font:800 10cqw Georgia,serif;color:#69421f}.sf-goal-badge .sf-goal-condition{font-weight:780;font-size:4.7cqw;line-height:1.05;max-width:58%}.sf-goal-rule{font-size:4.0cqw;line-height:1.12;font-weight:570;margin:0;color:#37484a}.sf-goal-reward{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ac9671;padding-top:2.4cqw;font-size:4.8cqw;font-weight:800}.sf-goal-reward b{font-size:6.4cqw}.sf-goal-reward .sf-goal-influence-gain{display:inline-flex;align-items:center;gap:.8cqw;font-size:4.7cqw;font-weight:800}.sf-goal-influence-gain svg{width:5.7cqw;height:5.7cqw;display:block}.sf-goal-category-symbol{display:inline-flex;align-items:center;gap:.8cqw;flex-shrink:0}.sf-goal-category-symbol svg{width:8cqw;height:8cqw;display:block}.sf-goal-category-symbol .sf-goal-plus{font-size:4.7cqw;font-weight:800}.sf-goal-badge{gap:2cqw}.sf-goal-badge .sf-goal-condition{max-width:52%}.sf-goal-map-frame.sf-goal-symbolic{background:#e8e4d7;border-color:#b9b29e}.sf-goal-penalty{color:#9a4935;font-size:3.9cqw}
+.sf-goal-face svg text{font-weight:800;text-anchor:middle;dominant-baseline:central}.sf-goal-face svg polygon{stroke-linejoin:round}.sf-goal-face svg .sf-goal-closed{stroke-dasharray:6 5}
+
+/* Digital controls are separate from physical card contents. */
+.city-goal-grid{display:grid;grid-template-columns:repeat(5,minmax(225px,1fr));overflow-x:auto;gap:8px;align-items:stretch;padding:3px 3px 7px;scroll-snap-type:x proximity}
+.city-goal-card:not(.empty){padding:6px;min-height:0;scroll-snap-align:start}
+.city-goal-card::before{display:none}
+.goal-face-host{width:100%;min-width:0}
+.city-goal-card .goal-progress{margin:8px 3px 0}
+.city-goal-card .goal-progress span{font-size:11px}
+.city-goal-card .goal-progress strong{font-size:13px}
+.city-goal-card .goal-take-btn{font-size:12px;min-height:44px}
+.city-goal-card.empty{min-height:300px;scroll-snap-align:start}
+.office-goals{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;align-items:start}
+.office-goal.office-goal-physical{display:flex;flex-direction:column;align-items:stretch;padding:6px;gap:8px;min-width:0;max-width:340px;width:100%;justify-self:center}
+.office-goal-physical .goal-face-host{display:block}
+.office-goal-physical .office-goal-status{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.office-goal-physical .office-goal-status strong{font-size:10px;letter-spacing:.04em}
+.office-goal-physical .goal-advance-note{font-size:11px}
+@media(max-width:640px){.city-goal-grid{grid-template-columns:repeat(5,minmax(265px,80vw));gap:8px}.city-goal-card.empty{min-height:300px}.office-goals{grid-template-columns:1fr}}
