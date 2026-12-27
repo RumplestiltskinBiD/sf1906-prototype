@@ -5,6 +5,7 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ fishery:Object.freeze({batch:14,draft:true,title:['Рыбные','промыслы'],goods:0,art:'fishery',tradeProducer:true,stockResource:'Beer',stockCapacity:2,riskRow:'standard',centerRequirements:true,freeLandBand:true}),
  coastal_resort:Object.freeze({batch:13,draft:true,title:['Комплекс','курортный'],goods:2,art:'coastal-resort',resort:true,centerRequirements:true,inlineIncome:true,riskRow:'standard'}),
  lumber_yard:Object.freeze({batch:12,draft:true,title:['Компания','лесоторговая'],goods:0,art:'lumber-yard',publicSupply:true,inlineIncome:true,riskRow:'standard',centerRequirements:true,westernDistricts:true,districtRequirementLines:Object.freeze(['Richmond'])}),
  livery_stable:Object.freeze({batch:11,draft:true,title:['Конный двор'],goods:0,art:'livery-stable',transit:true,inlineIncome:true,riskRow:'standard',centerRequirements:true,westernDistricts:true}),
@@ -157,7 +158,7 @@ function drawWideShop(doc,g,art,d){
 }
 // Reusable wide producer illustration strip; fixed physical slots below.
 function drawProducer(doc,g,art,d){
- const approved=true,x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,y=d*.30,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,h=['family-farm','coastal-resort'].includes(art)?Math.min(d*.29,d*.39-4-.65):d*(art==='bakery'?.224:.29);
+ const approved=true,x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,y=d*.30,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,h=['family-farm','coastal-resort','fishery'].includes(art)?Math.min(d*.29,d*.39-4-.65):d*(art==='bakery'?.224:.29);
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
  const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
  const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
@@ -171,6 +172,21 @@ function drawProducer(doc,g,art,d){
   // Small herd, distinct silhouettes in front of the barn.
   for(const [x,y] of [[48,50],[73,54]]){p('M'+x+' '+y+'q2 -2 6 -1l3 1 1 3 -2 1 -1 -2h-6Z','#EEE0BD','#514937',.5);p('M'+(x+2)+' '+(y+2)+'v2m4 -2v2m3 -3l3 -2','none','#514937',.65);p('M'+(x+3)+' '+(y-1)+'l2 2 2 -1 -1 -1Z','#69594B');}
   for(const x of [3,20,37,54,71,88,98])p('M'+x+' 49v9','none','#6D5944',.8);p('M2 51L98 53M2 55L98 57','none','#C7AC7F',.9);
+ }else if(art==='fishery'){
+  // Original period-inspired wharf: wooden fish house, boats and fish crates.
+  // The actual product uses the same pink stock cells as the other producers.
+  r(0,0,100,60,'#B3C4C1');p('M0 24Q22 14 49 24T100 18V34H0Z','#929E94');
+  r(0,31,100,29,'#77999C');p('M0 35H20M54 38H95M6 48H40M65 53H100','none','#C3D7CD',.7);
+  p('M2 32H57L68 48H0Z','#AD9372','#675644');p('M2 35L59 35M2 39L62 39M2 44L66 44','none','#D2BB91',.65);
+  p('M6 14H43L54 21V34H6Z','#D4BB92','#6C5541');p('M43 14L54 21V34H43Z','#9F8061','#675443');p('M3 15L15 5H43L56 19L43 17Z','#6E665A','#4E4942');
+  r(11,21,10,9,'#496061','#F0DEBE');r(28,21,10,13,'#6F5542','#E7D2AD');p('M16 21V30M11 25.5H21M32 21V34','none','#DEC49F',.6);
+  r(13,11,26,6,'#654C38','#E0C9A1');t(26,15.4,'FISH CO.',3.7);
+  for(const [x,y] of [[5,34],[20,35],[35,38],[47,40]]){r(x,y,10,5,'#BA976C','#66523E');p('M'+x+' '+(y+2.2)+'h10','none','#E4CDA2',.5);}
+  // Turn-of-the-century small fishing craft, rigging and wooden hulls.
+  p('M58 31L83 31L94 27L89 39H66Z','#65513D','#3A4B49',.8);p('M61 33L89 33','none','#D3B17E',.8);
+  p('M78 32V7M61 29L78 11L93 27','none','#4E5C56',.75);p('M76 11L60 28H76Z','#E0D4B5','#8A8473',.65);
+  p('M57 47L79 48L90 43L84 54H64Z','#806147','#435453',.8);p('M72 48V29M72 31L59 45','none','#4E5C56',.8);p('M74 32L85 44H74Z','#E7DAC0','#8A8473',.55);
+  for(const x of [3,20,37,54])p('M'+x+' 47v9','none','#554D3F',1);
  }else if(art==='coastal-resort'){
   // Harbor View-inspired turn-of-the-century public recreation grounds and salt-water baths.
   r(0,0,100,60,'#B3C4C1');r(0,38,100,14,'#76999C');p('M0 41H100M3 47H97','none','#C6D9D0',.7);r(0,52,100,8,'#B8A88A');
@@ -434,7 +450,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   // sizes any insufficient space is reported, not hidden by shrinking parts.
   const separator=(id,y)=>{block(id,'divider');target.append(e(doc,'line',{x1:d*.19,y1:y,x2:d*.81,y2:y,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round','data-style-divider':id}));};
   separator('divider-price-materials',d*(dense?.388:.424));
-  separator('divider-materials-reward',(layout.westernDistricts||layout.resort)?Math.max(d*.644,...slots.map(s=>s.y+s.h+.65)):d*(dense?.76:.644));
+  separator('divider-materials-reward',(layout.westernDistricts||layout.resort||layout.freeLandBand)?Math.max(d*.644,...slots.map(s=>s.y+s.h+.65)):d*(dense?.76:.644));
   const reward=[];
   if(view.catalog.baseIncome&&!layout.medicalIncome)reward.push({type:'income',value:view.catalog.baseIncome});
   if(view.catalog.landChange)reward.push({type:'land',value:view.catalog.landChange});
