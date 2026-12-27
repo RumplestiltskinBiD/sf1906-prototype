@@ -1,4 +1,5 @@
-import {stepBot} from './bot.mjs?v=market5';
+import {stepBot} from './bot.mjs?v=catbot8';
+import {catastropheForecast} from './bot-catastrophe.mjs?v=1';
 import * as G from './game-core.js?v=office-market5';
 
 const CONFIG='sf1906_office_preview_config_v1';
@@ -20,17 +21,18 @@ export function decisionOwner(s){
  if(s.phase==='development'&&!s.developmentComplete)return G.currentDeveloper(s);
  return null;
 }
-const names={officeAssign:'развивает отдел',officeProject:'работает с проектами через бюро',officeTransit:'организует поездку руководителем',revealStarterDraft:'открывает стартовые проекты',toggleStarterDraftCard:'выбирает проект',confirmStarterDraft:'подтверждает стартовые проекты',claimProject:'подаёт заявку',passDeclaration:'заканчивает заявки',submitBid:'делает ставку',selectWorker:'выбирает представителя',beginConstruction:'начинает стройку',executeDelivery:'организует доставку',moveWorker:'перемещает представителя',endActivation:'завершает ход',fundResearch:'финансирует исследование',claimCityGoal:'берёт цель',beginBidding:'начинаются торги',resolveTenders:'подводятся итоги торгов',cleanupMarket:'завершение года',activateBakery:'активирует пекарню',resolveBakeryReward:'выбирает награду артели',useAdvertisingAgency:'заказывает рекламу',takeBankLoan:'берёт кредит'};
+const names={officeAssign:'развивает отдел',officeProject:'работает с проектами через бюро',officeTransit:'организует поездку руководителем',revealStarterDraft:'открывает стартовые проекты',toggleStarterDraftCard:'выбирает проект',confirmStarterDraft:'подтверждает стартовые проекты',claimProject:'подаёт заявку',passDeclaration:'заканчивает заявки',submitBid:'делает ставку',selectWorker:'выбирает представителя',beginConstruction:'начинает стройку',executeDelivery:'организует доставку',moveWorker:'перемещает представителя',endActivation:'завершает ход',fundResearch:'финансирует исследование',resolveReinforcementChoice:'определяет укрепление',useFirehouseAction:'готовит пожарную защиту',claimCityGoal:'берёт цель',beginBidding:'начинаются торги',resolveTenders:'подводятся итоги торгов',cleanupMarket:'завершение года',activateBakery:'активирует пекарню',resolveBakeryReward:'выбирает награду артели',useAdvertisingAgency:'заказывает рекламу',takeBankLoan:'берёт кредит'};
 export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=>false}){
  let config;
  try{config=JSON.parse(localStorage.getItem(CONFIG)||'null')}catch{}
  let roles=valid(config?.roles)?config.roles:DEFAULT.slice();
+ let catastropheAware=config?.catastropheAware===true;
  let paused=true, timer=null, steps=0, last='Готово к запуску', note='', delay=220, busy=false;
  const button=document.createElement('button');button.type='button';button.id='botSettingsBtn';button.className='icon-btn';button.textContent='🤖';button.title='Настройки ботов';button.setAttribute('aria-label','Настройки ботов');
  document.querySelector('.top-actions').prepend(button);
  const dialog=document.createElement('dialog');dialog.id='botSetup';
  dialog.style.cssText='max-width:min(420px,92vw);width:100%;max-height:85dvh;overflow:auto;background:#202529;color:#f5f2e8;border:1px solid #6c777c;border-radius:12px;padding:18px;z-index:9999';
- dialog.innerHTML='<h2 style="margin:0 0 8px">Тест с ботами</h2><p style="font-size:13px">Отдельное сохранение. Боты используют обычные правила. Общие переходы в партии с людьми подтверждаются вручную.</p><div id="botRoleRows"></div><label style="display:block;margin:10px 0">Скорость <select id="botSpeed"><option value="220">Обычная</option><option value="20">Быстрая</option><option value="800">Медленная</option></select></label><p id="botLast" style="font-size:13px;overflow-wrap:anywhere"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="primary-btn" id="botRun">Играть / продолжить</button><button class="secondary-btn" id="botPause">Пауза</button><button class="secondary-btn" id="botClose">Закрыть</button></div><p style="font-size:12px">На паузе за всех можно играть вручную. Отмена действия останавливает ботов. Если бот не сможет выбрать допустимое действие, он остановится.</p>';
+ dialog.innerHTML='<h2 style="margin:0 0 8px">Тест с ботами</h2><p style="font-size:13px">Отдельное сохранение. Боты используют обычные правила. Общие переходы в партии с людьми подтверждаются вручную.</p><div id="botRoleRows"></div><label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;padding:9px;border:1px solid #72887b;border-radius:8px"><input type="checkbox" id="botCatastropheAware" style="width:20px;height:20px;flex-shrink:0"><span><b>Боты готовятся к катастрофе</b><small style="display:block;margin-top:3px;color:#d0d6ca">Тест: У3 — повреждение, У4 — разрушение, П4 — пожар, +1 соседям. Меняет только решения ботов.</small></span></label><div id="botCatastropheReport" style="margin:8px 0;font-size:12px;line-height:1.4" hidden></div><label style="display:block;margin:10px 0">Скорость <select id="botSpeed"><option value="220">Обычная</option><option value="20">Быстрая</option><option value="800">Медленная</option></select></label><p id="botLast" style="font-size:13px;overflow-wrap:anywhere"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="primary-btn" id="botRun">Играть / продолжить</button><button class="secondary-btn" id="botPause">Пауза</button><button class="secondary-btn" id="botClose">Закрыть</button></div><p style="font-size:12px">На паузе за всех можно играть вручную. Отмена действия останавливает ботов. Если бот не сможет выбрать допустимое действие, он остановится.</p>';
  document.body.append(dialog);
  const status=document.createElement('div');status.id='botStatus';status.hidden=true;
  status.style.cssText='position:fixed;left:50%;top:max(52px,env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483645;background:#202529;color:#fff;border:1px solid #7e9f8b;border-radius:10px;padding:6px 9px;max-width:92vw;box-shadow:0 3px 14px #0008;font-size:12px;align-items:center;gap:8px';
@@ -40,9 +42,16 @@ export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=
  const controlled=()=>roles.flatMap((r,i)=>r==='human'?[]:[i]);
  const automaticOnly=()=>!paused&&controlled().length===3;
  const controlsDecision=s=>!blocked()&&!paused&&(controlled().includes(decisionOwner(s))||(decisionOwner(s)==null&&controlled().length===3&&!s.finished));
+ function paintCatastrophe(){
+   const report=$('botCatastropheReport');report.hidden=!$('botCatastropheAware').checked;
+   if(report.hidden)return;
+   const s=getState(),f=catastropheForecast(s);
+   report.textContent=(s.finished?'Итоговый прогноз':'Прогноз, если катастрофа сейчас')+': '+f.burning+' из '+f.total+' районов горят; '+f.lost+' из '+f.built+' зданий потеряны. '+f.own.map(p=>s.players[p.playerId].name+': '+(p.built-p.lost)+'/'+p.built+' выживших').join(' · ')+'. Очки не меняются.';
+ }
+ $('botCatastropheAware').onchange=paintCatastrophe;
  function paint(){
    const s=getState(),owner=decisionOwner(s);
-   button.title=paused?'Боты: пауза / настройки':'Боты: '+(controlsDecision(s)?'выполняют ход':'ожидание человека');
+   button.title=(paused?'Боты: пауза / настройки':'Боты: '+(controlsDecision(s)?'выполняют ход':'ожидание человека'))+(catastropheAware?' · готовятся к катастрофе':'');
    button.style.opacity=paused?'0.65':'1';
    $('botLast').textContent=note||last;
    status.hidden=!controlsDecision(s)||dialog.open;
@@ -61,14 +70,14 @@ export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=
      for(const [v,t] of [['human','Человек'],['economist','Бот · экономист'],['builder','Бот · застройщик']]){const opt=document.createElement('option');opt.value=v;opt.textContent=t;sel.append(opt)}
      sel.value=role;label.append(sel);return label;
    }));
-   $('botSpeed').value=String(delay);if(!dialog.open)dialog.showModal();paint();
+   $('botSpeed').value=String(delay);$('botCatastropheAware').checked=catastropheAware;paintCatastrophe();if(!dialog.open)dialog.showModal();paint();
  }
  function tick(){
    timer=null;if(paused||dialog.open||busy||!controlsDecision(getState())){paint();return;}
    const s=getState();let oldPhase=s.phase,oldRound=s.round;
    busy=true;
    try{
-     const result=stepBot(s,{controlled:controlled(),styles:Object.fromEntries(roles.map((r,i)=>[i,r])),advanceShared:controlled().length===3});
+     const result=stepBot(s,{controlled:controlled(),styles:Object.fromEntries(roles.map((r,i)=>[i,r])),advanceShared:controlled().length===3,catastropheAware});
      if(result.waiting){pause('Ожидание выбора: '+result.waiting);return;}
      // An engine response can signal a newly created mandatory choice.
      const transitional=['pending-press-campaign','upkeep-choice','crime-choice','pending-building-choice','f04-choice','reinforcement-choice','e01-choice','bread-production-choice'];
@@ -88,7 +97,7 @@ export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=
  button.onclick=open;$('botQuickPause').onclick=()=>{pause();render();};
  $('botRun').onclick=()=>{
    roles=roles.map((r,i)=>$('botRole'+i).value);delay=Number($('botSpeed').value)||220;
-   localStorage.setItem(CONFIG,JSON.stringify({roles}));paused=false;note='';steps=0;dialog.close();render();refresh();
+   catastropheAware=$('botCatastropheAware').checked;localStorage.setItem(CONFIG,JSON.stringify({roles,catastropheAware}));paused=false;note='';steps=0;dialog.close();render();refresh();
  };
  $('botPause').onclick=()=>{pause();dialog.close();render();};
  $('botClose').onclick=()=>{dialog.close();render();};
