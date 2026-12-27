@@ -1,6 +1,6 @@
 // Reviewed physical-tile layouts. Presentation only; numbers for price,
 // materials, VP, Income, risks and requirements come from createTileView.
-import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js?v=stable10';
+import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js?v=factory11';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
@@ -57,7 +57,7 @@ export function reviewedTileSlots(view,d){
   else row.forEach((m,i)=>cells.push(rect(d/2+(i-(row.length-1)/2)*(c+1),d*.535,c,c,'material',m)));
  }else{
   const addRow=(n,y,kind,resource=null)=>{for(let i=0;i<n;i++)cells.push(rect(d/2+(i-(n-1)/2)*(c+1),y,c,c,kind,resource));};
-  if(layout.materialProducer){for(let i=0;i<layout.stockCapacity;i++)cells.push(rect(d/2+(i-(layout.stockCapacity-1)/2)*18,d*.62+4.65,c,c,'stock',layout.stockResource));}
+  if(layout.materialProducer){if(view.catalog.materialPricing==='public')addRow(layout.stockCapacity,d*.62+4.65-(layout.stockCapacity===2?Math.max(0,41-d)*.3:0),'stock',layout.stockResource);else for(let i=0;i<layout.stockCapacity;i++)cells.push(rect(d/2+(i-(layout.stockCapacity-1)/2)*18,d*.62+4.65,c,c,'stock',layout.stockResource));}
   else if(layout.tradeProducer){addRow(layout.stockCapacity,layout.bakery?d*.74:layout.riskRow==='standard'?functionalRow(d):d*.72,'stock',layout.stockResource);}
   else if(layout.storage){
    const capacity=view.catalog.storageCapacity;
@@ -444,7 +444,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   // One shared bottom VP anchor: never compete with wide completion formulas.
   if(view.catalog.baseVP){block('reward-vp','reward');text(d*(dense&&!layout.sideIncome?.575:.5),d*.865,view.catalog.baseVP===1?'VP':view.catalog.baseVP+' VP',d*(dense?.06:.075));}
  }else{
-  block('illustration','art');if(layout.residential)drawHousing(doc,target,layout.art,d);else if(layout.tradeProducer||layout.transit)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d,layout.functionalArtBottom,layout.functionalArtTop);
+  block('illustration','art');if(layout.residential)drawHousing(doc,target,layout.art,d);else if(layout.tradeProducer||layout.transit)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d,view.catalog.materialPricing==='public'&&layout.materialProducer&&layout.stockCapacity===2?layout.functionalArtBottom-Math.max(0,41-d)*.5/d:layout.functionalArtBottom,layout.functionalArtTop);
   // Completion Income belongs exclusively to the construction face. Unique
   // ongoing effects and action payments remain on the completed face.
   if(layout.riskRow){
@@ -455,7 +455,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   }else if(view.catalog.fire&&layout.residential){block('fire-risk','risk');icon('fire',d*(view.catalog.earthquake?.37:.45),d*.766,d*.10,view.catalog.fire===1?'':String(view.catalog.fire));}
   else if(view.catalog.fire){block('fire-risk','risk');icon('fire',d*(layout.tradeProducer?(layout.bakery?.682:view.catalog.earthquake?.40:.455):layout.lowerRisk?.682:layout.artBand?.658:.75),d*(layout.tradeProducer?(layout.bakery?.712:.824):layout.lowerRisk?.735:layout.artBand?.182:.31),d*(layout.tradeProducer?.09:layout.lowerRisk?.08192:layout.artBand?.1024:.13),view.catalog.fire===1?'':String(view.catalog.fire));}
   if(!layout.riskRow&&view.catalog.earthquake>0){block('earthquake-risk','risk');const size=d*.09;for(let i=0;i<view.catalog.earthquake;i++){const x=layout.residential?d*(view.catalog.fire?.53:.5)+(i-(view.catalog.earthquake-1)/2)*(size+d*.025)-size/2:d*(layout.tradeProducer?.51:.72)-(view.catalog.earthquake-1-i)*(size+d*.015);icon('earthquake',x,d*(layout.residential?.766:layout.tradeProducer?.824:.69),size);}}else if(!layout.riskRow&&view.catalog.earthquake<0){block('earthquake-risk','risk');icon('earthquake',d*.72,d*.69,d*.09);text(d*.69,d*.75,String(view.catalog.earthquake),d*.045);}
-  if(layout.materialProducer){
+  if(layout.materialProducer&&view.catalog.materialPricing!=='public'){
    const y=d*.62+.65,x=d/2;
    if(layout.stockCapacity===2){
     block('owner-price','passive');text(x,y+2.9,'Owner',2.4);text(x,y+6.8,'$'+layout.ownerPrice,3.5);

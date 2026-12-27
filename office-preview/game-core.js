@@ -385,9 +385,9 @@ export const PROJECTS = [
   {prestige:1,income:2,id:'warehouse',types:["Торговое"],risk:{earthquake:0,fire:1},name:'Большой склад',warehouseCapacity:WAREHOUSE_STORAGE_CAPACITY,type:'Логистика',open:4,materials:['Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · Хранение 5',benefit:'Доход +2 / раунд · хранит до 5 ресурсов и снабжает стройки в этом районе',actionName:'—',actionText:'Может быть источником и точкой разгрузки Доставка.',limits:'Хранение 5 ресурсов.'},
   {prestige:0,income:5,id:'factory',types:["Промышленное"],risk:{earthquake:1,fire:2},name:'Крупная фабрика',type:'Промышленность',open:5,materials:['Lumber','Masonry','Masonry','Steel','Steel'],requires:'Доступ к ж/д или порту',accessAny:['rail','port'],effect:'Доход +5 · Стоимость земли −1',benefit:'Доход +5 / раунд · после завершения Стоимость земли района −1',actionName:'—',actionText:'Отдельного действия нет.',limits:'Только Доступ к ж/д или порту. Стоимость земли не падает ниже 0.'},
 
-  {prestige:1,income:1,id:'brickworks',types:["Промышленное"],risk:{earthquake:1,fire:1},name:'Кирпичный завод',type:'Промышленность',open:4,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +1 · производит до 2 Masonry в год; продажа по $1/шт.',benefit:'Доход +$1 / год · запас до 2 Masonry',actionName:'Продажа кирпича',actionText:'Цена $1 за Masonry. Владелец покупает 2 Masonry одной погрузкой за $1. За одну покупку соперника владелец получает $1, даже если куплено 2.',limits:'Запас максимум 2 Masonry; доступны все игроки. Скидка только владельцу при одновременной покупке двух; обычная перевозка обязательна.'},
+  {prestige:1,income:2,materialPricing:"public",id:'brickworks',types:["Промышленное"],risk:{earthquake:1,fire:1},name:'Кирпичный завод',type:'Промышленность',open:4,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · запас до 2 Masonry в год; цена $1/шт.',benefit:'Доход +$2 / год · запас до 2 Masonry',actionName:'Продажа кирпича',actionText:'Любой игрок покупает Masonry за $1/шт. по единой цене. Владелец получает только ежегодный доход, без отдельной выплаты за продажу.',limits:'Запас максимум 2 Masonry; доступны все игроки. Обычная перевозка обязательна.'},
   {prestige:1,income:2,id:'woodworks',types:["Промышленное"],risk:{earthquake:0,fire:2},name:'Деревообрабатывающая фабрика',type:'Промышленность',open:4,materials:['Lumber','Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · +$2 за каждое завершение жилого здания любого игрока в этом или соседнем районе',benefit:'Доход +$2 / год · строительная премия +$2 за каждое завершение жилья',actionName:'—',actionText:'Владелец фабрики автоматически получает +$2 при завершении жилого здания любого игрока в районе фабрики или соседнем; за каждое завершение, без годового лимита.',limits:'Только новое завершённое Жилое здание любого игрока; бонус не начисляется задним числом.'},
-  {prestige:1,income:2,id:'foundry',types:["Промышленное"],risk:{earthquake:1,fire:2},name:'Литейно-механический завод',type:'Промышленность',open:6,materials:['Lumber','Masonry','Steel','Steel'],requires:'Нет дополнительных требований',effect:'Доход +2 · производит до 1 Steel в год; продажа по $2/шт.',benefit:'Доход +$2 / год · запас до 1 Steel',actionName:'Продажа стали',actionText:'Steel за $2/шт. Для владельца цена $1/шт. При покупке соперником владелец получает $1 за Steel.',limits:'Запас максимум 1 Steel; доступны все игроки. Скидка при покупке собственной продукции; обычная перевозка обязательна.'},
+  {prestige:1,income:3,materialPricing:"public",id:'foundry',types:["Промышленное"],risk:{earthquake:1,fire:2},name:'Литейно-механический завод',type:'Промышленность',open:6,materials:['Lumber','Masonry','Steel','Steel'],requires:'Нет дополнительных требований',effect:'Доход +3 · запас до 1 Steel в год; цена $2/шт.',benefit:'Доход +$3 / год · запас до 1 Steel',actionName:'Продажа стали',actionText:'Любой игрок покупает Steel за $2/шт. по единой цене. Владелец получает только ежегодный доход, без отдельной выплаты за продажу.',limits:'Запас максимум 1 Steel; доступны все игроки. Обычная перевозка обязательна.'},
   {prestige:1,income:1,id:'cannery',types:["Промышленное"],risk:{earthquake:0,fire:1},name:'Консервный завод',type:'Промышленность',open:4,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +1; ещё +$1 за каждое завершённое Жилое здание в своём районе',benefit:'Доход +$1 / год и +$1 за каждое завершённое Жилое здание в районе',actionName:'—',actionText:'Дополнительный доход пересчитывается ежегодно; учитываются завершённые жилые здания любых игроков в том же районе.',limits:'Без искусственного лимита; соседние районы не учитываются.'},
   {prestige:1,income:0,id:'bureau',types:["Бизнес"],risk:{earthquake:0,fire:0},name:'Строительное бюро',type:'Коммерция',open:4,materials:['Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Строительный контракт · −$2 к Стоимость земли',benefit:'Доход 0',actionName:'Строительный контракт',actionText:'1 представитель → следующая платная земля дешевле до $2.',limits:'Макс. 1 сохранённый контракт · 1 использование / здание / раунд · чужое использование приносит владельцу $1.'},
   {prestige:1,income:3,id:'ad_agency',types:['Бизнес'],risk:{earthquake:0,fire:1},name:'Рекламное агентство',type:'Коммерция',open:6,materials:['Lumber','Masonry','Steel'],requires:'Стоимость земли 2+',landMin:2,effect:'Рекламная кампания',benefit:'Доход +3 / год',actionName:'Рекламная кампания',actionText:'1 представитель + $2 → +2 к постоянному Income.'},
@@ -510,9 +510,9 @@ const E614_CARD_COPY=Object.freeze({
  club:{r:'Земля 2+',a:'Основное: $1 → +1 Влияние.\nПриём 2 розовых товаров/год: +$1 владельцу за кубик.'},
  warehouse:{b:'Хранение 5 стройматериалов.'},
  factory:{r:'Доступ к ж/д или порту',b:'При завершении: земля района −1.'},
- brickworks:{b:'Запас 2 кирпича/год. $1 за кубик; владелец покупает сразу 2 за $1. За покупку соперника владельцу $1.'},
+ brickworks:{b:'Запас 2 кирпича/год. $1 за кубик для всех; доход $2/год.'},
  woodworks:{b:'+$2 за каждое новое завершённое жилое здание любого игрока в своём или соседнем районе.'},
- foundry:{b:'Запас 1 стали/год. Цена $2; для владельца $1. При чужой покупке владельцу $1 за кубик.'},
+ foundry:{b:'Запас 1 стали/год. $2 за кубик для всех; доход $3/год.'},
  cannery:{b:'Ежегодно +$1 дохода за каждое готовое жилое здание любого игрока в своём районе.'},
  bureau:{a:'Основное: получите контракт — один платный участок на ваш выбор за $0 при начале стройки. Макс. 1 контракт на игрока; не сгорает и не тратится на бесплатную землю.'},
  ad_agency:{r:'Земля 2+',a:'Основное: $2 → +2 к постоянному годовому доходу.'},
@@ -2829,24 +2829,11 @@ function deliveryMaterialQuote(state,source,cargo,playerId=null){
     const output=INDUSTRIAL_PRODUCTION[plant.projectId];
     const units=(cargo||[]).filter(type=>type===output.resource).length;
     const gross=units*RESOURCE_PRICES[output.resource];
-    const buyingOwn=plant.playerId===playerId;
-    // Own foundry Steel costs $1 instead of $2. Own brickworks Masonry
-    // costs $1 singly or $1 for two in ONE pickup; never pay yourself a commission.
-    const discount=buyingOwn&&(plant.projectId==='foundry'?units:
-      plant.projectId==='brickworks'&&units===2?1:0);
-    // Brickworks: $1 PER PURCHASE, even when the rival takes 2 Masonry at once.
-    // Foundry: $1 per Steel. Neither payment applies to the plant's owner buying.
-    const ownerPayment=buyingOwn?0:plant.projectId==='brickworks'?(units>0?1:0):units;
-    // Apply the existing factory discount before Procurement. The two-brick
-    // bundle includes one already-free unit; it cannot spend a Procurement credit.
+    // OFFICE 11 (27.12): author removed owner-only bundles/discounts and sale
+    // commissions to reduce rule/UI overhead. Annual income rises by $1 each.
+    // Regular Procurement remains a shared rule and can pay for either source.
     const procurementPrices=Array(units).fill(RESOURCE_PRICES[output.resource]);
-    let remainingDiscount=discount;
-    for(let i=0;i<procurementPrices.length&&remainingDiscount>0;i++){
-      const reduction=Math.min(procurementPrices[i],remainingDiscount);
-      procurementPrices[i]-=reduction;remainingDiscount-=reduction;
-    }
-    return {gross,discount,cost:gross-discount,procurementPrices,
-      ownerId:plant.playerId,ownerPayment};
+    return {gross,discount:0,cost:gross,procurementPrices};
   }
   if(!['node','supplier'].includes(source?.kind))return {gross:0,discount:0,cost:0,procurementPrices:[]};
   const procurementPrices=(cargo||[]).map(type=>purchaseMaterialUnitPrice(state,source,type));
@@ -2895,16 +2882,13 @@ export function deliveryPlanCost(state,plan){
   const pickups=deliveryPickups(plan).filter(p=>p?.cargo?.length);
   const costs=pickups.map(p=>deliveryMaterialQuote(state,p.source,p.cargo,plan.playerId));
   const materialGross=costs.reduce((n,c)=>n+c.gross,0);
-  const industryDiscount=costs.reduce((n,c)=>n+(c.ownerId!=null?c.discount:0),0);
-  const industrySales=costs.filter(c=>c.ownerId!=null&&c.ownerPayment>0)
-    .map(c=>({ownerId:c.ownerId,amount:c.ownerPayment}));
   const {procurementUsed,procurementDiscount}=procurementAllocation(state,costs.flatMap(c=>c.procurementPrices));
-  const materialCost=materialGross-procurementDiscount-industryDiscount;
+  const materialCost=materialGross-procurementDiscount;
   const loadingCost=Math.max(0,pickups.length-1)*DELIVERY_EXTRA_LOADING_COST;
   const routeCost=freightRouteCost(state,route);
   const stolenLotCost=deliveryPickups(plan).some(p=>p?.source?.kind==='stolen')?1:0;
   const marineSurcharge=e04DeliverySurcharge(state,plan);
-  return {materialGross,procurementDiscount,industryDiscount,industrySales,procurementUsed,materialCost,
+  return {materialGross,procurementDiscount,procurementUsed,materialCost,
     haulerCost:hauler.baseCost,routeCost,loadingCost,stolenLotCost,marineSurcharge,
     total:materialCost+hauler.baseCost+routeCost+loadingCost+stolenLotCost+marineSurcharge};
 }
@@ -3160,12 +3144,6 @@ function executeDeliveryCore(state,plan){
       deliveryTotal:cost.total};
     logEvent(state,player.name+' выкупает за $1 и присваивает всю похищенную партию '+
       incident.materials.map(materialNameRu).join(' + ')+'. Подозрение: +1 ★ (с возможным арестом).','bad');
-  }
-  // The owner receives a commission only when another player purchases
-  // factory output, and only after the complete delivery passed validation.
-  for(const sale of cost.industrySales||[]){
-    state.players[sale.ownerId].capital+=sale.amount;
-    logEvent(state,`${state.players[sale.ownerId].name}: продажа заводской продукции +${sale.amount}.`,'good');
   }
   if(hauler.limited){state.haulersUsed=state.haulersUsed||[];state.haulersUsed.push(hauler.id);}
   if(cost.procurementUsed)state.procurementRemaining=Math.max(0,(state.procurementRemaining||0)-cost.procurementUsed);
