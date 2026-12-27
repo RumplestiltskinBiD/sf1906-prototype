@@ -1,7 +1,7 @@
-import * as G from './game-core.js?v=office-market5';
+import * as G from './game-core.js?v=farm9';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=4';
-import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=market5';
+import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=farm9';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const roman=['I','II','III'];
 const labels=OFFICE_TYPE_LABELS;

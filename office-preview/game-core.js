@@ -14,8 +14,12 @@ export const RESOURCE_PRICES = {Lumber:1,Masonry:1,Steel:2};
 export const CONTRABAND_CARGO = 'Contraband';
 export const BEER_CARGO = 'Beer';
 export const BREAD_CARGO = 'Bread';
+export const FARM_CARGO = 'FarmProduce';
+export const FARM_PROJECT_ID='family_farm';
+export const FARM_STOCK_CAPACITY=2;
+export const FARM_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond','innersunset','sunset']);
 // Only registered legal trade goods are accepted by the four shared-capacity buyers.
-export const PINK_GOODS = Object.freeze([BEER_CARGO,BREAD_CARGO]);
+export const PINK_GOODS = Object.freeze([BEER_CARGO,BREAD_CARGO,FARM_CARGO]);
 export const BREAD_FACTORY_ID='steam_bakery';
 export const BREAD_FACTORY_OUTPUTS=Object.freeze([2,4]);
 // All completed copies have their own shared yearly sale capacity across pink goods.
@@ -355,6 +359,7 @@ export function applyF03PortFire(state,{rng=Math.random}={}){
 }
 
 export const PROJECTS = [
+  {prestige:1,income:2,id:FARM_PROJECT_ID,types:['Жилое','Промышленное'],risk:{earthquake:0,fire:1},name:'Семейное фермерское хозяйство',type:'Жильё / Промышленность',open:3,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · 2 розовых товара/год · П+1',benefit:'Молоко, яйца, мясо и другая сельскохозяйственная продукция · обычные выплаты розовых товаров $3/$1/$1',actionName:'Фермерская торговля',actionText:'Сразу после завершения и в начале года запас до 2 розовых товаров; любой игрок доставляет их обычному получателю розовых товаров по общему лимиту.',limits:'Только четыре района Richmond/Sunset. Запас ежегодно обновляется до 2, не накапливается и не хранится на строительных складах. Нет штрафа за остаток.'},
   {prestige:2,income:1,id:'polytechnic_campus',researchAcquisitionSource:true,researchVisitorOwnerReward:1,types:['Жилое','Общественное'],risk:{earthquake:1,fire:0},name:'Политехнический кампус',type:'Жильё / Городская служба',open:3,materials:['Lumber','Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · при завершении стоимость земли +1 · научная программа: получение R01–R08 через основное действие',benefit:'Доход +$1/год · +1 к стоимости земли района при завершении',actionName:'Научная программа',actionText:'Завершённый кампус: 1 основное действие представителя, чтобы взять одну открытую карту R01–R08. Использование 1 раз на здание в год; чужой визит приносит владельцу +$1 из банка. Финансирование взятой карты — отдельное быстрое действие в собственную активацию.',limits:'У +1 / П 0. Земля +1 только при завершении (максимум 6). 4-й материал можно доставить отдельным завершающим рейсом без склада. Не заменяет полицейские, пожарные или медицинские службы.'},
   {prestige:2,income:3,id:'residential_quarter',types:['Жилое'],risk:{earthquake:0,fire:1},name:'Жилой квартал',type:'Жилое',open:4,materials:['Lumber','Lumber','Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$3/год · малоэтажная квартальная застройка',benefit:'Доход +$3/год',actionName:'—',actionText:'Отдельного действия нет.',limits:'Последний материал можно доставить на стройку отдельным рейсом. При полном комплекте материалов строительство завершается без склада.'},
   {prestige:2,income:0,id:'grand_city_square',types:['Общественное'],risk:{earthquake:0,fire:0},name:'Большой городской сквер',type:'Городская служба',open:3,materials:['Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'При завершении: +2 к стоимости земли района (макс. 6). Доход 0.',benefit:'Стоимость земли района +2 при завершении',actionName:'—',actionText:'Отдельного действия нет.',limits:'Изменение стоимости земли применяется однократно при завершении, к своему району; максимум 6.'},
@@ -479,6 +484,7 @@ export function shuffle(items, rng=Math.random){
 // General costs, yearly action-space occupancy, suspicion/sanctions and delivery
 // are in the common rules, not repeated in each project description.
 const E614_CARD_COPY=Object.freeze({
+ [FARM_PROJECT_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Выпуск: до 2 розовых товаров в год. +$1 за проданный кубик.'},
  polytechnic_campus:{b:'При завершении: земля +1.',a:'Основное: взять 1 открытую карту исследования (R01–R08).'},
  residential_quarter:{},
  grand_city_square:{b:'При завершении: земля района +2.'},
@@ -2142,6 +2148,7 @@ export function constructionEligibility(state,playerId,projectId,districtId,{red
   const used=ds?districtConstructionCount(state,districtId):0;
   if(district?.buildable===false) reasons.push('В этой зоне строительство запрещено.');
   else if(ds&&used-(replacing?1:0)>=ds.sites) reasons.push('В районе нет свободных строительных площадок.');
+  if(project?.allowedDistricts&&!project.allowedDistricts.includes(districtId))reasons.push(project.requires||'Проект не разрешён в этом районе.');
   if(project?.id==='wagonboarding'&&!project.wagonDistricts?.includes(districtId))reasons.push('Вагонный пансион строится только в западных районах.');
   if(project?.id==='sailorlodging'&&!LOGISTICS_NODES.some(n=>n.districtId===districtId&&n.kind.includes('port')))reasons.push('Для матросской ночлежки нужен действующий портовый узел погрузки.');
   if(project?.id==='customs_warehouse'&&!district?.port)reasons.push('Таможенный пакгауз строится только в портовом районе.');
@@ -2522,6 +2529,7 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
   }
   if(contrabandSourceCapacity(project)>0)construction.contrabandStock=contrabandSourceCapacity(project);
   if(project.id==='brewery')construction.beerStock=BREWERY_STOCK_CAPACITY;
+  if(project.id===FARM_PROJECT_ID)construction.farmStock=FARM_STOCK_CAPACITY;
   if(project.id===BREAD_FACTORY_ID){
     construction.breadStock=0;
     construction.breadProductionRound=null;
@@ -2670,6 +2678,13 @@ export function settleBreadSpoilage(state){
   return {ok:true,spoiled};
 }
 export function beerInventory(c){return Array.from({length:Math.max(0,Math.min(BREWERY_STOCK_CAPACITY,Number.isInteger(c?.beerStock)?c.beerStock:0))},()=>BEER_CARGO);}
+// Shared registry for pink-goods source discovery, inventory and UI.
+export const PINK_PRODUCERS=Object.freeze({brewery:Object.freeze({cargo:BEER_CARGO,field:'beerStock',capacity:BREWERY_STOCK_CAPACITY}),[BREAD_FACTORY_ID]:Object.freeze({cargo:BREAD_CARGO,field:'breadStock',capacity:4}),[FARM_PROJECT_ID]:Object.freeze({cargo:FARM_CARGO,field:'farmStock',capacity:FARM_STOCK_CAPACITY})});
+export const pinkProducerInfo=projectId=>PINK_PRODUCERS[projectId]??null;
+export const completedPinkProducers=state=>(state.constructions||[]).filter(c=>c.status==='complete'&&pinkProducerInfo(c.projectId));
+export function pinkInventory(c){const info=pinkProducerInfo(c?.projectId);if(!info)return [];return Array.from({length:Math.max(0,Math.min(info.capacity,Number.isInteger(c[info.field])?c[info.field]:0))},()=>info.cargo);}
+export function pinkProducerCapacity(c){return c?.projectId===BREAD_FACTORY_ID?(c.breadProductionQuantity??0):(pinkProducerInfo(c?.projectId)?.capacity??0);}
+export function pinkCargoLabel(type){return type===BREAD_CARGO?'Хлеб':type===FARM_CARGO?'Фермерские товары':type===BEER_CARGO?'Пиво':type;}
 export function goodsBuyerCapacity(projectId){return GOODS_BUYER_CAPACITIES[projectId]||0;}
 export function goodsBuyerUsed(state,construction){
   const capacity=goodsBuyerCapacity(construction?.projectId);
@@ -2702,10 +2717,10 @@ export function currentContrabandDeliveryKey(state,playerId){return `${state.rou
 export function deliverySourceInfo(state,playerId,source){
   if(!source)return null;
   if(source.kind==='goods'){
-    const producer=(state.constructions||[]).find(c=>c.id===source.id&&c.status==='complete'&&['brewery',BREAD_FACTORY_ID].includes(c.projectId));
+    const producer=(state.constructions||[]).find(c=>c.id===source.id&&c.status==='complete'&&pinkProducerInfo(c.projectId));
     if(!producer)return null;
     return {kind:'goods',id:producer.id,name:projectById(producer.projectId).name+' · '+(districtById(producer.districtId)?.name||producer.districtId),
-      districtId:producer.districtId,inventory:producer.projectId==='brewery'?beerInventory(producer):breadInventory(producer),ownerId:producer.playerId,unitPrice:0};
+      districtId:producer.districtId,inventory:pinkInventory(producer),ownerId:producer.playerId,unitPrice:0};
   }
   if(source.kind==='contraband'){
     const wh=completedContrabandSources(state).find(c=>c.id===source.id);
@@ -3105,8 +3120,8 @@ function executeDeliveryCore(state,plan){
       src.kind==='industry'?industrialInventory(state.constructions.find(c=>c.id===src.id)):null;
     if(src.kind==='goods'){
       const producer=state.constructions.find(c=>c.id===src.id);
-      if(producer.projectId==='brewery')producer.beerStock=Math.max(0,(producer.beerStock||0)-pickup.cargo.length);
-      else if(producer.projectId===BREAD_FACTORY_ID)producer.breadStock=Math.max(0,(producer.breadStock||0)-pickup.cargo.length);
+      const info=pinkProducerInfo(producer.projectId);
+      producer[info.field]=Math.max(0,(producer[info.field]||0)-pickup.cargo.length);
     }else if(src.kind==='contraband'){
       const con=state.constructions.find(c=>c.id===src.id);
       con.contrabandStock=Math.max(0,(con.contrabandStock||0)-pickup.cargo.length);
@@ -3166,7 +3181,7 @@ function executeDeliveryCore(state,plan){
         player.capital+=PINK_CARRIER_PAYMENT;
         state.players[producer.playerId].capital+=1;
         state.players[receiving.playerId].capital+=1;
-        logEvent(state,`${player.name}: ${product===BREAD_CARGO?'Хлеб':'Пиво'} от «${projectById(producer.projectId).name}» доставлено в «${projectById(receiving.projectId).name}»: перевозчик +$3, производитель +$1, получатель +$1.`,'good');
+        logEvent(state,`${player.name}: ${pinkCargoLabel(product)} от «${projectById(producer.projectId).name}» доставлено в «${projectById(receiving.projectId).name}»: перевозчик +$3, производитель +$1, получатель +$1.`,'good');
       }
     }else if(drop.kind==='contraband-sale'){
       const receiving=state.constructions.find(c=>c.id===drop.id);
@@ -3800,7 +3815,7 @@ function finishYearTransition(state,{rng=Math.random}={}){
   // store the next ordinary manifest once, independent of save/reload.
   state.researchLogisticsForecast=createNextLogisticsForecast(state,rng);
   for(const producer of completedContrabandSources(state))producer.contrabandStock=contrabandSourceCapacity(producer.projectId);
-  for(const brewery of completedBreweries(state))brewery.beerStock=BREWERY_STOCK_CAPACITY;
+  for(const producer of completedPinkProducers(state)){const info=pinkProducerInfo(producer.projectId);if(producer.projectId!==BREAD_FACTORY_ID)producer[info.field]=info.capacity;}
   state.pendingBreadProduction=completedBreadFactories(state).map(c=>c.id);
   for(const con of completedBreadFactories(state)){con.breadStock=0;con.breadProductionRound=null;}
 

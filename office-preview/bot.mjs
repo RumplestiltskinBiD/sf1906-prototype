@@ -1,9 +1,9 @@
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=1';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=farm9';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=4';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=market5';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=farm9';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=office-market5';
+import * as G from './game-core.js?v=farm9';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -31,6 +31,7 @@ function plausibleDistricts(s,p,id){
   const ds=s.districts[d.id];if(!d.buildable||!ds||!local.has(d.id)||G.districtConstructionCount(s,d.id)>=ds.sites)return false;
   if((card.landMin??0)>ds.landValue||(card.landMax??999)<ds.landValue)return false;
   if(card.wagonDistricts&&!card.wagonDistricts.includes(d.id))return false;
+  if(card.allowedDistricts&&!card.allowedDistricts.includes(d.id))return false;
   if(id==='sailorlodging'&&!G.LOGISTICS_NODES.some(n=>n.districtId===d.id&&n.kind.includes('port')))return false;
   if(id==='customs_warehouse'&&!d.port)return false;
   const access=G.districtAccess(s,d.id);
@@ -80,10 +81,10 @@ function chooseGoal(s,p){
 function projectValue(s,id,style='economist',pid=null,planner=null){
  const p=G.projectById(id);if(!p)return -999;
  const years=Math.max(0,6-s.round);const early=style==='economist'?1.1:.7;
- const producers=completed(s).filter(c=>['brewery',G.BREAD_FACTORY_ID].includes(c.projectId));
+ const producers=completed(s).filter(c=>G.pinkProducerInfo(c.projectId));
  const buyers=completed(s).filter(c=>G.goodsBuyerCapacity(c.projectId)>0);
  const tradeWeight=style==='economist'?1.5:1;
- const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
+ const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
  const late=s.round>=5?1.5:0;
  const safeSites=planner&&pid!==null?plausibleDistricts(s,pid,id):[];
  const preparation=safeSites.length?Math.max(...safeSites.map(d=>planner.project(id,d).score))*.35:0;
@@ -102,9 +103,9 @@ export function chooseBid(s,q,style='economist',planner=null){
 }
 function tradeSiteBonus(s,id,district,style){
  if(s.round>=5)return 0;
- const source=['brewery',G.BREAD_FACTORY_ID].includes(id),buyer=G.goodsBuyerCapacity(id)>0;
+ const source=!!G.pinkProducerInfo(id),buyer=G.goodsBuyerCapacity(id)>0;
  if(!source&&!buyer)return 0;
- const partners=completed(s).filter(c=>source?G.goodsBuyerCapacity(c.projectId)>0:['brewery',G.BREAD_FACTORY_ID].includes(c.projectId));
+ const partners=completed(s).filter(c=>source?G.goodsBuyerCapacity(c.projectId)>0:G.pinkProducerInfo(c.projectId));
  const distance=Math.min(9,...partners.map(c=>(route(district,c.districtId)?.length??10)-1));
  return Math.max(0,4-distance*2)*(style==='economist'?1.5:1);
 }
@@ -129,7 +130,7 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false){
   const need=missing(c);for(const a of sources){buildPlan(c,need,a);for(const b of sources){if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;buildPlan(c,need,a,b)}}
  }
  const buyers=completed(s).filter(x=>G.goodsBuyerRemaining(s,x)>0);
- for(const c of [...G.completedBreweries(s),...G.completedBreadFactories(s)]){
+ for(const c of G.completedPinkProducers(s)){
   const source={kind:'goods',id:c.id},info=G.deliverySourceInfo(s,p,source);
   if(!info?.inventory.length)continue;
   const stock=info.inventory.slice(0,hauler.capacity);
@@ -207,7 +208,9 @@ function chooseMain(s,p,style,planner=null){
    const land=s.districts[d]?.landValue??9;
    const near=Math.min(...G.LOGISTICS_NODES.map(n=>(route(d,n.districtId)?.length??99)-1));
    const room=(s.districts[d]?.sites??0)-G.districtConstructionCount(s,d);
-   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,-5-land-near+Math.min(room,3)+civicReach+Math.min(actions,2)+(planner?planner.movement(d):0),'moveWorker',[p,d]);
+   const westTargets=player.portfolio.includes(G.FARM_PROJECT_ID)&&s.round<6&&player.capital>=8?G.FARM_DISTRICTS.filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
+   const travelDistance=(from)=>Math.min(99,...westTargets.map(id=>(route(from,id)?.length??100)-1));const farmMove=westTargets.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
+   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2)+(planner?planner.movement(d):0),'moveWorker',[p,d]);
   }
  }
  return best;
