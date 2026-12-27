@@ -1,14 +1,14 @@
 // Adapter from the canonical game state to the shared, immutable tile view.
 // No new rule engine, no independent inventory and no guessed art.
 import {projectById,LAND_VALUE_COMPLETION_CHANGE,actionSpaceOccupant,warehouseStorageCapacity,warehouseInventory,
- industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryDisplayInventory,breadInventory,beerInventory,
+ industrialInventory,industrialProductionCapacity,INDUSTRIAL_PRODUCTION,bakeryDisplayInventory,breadInventory,beerInventory,pinkInventory,pinkProducerInfo,pinkProducerCapacity,
  goodsBuyerCapacity,goodsBuyerUsed,contrabandSourceCapacity,contrabandInventory,canneryIncomeBonus,
- herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=office-market5';
+ herbalPharmacyIncomeBonus,researchClinicIncomeBonus,workforceIncomeBonus} from './game-core.js?v=farm9';
 import {createTileView} from './physical-tile-view.js?v=physical-playtest-e614-r6';
-import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=bureau4';
+import {REVIEWED_TILE_LAYOUTS} from './physical-tile-layouts.js?v=farm9';
 import {plotByOrdinal,DIGITAL_TILE_DIAMETER} from './physical-playtest-map.js';
 import {usesE614,E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {renderPhysicalTile} from './physical-tile-renderer.js?v=bureau4';
+import {renderPhysicalTile} from './physical-tile-renderer.js?v=farm9';
 import {shapeVertices,OWNERS} from './physical-map-geometry.js';
 const MAIN_ACTIONS=new Set(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice']);
 const OWNER_BY_KEY=Object.freeze({blue:0,red:1,green:2,purple:3,yellow:4});
@@ -34,8 +34,7 @@ export function liveTileFacts(state,construction,project){
  if(warehouse){stock=warehouseInventory(copy);capacity=warehouse;stockKind='storage';}
  else if(INDUSTRIAL_PRODUCTION[c.projectId]){stock=industrialInventory(copy);capacity=industrialProductionCapacity(state,c);stockKind='stock';}
  else if(c.projectId==='bakery'){stock=bakeryDisplayInventory(state,copy);capacity=1;stockKind='stock';}
- else if(c.projectId==='brewery'){stock=beerInventory(copy);capacity=2;stockKind='stock';}
- else if(c.projectId==='steam_bakery'){stock=breadInventory(copy);capacity=c.breadProductionQuantity??0;stockKind='stock';}
+ else if(pinkProducerInfo(c.projectId)){stock=pinkInventory(copy);capacity=pinkProducerCapacity(c);stockKind='stock';}
  else if(contraband){stock=contrabandInventory(copy);capacity=contraband;stockKind='stock';}
  else if(buyer){capacity=buyer;stockKind='goods';}
  const hasAction=MAIN_ACTIONS.has(c.projectId)||project.researchAcquisitionSource===true;

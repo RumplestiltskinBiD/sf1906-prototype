@@ -1,6 +1,6 @@
 // Presentation only. Never change canonical state before the delivery is confirmed.
-import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory} from './game-core.js?v=office-market5';
-import {RESOURCE_COLORS} from './physical-tile-icons.js';
+import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory,pinkInventory,pinkProducerInfo} from './game-core.js?v=farm9';
+import {RESOURCE_COLORS} from './physical-tile-icons.js?v=farm9';
 const NS='http://www.w3.org/2000/svg';
 const colors={...RESOURCE_COLORS,Contraband:'#9462bd'};
 const pieceSelector='[data-placed="cube"],[data-live-piece="cube"],[data-live-piece="goods"]';
@@ -22,8 +22,7 @@ export function projectedPickupConstruction(con,draft){
  if(!draft||con.status!=='complete')return {construction:con,count:0};
  const copy={...con};
  let kind,field,stock;
- if(con.projectId==='brewery'){kind='goods';field='beerStock';stock=beerInventory(copy);}
- else if(con.projectId==='steam_bakery'){kind='goods';field='breadStock';stock=breadInventory(copy);}
+ if(pinkProducerInfo(con.projectId)){kind='goods';field=pinkProducerInfo(con.projectId).field;stock=pinkInventory(copy);}
  else if(draftPickups(draft).some(p=>p.source?.kind==='warehouse'&&p.source.id===con.id)){kind='warehouse';field='warehouseInventory';stock=warehouseInventory(copy);}
  else if(draftPickups(draft).some(p=>p.source?.kind==='industry'&&p.source.id===con.id)){kind='industry';field='industrialInventory';stock=industrialInventory(copy);}
  else if(draftPickups(draft).some(p=>p.source?.kind==='contraband'&&p.source.id===con.id)){kind='contraband';field='contrabandStock';stock=contrabandInventory(copy);}
