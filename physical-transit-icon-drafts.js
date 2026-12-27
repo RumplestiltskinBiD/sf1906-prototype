@@ -31,7 +31,7 @@ export function renderTransitDraft(doc,id,{x=0,y=0,size=24,ink=TILE_INK,surface=
  }else if(id==='T4'){
   const r=26,dx=Math.sqrt(3)*r;
   svg.append(hex(doc,50-dx/2,50,r,ink),hex(doc,50+dx/2,50,r,ink));
-  const cross='M34 50H66 M57 42L66 50L57 58';
+  const cross='M32 50H72 M63 42L72 50L63 58';
   svg.append(arrow(doc,cross,surface,9),arrow(doc,cross,ink,5.5));
  }else{
   const r=18,dx=Math.sqrt(3)*r;
