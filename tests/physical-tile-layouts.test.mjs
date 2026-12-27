@@ -269,3 +269,13 @@ test('Office 12 approved lab factory revision keeps fixed stock, removes owner f
   }
  }
 });
+
+test('Richmond lumber yard candidate: no engine project, unlimited public sale formula, no stock/worker slots',async()=>{
+ const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='lumber_yard'),doc=docStub();
+ assert.ok(p.draft&&!p.labApproved);assert.ok(!PROJECTS.some(x=>x.id===p.id));assert.deepEqual(p.types,['Торговое']);assert.deepEqual(p.allowedDistricts,['innerrichmond','outerrichmond']);assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[3,1,1,1,0]);assert.deepEqual(p.materials,['Lumber','Masonry','Steel']);
+ for(const d of [40,50,65])for(const side of ['front','back']){
+  const v=view(p,side),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,d,{surface:'#A58B43'}),true);const nodes=flat(g),slots=reviewedTileSlots(v,d);
+  if(side==='front'){assert.deepEqual(slots.map(x=>x.resource),p.materials);assert.ok(slots.every(x=>x.w===8&&x.h===8));assert.ok(nodes.some(x=>x.textContent==='Richmond'));assert.ok(!nodes.some(x=>x.textContent==='Sunset'));assert.equal(v.catalog.baseIncome,1);}
+  else{assert.equal(slots.length,0);assert.ok(nodes.some(x=>x.textContent==='∞'));assert.ok(nodes.some(x=>x.textContent==='$3'));assert.ok(nodes.some(x=>x.attrs['data-icon']==='lumber'));assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);assert.deepEqual(v.catalog.supply,{resource:'Lumber',unitPrice:3,unlimited:true});}
+ }
+});

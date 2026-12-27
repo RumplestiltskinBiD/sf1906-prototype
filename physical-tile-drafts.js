@@ -1,5 +1,12 @@
 // Design-only data, never imported by the game engine.
 export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
+ id:'lumber_yard',name:'Склад пиломатериалов',types:Object.freeze(['Торговое']),type:'Коммерция',
+ open:3,materials:Object.freeze(['Lumber','Masonry','Steel']),income:1,prestige:1,risk:Object.freeze({earthquake:0,fire:1}),
+ requires:'Только Inner/Outer Richmond',effect:'Доход +$1/год · древесина без ограничения по $3 за единицу для всех',
+ benefit:'Бесконечный запас Lumber по $3 за единицу. Без ячейки рабочего и комиссий владельцу.',
+ allowedDistricts:Object.freeze(['innerrichmond','outerrichmond']),
+ supply:Object.freeze({resource:'Lumber',unitPrice:3,unlimited:true}),draft:true
+ }),Object.freeze({
  id:'family_farm',name:'Семейное фермерское хозяйство',types:Object.freeze(['Жилое','Промышленное']),type:'Жильё / Промышленность',
  open:3,materials:Object.freeze(['Lumber','Lumber','Steel']),income:2,prestige:1,risk:Object.freeze({earthquake:0,fire:1}),
  requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · 2 розовых товара/год по общим правилам',
