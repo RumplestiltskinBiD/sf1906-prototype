@@ -1,7 +1,7 @@
 // Purely visual projection of the current delivery draft; no saved game state.
-const COLORS={Lumber:'#9b6035',Masonry:'#fffdf7',Steel:'#374151',Beer:'#ef8dbe',Bread:'#ef8dbe',FarmProduce:'#ef8dbe',Contraband:'#9462bd'};
-const LABELS={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь',Beer:'Пиво',Bread:'Хлеб',FarmProduce:'Фермерские товары',Contraband:'Контрабанда'};
-const SHORT={Lumber:'Д',Masonry:'К',Steel:'С',Beer:'П',Bread:'Х',FarmProduce:'А',Contraband:'Ф'};
+const COLORS={Lumber:'#9b6035',Masonry:'#fffdf7',Steel:'#374151',Beer:'#ef8dbe',Bread:'#ef8dbe',FarmProduce:'#ef8dbe',FishProduce:'#ef8dbe',Contraband:'#9462bd'};
+const LABELS={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь',Beer:'Пиво',Bread:'Хлеб',FarmProduce:'Фермерские товары',FishProduce:'Рыбные товары',Contraband:'Контрабанда'};
+const SHORT={Lumber:'Д',Masonry:'К',Steel:'С',Beer:'П',Bread:'Х',FarmProduce:'А',FishProduce:'Ры',Contraband:'Ф'};
 const q=s=>document.querySelector(s);
 const esc=s=>CSS.escape(String(s));
 const center=r=>({x:r.left+r.width/2,y:r.top+r.height/2});
@@ -25,7 +25,7 @@ export function mapPoint(source,fallback){
 export function mapDropPoint(source,type){
  const object=mapObject(source);
  const candidates=[...(object?.querySelectorAll('[data-delivery-preview-piece]')||[])];
- const match=candidates.filter(n=>n.dataset.deliveryPreviewMaterial===type||(n.dataset.deliveryPreviewMaterial==='goods'&&['Beer','Bread','FarmProduce'].includes(type)));
+ const match=candidates.filter(n=>n.dataset.deliveryPreviewMaterial===type||(n.dataset.deliveryPreviewMaterial==='goods'&&['Beer','Bread','FarmProduce','FishProduce'].includes(type)));
  return visibleCenter(match.at(-1)||candidates.at(-1));
 }
 export function cargoPoint(index){
