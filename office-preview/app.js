@@ -3,14 +3,14 @@ import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup}
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=fire13';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=company14';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
-import {alignReviewedRows} from './physical-tile-layouts.js?v=fire13';
+import {alignReviewedRows} from './physical-tile-layouts.js?v=company14';
 import {measureTileBlocks} from './physical-tile-zones.js';
 import {
 PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
-LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,LOGISTICS_RESOURCE_WEIGHTS,CONSTRUCTION_STAGING_CAPACITY,WAREHOUSE_STORAGE_CAPACITY,DELIVERY_EDGE_COST,generateLogisticsSupply,f03CurrentPortIncident,h04DonationOptions,donateH04,e01ContractPreview,currentE01PendingContract,chooseE01Contract,e02TradeWeekPreview,e02TradeOptions,organizeE02TradeEvent,e04StrikePreview,e04SettlementOptions,settleE04Strike,e06ReliefPreview,e06ReliefOptions,chooseE06Relief,e03AidPreview,e03WarehouseAidOptions,claimE03WarehouseAid,E03_AID_DISTRICTS,E03_AID_MATERIALS,
+LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,materialSuppliers,LOGISTICS_RESOURCE_WEIGHTS,CONSTRUCTION_STAGING_CAPACITY,WAREHOUSE_STORAGE_CAPACITY,DELIVERY_EDGE_COST,generateLogisticsSupply,f03CurrentPortIncident,h04DonationOptions,donateH04,e01ContractPreview,currentE01PendingContract,chooseE01Contract,e02TradeWeekPreview,e02TradeOptions,organizeE02TradeEvent,e04StrikePreview,e04SettlementOptions,settleE04Strike,e06ReliefPreview,e06ReliefOptions,chooseE06Relief,e03AidPreview,e03WarehouseAidOptions,claimE03WarehouseAid,E03_AID_DISTRICTS,E03_AID_MATERIALS,
 isE05CivicSubsidy,projectById,projectTypes,cityGoalById,cityGoalEvaluation,cityGoalTarget,createCityGoalPool,districtById,districtAccess,districtNeighbors,districtHasMarketStreet,districtSoilClass,projectRisk,riskLevel,districtRisk,districtRiskPreview,fireServiceProtection,turnOrder,normalizeInfluenceTrack,moveInfluence,normalizeSuspicion,legalCaseOptions,settleLegalCase,changeSuspicion,arrestSanctionPreview,paidReplacementOptions,hireReplacementWorker,workerRosterPreview,annualCrimeOptions,currentAnnualCrimeAssessment,resolveAnnualCrimeAssessment,currentDeclarer,currentDeveloper,openingPrice,
 createWorkers,playerWorkers,activeWorker,jailWorker,ensureDevelopmentSlots,developmentSlotsRemaining,workerCanReachDistrict,workerReachableDistricts,selectWorker,
 createInitialState,enableBoundedDistrictRisks,ensureResearchState,researchCardState,researchAcquisitionSources,acquireResearch,researchFundingPreview,fundResearch,researchLogisticsForecast,researchLogisticsArrivalReport,cityGoalAdvanceOptions,claimProject,claimCityGoal,passDeclaration,beginBidding,currentBidTask,submitBid,
@@ -19,7 +19,7 @@ constructionProgress,completedWarehouses,warehouseInventory,bakeryInventory,bake
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=fire13';
+} from './game-core.js?v=company14';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
 import {RESEARCH_CARDS} from './research-cards.js';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -27,7 +27,7 @@ const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=PLAYTEST_PARAMS.get('playtest')==='physical';
 const E614_MODE=PHYSICAL_PLAYTEST&&PLAYTEST_PARAMS.get('layout')==='e614';
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
-const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=fire13'):null;
+const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=company14'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
@@ -1001,7 +1001,7 @@ function deliveryPickupSources(){
   const d=deliveryDraft;if(d?.step!=='route')return [];
   const visit=d.route.length-1,district=d.route[visit];
   const sources=[...completedPinkProducers(state).filter(c=>pinkInventory(c).length).map(c=>({kind:'goods',id:c.id})),...completedContrabandSources(state).filter(c=>contrabandInventory(c).length).map(c=>({kind:'contraband',id:c.id})),...LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),
-    ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>({kind:'supplier',id:n.id})),
+    ...materialSuppliers(state).map(n=>({kind:'supplier',id:n.id})),
     ...completedWarehouses(state,d.playerId).map(w=>({kind:'warehouse',id:w.id})),
     ...completedIndustrialProducers(state).map(p=>({kind:'industry',id:p.id}))];
   return sources.filter(src=>{
@@ -1338,7 +1338,7 @@ if(mobile&&!deliveryDraft.listOpen){
 const availableNodes=LOGISTICS_NODES.filter(n=>(state.logisticsSupply?.[n.id]||[]).length).length;
 const availableWarehouses=completedWarehouses(state,pid).filter(w=>warehouseInventory(w).length).length,
       availablePlants=completedIndustrialProducers(state).filter(p=>industrialInventory(p).length).length;
-html+='<div class="delivery-map-prompt"><div><b>1. Выберите источник на карте</b><span>Порт, ж/д, исторический поставщик, свой склад или завод.</span><small>'+availableNodes+' дешёвых узлов · '+NEUTRAL_MATERIAL_SUPPLIERS.length+' поставщика · '+availableWarehouses+' складов · '+availablePlants+' заводов с запасом</small></div><button id="deliveryShowSourceList" class="ghost-btn">Список</button></div>';
+html+='<div class="delivery-map-prompt"><div><b>1. Выберите источник на карте</b><span>Порт, ж/д, исторический поставщик, свой склад или завод.</span><small>'+availableNodes+' дешёвых узлов · '+materialSuppliers(state).length+' поставщика · '+availableWarehouses+' складов · '+availablePlants+' заводов с запасом</small></div><button id="deliveryShowSourceList" class="ghost-btn">Список</button></div>';
 }else{
 html+='<div class="delivery-instruction">'+(mobile?'Нажмите источник здесь или вернитесь к карте.':'1. Выберите порт, ж/д станцию или свой склад.')+'</div>';
 if(mobile)html+='<button id="deliveryHideSourceList" class="ghost-btn delivery-map-return">← Выбирать на карте</button>';
@@ -1351,7 +1351,7 @@ for(const n of LOGISTICS_NODES){
 const inv=state.logisticsSupply?.[n.id]||[],cnt=deliveryCounts(inv);
 html+='<button class="delivery-source-card" data-ds-node="'+n.id+'" '+(inv.length?'':'disabled')+'><b>'+n.shortName+'</b><span>'+districtById(n.districtId)?.name+' · '+logisticsKindLabel(n.kind)+'</span><small>Д '+(cnt.Lumber||0)+' · К '+(cnt.Masonry||0)+' · С '+(cnt.Steel||0)+' · профиль: '+logisticsProfileText(n)+'</small></button>';
 }
-for(const supplier of NEUTRAL_MATERIAL_SUPPLIERS){
+for(const supplier of materialSuppliers(state)){
 html+='<button class="delivery-source-card neutral-supplier-source" data-ds-supplier="'+supplier.id+'"><b>'+supplier.shortName+'</b><span>'+districtById(supplier.districtId)?.name+' · '+supplier.historical+'</span><small>'+materialLabel(supplier.resource)+' всегда доступен · $'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:supplier.id},supplier.resource)+' / ед.</small></button>';
 }
 for(const w of completedWarehouses(state,pid)){const inv=warehouseInventory(w),cnt=deliveryCounts(inv);html+='<button class="delivery-source-card warehouse-source" data-ds-wh="'+w.id+'" '+(inv.length?'':'disabled')+'><b>Склад</b><span>'+districtById(w.districtId)?.name+' · '+inv.length+'/'+warehouseStorageCapacity(w)+'</span><small>Д '+(cnt.Lumber||0)+' · К '+(cnt.Masonry||0)+' · С '+(cnt.Steel||0)+'</small></button>';}
@@ -3434,7 +3434,7 @@ const h03Reduced=activeNewspaper(state)?.id==='H03'&&state.newsH03SupplyRound===
 const total=LOGISTICS_NODES.reduce((sum,node)=>sum+node.throughput,0)-(h03Reduced?4:0);
 el.innerHTML='<div class="supply-label"><strong>ГОРОДСКИЕ ПОСТАВКИ</strong><span>Порты и ж/д: дешёвый ограниченный запас · 3 исторических поставщика: дорогой ресурс всегда доступен · доставка в обоих случаях обычная</span></div><div class="supply-items">'
 +RESOURCE_ORDER.map(type=>'<span class="supply-resource '+materialClass(type)+'"><b>'+materialShort(type)+'</b><span>'+materialLabel(type)+'</span><strong>'+Math.round((LOGISTICS_RESOURCE_WEIGHTS[type]||0)*100)+'%</strong></span>').join('')
-+'<span class="supply-resource city-throughput"><b>'+total+'</b><span>дешёвых кубиков / раунд</span><strong>'+LOGISTICS_NODES.length+' узлов + '+NEUTRAL_MATERIAL_SUPPLIERS.length+' поставщика</strong></span></div>'+
++'<span class="supply-resource city-throughput"><b>'+total+'</b><span>дешёвых кубиков / раунд</span><strong>'+LOGISTICS_NODES.length+' узлов + '+materialSuppliers(state).length+' поставщика</strong></span></div>'+
 (researchCardState(state,'R05')?.status==='funded'
  ?'<button type="button" class="secondary-btn research-forecast-shortcut" id="openResearchForecast">R05 · Прогноз и поступления</button>':'');
 $('#openResearchForecast')?.addEventListener('click',()=>openResearchDrawer(null,{focusLogistics:true}));
@@ -4266,23 +4266,25 @@ const isContrabandSource=complete&&contrabandSourceCapacity(pr)>0&&contrabandInv
 const isBeerSource=complete&&pinkInventory(con).length>0;
 const focusClass=focusedConstructionId===con.id?'focus-pulse':'';
 const whSource=deliveryMode?.step==='source'&&isWarehouse&&con.playerId===deliveryMode.playerId&&warehouseInventory(con).length?` data-delivery-warehouse="${con.id}"`:``;
+const companySource=deliveryMode?.step==='source'&&complete&&pr.supply?.unlimited?` data-delivery-company="${con.id}"`:``;
 const plantSource=deliveryMode?.step==='source'&&isProducer&&industrialInventory(con).length?` data-delivery-industry="${con.id}"`:``;
 const beerSource=deliveryMode?.step==='source'&&isBeerSource?` data-delivery-goods="${con.id}"`:``;
 const contrabandSource=deliveryMode?.step==='source'&&isContrabandSource?` data-delivery-contraband="${con.id}"`:``;
 const dropAvailable=deliveryMode?.step==='unload'&&isMobile()&&deliveryTargetAcceptsAny(con);
 const dropAttr=dropAvailable?` data-delivery-drop-target="${con.id}"`:``;
-const interactionHit=whSource||plantSource||beerSource||contrabandSource
+const interactionHit=whSource||plantSource||beerSource||contrabandSource||companySource
 ?'<rect class="construction-source-hit" x="-44" y="-32" width="88" height="64" rx="16"/>'
 :dropAvailable?'<rect class="construction-drop-hit" x="-46" y="-34" width="92" height="68" rx="17"/>':'';
 if(plot){
  const v=gameTileView(state,con);
  const tile=renderGameTile(document,v,{namespace:'game-map',diameter:DIGITAL_TILE_DIAMETER,clip:true});
  const group=document.createElementNS('http://www.w3.org/2000/svg','g');
- group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
+ group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource||companySource?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
  group.setAttribute('transform',tokenTransform);
  group.setAttribute('data-construction-token',con.id);
  if(whSource)group.setAttribute('data-delivery-warehouse',con.id);
  if(plantSource)group.setAttribute('data-delivery-industry',con.id);
+ if(companySource)group.setAttribute('data-delivery-company',con.id);
  if(beerSource)group.setAttribute('data-delivery-goods',con.id);
  if(contrabandSource)group.setAttribute('data-delivery-contraband',con.id);
  if(dropAvailable)group.setAttribute('data-delivery-drop-target',con.id);
@@ -4309,7 +4311,7 @@ content=showNeed
 const title=complete
 ?(isWarehouse?`${pl.name}: Склад · ${materialCountText(warehouseInventory(con))}`:isProducer?`${pl.name}: ${pr.name} · запас ${materialCountText(industrialInventory(con))}`:`${pl.name}: ${pr.name} · готово`)
 :`${pl.name}: ${pr.name} · ${prog.delivered}/${prog.required} · ${missingConstructionMaterials(con).join(', ')}`;
-html+=`<g class="construction-token ${complete?'complete':'under'} token-${pl.key} ${whSource||plantSource||beerSource||contrabandSource?'source-available':''} ${dropAvailable?'delivery-drop-available':''} ${deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':''} ${focusClass}" transform="${tokenTransform}" data-construction-token="${con.id}"${whSource}${plantSource}${beerSource}${contrabandSource}${dropAttr}>${interactionHit}${content}<title>${title}</title></g>`;
+html+=`<g class="construction-token ${complete?'complete':'under'} token-${pl.key} ${whSource||plantSource||beerSource||contrabandSource||companySource?'source-available':''} ${dropAvailable?'delivery-drop-available':''} ${deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':''} ${focusClass}" transform="${tokenTransform}" data-construction-token="${con.id}"${whSource}${plantSource}${beerSource}${contrabandSource}${companySource}${dropAttr}>${interactionHit}${content}<title>${title}</title></g>`;
 });
 });
 layer.innerHTML=html;
@@ -4329,6 +4331,7 @@ e.stopPropagation();
 focusConstruction(g.dataset.constructionToken);
 });
 $$('[data-delivery-warehouse]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'warehouse',id:g.dataset.deliveryWarehouse});});
+$$('[data-delivery-company]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'supplier',id:g.dataset.deliveryCompany});});
 $$('[data-delivery-industry]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'industry',id:g.dataset.deliveryIndustry});});
 $$('[data-delivery-goods]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'goods',id:g.dataset.deliveryGoods});});
 $$('[data-delivery-contraband]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'contraband',id:g.dataset.deliveryContraband});});

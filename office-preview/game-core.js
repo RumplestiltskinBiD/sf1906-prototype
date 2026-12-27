@@ -17,6 +17,8 @@ export const BREAD_CARGO = 'Bread';
 export const FARM_CARGO = 'FarmProduce';
 export const FARM_PROJECT_ID='family_farm';
 export const LIVERY_STABLE_ID='livery_stable';
+export const LUMBER_YARD_ID='lumber_yard';
+export const RICHMOND_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond']);
 export const FARM_STOCK_CAPACITY=2;
 export const FARM_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond','innersunset','sunset']);
 // Only registered legal trade goods are accepted by the four shared-capacity buyers.
@@ -363,6 +365,7 @@ export function applyF03PortFire(state,{rng=Math.random}={}){
 }
 
 export const PROJECTS = [
+  {prestige:1,income:1,id:LUMBER_YARD_ID,types:['Торговое'],risk:{earthquake:0,fire:1},name:'Лесоторговая компания',type:'Коммерция',open:3,materials:['Lumber','Masonry','Steel'],allowedDistricts:RICHMOND_DISTRICTS,requires:'Только Inner/Outer Richmond',supply:Object.freeze({resource:'Lumber',unitPrice:3,unlimited:true}),effect:'Доход +$1/год · древесина без ограничения по $3 за единицу для всех',benefit:'Неограниченная закупка Lumber по $3/шт. (обычные ценовые модификаторы). Без комиссий владельцу.',actionName:'—',actionText:'Любой игрок покупает древесину здесь по обычным правилам доставки. Не требуется представитель. Владелец получает только годовой доход.',limits:'Только Inner/Outer Richmond. Цена базовая $3, в том числе для владельца; запас не исчерпывается. Обычная Procurement и глобальные цены действуют.'},
   {prestige:0,income:2,id:LIVERY_STABLE_ID,types:['Промышленное','Торговое'],risk:{earthquake:0,fire:1},name:'Конный двор',type:'Промышленность / Торговля',open:4,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · П+1 · бесплатное пересечение границ района',benefit:'Любой перевозчик бесплатно въезжает в район и выезжает из него.',actionName:'—',actionText:'При любой грузовой доставке любое пересечение границы района с завершённым конным двором стоит $0. Не требуется представитель. Нет выплат за рейсы.',limits:'Только четыре района Richmond/Sunset. Эффект не суммируется и не отменяет найм, материалы, допогрузки, выкуп, забастовки или выезды городских служб.'},
   {prestige:1,income:2,id:FARM_PROJECT_ID,types:['Жилое','Промышленное'],risk:{earthquake:0,fire:1},name:'Семейное фермерское хозяйство',type:'Жильё / Промышленность',open:3,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · 2 розовых товара/год · П+1',benefit:'Молоко, яйца, мясо и другая сельскохозяйственная продукция · обычные выплаты розовых товаров $3/$1/$1',actionName:'Фермерская торговля',actionText:'Сразу после завершения и в начале года запас до 2 розовых товаров; любой игрок доставляет их обычному получателю розовых товаров по общему лимиту.',limits:'Только четыре района Richmond/Sunset. Запас ежегодно обновляется до 2, не накапливается и не хранится на строительных складах. Нет штрафа за остаток.'},
   {prestige:2,income:1,id:'polytechnic_campus',researchAcquisitionSource:true,researchVisitorOwnerReward:1,types:['Жилое','Общественное'],risk:{earthquake:1,fire:0},name:'Политехнический кампус',type:'Жильё / Городская служба',open:3,materials:['Lumber','Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · при завершении стоимость земли +1 · научная программа: получение R01–R08 через основное действие',benefit:'Доход +$1/год · +1 к стоимости земли района при завершении',actionName:'Научная программа',actionText:'Завершённый кампус: 1 основное действие представителя, чтобы взять одну открытую карту R01–R08. Использование 1 раз на здание в год; чужой визит приносит владельцу +$1 из банка. Финансирование взятой карты — отдельное быстрое действие в собственную активацию.',limits:'У +1 / П 0. Земля +1 только при завершении (максимум 6). 4-й материал можно доставить отдельным завершающим рейсом без склада. Не заменяет полицейские, пожарные или медицинские службы.'},
@@ -489,6 +492,7 @@ export function shuffle(items, rng=Math.random){
 // General costs, yearly action-space occupancy, suspicion/sanctions and delivery
 // are in the common rules, not repeated in each project description.
 const E614_CARD_COPY=Object.freeze({
+ [LUMBER_YARD_ID]:{r:'Inner / Outer Richmond',b:'Древесина без ограничения, базовая цена $3 за кубик для всех. Доход $1.'},
  [LIVERY_STABLE_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Въезд и выезд для всех перевозчиков $0. Доход $2.'},
  [FARM_PROJECT_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Выпуск: до 2 розовых товаров в год. +$1 за проданный кубик.'},
  polytechnic_campus:{b:'При завершении: земля +1.',a:'Основное: взять 1 открытую карту исследования (R01–R08).'},
@@ -2720,6 +2724,15 @@ export function contrabandInventory(c){
   return Array.from({length:Math.max(0,Math.min(capacity,Number.isInteger(c?.contrabandStock)?c.contrabandStock:0))},()=>CONTRABAND_CARGO);
 }
 export function currentContrabandDeliveryKey(state,playerId){return `${state.round}:${playerId}:${(state.developmentSlotsUsed||[])[playerId]||0}`;}
+// OFFICE 14: a trading company arranges unlimited public material purchases, not
+// a warehouse inventory. Share the existing paid-source rules, route and Procurement.
+export function completedMaterialSuppliers(state){
+  return (state.constructions||[]).filter(c=>c.status==='complete'&&projectById(c.projectId)?.supply?.unlimited===true)
+    .map(c=>{const p=projectById(c.projectId);return {id:c.id,name:p.name,shortName:p.name,districtId:c.districtId,
+      resource:p.supply.resource,unitPrice:p.supply.unitPrice,ownerId:c.playerId,building:true,historical:'Публичные поставки'};});
+}
+export function materialSuppliers(state){return [...NEUTRAL_MATERIAL_SUPPLIERS,...completedMaterialSuppliers(state)];}
+export function materialSupplierById(state,id){return NEUTRAL_MATERIAL_SUPPLIERS.find(n=>n.id===id)||completedMaterialSuppliers(state).find(n=>n.id===id)||null;}
 export function deliverySourceInfo(state,playerId,source){
   if(!source)return null;
   if(source.kind==='goods'){
@@ -2745,12 +2758,12 @@ export function deliverySourceInfo(state,playerId,source){
     return {kind:'node',id:node.id,name:node.name,districtId:node.districtId,inventory:state.logisticsSupply?.[node.id]||[]};
   }
   if(source.kind==='supplier'){
-    const supplier=NEUTRAL_MATERIAL_SUPPLIERS.find(x=>x.id===source.id);
+    const supplier=materialSupplierById(state,source.id);
     if(!supplier)return null;
     const maxCapacity=Math.max(...deliveryHaulerProfiles(state).map(h=>h.capacity));
     return {kind:'supplier',id:supplier.id,name:supplier.name,districtId:supplier.districtId,
       inventory:Array.from({length:maxCapacity},()=>supplier.resource),
-      resource:supplier.resource,unitPrice:purchaseMaterialUnitPrice(state,source,supplier.resource),unlimited:true};
+      resource:supplier.resource,unitPrice:purchaseMaterialUnitPrice(state,source,supplier.resource),unlimited:true,building:!!supplier.building,ownerId:supplier.ownerId};
   }
   if(source.kind==='industry'){
     const plant=(state.constructions||[]).find(c=>c.id===source.id
@@ -2806,10 +2819,11 @@ export function purchaseMaterialUnitPrice(state,source,resource){
   let base=0;
   if(kind==='node')base=RESOURCE_PRICES[resource]??0;
   else if(kind==='supplier'){
-    const supplier=NEUTRAL_MATERIAL_SUPPLIERS.find(s=>s.id===source.id);
+    const supplier=materialSupplierById(state,source.id);
     base=supplier&&resource===supplier.resource?supplier.unitPrice:0;
   }else return 0;
   if(base<=0)return 0;
+  // R07 describes all purchases from public suppliers, including company sources.
   const origin=kind==='node'?'logistics-node':'neutral-supplier';
   const extra=RESEARCH_CARDS.reduce((sum,card)=>{
     const e=card.effect;

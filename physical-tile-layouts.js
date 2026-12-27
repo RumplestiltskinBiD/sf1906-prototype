@@ -5,7 +5,7 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
- lumber_yard:Object.freeze({batch:12,draft:true,title:['Склад','пиломатериалов'],goods:0,art:'lumber-yard',publicSupply:true,inlineIncome:true,riskRow:'standard',centerRequirements:true,westernDistricts:true,districtRequirementLines:Object.freeze(['Richmond'])}),
+ lumber_yard:Object.freeze({batch:12,draft:true,title:['Компания','лесоторговая'],goods:0,art:'lumber-yard',publicSupply:true,inlineIncome:true,riskRow:'standard',centerRequirements:true,westernDistricts:true,districtRequirementLines:Object.freeze(['Richmond'])}),
  livery_stable:Object.freeze({batch:11,draft:true,title:['Конный двор'],goods:0,art:'livery-stable',transit:true,inlineIncome:true,riskRow:'standard',centerRequirements:true,westernDistricts:true}),
  family_farm:Object.freeze({batch:11,draft:true,title:['Ферма','семейная'],goods:0,art:'family-farm',tradeProducer:true,stockResource:'Beer',stockCapacity:2,riskRow:'standard',centerRequirements:true,westernDistricts:true}),
  woodworks:Object.freeze({batch:10,title:['Фабрика','деревообрабатывающая'],goods:0,art:'woodworks',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,housingPremium:true,riskRow:'standard'}),

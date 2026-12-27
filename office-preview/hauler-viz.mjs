@@ -17,7 +17,7 @@ export function mapObject(source){
  if(!source)return null;
  if(source.kind==='e03-aid')return q('.city-board [data-e03-token="'+esc(source.id)+'"]')||q('.city-board [data-district="'+esc(source.id)+'"]');
  const attr=source.kind==='node'||source.kind==='stolen'?'data-delivery-node':source.kind==='supplier'?'data-delivery-supplier':'data-construction-token';
- return q('.city-board ['+attr+'="'+esc(source.id)+'"]');
+ return q('.city-board ['+attr+'="'+esc(source.id)+'"]')||(source.kind==='supplier'?q('.city-board [data-construction-token="'+esc(source.id)+'"]'):null);
 }
 export function mapPoint(source,fallback){
  return visibleCenter(mapObject(source))||(fallback?.getBoundingClientRect().width?center(fallback.getBoundingClientRect()):null);
