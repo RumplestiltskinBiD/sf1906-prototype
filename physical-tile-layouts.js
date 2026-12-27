@@ -5,6 +5,7 @@ import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ family_farm:Object.freeze({batch:11,draft:true,title:['Ферма','семейная'],goods:0,art:'family-farm',tradeProducer:true,stockResource:'Beer',stockCapacity:2,riskRow:'standard',centerRequirements:true,westernDistricts:true}),
  woodworks:Object.freeze({batch:10,title:['Фабрика','деревообрабатывающая'],goods:0,art:'woodworks',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,housingPremium:true,riskRow:'standard'}),
  brickworks:Object.freeze({batch:9,title:['Кирпичный завод'],goods:0,art:'brickworks',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,materialProducer:true,stockResource:'Masonry',stockCapacity:2,ownerPrice:1,riskRow:'standard'}),
  foundry:Object.freeze({batch:9,title:['Завод','литейно-механический'],goods:0,art:'foundry',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,materialProducer:true,stockResource:'Steel',stockCapacity:1,ownerPrice:1,riskRow:'standard'}),
@@ -153,13 +154,21 @@ function drawWideShop(doc,g,art,d){
 }
 // Reusable wide producer illustration strip; fixed physical slots below.
 function drawProducer(doc,g,art,d){
- const approved=true,x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,y=d*.30,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,h=d*(art==='bakery'?.224:.29);
+ const approved=true,x=d*(1-Math.sqrt(3)/2)/2+STYLE.artBandInsetMm,y=d*.30,w=d*Math.sqrt(3)/2-2*STYLE.artBandInsetMm,h=art==='family-farm'?Math.min(d*.29,d*.39-4-.65):d*(art==='bakery'?.224:.29);
  const band=e(doc,'g',{transform:'translate('+x+' '+y+') scale('+w/100+' '+h/60+')','data-art-band':'true','data-building-art':art});
  const p=(d,fill,stroke='none',sw=.7)=>band.append(e(doc,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'}));
  const r=(x,y,w,h,fill,stroke='none',sw=.6)=>band.append(e(doc,'rect',{x,y,width:w,height:h,fill,stroke,'stroke-width':sw}));
  const t=(x,y,v,s)=>band.append(e(doc,'text',{x,y,'text-anchor':'middle','font-family':STYLE.titleFont,'font-size':s,'font-weight':'bold',fill:TILE_INK},v));
  r(0,0,100,60,'#ACB9B7');p('M0 29V17H8V24H15V12H22V49H0Z M82 24V10H90V18H100V49H82Z','#A69E8D');r(0,49,100,11,'#998B77');p('M0 55L100 50 M19 60L34 50 M77 60L66 50','none','#CCBCA2',.6);
- if(art==='brewery'){
+ if(art==='family-farm'){
+  // Western Outside Lands: wooden family home, barn, fenced pasture.
+  r(0,0,100,60,'#B3C4C1');p('M0 26Q20 11 47 26T100 21V60H0Z','#9BA997');p('M0 36Q32 26 58 37T100 32V60H0Z','#929A67');p('M0 48Q40 42 100 48V60H0Z','#A7A16F');
+  p('M8 22L17 13H40L48 25V49H8Z','#D9C6A5','#6F6554');p('M5 23L17 10H40L50 23Z','#6C6355','#4F4A40');p('M40 23L48 25V49H40Z','#A68D6E','#746551');r(12,30,9,10,'#53686B','#FFF0C9');p('M16.5 30V40M12 35H21','none','#F1D8AC');r(26,35,9,14,'#745D43','#D9C6A5');r(24,16,6,6,'#52656A','#E0CBA6');p('M14 30V25M19 30V25','none','#9C8066');
+  p('M54 23L65 14H83L95 27V49H54Z','#A67860','#634B3F');p('M51 25L65 10H84L97 25Z','#68594B','#514438');p('M83 25L95 27V49H83Z','#90634D','#634B3F');r(64,31,15,18,'#624D3D','#E0C3A1');p('M64 31L79 49M79 31L64 49','none','#CFB18D',.9);r(68,18,8,7,'#43585A','#E0C3A1');for(const x of [57,60,82,86,90])p('M'+x+' 27V47','none','#C29A7F',.38);
+  // Small herd, distinct silhouettes in front of the barn.
+  for(const [x,y] of [[48,50],[73,54]]){p('M'+x+' '+y+'q2 -2 6 -1l3 1 1 3 -2 1 -1 -2h-6Z','#EEE0BD','#514937',.5);p('M'+(x+2)+' '+(y+2)+'v2m4 -2v2m3 -3l3 -2','none','#514937',.65);p('M'+(x+3)+' '+(y-1)+'l2 2 2 -1 -1 -1Z','#69594B');}
+  for(const x of [3,20,37,54,71,88,98])p('M'+x+' 49v9','none','#6D5944',.8);p('M2 51L98 53M2 55L98 57','none','#C7AC7F',.9);
+ }else if(art==='brewery'){
   p('M78 40V4H88L90 43Z','#916247','#674D3E');r(77,2,12,4,'#755243');p('M8 16H71V52H8Z','#AC795F','#60483E');p('M71 16L93 10V43L71 52Z','#805E50','#60483E');p('M5 16L19 5H77L93 10L71 19Z','#665C54','#504942');
   for(const y of [20,32])for(const x of [13,26,39,52])p('M'+x+' '+(y+8)+'v-5q4 -6 8 0v5Z','#42595D','#D4B699',.8);
   r(20,9,38,7,'#523D33');t(39,14,'BREWERY',5);p('M30 52V42Q39 32 48 42V52Z','#4C5A59','#E0BC99',1);
@@ -371,13 +380,14 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   const freeLand=view.catalog.freeLandDistrict;
   const services=(view.catalog.accessAll??[]).filter(s=>['fire','clinic','police'].includes(s));
   if(!view.standard&&(layout.centerRequirements||hasLandRequirement||freeLand||layout.port)){
-   const count=1+Number(hasLandRequirement)+Number(Boolean(freeLand))+Number(Boolean(layout.port))+Number(Boolean(layout.warehouseRequirement))+services.length,step=freeLand?.36:count>=4?.18:.22,cy=d*(dense?.316:.345),first=.5-(count-1)*step/2;
+   const count=1+Number(hasLandRequirement)+Number(Boolean(freeLand))+Number(Boolean(layout.port))+Number(Boolean(layout.warehouseRequirement))+Number(Boolean(layout.westernDistricts))+services.length,step=freeLand?.36:count>=4?.18:.22,cy=d*(dense?.316:.345),first=.5-(count-1)*step/2;
    const row={'data-align-row':'construction-requirements','data-row-x':d/2,'data-row-y':cy,'data-row-step':d*step};
    const landRow={...row,'data-row-offset-y':STYLE.landRequirementOffsetMm};
    let slot=0;
    block('price','price',row);text(d*first,d*(dense?.353:.375),'$'+view.catalog.open,d*.09);slot++;
    if(hasLandRequirement){block('land-requirement','requirement',landRow);icon('land',d*(first+slot*step-.06),cy-d*.06+STYLE.landRequirementOffsetMm,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);slot++;}
    if(freeLand){block('free-land','requirement',landRow);const x=d*(first+slot*step);icon('land',x-d*.16,cy-d*.06+STYLE.landRequirementOffsetMm,d*.12,'0$');text(x+d*.07,cy+d*.02+STYLE.landRequirementOffsetMm,freeLand==='chinatown'?'Chinatown':freeLand,d*.038);slot++;}
+   if(layout.westernDistricts){const x=d*(first+slot*step);block('west-requirement','requirement',row);text(x,cy-d*.017,'Richmond /',d*.041);text(x,cy+d*.029,'Sunset',d*.041);slot++;}
    if(layout.port){block('port-requirement','requirement',row);icon('port',d*(first+slot*step-.047),cy-d*.047,d*.094);slot++;}
    if(layout.warehouseRequirement){block('warehouse-requirement','requirement',row);icon('warehouse',d*(first+slot*step-.055),cy-d*.055,d*.11);slot++;}
    for(const service of services){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];block('access-'+service,'requirement',row);icon(id,d*(first+slot*step-.06),cy-d*.06,d*.12);slot++;}
@@ -388,7 +398,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   // sizes any insufficient space is reported, not hidden by shrinking parts.
   const separator=(id,y)=>{block(id,'divider');target.append(e(doc,'line',{x1:d*.19,y1:y,x2:d*.81,y2:y,stroke:STYLE.divider,'stroke-width':STYLE.dividerWidth,'stroke-linecap':'round','data-style-divider':id}));};
   separator('divider-price-materials',d*(dense?.388:.424));
-  separator('divider-materials-reward',d*(dense?.76:.644));
+  separator('divider-materials-reward',layout.westernDistricts?Math.max(d*.644,...slots.map(s=>s.y+s.h+.65)):d*(dense?.76:.644));
   const reward=[];
   if(view.catalog.baseIncome&&!layout.medicalIncome)reward.push({type:'income',value:view.catalog.baseIncome});
   if(view.catalog.landChange)reward.push({type:'land',value:view.catalog.landChange});

@@ -11,7 +11,7 @@
 <div class="field"><label for="zoom">Масштаб</label><select id="zoom"><option value="1">1:1</option><option value="1.5">150%</option><option value="2" selected>200%</option></select></div>
 <div class="field"><label for="calibration">Калибровка экрана</label><input id="calibration" type="range" min="65" max="145" step="1" value="100"><output id="calLabel">100%</output></div>
 <div class="field"><label for="side">Стороны</label><select id="side"><option value="both">Обе</option><option value="front">Стройка</option><option value="back">Готовые</option></select></div>
-<div class="field"><label for="batch">Группа</label><select id="batch"><option value="1">Первая четвёрка</option><option value="2">Вторая четвёрка</option><option value="3">Третья группа</option><option value="4">Жилые · первая группа</option><option value="5">Жилые · вторая группа</option><option value="6">Бизнес · первая группа</option><option value="7">Бизнес · вторая группа</option><option value="8">Небоскрёбы</option><option value="9">Промышленность · заводы</option><option value="10">Промышленность · фабрики</option><option value="all">Все согласованные</option><option value="review">Все макеты, включая кандидатов</option></select></div><div class="field"><label for="category">Категория</label><select id="category"><option value="all">Все категории</option><option value="Торговое">Торговые</option><option value="Жилое">Жилые</option><option value="Бизнес">Бизнес</option><option value="Промышленное">Промышленное</option></select></div>
+<div class="field"><label for="batch">Группа</label><select id="batch"><option value="1">Первая четвёрка</option><option value="2">Вторая четвёрка</option><option value="3">Третья группа</option><option value="4">Жилые · первая группа</option><option value="5">Жилые · вторая группа</option><option value="6">Бизнес · первая группа</option><option value="7">Бизнес · вторая группа</option><option value="8">Небоскрёбы</option><option value="9">Промышленность · заводы</option><option value="10">Промышленность · фабрики</option><option value="11">Запад · кандидаты</option><option value="all">Все согласованные</option><option value="review">Все макеты, включая кандидатов</option></select></div><div class="field"><label for="category">Категория</label><select id="category"><option value="all">Все категории</option><option value="Торговое">Торговые</option><option value="Жилое">Жилые</option><option value="Бизнес">Бизнес</option><option value="Промышленное">Промышленное</option></select></div>
 <div class="field"><label for="building">Здание</label><select id="building"><option value="all">Все</option></select></div>
 <label><input id="filled" type="checkbox"> Занятые места</label><label><input id="compare" type="checkbox"> Фиксированные 40 / 45 / 50 / 55 мм</label>
 <label><input id="auditOverlay" type="checkbox"> Безопасная зона и пересечения</label><div class="field"><label for="safeMargin">Отступ, мм</label><input id="safeMargin" type="number" min="0" max="3" step=".5" value="1.5" style="width:65px"></div><button id="print">Печать 1:1</button>
@@ -23,6 +23,7 @@
 </main>
 <script type="module">
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js';
+import {TILE_DRAFT_PROJECTS} from './physical-tile-drafts.js';
 import {createTileView} from './physical-tile-view.js';
 import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
@@ -31,11 +32,11 @@ import {TILE_ZONES,TILE_SAFE_MARGIN_MM,tileSafePolygon,measureTileBlocks,auditTi
 import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 const $=id=>document.getElementById(id),pxPerMm=96/25.4;
-const projects=[...PROJECTS,...STANDARD_PROJECTS].filter(p=>Object.hasOwn(REVIEWED_TILE_LAYOUTS,p.id));
+const projects=[...PROJECTS,...STANDARD_PROJECTS,...TILE_DRAFT_PROJECTS].filter(p=>Object.hasOwn(REVIEWED_TILE_LAYOUTS,p.id));
 const e=(tag,a={},text)=>svgElement(document,tag,a,text);
 $('safeMargin').value=TILE_SAFE_MARGIN_MM;
 for(const p of projects){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;$('building').append(o);}
-const params=new URLSearchParams(location.search);const requested=params.get('building');if(projects.some(p=>p.id===requested)){$('batch').value=REVIEWED_TILE_LAYOUTS[requested].draft?String(REVIEWED_TILE_LAYOUTS[requested].batch):'all';$('building').value=requested;}else if(['1','2','3','4','5','6','7','8','9','10','all','review'].includes(params.get('batch')))$('batch').value=params.get('batch');
+const params=new URLSearchParams(location.search);const requested=params.get('building');if(projects.some(p=>p.id===requested)){$('batch').value=REVIEWED_TILE_LAYOUTS[requested].draft?String(REVIEWED_TILE_LAYOUTS[requested].batch):'all';$('building').value=requested;}else if(['1','2','3','4','5','6','7','8','9','10','11','all','review'].includes(params.get('batch')))$('batch').value=params.get('batch');
 const issueLabel={outside:'За контуром', 'safe-margin':'Недостаточный отступ',overlap:'Пересечение','frame-containment':'Вне рамки действия',unmeasured:'Не измерено',zone:'Неверная смысловая зона'};
 function auditCatalog(){
  const margin=Math.max(0,Math.min(3,Number($('safeMargin').value)||0)),show=$('auditOverlay').checked;
@@ -75,7 +76,7 @@ function render(){
  const catalog=$('catalog');catalog.style.setProperty('--card-min',(Math.max(...ds)*pxPerMm*zoom*cal*(sides.length===2?2:1)+48)+'px');catalog.replaceChildren();
  for(const p of projects.filter(p=>($('batch').value==='review'||($('batch').value==='all'&&!REVIEWED_TILE_LAYOUTS[p.id].draft)||String(REVIEWED_TILE_LAYOUTS[p.id].batch??1)===$('batch').value)&&($('building').value==='all'||$('building').value===p.id)&&($('category').value==='all'||p.types.includes($('category').value)))){
   const article=document.createElement('article');article.className='building';article.dataset.projectId=p.id;
-  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=REVIEWED_TILE_LAYOUTS[p.id].draft?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent='На согласовании · общий стиль';article.append(status);}
+  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=REVIEWED_TILE_LAYOUTS[p.id].draft?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent='На согласовании · общий стиль'+(p.id==='family_farm'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Общие правила розовых товаров.':'');article.append(status);}
   const faces=document.createElement('div');faces.className='faces';article.append(faces);
   for(const size of ds)for(const side of sides){
    const slot={id:p.id+'-'+side+'-'+size,districtId:'preview',n:1};
