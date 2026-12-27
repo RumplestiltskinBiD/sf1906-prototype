@@ -25,11 +25,11 @@
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js';
 import {TILE_DRAFT_PROJECTS} from './physical-tile-drafts.js';
 import {createTileView} from './physical-tile-view.js';
-import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js';
+import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?stable-final=1';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
-import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js';
+import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js?stable-final=1';
 import {TILE_ZONES,TILE_SAFE_MARGIN_MM,tileSafePolygon,measureTileBlocks,auditTileBlocks} from './physical-tile-zones.js';
-import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js';
+import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=1';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 const $=id=>document.getElementById(id),pxPerMm=96/25.4;
 const projects=[...PROJECTS,...STANDARD_PROJECTS,...TILE_DRAFT_PROJECTS].filter(p=>Object.hasOwn(REVIEWED_TILE_LAYOUTS,p.id));

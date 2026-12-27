@@ -77,3 +77,7 @@ test('TR3, KP2 and gain notation preserve separate meanings',async()=>{
  const kp=tileIcon('contraband-receive');assert.equal(kp.artwork.children[0].attrs.d,'M43 3H57V18H68L50 34L32 18H43Z');assert.equal(kp.artwork.children[1].attrs.transform,'translate(19 32) scale(1.05)');
  const g=renderTileRequirement(docStub(),'land',{size:6,value:'≥1'});assert.equal(g.attrs['data-requirement'],'TR3');assert.equal(g.children[0].attrs.fill,TILE_REQUIREMENT_SURFACE);assert.equal(TILE_REQUIREMENT_SURFACE,'#843E38');
 });
+test('approved district crossing T4 is reusable and has no built-in price',()=>{
+ const t=tileIcon('district-crossing');assert.equal(t.designStatus,'approved');assert.equal(t.artwork.children.length,4);
+ assert.equal(t.artwork.children[3].attrs.d,'M32 50H72 M63 42L72 50L63 58');assert.ok(t.artwork.children.every(n=>n.tag==='path'));
+});

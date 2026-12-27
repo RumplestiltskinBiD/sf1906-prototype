@@ -972,6 +972,11 @@ drawings.material={viewBox:'0 0 100 100',children:[
 drawings.bid=drawings.money;
 // M4 retains the approved income ring; only its interior label is replaced.
 drawings['income-cap']={...drawings.income,children:drawings.income.children.map(n=>n.tag==='text'?{...n,attrs:{...n.attrs,'font-size':'25',y:'41'},text:'≤4'}:n)};
+// T4 v2: approved general district-boundary crossing glyph, independent of price.
+drawings['district-crossing']={viewBox:'0 0 100 100',children:[
+ ...['M27.483 24L50 37V63L27.483 76L4.967 63V37Z','M72.517 24L95.033 37V63L72.517 76L50 63V37Z'].map(d=>({tag:'path',attrs:{d,fill:'currentColor','fill-opacity':'.13',stroke:'currentColor','stroke-width':'3.3','stroke-linejoin':'round'},children:[]})),
+ ...[['#3C607C','9'],['currentColor','5.5']].map(([stroke,width])=>({tag:'path',attrs:{d:'M32 50H72 M63 42L72 50L63 58',fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'},children:[]}))
+]};
 function deepFreeze(x){if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(deepFreeze);Object.freeze(x)}return x}
 export const APPROVED_ARTWORK=deepFreeze(drawings);
 export function drawApprovedArtwork(doc,def,{ink=TILE_INK,surface='#3C607C',value}={}){

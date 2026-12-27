@@ -1,6 +1,6 @@
 // Reviewed physical-tile layouts. Presentation only; numbers for price,
 // materials, VP, Income, risks and requirements come from createTileView.
-import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js';
+import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js?stable-final=1';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
@@ -463,8 +463,9 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    }else{block('owner-price','passive');text(x,d*.62+13,'Owner $'+layout.ownerPrice,2.65);}
   }
   if(layout.transit){
-   block('transit-delivery','passive');icon('delivery',d*.34,d*.635,d*.12);
-   block('transit-price','passive');text(d*.57,d*.725,'$0',d*.077);
+   block('transit-delivery','passive');icon('district-crossing',d*.30,d*.635,d*.12);
+   block('transit-equals','passive');text(d*.49,d*.725,'=',d*.067);
+   block('transit-price','passive');text(d*.625,d*.725,'$0',d*.077);
    block('transit-direction','passive');text(d*.5,d*.80,'Въезд и выезд',d*.047);
    block('transit-access','passive');text(d*.5,d*.864,'для всех',d*.044);
   }

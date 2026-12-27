@@ -152,12 +152,12 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
  for(const d of [40,45,50,55,65]){
   await page.locator('#diameter').selectOption(String(d));
   for(const id of ['T0','T1','T2','T3','T4']){
-   const card=page.locator('[data-candidate="'+id+'"]'),tile=card.locator('svg.tile');await expect(tile).toHaveCount(1);await expect(tile.locator('[data-layout-block=transit-price]')).toHaveText('$0');
+   const card=page.locator('[data-candidate="'+id+'"]'),tile=card.locator('svg.tile');await expect(tile).toHaveCount(1);await expect(tile.locator('[data-layout-block=transit-price]')).toHaveText('$0');await expect(tile.locator('[data-layout-block=transit-equals]')).toHaveText('=');
    if(id!=='T0')await expect(tile.locator('[data-transit-draft="'+id+'"]')).toHaveCount(1);
    const issues=await tile.evaluate(async svg=>{const {measureTileBlocks,auditTileBlocks}=await import('/physical-tile-zones.js');const root=svg.querySelector('[data-reviewed-layout]');return auditTileBlocks(measureTileBlocks(root),{diameter:+root.dataset.diameterMm,side:'back',cutMm:8}).issues});
    expect(issues).toEqual([]);
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
- await page.goto('/physical-tile-lab.html?building=livery_stable');await expect(page.locator('[data-layout-block=transit-delivery] [data-icon=delivery]')).toHaveCount(1);await expect(page.locator('[data-transit-draft]')).toHaveCount(0);
+ await page.goto('/physical-tile-lab.html?building=livery_stable');await expect(page.locator('[data-layout-block=transit-delivery] [data-icon=district-crossing]')).toHaveCount(1);await expect(page.locator('[data-transit-draft]')).toHaveCount(0);
 });
