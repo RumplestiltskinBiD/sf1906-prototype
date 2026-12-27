@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=resort16';
+import * as G from './game-core.js?v=fishery18';
 import {initialBotGame,seeded,simulate,stepBot} from './bot.mjs';
 import {projectedPickupConstruction} from './delivery-draft-preview.mjs';
 import {gameTileView,tileLayoutKind} from './physical-playtest-tile-adapter.js';

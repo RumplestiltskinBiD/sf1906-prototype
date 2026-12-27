@@ -16,6 +16,9 @@ export const BEER_CARGO = 'Beer';
 export const BREAD_CARGO = 'Bread';
 export const FARM_CARGO = 'FarmProduce';
 export const FARM_PROJECT_ID='family_farm';
+export const FISH_CARGO='FishProduce';
+export const FISHERY_PROJECT_ID='fishery';
+export const FISHERY_STOCK_CAPACITY=2;
 export const LIVERY_STABLE_ID='livery_stable';
 export const LUMBER_YARD_ID='lumber_yard';
 export const COASTAL_RESORT_ID='coastal_resort';
@@ -24,7 +27,7 @@ export const RICHMOND_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond'])
 export const FARM_STOCK_CAPACITY=2;
 export const FARM_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond','innersunset','sunset']);
 // Only registered legal trade goods are accepted by the shared-capacity buyers.
-export const PINK_GOODS = Object.freeze([BEER_CARGO,BREAD_CARGO,FARM_CARGO]);
+export const PINK_GOODS = Object.freeze([BEER_CARGO,BREAD_CARGO,FARM_CARGO,FISH_CARGO]);
 export const BREAD_FACTORY_ID='steam_bakery';
 export const BREAD_FACTORY_OUTPUTS=Object.freeze([2,4]);
 // All completed copies have their own shared yearly sale capacity across pink goods.
@@ -374,6 +377,8 @@ export function applyF03PortFire(state,{rng=Math.random}={}){
 }
 
 export const PROJECTS = [
+  // OFFICE 18: approved northern producer, same public trade rules as the other pink goods.
+  {prestige:1,income:1,id:FISHERY_PROJECT_ID,types:['Промышленное','Торговое'],risk:{earthquake:0,fire:1},name:'Рыбные промыслы',type:'Промышленность / Торговля',open:5,materials:['Lumber','Lumber','Steel'],freeLandDistricts:RESORT_FREE_LAND_DISTRICTS,requires:'Земля $0 в Marina и North Beach · в остальных районах обычная цена',effect:'Доход +$1/год · выпуск 2 розовых товаров/год · земля $0 в Marina и North Beach',benefit:'Рыбная продукция · обычные выплаты розовых товаров $3/$1/$1',actionName:'Рыбная торговля',actionText:'Сразу после завершения и в начале года запас до 2 розовых товаров; любой игрок доставляет их обычному получателю розовых товаров по общему лимиту.',limits:'Не ограничен районом. Земля бесплатно в Marina и North Beach; сохранённый контракт Строительного бюро не тратится. В остальных районах обычная цена. Запас ежегодно обновляется до 2, не накапливается и не хранится на строительных складах.'},
   {prestige:2,income:2,id:COASTAL_RESORT_ID,types:['Бизнес','Общественное'],risk:{earthquake:0,fire:1},name:'Курортный комплекс',type:'Бизнес / Общественное',open:4,materials:['Lumber','Masonry','Steel'],freeLandDistricts:RESORT_FREE_LAND_DISTRICTS,requires:'Земля $0 в Marina и North Beach · в остальных районах обычная цена',effect:'Доход +$2/год · приём 2 розовых товаров/год · земля $0 в Marina и North Beach',benefit:'Купальни, отдых и ресторан · обычный приём 2 розовых товаров в год',actionName:'—',actionText:'Принимает любые розовые товары по общему лимиту 2 в год. Обычные выплаты $3/$1/$1. Отдельная ячейка рабочего не требуется.',limits:'Не ограничен районом. Земля бесплатно в Marina и North Beach; сохранённый контракт Строительного бюро не тратится. В остальных районах обычные правила.'},
   {prestige:1,income:1,id:LUMBER_YARD_ID,types:['Торговое'],risk:{earthquake:0,fire:1},name:'Лесоторговая компания',type:'Коммерция',open:3,materials:['Lumber','Masonry','Steel'],allowedDistricts:RICHMOND_DISTRICTS,requires:'Только Inner/Outer Richmond',supply:Object.freeze({resource:'Lumber',unitPrice:3,unlimited:true}),effect:'Доход +$1/год · древесина без ограничения по $3 за единицу для всех',benefit:'Неограниченная закупка Lumber по $3/шт. (обычные ценовые модификаторы). Без комиссий владельцу.',actionName:'—',actionText:'Любой игрок покупает древесину здесь по обычным правилам доставки. Не требуется представитель. Владелец получает только годовой доход.',limits:'Только Inner/Outer Richmond. Цена базовая $3, в том числе для владельца; запас не исчерпывается. Обычная Procurement и глобальные цены действуют.'},
   {prestige:0,income:2,id:LIVERY_STABLE_ID,types:['Промышленное','Торговое'],risk:{earthquake:0,fire:1},name:'Конный двор',type:'Промышленность / Торговля',open:4,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · П+1 · бесплатное пересечение границ района',benefit:'Любой перевозчик бесплатно въезжает в район и выезжает из него.',actionName:'—',actionText:'При любой грузовой доставке любое пересечение границы района с завершённым конным двором стоит $0. Не требуется представитель. Нет выплат за рейсы.',limits:'Только четыре района Richmond/Sunset. Эффект не суммируется и не отменяет найм, материалы, допогрузки, выкуп, забастовки или выезды городских служб.'},
@@ -505,6 +510,7 @@ const E614_CARD_COPY=Object.freeze({
  [COASTAL_RESORT_ID]:{r:'Земля $0 · Marina / North Beach',b:'Принимает 2 розовых товара/год. Доход $2.'},
  [LUMBER_YARD_ID]:{r:'Inner / Outer Richmond',b:'Древесина без ограничения, базовая цена $3 за кубик для всех. Доход $1.'},
  [LIVERY_STABLE_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Въезд и выезд для всех перевозчиков $0. Доход $2.'},
+ [FISHERY_PROJECT_ID]:{r:'Земля $0: Marina / North Beach',b:'Выпуск: до 2 розовых товаров в год. +$1 за проданный кубик.'},
  [FARM_PROJECT_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Выпуск: до 2 розовых товаров в год. +$1 за проданный кубик.'},
  polytechnic_campus:{b:'При завершении: земля +1.',a:'Основное: взять 1 открытую карту исследования (R01–R08).'},
  residential_quarter:{},
@@ -2556,8 +2562,9 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
     construction.fixedIncome=completionCategoryIncome(state,construction,project.completionIncomeByCategory);
   }
   if(contrabandSourceCapacity(project)>0)construction.contrabandStock=contrabandSourceCapacity(project);
-  if(project.id==='brewery')construction.beerStock=BREWERY_STOCK_CAPACITY;
-  if(project.id===FARM_PROJECT_ID)construction.farmStock=FARM_STOCK_CAPACITY;
+  // All fixed-output pink producers fill their ordinary stock upon completion.
+  const pinkProducer=pinkProducerInfo(project.id);
+  if(pinkProducer&&project.id!==BREAD_FACTORY_ID)construction[pinkProducer.field]=pinkProducer.capacity;
   if(project.id===BREAD_FACTORY_ID){
     construction.breadStock=0;
     construction.breadProductionRound=null;
@@ -2707,12 +2714,12 @@ export function settleBreadSpoilage(state){
 }
 export function beerInventory(c){return Array.from({length:Math.max(0,Math.min(BREWERY_STOCK_CAPACITY,Number.isInteger(c?.beerStock)?c.beerStock:0))},()=>BEER_CARGO);}
 // Shared registry for pink-goods source discovery, inventory and UI.
-export const PINK_PRODUCERS=Object.freeze({brewery:Object.freeze({cargo:BEER_CARGO,field:'beerStock',capacity:BREWERY_STOCK_CAPACITY}),[BREAD_FACTORY_ID]:Object.freeze({cargo:BREAD_CARGO,field:'breadStock',capacity:4}),[FARM_PROJECT_ID]:Object.freeze({cargo:FARM_CARGO,field:'farmStock',capacity:FARM_STOCK_CAPACITY})});
+export const PINK_PRODUCERS=Object.freeze({brewery:Object.freeze({cargo:BEER_CARGO,field:'beerStock',capacity:BREWERY_STOCK_CAPACITY}),[BREAD_FACTORY_ID]:Object.freeze({cargo:BREAD_CARGO,field:'breadStock',capacity:4}),[FARM_PROJECT_ID]:Object.freeze({cargo:FARM_CARGO,field:'farmStock',capacity:FARM_STOCK_CAPACITY}),[FISHERY_PROJECT_ID]:Object.freeze({cargo:FISH_CARGO,field:'fishStock',capacity:FISHERY_STOCK_CAPACITY})});
 export const pinkProducerInfo=projectId=>PINK_PRODUCERS[projectId]??null;
 export const completedPinkProducers=state=>(state.constructions||[]).filter(c=>c.status==='complete'&&pinkProducerInfo(c.projectId));
 export function pinkInventory(c){const info=pinkProducerInfo(c?.projectId);if(!info)return [];return Array.from({length:Math.max(0,Math.min(info.capacity,Number.isInteger(c[info.field])?c[info.field]:0))},()=>info.cargo);}
 export function pinkProducerCapacity(c){return c?.projectId===BREAD_FACTORY_ID?(c.breadProductionQuantity??0):(pinkProducerInfo(c?.projectId)?.capacity??0);}
-export function pinkCargoLabel(type){return type===BREAD_CARGO?'Хлеб':type===FARM_CARGO?'Фермерские товары':type===BEER_CARGO?'Пиво':type;}
+export function pinkCargoLabel(type){return type===BREAD_CARGO?'Хлеб':type===FARM_CARGO?'Фермерские товары':type===FISH_CARGO?'Рыбные товары':type===BEER_CARGO?'Пиво':type;}
 export function goodsBuyerCapacity(projectId){return GOODS_BUYER_CAPACITIES[projectId]||0;}
 export function goodsBuyerUsed(state,construction){
   const capacity=goodsBuyerCapacity(construction?.projectId);

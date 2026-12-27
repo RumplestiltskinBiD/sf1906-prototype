@@ -5,7 +5,7 @@ export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
  freeLandDistricts:Object.freeze(['marina','northbeach']),requires:'Бесплатная земля в Marina и North Beach; в других районах обычная цена',
  effect:'Доход +$1/год · выпуск 2 розовых товаров/год · земля $0 в Marina и North Beach',
  benefit:'Рыболовная компания: закупка улова, обработка и доставка на городские рынки. Общие правила розовых товаров.',
- draft:true
+ draft:true,labApproved:true
  }),Object.freeze({
  id:'coastal_resort',name:'Курортный комплекс',types:Object.freeze(['Бизнес','Общественное']),type:'Бизнес / Общественное',
  open:4,materials:Object.freeze(['Lumber','Masonry','Steel']),income:2,prestige:2,risk:Object.freeze({earthquake:0,fire:1}),

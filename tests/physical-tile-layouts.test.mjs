@@ -290,9 +290,9 @@ test('approved resort: root lab only, two receipt cells, geographically free lan
  }
 });
 
-test('fishery review candidate: isolated from engine, north concession, two pink production slots',async()=>{
+test('approved fishery: isolated from root engine, north concession, two pink production slots',async()=>{
  const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='fishery'),doc=docStub();
- assert.ok(p.draft&&!p.labApproved);assert.ok(!PROJECTS.some(x=>x.id===p.id));
+ assert.ok(p.draft&&p.labApproved);assert.ok(!PROJECTS.some(x=>x.id===p.id));
  assert.deepEqual(p.types,['Промышленное','Торговое']);assert.deepEqual(p.freeLandDistricts,['marina','northbeach']);assert.equal(p.allowedDistricts,undefined);
  assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[5,1,1,1,0]);
  assert.deepEqual(p.materials,['Lumber','Lumber','Steel']);
