@@ -1,0 +1,84 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Эпицентр · География на тайлах</title>
+<link rel="stylesheet" href="physical-tile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1eb;color:#24312e;font:15px/1.4 system-ui,Arial,sans-serif}header,main{max-width:1180px;padding:16px;margin:auto}h1{font-size:clamp(21px,4vw,27px);margin:0 0 7px}h2{font-size:18px;margin:18px 0 8px}p{margin:5px 0 10px}.controls{display:flex;flex-wrap:wrap;gap:12px;padding:12px;background:white;border-radius:8px;border:1px solid #d5d0c4;align-items:center}label{font-weight:650;font-size:13px}select,button,input{font:inherit;max-width:100%}select,button{padding:7px;border:1px solid #b9b1a3;background:white;color:inherit;border-radius:5px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--col,240px)),1fr));gap:12px}.variant{min-width:0;background:white;border:1px solid #d5d0c4;padding:10px;border-radius:8px;text-align:center;break-inside:avoid}.variant h3{margin:0 0 4px;font-size:15px}.variant p{font-size:12px;color:#686b5c;margin:0 0 6px}.tile{max-width:100%;overflow:auto;display:flex;justify-content:center}.tile>svg{display:block;flex:none;max-width:none}.meta{font-size:12px;color:#586858}.warning{color:#9e462b}.legend{margin-top:12px;padding:10px;background:#e9e4d7;border-radius:6px;font-size:13px}.ruler{max-width:100%;display:block}@media(min-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}.physical-tile .slot-hole,.physical-tile .slot-guide,.physical-tile .owner-seat,.physical-tile .owner-symbol{display:none}
+@page{size:A4;margin:8mm}@media print{header,.controls,.legend,.ruler-box{display:none}main{padding:0}body{background:white}.cards{grid-template-columns:repeat(3,1fr);gap:2mm}.variant{border:none;padding:1mm}.tile>svg{width:var(--print-size)!important;height:var(--print-size)!important}.tile{overflow:visible}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body>
+<header><h1>Географические требования · сравнение</h1><p>Рабочие кандидаты. Те же физические тайлы, изменена только форма географического обозначения, не игровые условия.</p></header>
+<main><div class="controls"><label>Здание <select id="building"><option value="fishery">Рыбные промыслы</option><option value="livery_stable">Конный двор</option><option value="both">Оба здания</option></select></label><label>Диаметр <select id="size"><option value="50">50 мм</option><option value="40">40 мм</option><option value="both">40 и 50 мм</option></select></label><label>Масштаб <select id="zoom"><option value="1">1:1</option><option value="1.5" selected>150%</option><option value="2">200%</option></select></label><label>Калибровка <input id="calibration" type="range" min="65" max="145" value="100"><span id="calLabel">100%</span></label><button id="print">Печать 1:1</button></div>
+<div class="ruler-box"><p class="meta">Подстройте линейку до настоящих 50 мм.</p><svg id="ruler" class="ruler" viewBox="0 0 50 6"></svg></div>
+<div id="catalog"></div><div class="legend"><b>Разница правил:</b> значок земли $0 рядом с картой — бесплатная земля именно здесь, в остальных районах обычная цена. Карта в рамке без $0 — территориальное ограничение, строить можно только в выделенных районах. Коричневый/янтарный цвет всегда означает выбранные районы. Сравните с настоящей картой города на масштабе 1:1, прежде чем отказываться от названий.</div></main>
+<script type="module">
+import {TILE_DRAFT_PROJECTS} from './physical-tile-drafts.js?fishery-lab=1';
+import {createTileView} from './physical-tile-view.js?resort-lab=1';
+import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?fishery-lab=1';
+import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
+import {REVIEW_DIMENSIONS,alignReviewedRows} from './physical-tile-layouts.js?fishery-lab=1';
+import {measureTileBlocks,auditTileBlocks} from './physical-tile-zones.js';
+import {renderTileIcon,TILE_INK} from './physical-tile-icons.js?factory-final=1';
+import {E614} from './office-preview/physical-playtest-e614-data.js';
+const $=id=>document.getElementById(id),e=(tag,attrs={},text)=>svgElement(document,tag,attrs,text),scale=96/25.4,aspect=820/574;
+const variants=[['A','Надписи (текущий стиль)','Названия районов'],['B','Мини-карта с границами','Карта как на карточках целей'],['C','Мини-карта без лишних границ','Только контур города и выделенные районы'],['D','Увеличенная мини-карта','Больше места для карты в верхней части тайла']];
+const projects=TILE_DRAFT_PROJECTS.filter(p=>['fishery','livery_stable'].includes(p.id));
+function miniature(ids,x,y,w,h,style,hard){
+ const chosen=new Set(ids),g=e('g',{'data-mini-map':style,'data-map-kind':hard?'restriction':'free-land',role:'img','aria-label':ids.join(', ')});
+ const pad=hard?.40:.12;
+ g.append(e('rect',{x:x-pad,y:y-pad,width:w+2*pad,height:h+2*pad,rx:.24,fill:'#D7E3DF',stroke:hard?TILE_INK:'#A99D81','stroke-width':hard?.3:.12,'stroke-linejoin':'round'}));
+ const map=e('g',{transform:'translate('+x+' '+y+') scale('+w/820+' '+h/574+') translate(-16 -18)'});
+ for(const d of E614.districts){
+  const selected=chosen.has(d.id);
+  map.append(e('polygon',{points:d.polygon.map(p=>p.join(',')).join(' '),'data-district':d.id,'data-eligible':String(selected),fill:selected?(style==='C'?'#9D5028':'#C58A43'):'#DBD7C7',stroke:selected?'#67472A':style==='B'?'#858E83':'#DBD7C7','stroke-width':selected?(style==='C'?10:9):style==='B'?6:4,'stroke-linejoin':'round'}));
+ }
+ for(const d of E614.districts.filter(d=>chosen.has(d.id)))map.append(e('polygon',{points:d.polygon.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#67472A','stroke-width':style==='C'?10:9,'stroke-linejoin':'round'}));
+ g.append(map);return g;
+}
+function replaceGeo(root,p,d,variant){
+ if(variant==='A')return;
+ if(variant==='D'){
+  const title=root.querySelector('[data-layout-block="title-0"] text'),second=root.querySelector('[data-layout-block="title-1"]');
+  if(second){title.textContent=p.name;title.setAttribute('font-size',d*.05);second.remove();}
+  title.setAttribute('y',d*(second?.235:.206));
+ }
+ const blocks=measureTileBlocks(root),titleBottom=Math.max(...blocks.filter(b=>b.zone==='title').map(b=>b.box.y+b.box.h)),divider=blocks.find(b=>b.id==='divider-price-materials').box.y;
+ const hard=!!p.allowedDistricts,host=root.querySelector('[data-layout-block="'+(hard?'west-requirement':'free-land')+'"]');
+ // Fit the map to the real measured free row, preserving title, resource cells,
+ // separators, exterior safe margin, and the same price and land icon.
+ const pad=hard?.55:.24;
+ const height=Math.min(d*(variant==='D'?.205:.172),divider-titleBottom-2*pad-.40),width=height*aspect,cy=(titleBottom+divider)/2;
+ const step=(hard?.31:variant==='D'?.29:.36)*d,center=d/2+step/2;
+ for(const part of root.querySelectorAll('[data-align-row="construction-requirements"]')){
+  part.setAttribute('data-row-y',cy);part.setAttribute('data-row-step',step);part.removeAttribute('data-row-offset-y');
+ }
+ host.replaceChildren();
+ if(hard)host.append(miniature(p.allowedDistricts,center-width/2,cy-height/2,width,height,variant==='D'?'B':variant,true));
+ else{
+  const iconSize=d*.12,gap=.8,total=iconSize+gap+width,x=center-total/2;
+  host.append(renderTileIcon(document,'land',{x,y:cy-iconSize/2,size:iconSize,ink:TILE_INK,surface:'#A58B43',value:'0$'}));
+  host.append(miniature(p.freeLandDistricts,x+iconSize+gap,cy-height/2,width,height,variant==='D'?'B':variant,false));
+ }
+ host.dataset.mapWidthMm=width.toFixed(2);host.dataset.mapHeightMm=height.toFixed(2);
+ alignReviewedRows(root,measureTileBlocks);
+}
+function render(){
+ const catalog=$('catalog'),zoom=+$('zoom').value,cal=+$('calibration').value/100,ds=$('size').value==='both'?[40,50]:[+$('size').value],ps=$('building').value==='both'?projects:projects.filter(p=>p.id===$('building').value);
+ catalog.replaceChildren();$('calLabel').textContent=Math.round(cal*100)+'%';
+ $('ruler').replaceChildren(e('path',{d:'M0 5H50',stroke:'#24312e','stroke-width':.22}));$('ruler').style.width=50*scale*cal+'px';$('ruler').style.height=6*scale*cal+'px';for(let i=0;i<=50;i++)$('ruler').append(e('path',{d:'M'+i+' 5V'+(i%10===0?0:3),stroke:'#24312e','stroke-width':.18}));
+ for(const p of ps)for(const d of ds){
+  const section=document.createElement('section'),title=document.createElement('h2'),cards=document.createElement('div');title.textContent=p.name+' · '+d+' мм';cards.className='cards';cards.style.setProperty('--col',(d*scale*cal*zoom+23)+'px');section.append(title,cards);catalog.append(section);
+  for(const [id,name,desc] of variants){
+   const variant=document.createElement('article');variant.className='variant';variant.dataset.variant=id;variant.dataset.building=p.id;variant.dataset.diameter=d;
+   const h=document.createElement('h3');h.textContent=id+' · '+name;const info=document.createElement('p');info.textContent=desc;const wrap=document.createElement('div');wrap.className='tile';const meta=document.createElement('p');meta.className='meta';
+   const slot={id:p.id+'-'+id+'-'+d,districtId:'preview',n:1},view=createTileView({slot,building:{status:'under',owner:0,projectId:p.id,delivered:[]},project:p,facts:{landChange:0}}),center={x:d/2,y:d/2};
+   const svg=e('svg',{viewBox:'0 0 '+d+' '+d,width:d*scale*cal*zoom,height:d*scale*cal*zoom,role:'img','aria-label':p.name+' · '+id+' · '+d+' мм'});svg.style.setProperty('--print-size',d+'mm');
+   svg.append(renderPhysicalTile(document,{view,geometry:{center,hole:shapeVertices('hex',holeDiameterMm('hex',d,.5),center)},shape:'hex',sizeMm:d,unitsPerMm:1,cut:'corner',cutMm:REVIEW_DIMENSIONS.cut,namespace:'geo-'+id,reviewDrafts:true}));
+   wrap.append(svg);variant.append(h,info,wrap,meta);cards.append(variant);
+   const root=svg.querySelector('[data-reviewed-layout]');alignReviewedRows(root,measureTileBlocks);replaceGeo(root,p,d,id);
+   const result=auditTileBlocks(measureTileBlocks(root),{diameter:d,side:'front',cutMm:REVIEW_DIMENSIONS.cut});
+   const box=root.querySelector('[data-map-width-mm]');
+   meta.textContent=(box?'Карта '+box.dataset.mapWidthMm+' × '+box.dataset.mapHeightMm+' мм · ':'')+(result.ok?'без пересечений':'замечания: '+result.issues.map(x=>x.type+' '+x.ids.join('/')).join(', '));
+   variant.dataset.auditIssues=result.issues.length;if(!result.ok)meta.classList.add('warning');
+  }
+ }
+}
+for(const id of ['building','size','zoom','calibration'])$(id).addEventListener('input',render);$('print').onclick=()=>window.print();render();document.fonts.ready.then(render);
+</script></body></html>
