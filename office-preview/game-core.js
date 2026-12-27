@@ -101,6 +101,8 @@ export const NEUTRAL_MATERIAL_SUPPLIERS = Object.freeze([
 ]);
 
 export const CITY_GOAL_COPIES = 3;
+export const COASTAL_GOAL_ID='C06';
+export const COASTAL_GOAL_DISTRICTS=Object.freeze(['outerrichmond','sunset','marina','financial']);
 export const CITY_GOALS = Object.freeze([
   {id:'C01',name:'Западная жилая экспансия',sponsor:'Western Land & Improvement Syndicate',
     requirement:'2 Жилых здания в 2 разных западных районах',
@@ -121,12 +123,17 @@ export const CITY_GOALS = Object.freeze([
   {id:'C05',name:'Новый квартал Mission Bay',sponsor:'Mission Bay Development Syndicate',
     requirement:'3 здания в Mission Bay, минимум 2 разных типа',
     reward:{capital:8,prestige:7,influence:0},failPrestige:5,
-    flavor:'Спекулятивный синдикат пытается превратить прибрежные земли Mission Bay в новый городской квартал.'}
+    flavor:'Спекулятивный синдикат пытается превратить прибрежные земли Mission Bay в новый городской квартал.'},
+  {id:COASTAL_GOAL_ID,name:'Развитие побережья',sponsor:'Coastal Improvement Association',
+    requirement:'3 собственных завершённых здания в 3 разных районах из Outer Richmond, Outer Sunset, Marina, Financial District',
+    reward:{capital:10,prestige:8,influence:0},failPrestige:4,
+    flavor:'Городские инвесторы расширяют застройку на прибрежные территории вдали от основных грузовых узлов.'}
 ]);
 export function cityGoalById(id){return CITY_GOALS.find(g=>g.id===id)||null;}
 export function createCityGoalPool({rng=Math.random}={}){
-  const market=CITY_GOALS.map((g,i)=>({uid:`G0-${i+1}-${g.id}`,id:g.id}));
-  const deck=[];let serial=1;
+  // Six goal types, but the City Hall market retains its five open places.
+  const initial=shuffle(CITY_GOALS.map((g,i)=>({uid:`G0-${i+1}-${g.id}`,id:g.id})),rng);
+  const market=initial.slice(0,5);const deck=initial.slice(5);let serial=1;
   for(let copy=1;copy<CITY_GOAL_COPIES;copy++)for(const goal of CITY_GOALS)deck.push({uid:`GD${serial++}-${goal.id}`,id:goal.id});
   return {market,deck:shuffle(deck,rng),discard:[]};
 }
@@ -1754,6 +1761,10 @@ function goalCandidateSets(state,playerId,goalId){
     for(const pair of combinations(civic,2)){
       if(pair[0].districtId!==pair[1].districtId&&pair[0].projectId!==pair[1].projectId)sets.push(pair);
     }
+  }else if(goalId===COASTAL_GOAL_ID){
+    for(const trio of combinations(built.filter(c=>COASTAL_GOAL_DISTRICTS.includes(c.districtId)),3)){
+      if(new Set(trio.map(c=>c.districtId)).size===3)sets.push(trio);
+    }
   }else if(goalId==='C05'){
     const here=built.filter(c=>c.districtId==='missionbay');
     for(const trio of combinations(here,3)){
@@ -1784,10 +1795,11 @@ export function cityGoalProgress(state,playerId,goalId){
     const civic=built.filter(c=>constructionHasType(c,'Общественное'));
     return goalCandidateSets(state,playerId,goalId).length?2:Math.min(1,civic.length);
   }
+  if(goalId===COASTAL_GOAL_ID)return Math.min(3,new Set(built.filter(c=>COASTAL_GOAL_DISTRICTS.includes(c.districtId)).map(c=>c.districtId)).size);
   if(goalId==='C05')return Math.min(3,built.filter(c=>c.districtId==='missionbay').length);
   return 0;
 }
-export function cityGoalTarget(goalId){return goalId==='C05'?3:2;}
+export function cityGoalTarget(goalId){return ['C05',COASTAL_GOAL_ID].includes(goalId)?3:2;}
 
 /**
  * R06: city-goal advance is a property of the specific goal contract.
