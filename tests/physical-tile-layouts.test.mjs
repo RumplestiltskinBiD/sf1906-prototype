@@ -243,3 +243,16 @@ test('family farm is an isolated draft with correct two-sided print semantics',a
   else{assert.equal(slots.length,2);assert.ok(slots.every(s=>s.kind==='stock'));assert.equal(icons.filter(x=>x==='production').length,2);assert.equal(icons.filter(x=>x==='fire').length,1);assert.equal(icons.filter(x=>x==='income').length,0);}
  }
 });
+
+test('livery stable remains lab-only, with exact cost, shared transit and no extra component',async()=>{
+ const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='livery_stable');
+ assert.ok(!PROJECTS.some(x=>x.id===p.id));assert.equal(REVIEWED_TILE_LAYOUTS[p.id].draft,true);
+ assert.deepEqual([p.open,p.income,p.prestige,p.materials],[4,2,0,['Lumber','Lumber','Steel']]);
+ assert.deepEqual(p.allowedDistricts,['innerrichmond','outerrichmond','innersunset','sunset']);
+ for(let d=40;d<=65;d++)for(const side of ['front','back'])for(const filled of [false,true]){
+  const v=view(p,side),slots=reviewedTileSlots(v,d),g=docStub().createElementNS('svg','g');
+  assert.ok(reviewedSlotMargins(v,d).every(m=>m>=.2));assert.ok(slots.every(s=>s.w===8&&s.h===8));drawReviewedTileArtwork(g,v,d,{surface:'#353B40',filled});const n=flat(g),icons=n.map(x=>x.attrs['data-icon']);
+  if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent==='$4'));assert.ok(n.some(x=>x.attrs['data-layout-block']==='west-requirement'));assert.ok(!n.some(x=>x.attrs['data-layout-block']==='reward-vp'));assert.equal(icons.filter(x=>x==='income').length,1);}
+  else{assert.equal(slots.length,0);assert.equal(icons.filter(x=>x==='delivery').length,1);assert.equal(icons.filter(x=>x==='fire').length,1);assert.equal(icons.filter(x=>x==='income').length,0);for(const label of ['$0','Въезд и выезд','для всех'])assert.ok(n.some(x=>x.textContent===label));}
+ }
+});

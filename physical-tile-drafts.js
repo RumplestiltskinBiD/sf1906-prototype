@@ -6,4 +6,12 @@ export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
  benefit:'Поставка сельскохозяйственной продукции (общие правила розовых товаров)',
  allowedDistricts:Object.freeze(['innerrichmond','outerrichmond','innersunset','sunset']),
  draft:true
+ }),Object.freeze({
+ id:'livery_stable',name:'Конный двор',types:Object.freeze(['Промышленное','Торговое']),type:'Промышленность / Торговля',
+ open:4,materials:Object.freeze(['Lumber','Lumber','Steel']),income:2,prestige:0,risk:Object.freeze({earthquake:0,fire:1}),
+ requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',
+ effect:'Для всех перевозчиков въезд и выезд из района бесплатны',
+ benefit:'Бесплатное пересечение любой границы района для всех грузовых рейсов; без выплат за рейс',
+ allowedDistricts:Object.freeze(['innerrichmond','outerrichmond','innersunset','sunset']),
+ draft:true
 })]);

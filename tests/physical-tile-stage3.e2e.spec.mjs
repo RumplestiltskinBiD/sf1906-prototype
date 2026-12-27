@@ -138,3 +138,11 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
  }
  await page.locator('#batch').selectOption('all');await expect(page.locator('[data-project-id=family_farm]')).toHaveCount(0);
 });
+
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('livery stable draft fits both sides at every supported size '+viewport.width+'x'+viewport.height,async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize(viewport);await page.goto('/physical-tile-lab.html?building=livery_stable');await expect(page.locator('[data-review-status=draft]')).toHaveCount(1);
+ for(let d=40;d<=65;d++)for(const filled of [false,true]){await page.locator('#diameter').evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));},d);await page.locator('#filled').setChecked(filled);
+  for(const side of ['front','back']){const face=page.locator('[data-preview-side='+side+']');await expect(face).toHaveAttribute('data-audit-issues','0');await expect(face.locator('[data-component-slot]')).toHaveCount(side==='front'?3:0);}
+ }
+ await page.locator('#batch').selectOption('all');await expect(page.locator('[data-project-id=livery_stable]')).toHaveCount(0);
+});
