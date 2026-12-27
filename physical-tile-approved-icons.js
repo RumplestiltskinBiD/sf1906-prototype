@@ -977,6 +977,11 @@ drawings['district-crossing']={viewBox:'0 0 100 100',children:[
  ...['M27.483 24L50 37V63L27.483 76L4.967 63V37Z','M72.517 24L95.033 37V63L72.517 76L50 63V37Z'].map(d=>({tag:'path',attrs:{d,fill:'currentColor','fill-opacity':'.13',stroke:'currentColor','stroke-width':'3.3','stroke-linejoin':'round'},children:[]})),
  ...[['#3C607C','9'],['currentColor','5.5']].map(([stroke,width])=>({tag:'path',attrs:{d:'M32 50H72 M63 42L72 50L63 58',fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'},children:[]}))
 ]};
+// T1: the radius geometry with arrows in the opposite neighboring districts.
+drawings['district-transit-area']={viewBox:'0 0 100 100',children:[
+ ...drawings.neighbor.children,
+ ...['M15 70L32 60 M23 58L32 60L30 69','M68 40L85 30 M76 28L85 30L83 39'].map(d=>({tag:'path',attrs:{d,fill:'none',stroke:'currentColor','stroke-width':'4.7','stroke-linejoin':'round','stroke-linecap':'round'},children:[]}))
+]};
 function deepFreeze(x){if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(deepFreeze);Object.freeze(x)}return x}
 export const APPROVED_ARTWORK=deepFreeze(drawings);
 export function drawApprovedArtwork(doc,def,{ink=TILE_INK,surface='#3C607C',value}={}){

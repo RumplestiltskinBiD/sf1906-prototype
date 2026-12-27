@@ -160,5 +160,5 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  await expect(page.locator('[data-layout-block=transit-direction]')).toHaveCount(0);await page.locator('#showEffectText').setChecked(true);await expect(page.locator('[data-layout-block=transit-direction]')).toHaveCount(7);
- await page.goto('/physical-tile-lab.html?building=livery_stable');await expect(page.locator('[data-layout-block=transit-delivery] [data-icon=district-crossing]')).toHaveCount(1);await expect(page.locator('[data-transit-draft]')).toHaveCount(0);
+ await page.goto('/physical-tile-lab.html?building=livery_stable');await expect(page.locator('[data-layout-block=transit-delivery] [data-icon=district-transit-area]')).toHaveCount(1);await expect(page.locator('[data-transit-draft]')).toHaveCount(0);
 });

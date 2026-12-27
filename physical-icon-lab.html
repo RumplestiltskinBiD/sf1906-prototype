@@ -4,22 +4,22 @@
 :root{color-scheme:light;font:15px/1.45 Arial,sans-serif;color:#24312e;background:#f3f1eb}*{box-sizing:border-box}body{margin:0}header,main{max-width:1320px;margin:auto;padding:16px}h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:8px 0}h3{font-size:16px;margin:0 0 6px}p{margin:5px 0 12px}a{color:#375a61}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}.card{padding:14px;border:1px solid #d4d2c9;border-radius:8px;background:#fff;min-width:0}.caption{font-size:13px;color:#59665c;min-height:60px}.hero{background:linear-gradient(135deg,#353b40,#a58b43);border:1px solid #786639;color:#fff4db;display:flex;align-items:center;justify-content:center;min-height:110px;border-radius:5px}.hero svg{display:block}.sizes{display:flex;gap:12px;justify-content:center;align-items:end;margin:10px 0}.sample{text-align:center}.sample .swatch{display:flex;align-items:center;justify-content:center;width:60px;height:60px;background:#5d583f;border-radius:5px}.sample small{font-size:11px;color:#59665c}.tile{display:block;margin:auto;max-width:100%;height:auto}.physical-tile .slot-hole,.physical-tile .slot-guide,.physical-tile .owner-seat,.physical-tile .owner-symbol{display:none}.controls{padding:10px;background:#fff;border:1px solid #d4d2c9;border-radius:5px;margin:12px 0;display:flex;gap:16px;flex-wrap:wrap;align-items:center}select{font:inherit;padding:5px;border:1px solid #8f978d;border-radius:4px;background:#fff}#legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px}#legend figure{margin:0;padding:8px;text-align:center;border-radius:5px;background:#fff}#legend .swatch{display:grid;place-items:center;height:48px}#legend figcaption{font-size:12px}.hint{font-size:13px;color:#59665c}
 @media print{body{background:white!important}.controls,header a,details{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card{break-inside:avoid}.grid{grid-template-columns:1fr 1fr}.tile{width:var(--tile-mm)!important;height:var(--tile-mm)!important}.hero{min-height:50px}}
 </style></head>
-<body><header><h1>San Francisco 1906 · Лаборатория иконок</h1><p><a href="physical-tile-lab.html?building=livery_stable">← Лаборатория тайлов</a></p><p>Пересечение границы района — T5 и T6 — новые кандидаты; T4 и прежние варианты сохранены. Игровая версия не меняется.</p></header>
+<body><header><h1>San Francisco 1906 · Лаборатория иконок</h1><p><a href="physical-tile-lab.html?building=livery_stable">← Лаборатория тайлов</a></p><p>Пересечение границы района — T1 выбран для тестовой игры; остальные варианты сохранены. Игровая версия не меняется.</p></header>
 <main><div class="controls"><label>Диаметр тайла <select id="diameter"><option value="40">40 мм</option><option value="45">45 мм</option><option value="50" selected>50 мм</option><option value="55">55 мм</option><option value="65">65 мм</option></select></label><label><input id="showEffectText" type="checkbox"> Показать подпись эффекта на тайле</label><span class="hint">Физический размер значка на тайле — 12% диаметра (6 мм для 50 мм). Малые образцы без увеличения.</span></div>
 <section id="candidates" class="grid" aria-label="Варианты транзита"></section>
 <details id="legendDetails"><summary>Вся текущая библиотека SVG</summary><div id="legend"></div></details></main>
 <script type="module">
-import {TRANSIT_ICON_DRAFTS,renderTransitDraft} from './physical-transit-icon-drafts.js?t56=1';
-import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=1';
+import {TRANSIT_ICON_DRAFTS,renderTransitDraft} from './physical-transit-icon-drafts.js?t56=2';
+import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=2';
 import {TILE_DRAFT_PROJECTS} from './physical-tile-drafts.js';
 import {createTileView} from './physical-tile-view.js';
-import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?stable-final=1';
+import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?stable-final=2';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
 const $=id=>document.getElementById(id),el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
 const project=TILE_DRAFT_PROJECTS.find(p=>p.id==='livery_stable'),surface='#5d583f',pxPerMm=96/25.4;
 function render(){
  const d=Number($('diameter').value);$('candidates').replaceChildren();
- for(const def of [...TRANSIT_ICON_DRAFTS.slice(4),...TRANSIT_ICON_DRAFTS.slice(0,4)]){
+ for(const def of [TRANSIT_ICON_DRAFTS[1],...TRANSIT_ICON_DRAFTS.slice(4),TRANSIT_ICON_DRAFTS[0],TRANSIT_ICON_DRAFTS[2],TRANSIT_ICON_DRAFTS[3]]){
   const card=el('article','card');card.dataset.candidate=def.id;card.append(el('h3','',def.id+' · '+def.title),el('p','caption',def.caption));
   const hero=el('div','hero');hero.append(renderTransitDraft(document,def.id,{size:96,surface}));card.append(hero);
   const sizes=el('div','sizes');for(const mm of [4.8,6,8]){const sample=el('div','sample'),swatch=el('div','swatch');swatch.append(renderTransitDraft(document,def.id,{size:mm*pxPerMm,surface}));sample.append(swatch,el('small','',String(mm).replace('.',',')+' мм'));sizes.append(sample)}card.append(sizes);
@@ -30,7 +30,13 @@ function render(){
   // Isolated comparison: replace the old symbol inside this one preview, not the tile renderer.
   const old=svg.querySelector('[data-layout-block="transit-delivery"] svg');
   old.replaceWith(renderTransitDraft(document,def.id,{x:Number(old.getAttribute('x')),y:Number(old.getAttribute('y')),size:Number(old.getAttribute('width')),surface}));
-  if(!$('showEffectText').checked)svg.querySelectorAll('[data-layout-block=transit-direction],[data-layout-block=transit-access]').forEach(n=>n.remove());
+  if($('showEffectText').checked){
+   const root=svg.querySelector('[data-reviewed-layout]');
+   for(const [id,y,value,size] of [['transit-direction',.80,'Въезд и выезд',.047],['transit-access',.864,'для всех',.044]]){
+    const g=svgElement(document,'g',{'data-layout-block':id,'data-zone':'passive'});
+    g.append(svgElement(document,'text',{x:d/2,y:d*y,'font-size':d*size,'font-family':'Arial, sans-serif','font-weight':'bold','text-anchor':'middle',style:'fill:#FFF4DB;stroke:none;text-anchor:middle;font-weight:bold'},value));root.append(g);
+   }
+  }
   card.append(svg);$('candidates').append(card);
  }
 }

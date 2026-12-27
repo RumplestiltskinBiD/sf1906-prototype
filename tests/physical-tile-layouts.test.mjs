@@ -253,6 +253,6 @@ test('livery stable remains lab-only, with exact cost, shared transit and no ext
   const v=view(p,side),slots=reviewedTileSlots(v,d),g=docStub().createElementNS('svg','g');
   assert.ok(reviewedSlotMargins(v,d).every(m=>m>=.2));assert.ok(slots.every(s=>s.w===8&&s.h===8));drawReviewedTileArtwork(g,v,d,{surface:'#353B40',filled});const n=flat(g),icons=n.map(x=>x.attrs['data-icon']);
   if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent==='$4'));assert.ok(n.some(x=>x.attrs['data-layout-block']==='west-requirement'));assert.ok(!n.some(x=>x.attrs['data-layout-block']==='reward-vp'));assert.equal(icons.filter(x=>x==='income').length,1);}
-  else{assert.equal(slots.length,0);assert.equal(icons.filter(x=>x==='district-crossing').length,1);assert.equal(icons.filter(x=>x==='delivery').length,0);assert.equal(icons.filter(x=>x==='fire').length,1);assert.equal(icons.filter(x=>x==='income').length,0);for(const label of ['=','$0','Въезд и выезд','для всех'])assert.ok(n.some(x=>x.textContent===label));}
+  else{assert.equal(slots.length,0);assert.equal(icons.filter(x=>x==='district-transit-area').length,1);assert.equal(icons.filter(x=>x==='delivery').length,0);assert.equal(icons.filter(x=>x==='fire').length,1);assert.equal(icons.filter(x=>x==='income').length,0);for(const label of ['=','$0'])assert.ok(n.some(x=>x.textContent===label));}
  }
 });

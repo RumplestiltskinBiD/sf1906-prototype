@@ -1,5 +1,5 @@
 // Laboratory-only candidate glyphs. Do not register as approved icons before review.
-import {renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=1';
+import {renderTileIcon,TILE_INK} from './physical-tile-icons.js?stable-final=2';
 export const TRANSIT_ICON_DRAFTS=Object.freeze([
  {id:'T0',title:'Было',caption:'Существующий знак доставки, контрольный вариант.'},
  {id:'T1',title:'Радиус + стрелки',caption:'Утверждённый знак радиуса: въезд и выезд показаны внутри противоположных соседей.'},
@@ -22,10 +22,7 @@ export function renderTransitDraft(doc,id,{x=0,y=0,size=24,ink=TILE_INK,surface=
  if(id==='T4'){const svg=renderTileIcon(doc,'district-crossing',{x,y,size,ink,surface});svg.setAttribute('data-transit-draft','T4');return svg;}
  const svg=e(doc,'svg',{x,y,width:size,height:size,viewBox:'0 0 100 100',role:'img','aria-label':def.title,'data-transit-draft':id});
  if(id==='T1'){
-  // Keep the existing approved seven-hex geometry intact; only overlay the arrows.
-  svg.append(renderTileIcon(doc,'neighbor',{x:0,y:0,size:100,ink,surface}));
-  // Arrows run along the southwest-to-northeast line. Each sits inside a neighboring hex.
-  svg.append(arrow(doc,'M15 70L32 60 M23 58L32 60L30 69',ink,4.7),arrow(doc,'M68 40L85 30 M76 28L85 30L83 39',ink,4.7));
+  svg.append(renderTileIcon(doc,'district-transit-area',{x:0,y:0,size:100,ink,surface}));
  }else if(id==='T2'){
   const r=26,dx=Math.sqrt(3)*r;
   svg.append(hex(doc,50-dx/2,50,r,ink),hex(doc,50+dx/2,50,r,ink));
