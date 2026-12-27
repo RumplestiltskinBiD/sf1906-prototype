@@ -1,7 +1,7 @@
 // UI-only delivery draft for the isolated UX lab. All final costs, route,
 // capacity, target legality and effects use the existing game-core functions.
-import {LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=fire13';
-import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=fire13';
+import {LOGISTICS_NODES,materialSuppliers,completedWarehouses,completedIndustrialProducers,deliverySourceInfo,deliveryHaulerProfiles,deliveryNeighbors,deliveryPlanCost,deliveryPickups,deliveryAllCargo,validateDeliveryPlan,executeDelivery,canUseFreeAction,currentDeliveryKey,projectById,warehouseInventory,warehouseStorageCapacity,deliveryWarehouseReady,CONSTRUCTION_STAGING_CAPACITY} from './game-core.js?v=company14';
+import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=company14';
 const TYPES=['Lumber','Masonry','Steel'];
 const labels={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь'};
 const short={Lumber:'Д',Masonry:'К',Steel:'С'};
@@ -25,7 +25,7 @@ export function createDeliveryLab({getState,playerId,render,setStatus,enter,leav
  function toggleRouteDetails(){if(compact())routeExpanded=true;else{focus=null;clearRoutePanels();}render();}
  const sources=()=>[
   ...LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),
-  ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>({kind:'supplier',id:n.id})),
+  ...materialSuppliers(state()).map(n=>({kind:'supplier',id:n.id})),
   ...completedWarehouses(state(),playerId).map(c=>({kind:'warehouse',id:c.id})),
   ...completedIndustrialProducers(state()).map(c=>({kind:'industry',id:c.id}))
  ].map(s=>({source:s,info:sourceInfo(s)})).filter(x=>x.info);

@@ -1,10 +1,11 @@
 // Reviewed physical-tile layouts. Presentation only; numbers for price,
 // materials, VP, Income, risks and requirements come from createTileView.
-import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js?v=fire13';
+import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js?v=company14';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
+ lumber_yard:Object.freeze({batch:12,title:['Компания','лесоторговая'],goods:0,art:'lumber-yard',publicSupply:true,inlineIncome:true,riskRow:'standard',centerRequirements:true,westernDistricts:true,districtRequirementLines:Object.freeze(['Richmond'])}),
  livery_stable:Object.freeze({batch:11,draft:false,title:['Конный двор'],goods:0,art:'livery-stable',transit:true,inlineIncome:true,riskRow:'standard',centerRequirements:true,westernDistricts:true}),
  family_farm:Object.freeze({batch:11,draft:false,title:['Ферма','семейная'],goods:0,art:'family-farm',tradeProducer:true,stockResource:'FarmProduce',stockCapacity:2,riskRow:'standard',centerRequirements:true,westernDistricts:true}),
  woodworks:Object.freeze({batch:10,title:['Фабрика','деревообрабатывающая'],goods:0,art:'woodworks',functionalArtTop:STYLE.artBandTopRatio,functionalArtBottom:STYLE.artBandTopRatio+STYLE.preferredArtHeightRatio,preferredArt:true,inlineIncome:true,housingPremium:true,riskRow:'standard'}),
@@ -169,6 +170,14 @@ function drawProducer(doc,g,art,d){
   // Small herd, distinct silhouettes in front of the barn.
   for(const [x,y] of [[48,50],[73,54]]){p('M'+x+' '+y+'q2 -2 6 -1l3 1 1 3 -2 1 -1 -2h-6Z','#EEE0BD','#514937',.5);p('M'+(x+2)+' '+(y+2)+'v2m4 -2v2m3 -3l3 -2','none','#514937',.65);p('M'+(x+3)+' '+(y-1)+'l2 2 2 -1 -1 -1Z','#69594B');}
   for(const x of [3,20,37,54,71,88,98])p('M'+x+' 49v9','none','#6D5944',.8);p('M2 51L98 53M2 55L98 57','none','#C7AC7F',.9);
+ }else if(art==='lumber-yard'){
+  // Early-1900s Richmond building-supply yard: timber shed and stacked sawn lumber.
+  r(0,0,100,60,'#B3C4C1');p('M0 26Q19 17 47 28T100 24V60H0Z','#A4AC91');r(0,45,100,15,'#B5A184');p('M0 56L100 50 M23 60L37 50 M82 60L69 50','none','#D8C6A0',.7);
+  p('M7 22H69V48H7Z','#C9AA82','#6F5540');p('M69 22L94 13V42L69 48Z','#A08565','#69513C');p('M4 23L23 7H83L97 13L69 24Z','#736759','#51483C');
+  for(const x of [11,31,51]){r(x,29,14,19,'#465657','#E1C39A',.8);p('M'+x+' 37h14m-7 0v11','none','#B79A74',.8);}
+  r(24,16,40,7,'#5E4B38','#D4B98B');t(44,21,'LUMBER',5);
+  for(const [x,y,w] of [[4,48,23],[29,51,28],[62,47,30]]){for(let i=0;i<3;i++){r(x+i*.8,y-i*2.7,w-i*.4,2.4,['#B78C54','#D8B47A','#A67646'][i],'#6E5035',.45);p('M'+(x+3)+' '+(y-i*2.7+1.1)+'h'+(w-6),'none','#E6C890',.35);}}
+  p('M72 34L88 26V43L72 48Z','#4C5F5E','#CAB28A');p('M76 37l8-5m-8 9l8-5','none','#DCC49F',.55);
  }else if(art==='livery-stable'){
   // Original schematic: Richmond livery yard, stalls, horse and waiting wagon.
   r(0,0,100,60,'#B3C4C1');p('M0 29Q24 17 51 28T100 22V60H0Z','#A3AA91');r(0,47,100,13,'#B9A582');p('M0 56L100 50 M28 60L44 50 M82 60L68 50','none','#D8C6A0',.7);
@@ -401,7 +410,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
    block('price','price',row);text(d*first,d*(dense?.353:.375),'$'+view.catalog.open,d*.09);slot++;
    if(hasLandRequirement){block('land-requirement','requirement',landRow);icon('land',d*(first+slot*step-.06),cy-d*.06+STYLE.landRequirementOffsetMm,d*.12,hasLandMin?'≥'+view.catalog.landMin:'≤'+view.catalog.landMax);slot++;}
    if(freeLand){block('free-land','requirement',landRow);const x=d*(first+slot*step);icon('land',x-d*.16,cy-d*.06+STYLE.landRequirementOffsetMm,d*.12,'0$');text(x+d*.07,cy+d*.02+STYLE.landRequirementOffsetMm,freeLand==='chinatown'?'Chinatown':freeLand,d*.038);slot++;}
-   if(layout.westernDistricts){const x=d*(first+slot*step);block('west-requirement','requirement',row);text(x,cy-d*.017,'Richmond /',d*.041);text(x,cy+d*.029,'Sunset',d*.041);slot++;}
+   if(layout.westernDistricts){const x=d*(first+slot*step),lines=layout.districtRequirementLines??['Richmond /','Sunset'];block('west-requirement','requirement',row);lines.forEach((line,i)=>text(x,lines.length===1?cy+d*.015:cy-d*.017+i*d*.046,line,d*(lines.length===1?.049:.041)));slot++;}
    if(layout.port){block('port-requirement','requirement',row);icon('port',d*(first+slot*step-.047),cy-d*.047,d*.094);slot++;}
    if(layout.warehouseRequirement){block('warehouse-requirement','requirement',row);icon('warehouse',d*(first+slot*step-.055),cy-d*.055,d*.11);slot++;}
    for(const service of services){const id={fire:'firehouse',clinic:'medical',police:'police'}[service];block('access-'+service,'requirement',row);icon(id,d*(first+slot*step-.06),cy-d*.06,d*.12);slot++;}
@@ -444,7 +453,7 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
   // One shared bottom VP anchor: never compete with wide completion formulas.
   if(view.catalog.baseVP){block('reward-vp','reward');text(d*(dense&&!layout.sideIncome?.575:.5),d*.865,view.catalog.baseVP===1?'VP':view.catalog.baseVP+' VP',d*(dense?.06:.075));}
  }else{
-  block('illustration','art');if(layout.residential)drawHousing(doc,target,layout.art,d);else if(layout.tradeProducer||layout.transit)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d,view.catalog.materialPricing==='public'&&layout.materialProducer&&layout.stockCapacity===2?layout.functionalArtBottom-Math.max(0,41-d)*.5/d:layout.functionalArtBottom,layout.functionalArtTop);
+  block('illustration','art');if(layout.residential)drawHousing(doc,target,layout.art,d);else if(layout.tradeProducer||layout.transit||layout.publicSupply)drawProducer(doc,target,layout.art,d);else if(layout.wideShop)drawWideShop(doc,target,layout.art,d);else if(layout.artBand)drawArtBand(doc,target,d);else drawBuilding(doc,target,layout.art,d,view.catalog.materialPricing==='public'&&layout.materialProducer&&layout.stockCapacity===2?layout.functionalArtBottom-Math.max(0,41-d)*.5/d:layout.functionalArtBottom,layout.functionalArtTop);
   // Completion Income belongs exclusively to the construction face. Unique
   // ongoing effects and action payments remain on the completed face.
   if(layout.riskRow){
@@ -461,6 +470,14 @@ export function drawReviewedTileArtwork(g,view,d,{surface,filled=false,unitsPerM
     block('owner-price','passive');text(x,y+2.9,'Owner',2.4);text(x,y+6.8,'$'+layout.ownerPrice,3.5);
     block('owner-bundle','passive');target.append(e(doc,'path',{d:'M'+(x-9)+' '+(y+9)+'v1h18v-1 M'+x+' '+(y+10)+'v-1',fill:'none',stroke:ink,'stroke-width':.25,'stroke-linejoin':'round','stroke-linecap':'round'}));
    }else{block('owner-price','passive');text(x,d*.62+13,'Owner $'+layout.ownerPrice,2.65);}
+  }
+  if(layout.publicSupply&&view.catalog.supply){
+   const supply=view.catalog.supply;
+   const row={'data-align-row':'public-supply','data-row-x':d*.54,'data-row-y':d*.705,'data-row-gap':d*.024};
+   if(supply.unlimited){block('supply-unlimited','passive',row);text(0,0,'∞',d*.084,'start');}
+   block('supply-resource','passive',row);icon(materialIconId(supply.resource),0,0,d*.12);
+   block('supply-equals','passive',row);text(0,0,'=',d*.067,'start');
+   block('supply-price','passive',row);text(0,0,'$'+supply.unitPrice,d*.076,'start');
   }
   if(layout.transit){
    block('transit-delivery','passive');icon('district-transit-area',d*.30,d*.635,d*.12);

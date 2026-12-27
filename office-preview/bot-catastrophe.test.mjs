@@ -36,8 +36,19 @@ test('reinforcement actually selected by bot when it prevents collapse, never fo
 test('optional preparation runs all six years within real rules, off switch yields deterministic baseline',()=>{
  const a=simulate(1,{capital:20,incomeAdjustment:2}),b=simulate(1,{capital:20,incomeAdjustment:2,catastropheAware:false}),c=simulate(1,{capital:20,incomeAdjustment:2,catastropheAware:true});
  assert.ok(a.ok&&b.ok&&c.ok);assert.deepEqual(a.state,b.state);
- assert.ok(catastropheForecast(c.state).lost<catastropheForecast(a.state).lost);
+ // OFFICE 14: the approved new card changes the initial shuffled deck.
+ // Seed 1 now has zero losses even without preparation, so strict improvement
+ // in that one game is mathematically impossible. Preserve deterministic
+ // off-switch and full-game assertions; test aggregate relative losses over
+ // the first three consecutive seeds, not a selected winning seed.
+ assert.ok(catastropheForecast(c.state).lost<=catastropheForecast(a.state).lost);
  assert.ok(c.state.constructions.filter(x=>x.status==='complete').length>=10);
+ let ordinary=catastropheForecast(a.state).lost,prepared=catastropheForecast(c.state).lost;
+ for(const seed of [2,3]){
+  const normal=simulate(seed,{capital:20,incomeAdjustment:2}),cautious=simulate(seed,{capital:20,incomeAdjustment:2,catastropheAware:true});
+  assert.ok(normal.ok&&cautious.ok);ordinary+=catastropheForecast(normal.state).lost;prepared+=catastropheForecast(cautious.state).lost;
+ }
+ assert.ok(prepared<ordinary,'preparation should reduce aggregate losses across the deterministic sample');
 });
 test('laboratory and physical playtest use the same buildable district graph',()=>{
  for(const id of DISTRICT_IDS){
