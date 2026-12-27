@@ -16,8 +16,8 @@ export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
  draft:true,labApproved:true
 })]);
 
-// Visually approved OFFICE 11 revision; only the root physical lab uses this override.
+// Visually approved OFFICE 12 revision; only the root physical lab uses this override.
 export const TILE_LAB_PROJECT_OVERRIDES=Object.freeze({
- brickworks:Object.freeze({income:2,materialPricing:'public',effect:'Доход +2 · 2 Masonry/год; $1/шт. для всех'}),
- foundry:Object.freeze({income:3,materialPricing:'public',effect:'Доход +3 · 1 Steel/год; $2/шт. для всех'})
+ brickworks:Object.freeze({income:3,landChange:-1,materialPricing:'public',effect:'Доход +3 · земля −1 при завершении · 2 Masonry/год; $1/шт. для всех'}),
+ foundry:Object.freeze({income:4,landChange:-1,materialPricing:'public',effect:'Доход +4 · земля −1 при завершении · 1 Steel/год; $2/шт. для всех'})
 });

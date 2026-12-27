@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from '../game-core.js';
 import {createTileView} from '../physical-tile-view.js';
 import {REVIEWED_TILE_LAYOUTS,reviewedTileSlots,reviewedSlotMargins,drawReviewedTileArtwork} from '../physical-tile-layouts.js';
-const view=(p,side)=>createTileView({slot:{id:p.id,districtId:'test',n:1},building:{projectId:p.id,status:side==='front'?'under':'complete',owner:0,delivered:[]},project:p,facts:{capacity:GOODS_BUYER_CAPACITIES[p.id]??0,landChange:LAND_VALUE_COMPLETION_CHANGE[p.id]??0}});
+const view=(p,side)=>createTileView({slot:{id:p.id,districtId:'test',n:1},building:{projectId:p.id,status:side==='front'?'under':'complete',owner:0,delivered:[]},project:p,facts:{capacity:GOODS_BUYER_CAPACITIES[p.id]??0,landChange:p.landChange??LAND_VALUE_COMPLETION_CHANGE[p.id]??0}});
 function docStub(){const doc={createElementNS(ns,tag){return {tag,attrs:{},children:[],ownerDocument:doc,textContent:'',setAttribute(k,v){this.attrs[k]=String(v)},append(...nodes){this.children.push(...nodes)}}}};return doc;}
 const flat=n=>[n,...n.children.flatMap(flat)];
 test('reviewed slots preserve real component dimensions and fit all supported diameters',()=>{
@@ -257,15 +257,15 @@ test('livery stable remains lab-only, with exact cost, shared transit and no ext
  }
 });
 
-test('Office 11 approved lab factory revision keeps fixed stock, removes owner formula and sets new income without modifying root engine',async()=>{
+test('Office 12 approved lab factory revision keeps fixed stock, removes owner formula and sets new income without modifying root engine',async()=>{
  const {TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');const doc=docStub();
- for(const [id,n,income] of [['brickworks',2,2],['foundry',1,3]]){
-  const legacy=PROJECTS.find(p=>p.id===id);assert.equal(legacy.income,income-1);const p={...legacy,...TILE_LAB_PROJECT_OVERRIDES[id]};assert.equal(p.income,income);
+ for(const [id,n,income] of [['brickworks',2,3],['foundry',1,4]]){
+  const legacy=PROJECTS.find(p=>p.id===id);assert.equal(legacy.income,income-2);assert.equal(LAND_VALUE_COMPLETION_CHANGE[id],undefined);const p={...legacy,...TILE_LAB_PROJECT_OVERRIDES[id]};assert.equal(p.income,income);
   for(const d of [40,50,65])for(const side of ['front','back']){
    const v=view(p,side),g=doc.createElementNS('svg','g');drawReviewedTileArtwork(g,v,d,{surface:'#353B40'});const nodes=flat(g),slots=reviewedTileSlots(v,d);
    assert.ok(!nodes.some(x=>['owner-price','owner-bundle'].includes(x.attrs['data-layout-block'])));
    if(side==='back'){assert.equal(slots.length,n);assert.ok(slots.every(s=>s.w===8&&s.h===8));if(n===2)assert.equal(slots[1].x-slots[0].x,9);}
-   else{assert.equal(v.catalog.baseIncome,income);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,1);}
+   else{assert.equal(v.catalog.baseIncome,income);assert.equal(v.catalog.landChange,-1);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,1);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='land').length,1);assert.ok(nodes.some(x=>x.textContent==='↓1'));}
   }
  }
 });
