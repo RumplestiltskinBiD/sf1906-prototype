@@ -1,7 +1,7 @@
 // Temporary live presentation layered on the shared printed design.
 // No game rules, no catalog lookup, no changes to approved printed artwork.
-import {reviewedTileSlots} from './physical-tile-layouts.js?v=activation33';
-import {renderTileIcon,RESOURCE_COLORS,TILE_INK,materialIconId} from './physical-tile-icons.js?v=activation33';
+import {reviewedTileSlots} from './physical-tile-layouts.js?v=fish35';
+import {renderTileIcon,RESOURCE_COLORS,TILE_INK,materialIconId} from './physical-tile-icons.js?v=fish35';
 import {OWNERS} from './physical-map-geometry.js';
 const NS='http://www.w3.org/2000/svg';
 function e(doc,tag,attrs={},value){
@@ -26,7 +26,8 @@ export function reviewedLivePieces(view,d){
  const pieces=[];
  for(const slot of reviewedTileSlots(view,d)){
   if(slot.kind==='storage'||slot.kind==='stock'){
-   if(stock.length)pieces.push({slot,kind:'cube',resource:stock.shift()});
+   const i=slot.kind==='stock'&&slot.resource?stock.indexOf(slot.resource):stock.length?0:-1;
+   if(i>=0)pieces.push({slot,kind:'cube',resource:stock.splice(i,1)[0]});
   }else if(slot.kind==='goods'&&goods>0){
    pieces.push({slot,kind:'goods'});goods--;
   }else if(slot.kind==='worker'&&view.live.occupantId!=null){

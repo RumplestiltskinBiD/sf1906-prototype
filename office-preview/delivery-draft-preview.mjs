@@ -1,8 +1,8 @@
 // Presentation only. Never change canonical state before the delivery is confirmed.
-import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory,pinkInventory,pinkProducerInfo} from './game-core.js?v=activation33';
-import {RESOURCE_COLORS} from './physical-tile-icons.js?v=activation33';
+import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory,pinkInventory,pinkProducerInfo} from './game-core.js?v=fish35';
+import {RESOURCE_COLORS} from './physical-tile-icons.js?v=fish35';
 const NS='http://www.w3.org/2000/svg';
-const colors={...RESOURCE_COLORS,Contraband:'#9462bd'};
+const colors=RESOURCE_COLORS;
 const pieceSelector='[data-placed="cube"],[data-live-piece="cube"],[data-live-piece="goods"]';
 const key=n=>['x','y','width','height','fill'].map(a=>n.getAttribute(a)).join('|');
 // Subtract every planned purchase at this source, including repeated route visits.
@@ -21,16 +21,15 @@ export function projectedSourceStock(stock=[],source,draft){
 export function projectedPickupConstruction(con,draft){
  if(!draft||con.status!=='complete')return {construction:con,count:0};
  const copy={...con};
- let kind,field,stock;
- if(pinkProducerInfo(con.projectId)){kind='goods';field=pinkProducerInfo(con.projectId).field;stock=pinkInventory(copy);}
- else if(draftPickups(draft).some(p=>p.source?.kind==='warehouse'&&p.source.id===con.id)){kind='warehouse';field='warehouseInventory';stock=warehouseInventory(copy);}
- else if(draftPickups(draft).some(p=>p.source?.kind==='industry'&&p.source.id===con.id)){kind='industry';field='industrialInventory';stock=industrialInventory(copy);}
- else if(draftPickups(draft).some(p=>p.source?.kind==='contraband'&&p.source.id===con.id)){kind='contraband';field='contrabandStock';stock=contrabandInventory(copy);}
- if(!kind)return {construction:con,count:0};
- const preview=projectedSourceStock(stock,{kind,id:con.id},draft);
- if(!preview.count)return {construction:con,count:0};
- copy[field]=['warehouse','industry'].includes(kind)?preview.stock:preview.stock.length;
- return {construction:copy,count:preview.count};
+ let count=0;
+ const pink=pinkProducerInfo(con.projectId);
+ const candidates=[];
+ if(pink)candidates.push(['goods',pink.field,pinkInventory(copy)]);
+ if(draftPickups(draft).some(p=>p.source?.kind==='warehouse'&&p.source.id===con.id))candidates.push(['warehouse','warehouseInventory',warehouseInventory(copy)]);
+ if(draftPickups(draft).some(p=>p.source?.kind==='industry'&&p.source.id===con.id))candidates.push(['industry','industrialInventory',industrialInventory(copy)]);
+ if(draftPickups(draft).some(p=>p.source?.kind==='contraband'&&p.source.id===con.id))candidates.push(['contraband','contrabandStock',contrabandInventory(copy)]);
+ for(const [kind,field,stock] of candidates){const preview=projectedSourceStock(stock,{kind,id:con.id},draft);if(!preview.count)continue;copy[field]=['warehouse','industry'].includes(kind)?preview.stock:preview.stock.length;count+=preview.count;}
+ return {construction:count?copy:con,count};
 }
 export function projectedDeliveryTarget(state,con,drops=[]){
  const here=drops.filter(d=>d.id===con.id&&d.materials?.length);

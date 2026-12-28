@@ -22,13 +22,13 @@
 <details id="legendDetails" class="no-print"><summary>Общая библиотека утверждённых SVG и рабочие кандидаты</summary><p class="hint">Плюс без числа — увеличение неденежного показателя на 1. Деньги и пороги требований с числом. VP без числа означает 1 VP; число перед VP при 2 и более. Пожар 1 — только пламя, больше — цифра внутри пламени; У — количество значков разрушенного здания. ТР3 — рабочая рамка требования; КП2 — приём контрабанды, не запас. РС1 — любой стройматериал (кандидат). $1 → ≤2 [РС1] $0: до двух платных стройматериалов по нулевой цене в доставке этой активации, транспорт оплачивается. Розовые ячейки без стрелки производства — годовой лимит приёма; со стрелкой — запас производства. На Пивоварне и Пакгаузе стрелка производства внутри каждой ячейки запаса, при заполнении закрывается настоящим кубиком; белая рамка отличает запас от цветной рамки приёма. КП2 пока остаётся отдельной пиктограммой, так как у контрабандных получателей нет физических ячеек. Общие выплаты розовых товаров $3/$1/$1, контрабанды $6/$1/$1 и +★ перевозчику — в памятке и правилах, не на тайле.</p><div id="legend"></div></details>
 </main>
 <script type="module">
-import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js?v=activation33';
-import {createTileView} from './physical-tile-view.js?v=activation33';
-import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?v=activation33';
+import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js?v=fish35';
+import {createTileView} from './physical-tile-view.js?v=fish35';
+import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?v=fish35';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
-import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js?v=activation33';
+import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js?v=fish35';
 import {TILE_ZONES,TILE_SAFE_MARGIN_MM,tileSafePolygon,measureTileBlocks,auditTileBlocks} from './physical-tile-zones.js';
-import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?v=activation33';
+import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?v=fish35';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 const $=id=>document.getElementById(id),pxPerMm=96/25.4;
 const projects=[...PROJECTS,...STANDARD_PROJECTS].filter(p=>Object.hasOwn(REVIEWED_TILE_LAYOUTS,p.id));

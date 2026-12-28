@@ -1,6 +1,6 @@
 // Temporary digital counter layout for the physical playtest.
 // The values have no independent storage. Geometry is replaceable in stage 4/6.
-import {renderTileIcon} from './physical-tile-icons.js?v=activation33';
+import {renderTileIcon} from './physical-tile-icons.js?v=fish35';
 export const COUNTER_WIDTH=96;
 export const COUNTER_HEIGHT=48;
 export const COUNTER_TYPES=Object.freeze([
