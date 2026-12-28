@@ -1,6 +1,6 @@
 // Presentation only. Never change canonical state before the delivery is confirmed.
-import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory,pinkInventory,pinkProducerInfo} from './game-core.js?v=landmark28';
-import {RESOURCE_COLORS} from './physical-tile-icons.js?v=landmark28';
+import {goodsBuyerUsed,warehouseInventory,industrialInventory,beerInventory,breadInventory,contrabandInventory,pinkInventory,pinkProducerInfo} from './game-core.js?v=mixed29';
+import {RESOURCE_COLORS} from './physical-tile-icons.js?v=mixed29';
 const NS='http://www.w3.org/2000/svg';
 const colors={...RESOURCE_COLORS,Contraband:'#9462bd'};
 const pieceSelector='[data-placed="cube"],[data-live-piece="cube"],[data-live-piece="goods"]';

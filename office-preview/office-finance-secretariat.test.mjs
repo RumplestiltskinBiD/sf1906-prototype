@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=landmark28';
+import * as G from './game-core.js?v=mixed29';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
-import {OFFICE_DEPARTMENTS,ensureOffice,grantOfficeCard,assignOfficeCard,officeLevel} from './office-state.mjs?v=landmark28';
-import {officeInvestor,officePublicRelations,officeActionAvailable} from './office-actions.mjs?v=landmark28';
+import {OFFICE_DEPARTMENTS,ensureOffice,grantOfficeCard,assignOfficeCard,officeLevel} from './office-state.mjs?v=mixed29';
+import {officeInvestor,officePublicRelations,officeActionAvailable} from './office-actions.mjs?v=mixed29';
 function fixture(){const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.projectMarketRefreshedRound=3;s.players.forEach(p=>p.capital=30);s.constructions=[];s.researchMarket=['R01','R03'];s.researchDeck=Object.keys(s.research).filter(id=>!s.researchMarket.includes(id));s.researchMarketRound=s.round;return s}
 function unlock(s,dept,level,p=0){const d=OFFICE_DEPARTMENTS.find(d=>d.id===dept);for(let i=0;i<level;i++)for(const [j,t] of d.tiers[i].needs.entries()){const id=dept+'-'+p+'-'+i+'-'+j;assert.ok(grantOfficeCard(s,p,{id,name:id,types:[t],debug:true}));assert.ok(assignOfficeCard(s,p,dept,i,j,id).ok);}assert.equal(officeLevel(s,p,dept),level);}
 function built(id,d,p=0,projectId='tenement'){return {id,playerId:p,projectId,districtId:d,status:'complete'}}
