@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=strategy32';
+import * as G from './game-core.js?v=activation33';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
 import {gameTileView,tileLayoutKind} from './physical-playtest-tile-adapter.js';
 import {reviewedTileSlots} from './physical-tile-layouts.js';
@@ -29,7 +29,13 @@ test('resort accepts all pink goods with same shared capacity, payouts and annua
 test('wrong cargo, uncompleted resort and exhausted shared slot denied; ordinary bot uses resort buyer',()=>{
  const s=fixture();s.constructions=[site('C1',1,G.FARM_PROJECT_ID,'northbeach',1,{farmStock:2}),site('C2',2,ID,'northbeach',2,{status:'under-construction'})];assert.equal(G.validateDeliveryPlan(s,trade(s)).ok,false);
  s.constructions[1].status='complete';assert.equal(G.validateDeliveryPlan(s,trade(s,'Lumber',1)).ok,false);s.constructions[1].goodsIntakeRound=s.round;s.constructions[1].goodsIntakeCount=1;assert.equal(G.validateDeliveryPlan(s,trade(s)).ok,false);s.constructions[1].goodsIntakeCount=0;
- const r=stepBot(s,{controlled:[0],rng:seeded(2)});assert.ok(r.ok,JSON.stringify(r));assert.equal(r.method,'executeDelivery');assert.equal(G.goodsBuyerRemaining(s,s.constructions[1]),0);
+ // OFFICE33 deliberately compares building + freight against a sale rather
+  // than mandating freight as the first action. Isolate the buyer/source
+  // contract by spending the ordinary worker via a real legal move first.
+  const worker=G.availableWorkers(s,0)[0];assert.ok(G.selectWorker(s,0,worker.id).ok);
+  const target=G.workerReachableDistricts(s,0,worker.id).find(id=>id!==worker.districtId);
+  assert.ok(G.moveWorker(s,0,target).ok);
+  const r=stepBot(s,{controlled:[0],rng:seeded(2)});assert.ok(r.ok,JSON.stringify(r));assert.equal(r.method,'executeDelivery');assert.equal(G.goodsBuyerRemaining(s,s.constructions[1]),0);
 });
 test('four-material resort completes on the last delivery, including an old three-material construction save',()=>{
  const s=fixture(),p=G.projectById(ID);s.constructions=[site('C1',0,ID,'northbeach',1,{status:'under-construction',materialsDelivered:['Lumber','Masonry','Steel'],completedRound:null})];

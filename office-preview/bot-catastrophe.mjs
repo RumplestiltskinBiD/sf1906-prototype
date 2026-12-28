@@ -1,7 +1,7 @@
 // Optional opponent policy only. The actual catastrophe laboratory owns the
 // cascade algorithm; the adapter reads today's bounded physical risk counters.
 import {begin,run,stats,DISTRICT_IDS} from '../catastrophe-core.js';
-import * as G from './game-core.js?v=strategy32';
+import * as G from './game-core.js?v=activation33';
 export const BOT_CATASTROPHE_RULES=Object.freeze({damage:3,collapse:4,ignition:4,spread:1,damageFire:1});
 const playable=new Set(DISTRICT_IDS);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));

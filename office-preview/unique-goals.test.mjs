@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=strategy32';
+import * as G from './game-core.js?v=activation33';
 import {initialBotGame,seeded} from './bot.mjs';
 function inventory(s){return [...s.goalMarket.filter(Boolean),...s.goalDeck,...s.goalDiscard,...s.players.flatMap(p=>p.goals)]}
 function check(s){const all=inventory(s);assert.equal(all.length,18);assert.equal(new Set(all.map(c=>c.id)).size,18);assert.equal(new Set(all.map(c=>c.uid)).size,18);}
