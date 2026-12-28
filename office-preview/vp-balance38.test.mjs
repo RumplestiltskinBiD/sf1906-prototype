@@ -58,3 +58,14 @@ test('OFFICE 41 eight approved rewards: actual completion VP, base income, live 
   const result=G.completeConstruction(s,c);assert.ok(result.ok,id+' '+JSON.stringify(result));assert.equal(result.prestige,vp,id);assert.equal(s.players[0].prestige,10+vp,id);assert.equal(G.buildingIncome(s,0),income,id);
  }
 });
+
+test('OFFICE 42 modest houses and club one VP each; first district reward, income, and service awards preserved',()=>{
+ for(const [id,income] of [['cottages',1],['club',2]]){
+  const s=fixture(),p=G.projectById(id);assert.deepEqual([p.prestige,p.income],[1,income]);const c=site('C1',0,id,0,{status:'under-construction',completedRound:null});s.constructions=[c];
+  const before=s.players[0].capital;assert.equal(gameTileView(s,c).catalog.baseVP,1);const result=G.completeConstruction(s,c);
+  assert.ok(result.ok,JSON.stringify(result));assert.equal(result.prestige,1);assert.equal(s.players[0].prestige,11);assert.equal(G.buildingIncome(s,0),income);
+  assert.equal(s.players[0].capital,before+(id==='cottages'?2:0));
+ }
+ for(const id of ['firehouse','police','clinic'])assert.equal(G.projectById(id).prestige,2);
+ for(const id of ['std_fire','std_police','std_clinic'])assert.equal(G.projectById(id).prestige,1);
+});

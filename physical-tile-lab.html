@@ -6,7 +6,7 @@
 /* Review the printed component itself, not the board cutout behind it. Map markers stay in the map laboratory. */
 #catalog .physical-tile .slot-hole,#catalog .physical-tile .slot-guide,#catalog .physical-tile .owner-seat,#catalog .physical-tile .owner-symbol{display:none}
 </style><link rel="stylesheet" href="./lab-navigation.css?v=1">
-<script type="module" src="./lab-navigation.js?v=8"></script>
+<script type="module" src="./lab-navigation.js?v=9"></script>
 </head><body>
 <nav class="lab-nav" data-lab-navigation data-current="tiles" aria-label="Лаборатории Эпицентра"></nav>
 <header><h1>San Francisco 1906 · Лаборатория тайлов</h1><p class="no-print">Общий каталог физических тайлов: согласованные макеты и явно отмеченные кандидаты. Векторный арт пока эскизный. <a href="?batch=review">Все тайлы (включая кандидатов)</a> · <a href="physical-map-lab.html">Лаборатория карты</a> · <a href="physical-icon-lab.html">Лаборатория иконок</a> · <a href="physical-geographic-requirement-lab.html?v=1">География на тайлах · кандидаты</a></p></header>
@@ -22,12 +22,12 @@
 </div>
 <p class="hint no-print">Подстройте экранную линейку под настоящие 50 мм и выберите 1:1. Печать использует миллиметры независимо от экранных настроек: масштаб принтера 100%, без подгонки. Срез 8 мм вдоль граней (глубина 4 мм), кубик 8 мм, основание 14×9 мм — рабочие параметры.</p>
 <div class="scale"><svg id="ruler" class="ruler" viewBox="0 0 50 10" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Линейка 50 мм"></svg></div>
-<p id="dimensions" class="meta" aria-live="polite"></p><p id="auditSummary" class="audit-summary no-print" aria-live="polite"></p><details class="no-print" id="vpBalanceReview"><summary>OFFICE 41 · актуальные VP и доходы 15 зданий</summary><ul id="vpBalanceSummary"></ul><p class="hint">Для ещё не согласованных физических макетов показаны текущие числа, без объявления их визуально утверждёнными.</p></details><div id="catalog"></div>
+<p id="dimensions" class="meta" aria-live="polite"></p><p id="auditSummary" class="audit-summary no-print" aria-live="polite"></p><details class="no-print" id="vpBalanceReview"><summary>OFFICE 42 · актуальные VP и доходы 17 зданий</summary><ul id="vpBalanceSummary"></ul><p class="hint">Для ещё не согласованных физических макетов показаны текущие числа, без объявления их визуально утверждёнными.</p></details><div id="catalog"></div>
 <details id="legendDetails" class="no-print"><summary>Общая библиотека утверждённых SVG и рабочие кандидаты</summary><p class="hint">Плюс без числа — увеличение неденежного показателя на 1. Деньги и пороги требований с числом. VP без числа означает 1 VP; число перед VP при 2 и более. Пожар 1 — только пламя, больше — цифра внутри пламени; У — количество значков разрушенного здания. ТР3 — рабочая рамка требования; КП2 — приём контрабанды, не запас. РС1 — любой стройматериал (кандидат). $1 → ≤2 [РС1] $0: до двух платных стройматериалов по нулевой цене в доставке этой активации, транспорт оплачивается. Розовые ячейки без стрелки производства — годовой лимит приёма; со стрелкой — запас производства. На Пивоварне и Пакгаузе стрелка производства внутри каждой ячейки запаса, при заполнении закрывается настоящим кубиком; белая рамка отличает запас от цветной рамки приёма. КП2 пока остаётся отдельной пиктограммой, так как у контрабандных получателей нет физических ячеек. Общие выплаты розовых товаров $3/$1/$1, контрабанды $6/$1/$1 и +★ перевозчику — в памятке и правилах, не на тайле.</p><div id="legend"></div></details>
 </main>
 <script type="module">
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js';
-import {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES} from './physical-tile-drafts.js?v=balance41';
+import {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES} from './physical-tile-drafts.js?v=balance42';
 import {createTileView} from './physical-tile-view.js?resort-lab=1';
 import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?v=dist37';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';

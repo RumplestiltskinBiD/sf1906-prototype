@@ -1,5 +1,5 @@
 // Purely visual projection of the current delivery draft; no saved game state.
-import {RESOURCE_COLORS} from "./physical-tile-icons.js?v=balance41";
+import {RESOURCE_COLORS} from "./physical-tile-icons.js?v=balance42";
 const COLORS={Lumber:'#9b6035',Masonry:'#fffdf7',Steel:'#374151',Beer:'#ef8dbe',Bread:'#ef8dbe',FarmProduce:'#ef8dbe',FishProduce:'#ef8dbe',SpiritsProduce:'#ef8dbe',Contraband:RESOURCE_COLORS.Contraband};
 const LABELS={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь',Beer:'Пиво',Bread:'Хлеб',FarmProduce:'Фермерские товары',FishProduce:'Рыбные товары',SpiritsProduce:'Спиртные напитки',Contraband:'Контрабанда'};
 const SHORT={Lumber:'Д',Masonry:'К',Steel:'С',Beer:'П',Bread:'Х',FarmProduce:'А',FishProduce:'Ры',SpiritsProduce:'Сп',Contraband:'Кн'};

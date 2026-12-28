@@ -62,6 +62,8 @@ export const TILE_LAB_PROJECT_OVERRIDES=Object.freeze({
  police:Object.freeze({prestige:2}),
  clinic:Object.freeze({prestige:2}),
  school:Object.freeze({prestige:1}),
+ cottages:Object.freeze({prestige:1}),
+ club:Object.freeze({prestige:1}),
  bank:Object.freeze({prestige:2,income:3,effect:'Доход +3 · Действие «Банковский кредит»',benefit:'Доход +3 / раунд'}),
  customs_warehouse:Object.freeze({prestige:2,income:2,effect:'Доход +$2 навсегда · 2 контрабандных товара/год · владелец +$1 за сбыт'}),
  hall_of_justice:Object.freeze({prestige:3}),

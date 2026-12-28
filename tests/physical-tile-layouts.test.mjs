@@ -351,21 +351,21 @@ test('approved distillery: five real construction cells and two pink plus one cy
  }
 });
 
-test('OFFICE 41 physical lab override agrees with thirteen current market VP, legacy engine untouched',async()=>{
+test('OFFICE 42 physical lab override agrees with fifteen current market VP, legacy engine untouched',async()=>{
  const {TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');
  const {PROJECTS:officeProjects}=await import('../office-preview/game-core.js');
- const scores={hotel:6,luxury:5,factory:2,firehouse:2,police:2,clinic:2,school:1,skyscraper:6,bank:2,customs_warehouse:2,foundry:2,hall_of_justice:3,cannery:2},legacy={hotel:3,luxury:3,factory:0,firehouse:3,police:3,clinic:3,school:2,skyscraper:4,bank:1,customs_warehouse:2,foundry:1,hall_of_justice:2,cannery:1};
+ const scores={hotel:6,luxury:5,factory:2,firehouse:2,police:2,clinic:2,school:1,skyscraper:6,bank:2,customs_warehouse:2,foundry:2,hall_of_justice:3,cannery:2,cottages:1,club:1},legacy={hotel:3,luxury:3,factory:0,firehouse:3,police:3,clinic:3,school:2,skyscraper:4,bank:1,customs_warehouse:2,foundry:1,hall_of_justice:2,cannery:1,cottages:2,club:2};
  const doc=docStub();
  for(const [id,vp] of Object.entries(scores)){
   const p=PROJECTS.find(x=>x.id===id);assert.equal(p.prestige,legacy[id]);assert.equal(TILE_LAB_PROJECT_OVERRIDES[id].prestige,vp);assert.equal(officeProjects.find(x=>x.id===id).prestige,vp);
   if(Object.hasOwn(REVIEWED_TILE_LAYOUTS,id)){
    const v=view({...p,...TILE_LAB_PROJECT_OVERRIDES[id]},'front'),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'}),true);
-   assert.ok(flat(g).some(x=>x.textContent===vp+' VP'));
+   assert.ok(flat(g).some(x=>x.textContent===(vp===1?'VP':vp+' VP')));
   }else assert.equal(REVIEWED_TILE_LAYOUTS[id],undefined,'do not promote provisional artwork');
  }
 });
 
-test('OFFICE 41 lab and actual catalog agree on all eight rewards; new printed numbers fit approved layouts',async()=>{
+test('OFFICE 42 lab and actual catalog agree on all eight rewards; new printed numbers fit approved layouts',async()=>{
  const {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');
  const {PROJECTS:office}=await import('../office-preview/game-core.js');
  const expected={lumber_yard:[2,2],livery_stable:[1,2],bank:[2,3],customs_warehouse:[2,2],luxury:[5,3],hall_of_justice:[3,1],foundry:[2,4],cannery:[2,1]};
