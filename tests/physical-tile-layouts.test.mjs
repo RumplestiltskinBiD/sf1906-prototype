@@ -303,3 +303,30 @@ test('approved fishery: isolated from root engine, north concession, two pink an
   else{assert.deepEqual(slots.map(x=>x.resource),['FishProduce','FishProduce','Contraband']);assert.equal(slots.length,3);assert.ok(slots.every(x=>x.kind==='stock'&&x.w===8&&x.h===8));const arrows=nodes.filter(x=>x.attrs['data-icon']==='production');assert.equal(arrows.length,3);assert.deepEqual(arrows.map(a=>flat(a).find(x=>x.attrs.d==='M50 3L86 41H65V95H35V41H14Z').attrs.fill),['#E77DAD','#E77DAD','#008C83']);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);}
  }
 });
+
+test('gambling club is laboratory-only: correct costs and unbounded receive symbol without slots',async()=>{
+ const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');
+ const {PROJECTS:officeProjects}=await import('../office-preview/game-core.js');
+ const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='gambling_club'),doc=docStub();
+ assert.ok(p.draft&&!p.labApproved&&REVIEWED_TILE_LAYOUTS[p.id].draft);
+ assert.ok(![...PROJECTS,...STANDARD_PROJECTS,...officeProjects].some(x=>x.id===p.id));
+ assert.deepEqual(p.types,['Бизнес','Торговое']);
+ assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[5,3,1,1,0]);
+ assert.deepEqual(p.materials,['Lumber','Masonry','Masonry','Steel']);
+ assert.equal(p.acceptsContraband,true);assert.equal(p.goodsBuyerCapacity,undefined);assert.equal(p.contrabandStockCapacity,undefined);assert.equal(p.allowedDistricts,undefined);
+ for(let d=40;d<=65;d++)for(const side of ['front','back']){
+  const v=view(p,side),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,d,{surface:'#A58B43'}),true);
+  const nodes=flat(g),slots=reviewedTileSlots(v,d);
+  if(side==='front'){
+   assert.deepEqual(slots.map(x=>x.resource),p.materials);assert.ok(slots.every(x=>x.w===8&&x.h===8));assert.ok(reviewedSlotMargins(v,d).every(m=>m>=1.5));
+   assert.ok(nodes.some(x=>x.textContent==='$5'));assert.ok(nodes.some(x=>x.textContent==='VP'));
+   assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,1);
+   assert.ok(nodes.some(x=>x.textContent==='3'));
+  }else{
+   assert.equal(slots.length,0);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='contraband-receive').length,1);
+   assert.equal(nodes.filter(x=>x.attrs['data-icon']==='production').length,0);
+   assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);
+   assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,0);
+  }
+ }
+});
