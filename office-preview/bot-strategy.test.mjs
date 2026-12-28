@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=strategy32';
+import * as G from './game-core.js?v=activation33';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
-import {influenceGain,e01Choice,pressChoice,newspaperMainCandidates,newspaperFreeCandidate,c03Choice,crimePayment,projectEventBonus} from './bot-strategy.mjs?v=strategy32';
+import {influenceGain,e01Choice,pressChoice,newspaperMainCandidates,newspaperFreeCandidate,c03Choice,crimePayment,projectEventBonus} from './bot-strategy.mjs?v=activation33';
 function fixture(issue='E01'){
  const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=[issue];s.round=3;s.newsLastResolvedRound=0;s.projectMarketRefreshedRound=3;s.constructions=[];s.pendingBakeryRewards=[];s.pendingReinforcements=[];s.pendingPressCampaigns=[];s.pendingSailorRecruitments=[];s.pendingWorkforceLinks=[];s.pendingBreadProduction=[];s.newsF02Incident=null;s.newsH01Incident=null;s.newsH02Incident=null;s.newsC01Incident=null;s.newsC02Incident=null;s.newsC03Offer=null;s.newsF04Notices=null;
  s.players.forEach((p,i)=>{p.capital=20;p.influence=[2,3,4,5,6][i];p.portfolio=[];p.goals=[];p.suspicion=0;p.workers.forEach(w=>{w.districtId='civic';w.used=false;w.jailed=false});});

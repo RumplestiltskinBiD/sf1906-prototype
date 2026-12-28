@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=strategy32';
+import * as G from './game-core.js?v=activation33';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
 import {regionalGoalPlan} from './bot-regional-planner.mjs';
 import {GOAL_CARD_PRESENTATION as faces} from './goal-card-view.js';

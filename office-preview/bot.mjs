@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=strategy32';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=strategy32';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=strategy32';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=strategy32';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=strategy32';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=activation33';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=activation33';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=activation33';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=activation33';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=activation33';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=strategy32';
-import {RESEARCH_CARDS} from './research-cards.js?v=strategy32';
+import * as G from './game-core.js?v=activation33';
+import {RESEARCH_CARDS} from './research-cards.js?v=activation33';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);
@@ -134,11 +134,11 @@ function tradeSiteBonus(s,id,district,style){
  return Math.max(0,4-distance*2)*(style==='economist'?1.5:1);
 }
 function materialSources(s,p){return [...G.LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),...G.materialSuppliers(s).map(n=>({kind:'supplier',id:n.id})),...completed(s).filter(c=>G.INDUSTRIAL_PRODUCTION[c.projectId]).map(c=>({kind:'industry',id:c.id})),...G.completedWarehouses(s,p).map(c=>({kind:'warehouse',id:c.id}))].map(source=>({source,info:G.deliverySourceInfo(s,p,source)})).filter(x=>x.info?.inventory.length)}
-function bestDelivery(s,p,targetId=null,officeDelivery=false){
- if(!G.canUseFreeAction(s,p)||(!officeDelivery&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)))return null;
- const hauler=G.availableDeliveryHaulers(s).find(h=>h.id==='standard'&&h.available);if(!hauler)return null;
- let best=null;const sources=materialSources(s,p);
- function consider(plan,score,kind='construction',bonus=0){if(officeDelivery)plan.officeDelivery=true;if(targetId!==null&&!plan.drops.some(d=>d.kind==='construction'&&d.id===targetId))return;const checked=G.validateDeliveryPlan(s,plan);if(!checked.ok||kind==='goods'&&score<=checked.cost.total)return;const value=score-checked.cost.total+bonus;if(value>0&&(!best||value>best.value))best={plan,value,cost:checked.cost.total,kind};}
+function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
+ if(!G.canUseFreeAction(s,p)||(!officeDelivery&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)))return allKinds?[]:null;
+ const hauler=G.availableDeliveryHaulers(s).find(h=>h.id==='standard'&&h.available);if(!hauler)return allKinds?[]:null;
+ let best=null;const byKind=new Map(),sources=materialSources(s,p);
+ function consider(plan,score,kind='construction',bonus=0){if(officeDelivery)plan.officeDelivery=true;if(targetId!==null&&!plan.drops.some(d=>d.kind==='construction'&&d.id===targetId))return;const checked=G.validateDeliveryPlan(s,plan);if(!checked.ok||kind==='goods'&&score<=checked.cost.total)return;const value=score-checked.cost.total+bonus;if(value<=0)return;const found={plan,value,cost:checked.cost.total,kind};if(!best||value>best.value)best=found;if(value>(byKind.get(kind)?.value??-Infinity))byKind.set(kind,found);}
  function buildPlan(c,need,first,second=null){
   const a=match(first.info.inventory,need,hauler.capacity);if(!a.length)return;
   const b=second?match(second.info.inventory,subtract(need,a),hauler.capacity-a.length):[];if(second&&!b.length)return;
@@ -150,9 +150,12 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false){
   const finishes=cargo.length===need.length;
   consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0));
  }
- for(const c of own(s,p).filter(c=>c.status==='under-construction')){
+ for(const c of own(s,p).filter(c=>c.status==='under-construction'&&(targetId===null||c.id===targetId))){
   const need=missing(c);for(const a of sources){buildPlan(c,need,a);for(const b of sources){if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;buildPlan(c,need,a,b)}}
  }
+ // A targeted construction quote can never select other delivery kinds.
+ // Avoid enumerating unrelated goods/aid/bakery routes at every candidate plot.
+ if(targetId!==null)return allKinds?[...byKind.values()].sort((a,b)=>b.value-a.value):best;
   // E03: compete for the actual two-material relief contract, using ordinary
   // validated freight and visible source inventories; no extra delivery.
   if(targetId===null&&G.e03AidPreview(s).active&&!G.e03AidPreview(s).claims.some(c=>c.playerId===p)){
@@ -198,12 +201,15 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false){
   if(!a.info.inventory.includes('Lumber'))continue;const path=freightRoute(s,a.info.districtId,c.districtId);if(!path)continue;
   consider({playerId:p,haulerId:hauler.id,source:a.source,cargo:['Lumber'],route:path,drops:[{kind:'bakery',id:c.id,materials:['Lumber'],routeIndex:path.length-1}]},7,'bakery');
  }
- return best;
+ return allKinds?[...byKind.values()].sort((a,b)=>b.value-a.value):best;
 }
-function chooseMain(s,p,style,planner=null){
- const player=s.players[p];let best=null;
- function consider(worker,score,method,args,moveTarget=null){if(!best||score>best.score)best={worker,score,method,args,moveTarget}}
+function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}={}){
+ const player=s.players[p];let best=null;const byMethod=new Map();
+ function consider(worker,score,method,args,moveTarget=null,bundle=null,deferred=false){const c={worker,score,method,args,moveTarget,bundle,deferred};if(!best||score>best.score)best=c;if(score>(byMethod.get(method)?.score??-Infinity))byMethod.set(method,c);}
  const open=own(s,p).filter(c=>c.status==='under-construction');
+ const spent=s.lastDeliveryKey===G.currentDeliveryKey(s,p),extra=spent&&officeLeaderReady(s,p,'dispatch',3);
+ const evaluatedSites=new Set();
+ const canDefer=allowDeferred&&spent&&!extra&&!open.length&&(s.round<G.MAX_ROUNDS||G.developmentSlotsRemaining(s,p)>1);
  const regional=activeGoals(s,p).filter(g=>REGIONAL_GOAL_IDS.includes(g.id)).map(g=>regionalGoalPlan(s,p,g.id)).filter(Boolean);
  const investments=regionalInvestmentPlans(s,p);
  const activeTarget=regional.flatMap(plan=>plan.steps.filter(t=>t.kind!=='pending').map(t=>({...t,plan})));
@@ -230,14 +236,36 @@ function chooseMain(s,p,style,planner=null){
   for(const d of districts){
    // Only one pending project unless a new one can be completed immediately.
    for(const id of new Set([...player.portfolio,...(player.capital>=9?['std_fire','std_clinic','std_police']:[])])){
+    const key=id+'|'+d;
+    if(evaluatedSites.has(key))continue;
     const check=G.constructionEligibility(probe,p,id,d);if(!check.ok)continue;
     const tmp=structuredClone(probe);const start=G.beginConstruction(tmp,p,id,d);if(!start.ok)continue;
-    const trip=bestDelivery(tmp,p,start.construction.id);if(!trip)continue;
-    const finishes=trip.plan.drops.some(x=>x.id===start.construction.id&&x.materials.length===missing(start.construction).length);
+    // Once a worker legally reaches this exact project/district, the cargo,
+    // land payment, project score and future delivery are identical for the
+    // other workers that can reach it. Preserve the first deterministic tie.
+    evaluatedSites.add(key);
+    let trip=bestDelivery(tmp,p,start.construction.id,extra);
+     let deferred=false;
+     if(!trip&&canDefer){
+      // A quote, not an extra trip: use currently visible stock/prices on a
+      // disposable state to check a later delivery is affordable. Only plan
+      // a new site when there is a later window and no other unfinished site.
+      if(G.isStandardProject(id)&&goalBuildBonus(s,p,id,d)<=0&&projectEventBonus(s,p,id)<=0)continue;
+      const later={...tmp,lastDeliveryKey:null};trip=bestDelivery(later,p,start.construction.id);
+      if(trip)deferred=true;
+     }
+     if(!trip)continue;
+     const finishes=trip.plan.drops.some(x=>x.id===start.construction.id&&x.materials.length===missing(start.construction).length);
     if(open.length&&!finishes)continue;
     let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0)+goalBuildBonus(s,p,id,d)+tradeSiteBonus(s,id,d,style)+regionalPriority(id,d)+(planner?planner.project(id,d).score:0);
     if(finishes)score+=6; if(s.round===6&&!finishes)score-=8; if(G.projectById(id).standard)score-=goalBuildBonus(s,p,id,d)>0?3:12; if(s.round===6&&!finishes&&G.developmentSlotsRemaining(s,p)<=1)continue; if(!finishes&&s.lastDeliveryKey===G.currentDeliveryKey(s,p))score-=10;
-    consider(worker.id,score,'beginConstruction',[p,id,d]);
+    if(deferred){
+      // Future progress has value but cannot outrank a comparable completed
+      // action just by counting materials we have not yet delivered.
+      if(!finishes&&s.round>=5)continue;
+      score=Math.min(10,score*.43-3-check.cost*.35);
+      consider(worker.id,score,'beginConstruction',[p,id,d],null,null,true);
+     }else consider(worker.id,score,'beginConstruction',[p,id,d],null,trip);
    }
   }
   for(const c of completed(s).filter(c=>districts.includes(c.districtId)&&G.actionSpaceOccupant(s,c.id)==null)){
@@ -254,8 +282,8 @@ function chooseMain(s,p,style,planner=null){
     }
    }
    if(c.projectId==='bureau'&&!player.bureauContracts&&player.portfolio.length&&player.capital>=3&&(s.round<6||G.developmentSlotsRemaining(s,p)>1))consider(worker.id,3,'takeBureauContract',[p,c.id]);
-   if(c.projectId==='shops'&&open.length&&player.capital>=1&&s.lastDeliveryKey!==G.currentDeliveryKey(s,p)){
-    const tmp=structuredClone(probe);const r=G.useShoppingProcurement(tmp,p,c.id);if(r.ok){const trip=bestDelivery(tmp,p);if(trip&&G.deliveryPlanCost(tmp,trip.plan).procurementDiscount>1)consider(worker.id,6+trip.value,'useShoppingProcurement',[p,c.id]);}
+   if(c.projectId==='shops'&&open.length&&player.capital>=1&&(!spent||extra)){
+    const tmp=structuredClone(probe);const r=G.useShoppingProcurement(tmp,p,c.id);if(r.ok){const trip=bestDelivery(tmp,p,null,extra);if(trip&&G.deliveryPlanCost(tmp,trip.plan).procurementDiscount>1)consider(worker.id,6+trip.value,'useShoppingProcurement',[p,c.id],null,trip);}
    }
   }
   if(districts.includes('civic'))for(const card of RESEARCH_CARDS){
@@ -280,7 +308,7 @@ function chooseMain(s,p,style,planner=null){
    const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&G.researchOpenIds(s).length>0?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;const fallback=-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2),planned=plannedMove(worker,d);consider(worker.id,Math.max(fallback,planned.score)+(planner?planner.movement(d):0),'moveWorker',[p,d],planned.score>=fallback?planned.target:null);
   }
  }
- return best;
+ return shortlist?[...byMethod.values()].sort((a,b)=>b.score-a.score).slice(0,2):best;
 }
 
 /**
@@ -322,6 +350,146 @@ export function planBotDispatchTransit(s,p,style='economist',planner=null,baseli
  }
  return best;
 }
+
+/** OFFICE 33: bounded lookahead across one actual activation.
+ * A hypothetical state is discarded after valuation. No hidden cards,
+ * future draws, new workers, routes or free goods are granted. Execution
+ * sends just the first ordinary engine action, then replans from live state.
+ */
+const regularSpent=(s,p)=>s.lastDeliveryKey===G.currentDeliveryKey(s,p);
+const canOfficeDelivery=(s,p)=>regularSpent(s,p)&&officeLeaderReady(s,p,'dispatch',3);
+const leaderCost=(s,p)=>G.developmentSlotsRemaining(s,p)<=1?.5:2.1;
+function availableTrip(s,p,allKinds=false){
+ return bestDelivery(s,p,null,canOfficeDelivery(s,p),allKinds);
+}
+function tripScore(s,p,trip){return trip.value-(trip.plan.officeDelivery?leaderCost(s,p):0);}
+function settleKnownDeliveryChoices(d,p,planner){
+ // These are already-earned, deterministic choices. Stop at any other
+ // pending decision; don't value a guessed hidden outcome.
+ for(let i=0;i<8;i++){
+  const bakery=G.currentBakeryReward(d);
+  if(bakery){if(bakery.playerId!==p||!G.resolveBakeryReward(d,bakery.id,bakeryChoice(d,p)).ok)return;continue;}
+  const rent=G.currentE01PendingContract(d);
+  if(rent){if(rent.playerId!==p||!G.chooseE01Contract(d,p,e01Choice(d,p)).ok)return;continue;}
+  const rein=G.currentReinforcementChoice(d);
+  if(rein){const c=d.constructions.find(c=>c.id===(rein.id??rein.constructionId));if(!c||c.playerId!==p||!G.resolveReinforcementChoice(d,c.id,!!(planner&&shouldReinforce(d,p,c))).ok)return;continue;}
+  return;
+ }
+}
+function afterTrip(s,p,trip,planner){
+ const draft=structuredClone(s);
+ if(!G.executeDelivery(draft,trip.plan).ok)return null;
+ settleKnownDeliveryChoices(draft,p,planner);
+ return draft;
+}
+function afterMain(s,p,c){
+ const d=structuredClone(s);
+ if(!G.selectWorker(d,p,c.worker).ok)return null;
+ const r=G[c.method](d,...c.args);if(!r.ok)return null;
+ if(c.method==='acquireResearch'){
+  // Actual funding remains a separate engine action. Keep its known cost
+  // reserved when pricing freight, without simulating any future forecast.
+  const fee=G.researchFundingPreview(d,p,c.args[1]);
+  if(fee.ok)d.players[p].capital-=fee.cost;
+ }
+ return d;
+}
+function assignDeliveryScore(s,p,planner,c,d){
+ // The old action score already contains its associated delivery quote.
+ // Remove that quote before adding a real legal post-action trip, once only.
+ let value=c.score-(c.bundle?.value??0),trip=null;
+ if(!d)return {value:-Infinity,trip:null};
+ if(c.bundle&&G.validateDeliveryPlan(d,c.bundle.plan).ok)trip=c.bundle;
+ else trip=availableTrip(d,p);
+ if(trip){
+  const v=tripScore(d,p,trip);
+  if(v>0){value+=v;
+   if(!trip.plan.officeDelivery&&officeLeaderReady(d,p,'dispatch',3)){
+    const after=afterTrip(d,p,trip,planner),more=after&&availableTrip(after,p);
+    if(more?.plan.officeDelivery)value+=Math.max(0,tripScore(after,p,more));
+   }
+  }else trip=null;
+ }
+ return {value,trip};
+}
+function ordinaryActivation(s,p,style,planner){
+ const mainAvailable=!s.activationMainActionUsed&&G.availableWorkers(s,p).length>0;
+ const trips=availableTrip(s,p,true);
+ let best={score:mainAvailable?-1e9:0,first:{kind:'end'},sequence:[]};
+ const update=plan=>{if(plan.score>best.score)best=plan;};
+ if(!mainAvailable){
+  const trip=trips[0];if(trip&&tripScore(s,p,trip)>0)update({score:tripScore(s,p,trip),first:{kind:'delivery',trip},sequence:['delivery']});
+  return best;
+ }
+ const candidates=chooseMain(s,p,style,planner,{allowDeferred:true,shortlist:true});
+ // At most two different worker-action families are quoted.
+ for(const c of candidates){
+  const d=afterMain(s,p,c),q=assignDeliveryScore(s,p,planner,c,d);
+  if(Number.isFinite(q.value))update({score:q.value,first:{kind:'main',candidate:c},sequence:['main',...(q.trip?['delivery']:[])],main:c,followTrip:q.trip});
+ }
+ // Preserve a distinct cash-generating alternative even when a construction
+ // delivery scores higher in isolation. Quote at most two initial trips.
+ const cashTrip=trips.find(x=>x.kind==='goods'||x.kind==='aid');
+ const selected=[trips[0],cashTrip??trips[1]].filter((x,i,a)=>x&&a.indexOf(x)===i);
+ for(const trip of selected){
+  const d=afterTrip(s,p,trip,planner);if(!d)continue;
+  const c=chooseMain(d,p,style,planner,{allowDeferred:true});
+  // A mandatory unmodelled choice ends the lookahead, and is re-evaluated live.
+  let score=tripScore(s,p,trip),main=null;
+  if(c){const q=assignDeliveryScore(d,p,planner,c,afterMain(d,p,c));
+   if(Number.isFinite(q.value)){score+=q.value;main=c;}
+  }
+  // Small tie-break: collect urgently contested goods before a non-dependent worker.
+  if(trip.kind==='goods'||trip.kind==='aid')score+=.2;
+  update({score,first:{kind:'delivery',trip},sequence:['delivery',...(main?['main']:[])],main});
+ }
+ return best;
+}
+export function planBotActivation(s,p,style='economist',planner=null){
+ if(!G.canUseFreeAction(s,p))return {score:0,first:{kind:'end'},sequence:[]};
+ const base=ordinaryActivation(s,p,style,planner);
+ let best=base;
+ const addPrefix=(method,args,fn,value)=>{
+  const d=structuredClone(s),r=fn(d,...args);
+  if(!r.ok)return;
+  const rest=ordinaryActivation(d,p,style,planner),score=rest.score+value-leaderCost(s,p);
+  if(score>best.score+.05)best={score,first:{kind:'leader',method,args},sequence:['leader',...rest.sequence],main:rest.main};
+ };
+ const player=s.players[p],last=G.developmentSlotsRemaining(s,p)<=1;
+ // Only deterministic public-office choices enter the lookahead. Hidden-deck
+ // purchases and funded forecast research keep their separate policy.
+ if(officeLeaderReady(s,p,'finance',1)&&(player.capital<12||last))
+  addPrefix('officeInvestor',[p],officeInvestor,cashValue(s,p,2));
+ const eligible=G.officeGoalReportOptions(s,p).sort((a,b)=>b.capital-a.capital||b.prestige-a.prestige)[0];
+ if(eligible&&(eligible.capital>0||last)){
+  // VP and influence of an already-completed goal would arrive next year
+  // anyway; only liquidity/timing is incremental to the annual leader.
+  addPrefix('officeReportGoal',[p,eligible.uid],G.officeReportGoal,cashValue(s,p,eligible.capital)*.85);
+ }
+ if(last&&officeLeaderReady(s,p,'secretariat',1)&&s.round<G.MAX_ROUNDS&&influenceGain(s,p,1)>0){
+  // This action cannot alter the present freight/worker feasibility; compare
+  // its marginal value directly instead of doing another expensive search.
+  const score=base.score+influenceGain(s,p,1)-leaderCost(s,p);
+  if(score>best.score+.05)best={score,first:{kind:'leader',method:'officePublicRelations',args:[p]},sequence:['leader',...base.sequence],main:base.main};
+ }
+ // Existing transit probe verifies a useful worker action, not idle travel.
+ // Compare it against the current activation, only when we would ordinarily
+ // choose the worker first; after a delivery we replan on the new cash.
+ if(base.first.kind==='main'&&officeLeaderReady(s,p,'dispatch',1)&&!s.activationMainActionUsed){
+  const c=base.first.candidate;
+  const transit=planBotDispatchTransit(s,p,style,planner,c);
+  if(transit){
+   addPrefix('officeTransit',[p,transit.workerId,transit.target,1],officeTransit,transit.goal?.8:0);
+  }
+ }
+ return best;
+}
+
+// A confirmed main action may have reserved a *decision*, not a game
+// resource. Keep its precisely evaluated delivery for the current activation.
+// The engine still revalidates the full trip; invalidation or a reload falls
+// back to ordinary live planning. Nothing is serialized or granted early.
+const confirmedFollowTrips=new WeakMap();
 
 // A single step; a caller must explicitly supply the set of computer players.
 // Returns without acting when a human decision is needed. No auto-advance of shared
@@ -373,6 +541,21 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  // First-pass office policy, no synthetic partners and no hidden project info.
  const player=s.players[p],office=player.office,planner=plannerFor(p);
  const officeResult=(result,method)=>({...result,method,playerId:p});
+ const follow=confirmedFollowTrips.get(s);
+ if(follow){
+  if(follow.key!==G.currentDeliveryKey(s,p)||follow.playerId!==p||!s.activationMainActionUsed)confirmedFollowTrips.delete(s);
+  else{
+   if(follow.fundId){
+    const fee=G.researchFundingPreview(s,p,follow.fundId);
+    if(fee.ok&&player.capital>=fee.cost+(s.round<5?4:0)){
+     // This was already budgeted in the plan; do the real funding first.
+     return act(p,'fundResearch',p,follow.fundId,{rng});
+    }
+   }
+   confirmedFollowTrips.delete(s);
+   if(G.validateDeliveryPlan(s,follow.trip.plan).ok)return act(p,'executeDelivery',follow.trip.plan);
+  }
+ }
  const newsFree=newspaperFreeCandidate(s,p);if(newsFree)return act(p,newsFree.method,...newsFree.args);
  if(office&&G.canUseFreeAction(s,p)){
   const order=style(p)==='builder'?['architecture','dispatch','secretariat','finance']:['dispatch','architecture','finance','secretariat'];
@@ -390,20 +573,14 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
    const chosen=revealed.filter(c=>c.price<=player.capital-5).sort((a,b)=>projectValue(s,b.id,style(p),p,planner)-b.price-projectValue(s,a.id,style(p),p,planner)+a.price)[0];
    return officeResult(chosen?finishOfficeProjectChoice(s,p,chosen.uid):cancelOfficeProjectChoice(s,p),'officeProject');
   }
-  if(officeLeaderReady(s,p,'dispatch',3)&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)){
-   const extra=bestDelivery(s,p,null,true);if(extra)return act(p,'executeDelivery',extra.plan);
-  }
-  const eligibleGoal=G.officeGoalReportOptions(s,p).sort((a,b)=>b.capital-a.capital||b.prestige-a.prestige)[0];
   const claimable=G.officeGoalClaimOptions(s,p);
   const completedClaim=claimable.filter(g=>g.complete).sort((a,b)=>b.reward.prestige-a.reward.prestige||b.reward.capital-a.reward.capital)[0];
   if(completedClaim)return officeResult(G.officeClaimGoal(s,p,completedClaim.uid,{rng}),'officeClaimGoal');
-  if(eligibleGoal&&s.round<6&&(player.capital<15||G.developmentSlotsRemaining(s,p)<=1))return officeResult(G.officeReportGoal(s,p,eligibleGoal.uid),'officeReportGoal');
   const financeLevel=officeLevel(s,p,'finance');
   if(financeLevel>=2){
    const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(b.reward.vp*2+influenceGain(s,p,b.reward.influence??0)-b.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===b.id),planner))-(a.reward.vp*2+influenceGain(s,p,a.reward.influence??0)-a.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===a.id),planner)));
    if(choices.length&&(financeLevel===3||G.developmentSlotsRemaining(s,p)<=1||s.round>=5||!player.portfolio.length))return officeResult(G.officeFundResearch(s,p,choices[0].id,financeLevel,{rng}),'officeFundResearch');
   }
-  if(officeLeaderReady(s,p,'finance',1)&&player.capital<8)return officeResult(officeInvestor(s,p),'officeInvestor');
   if(s.round<6&&player.portfolio.length<2&&player.capital>=12&&officeLeaderReady(s,p,'architecture',1)){
    if(officeLevel(s,p,'architecture')>=2){
     // Choose before revealing: evaluate only the public row, never closed cards.
@@ -414,27 +591,27 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
    }else if(s.deck.length)return officeResult(officeBlindProject(s,p),'officeProject');
   }
   if(G.developmentSlotsRemaining(s,p)<=1){
-   if(eligibleGoal)return officeResult(G.officeReportGoal(s,p,eligibleGoal.uid),'officeReportGoal');
    if(claimable.length&&s.round<6){const plan=chooseGoal(s,p),c=claimable.find(g=>g.slot===plan?.i);if(c&&plan.score>0)return officeResult(G.officeClaimGoal(s,p,c.uid,{rng}),'officeClaimGoal');}
-   if(officeLeaderReady(s,p,'secretariat',1)&&s.round<6&&influenceGain(s,p,1)>(officeLeaderReady(s,p,'finance',1)?cashValue(s,p,2):0.25))return officeResult(officePublicRelations(s,p),'officePublicRelations');
-   if(officeLeaderReady(s,p,'finance',1)&&s.round<6)return officeResult(officeInvestor(s,p),'officeInvestor');
   }
  }
  for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round))if(G.bakeryFuelSources(s,p,c.id).length)return act(p,'activateBakery',p,c.id,bakeryChoice(s,p));
  for(const id of Object.keys(s.research)){const preview=G.researchFundingPreview(s,p,id);if(preview.ok&&s.players[p].capital>=preview.cost+(s.round<5?4:0))return act(p,'fundResearch',p,id,{rng})}
- if(!s.activationMainActionUsed&&G.availableWorkers(s,p).length){
-  const existingTrip=bestDelivery(s,p);
-  const candidate=chooseMain(s,p,style(p),planner);
-  if(existingTrip&&candidate?.method!=='useShoppingProcurement'&&existingTrip.plan.drops.some(d=>d.kind==='construction'||d.kind==='goods-sale'||d.kind==='bakery'||d.kind==='e03-aid'))return act(p,'executeDelivery',existingTrip.plan);
-  if(!candidate)return {ok:false,reason:'no-legal-main-candidate',playerId:p};
-  if(officeLeaderReady(s,p,'dispatch',1)){
-   const transit=planBotDispatchTransit(s,p,style(p),planner,candidate);
-   if(transit)return officeResult(officeTransit(s,p,transit.workerId,transit.target,1),'officeTransit');
-  }
-  if(s.activeWorkerId!==candidate.worker)return act(p,'selectWorker',p,candidate.worker);
-  return act(p,candidate.method,...candidate.args);
+ const plan=planBotActivation(s,p,style(p),planner);
+ if(plan?.first.kind==='leader'){
+  const {method,args}=plan.first;
+  if(method==='officeInvestor')return officeResult(officeInvestor(s,...args),method);
+  if(method==='officePublicRelations')return officeResult(officePublicRelations(s,...args),method);
+  if(method==='officeTransit')return officeResult(officeTransit(s,...args),method);
+  return officeResult(G[method](s,...args),method);
  }
- const trip=bestDelivery(s,p);if(trip)return act(p,'executeDelivery',trip.plan);
+ if(plan?.first.kind==='delivery')return act(p,'executeDelivery',plan.first.trip.plan);
+ if(plan?.first.kind==='main'){
+  const c=plan.first.candidate;
+  if(s.activeWorkerId!==c.worker)return act(p,'selectWorker',p,c.worker);
+  const r=act(p,c.method,...c.args);
+  if(r.ok&&plan.followTrip)confirmedFollowTrips.set(s,{key:G.currentDeliveryKey(s,p),playerId:p,trip:plan.followTrip,...(c.method==='acquireResearch'?{fundId:c.args[1]}:{})});
+  return r;
+ }
  return act(p,'endActivation',p);
 }
 export function initialBotGame(rng=Math.random){return G.createInitialState({rng,boundedDistrictRisks:true,physicalLayout:E614_LAYOUT_ID})}
