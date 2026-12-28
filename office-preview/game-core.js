@@ -136,11 +136,13 @@ export const DISTRICT_GOAL_SPECS=Object.freeze([
   {id:'C15',name:'Торговля у Golden Gate Park',landmarkId:'park',districtName:'Golden Gate Park',distinctDistricts:true,count:3,type:'Торговое',capital:8,prestige:7,failPrestige:4,flavor:'Развитие торговли обслуживает посетителей, подходящих к парку с разных сторон.'},
   // OFFICE 29: two distinct buildings serve complementary functions in a district.
   {id:'C16',name:'Южный жилой квартал',districtId:'bernal',districtName:'Bernal Heights',count:2,requiredTypes:Object.freeze(['Жилое','Общественное']),capital:6,prestige:5,failPrestige:3,flavor:'Город развивает жильё и необходимые общественные службы для жителей нового южного квартала.'},
-  {id:'C17',name:'Административно-деловой квартал',districtId:'civic',districtName:'Civic Center',count:2,requiredTypes:Object.freeze(['Бизнес','Общественное']),capital:6,prestige:5,failPrestige:3,flavor:'Муниципальные учреждения привлекают деловые услуги, создавая административно-деловой центр.'}
+  {id:'C17',name:'Административно-деловой квартал',districtId:'civic',districtName:'Civic Center',count:2,requiredTypes:Object.freeze(['Бизнес','Общественное']),capital:6,prestige:5,failPrestige:3,flavor:'Муниципальные учреждения привлекают деловые услуги, создавая административно-деловой центр.'},
+  // OFFICE 30: stimulate the northern chain without requiring a monopoly of scarce district slots.
+  {id:'C18',name:'Освоение северных кварталов',districtIds:Object.freeze(['marina','northbeach','chinatown']),districtName:'Marina, North Beach, Chinatown',distinctDistricts:true,count:3,type:null,capital:10,prestige:8,failPrestige:4,flavor:'Город поощряет развитие трёх соседних северных кварталов, распределяя инвестиции между ними.'}
 ].map(Object.freeze));
 export function districtGoalSpec(id){return DISTRICT_GOAL_SPECS.find(g=>g.id===id)||null;}
 export function districtGoalEligibleDistricts(spec){
-  return spec.landmarkId?districtNeighbors(spec.landmarkId).filter(id=>districtById(id)?.buildable):[spec.districtId];
+  return spec.districtIds??(spec.landmarkId?districtNeighbors(spec.landmarkId).filter(id=>districtById(id)?.buildable):[spec.districtId]);
 }
 export function districtGoalMatchesProject(spec,districtId,projectId){
   const types=projectTypes(projectId);
@@ -161,6 +163,7 @@ function districtGoalTypeMatches(buildings,requiredTypes){
   visit(0,new Set(),0);return best;
 }
 function districtGoalRequirement(spec){
+  if(spec.districtIds&&spec.distinctDistricts&&spec.count===spec.districtIds.length)return 'По одному своему завершённому зданию в каждом районе: '+spec.districtName;
   if(spec.requiredTypes)return 'Два своих завершённых здания в '+spec.districtName+': '+spec.requiredTypes.map(t=>t.toLowerCase()).join(' и ')+' (разные здания)';
   const typeText=spec.type==='Промышленное'?'промышленных ':spec.type==='Торговое'?'торговых ':spec.type==='Жилое'?'жилых ':'';
   if(spec.distinctDistricts)return spec.count+' собственных завершённых '+typeText+'здания в '+spec.count+' разных районах, прилегающих к '+spec.districtName;
