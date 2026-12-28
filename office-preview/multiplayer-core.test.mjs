@@ -23,7 +23,15 @@ test('2–5 seats, five distinct cards per participant, unique influence and unc
   assert.equal(G.researchOpenIds(s).length,playerCount>=4?3:2);
   assert.equal(G.researchClosedCount(s),9-(playerCount>=4?3:2));
   for(const [id,ordinals] of Object.entries(E614_ORDINALS))assert.equal(s.districts[id].sites,ordinals.length);
-  for(const n of G.LOGISTICS_NODES)assert.equal(s.logisticsSupply[n.id].length,n.throughput);
+  // Adding a project changes shuffle consumption and may draw supply-changing
+  // newspapers at setup. Assert the exact rules, not a seed-specific baseline.
+  for(const n of G.LOGISTICS_NODES){
+   let expected=n.throughput-(s.newsCurrentIds.includes('H03')&&G.H03_SEA_PORT_IDS.includes(n.id)?1:0);
+   const fire=s.newsF03Incident,theft=s.newsC02Incident;
+   if(fire)expected=(fire.portId===n.id?0:expected)+fire.allocations.filter(a=>a.toPortId===n.id).length;
+   if(theft?.portId===n.id)expected-=theft.materials.length;
+   assert.equal(s.logisticsSupply[n.id].length,expected,n.id);
+  }
  }
  for(const invalid of [0,1,6,2.5,'5',null])assert.throws(()=>initialBotGame(seeded(5),{playerCount:invalid}),/playerCount/);
 });
