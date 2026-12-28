@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GOAL_CARD_PRESENTATION as faces} from './goal-card-view.js';
-import {CITY_GOALS,DISTRICTS,COASTAL_GOAL_DISTRICTS,cityGoalTarget,cityGoalEvaluation} from './game-core.js?v=resort25';
+import {CITY_GOALS,DISTRICTS,COASTAL_GOAL_DISTRICTS,cityGoalTarget,cityGoalEvaluation} from './game-core.js?v=capital26';
 test('approved presentation covers all goals and highlights canonical eligible districts',()=>{
  assert.deepEqual(Object.keys(faces).sort(),CITY_GOALS.map(g=>g.id).sort());
  assert.deepEqual(faces.C06.ids,COASTAL_GOAL_DISTRICTS);
@@ -9,7 +9,7 @@ test('approved presentation covers all goals and highlights canonical eligible d
  assert.deepEqual(faces.C01.ids,['outerrichmond','innerrichmond','sunset','innersunset']);
  assert.deepEqual(faces.C02.ids,['financial','civic','soma']);
  assert.deepEqual(faces.C05.ids,['missionbay']);
- assert.equal(faces.C04.ids,null);
+ assert.equal(faces.C04.ids,null);assert.equal(faces.C07.ids,null);assert.equal(faces.C07.diagram,'capital');
  for(const g of CITY_GOALS)assert.equal(Number(faces[g.id].stat.split('/')[0]),cityGoalTarget(g.id));
  assert.deepEqual(faces.C03.types,['Промышленное','Торговое']);
 });
