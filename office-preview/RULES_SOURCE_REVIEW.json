@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 35 · 2026-12-28 · fishery mixed production, unchanged criminal payout/limits, color-coded production arrows",
+  "reviewed": "OFFICE 36 · 2026-12-28 · approved gambling club catalog and unlimited recipient clarification; farm copy corrected, existing trade/fines unchanged",
   "sources": {
-    "game-core.js": "b9ed784130f22ebb94069d712a2f22ae3897c0b3a585d329b2278265877cec71",
+    "game-core.js": "16825d6dcc63a1be84fe0738aa13d0123b01f5b7bd88c85e3f14d11375f1f353",
     "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
     "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",

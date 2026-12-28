@@ -5,7 +5,7 @@ export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
  acceptsContraband:true,requires:'Нет дополнительных требований',
  effect:'Доход +$3/год · приём контрабанды по общим правилам',
  benefit:'Игорный клуб принимает контрабанду без отдельного лимита или ячейки запаса. Общая выплата владельцу +$1 за успешную продажу.',
- draft:true
+ draft:true,labApproved:true
  }),Object.freeze({
  id:'fishery',contrabandStockCapacity:1,name:'Рыбные промыслы',types:Object.freeze(['Промышленное','Торговое']),type:'Промышленность / Торговля',
  open:5,materials:Object.freeze(['Lumber','Lumber','Steel']),income:1,prestige:1,risk:Object.freeze({earthquake:0,fire:1}),

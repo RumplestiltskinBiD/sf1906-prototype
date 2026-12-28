@@ -1,11 +1,11 @@
 import {test,expect} from '@playwright/test';
 if(process.env.SF_CHROMIUM)test.use({launchOptions:{executablePath:process.env.SF_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}});
-for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('gambling club draft and physical audit '+viewport.width+'×'+viewport.height,async({page})=>{
+for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:932,height:430}])test('approved gambling club physical audit '+viewport.width+'×'+viewport.height,async({page})=>{
  await page.setViewportSize(viewport);
- await page.goto('/physical-tile-lab.html?building=gambling_club&v=gambling1');
+ await page.goto('/physical-tile-lab.html?building=gambling_club&v=36');
  const club=page.locator('[data-project-id=gambling_club]');
- await expect(club).toHaveAttribute('data-review-status','draft');
- await expect(page.locator('#batch')).toHaveValue('15');
+ await expect(club).toHaveAttribute('data-review-status','approved');
+ await expect(page.locator('#batch')).toHaveValue('all');
  await expect(club.locator('[data-preview-side=front] [data-component-slot=material]')).toHaveCount(4);
  await expect(club.locator('[data-preview-side=back] [data-icon=contraband-receive]')).toHaveCount(1);
  await expect(club.locator('[data-preview-side=back] [data-component-slot]')).toHaveCount(0);
@@ -19,6 +19,6 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:93
   }
  }
  await page.locator('#building').selectOption('all');await page.locator('#batch').selectOption('all');
- await expect(club).toHaveCount(0);
- await page.locator('#batch').selectOption('review');await expect(club).toHaveAttribute('data-review-status','draft');
+ await expect(club).toHaveCount(1);
+ await page.locator('#batch').selectOption('review');await expect(club).toHaveAttribute('data-review-status','approved');
 });

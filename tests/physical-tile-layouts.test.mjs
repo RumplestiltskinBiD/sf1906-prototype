@@ -304,12 +304,13 @@ test('approved fishery: isolated from root engine, north concession, two pink an
  }
 });
 
-test('gambling club is laboratory-only: correct costs and unbounded receive symbol without slots',async()=>{
+test('approved gambling club: root lab/office parity, unbounded receive symbol without slots',async()=>{
  const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');
  const {PROJECTS:officeProjects}=await import('../office-preview/game-core.js');
  const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='gambling_club'),doc=docStub();
- assert.ok(p.draft&&!p.labApproved&&REVIEWED_TILE_LAYOUTS[p.id].draft);
- assert.ok(![...PROJECTS,...STANDARD_PROJECTS,...officeProjects].some(x=>x.id===p.id));
+ assert.ok(p.draft&&p.labApproved&&REVIEWED_TILE_LAYOUTS[p.id].draft);
+ assert.ok(![...PROJECTS,...STANDARD_PROJECTS].some(x=>x.id===p.id));
+ const live=officeProjects.find(x=>x.id===p.id);assert.ok(live);for(const field of ['name','open','income','prestige','risk','materials','types','acceptsContraband'])assert.deepEqual(live[field],p[field]);
  assert.deepEqual(p.types,['Бизнес','Торговое']);
  assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[5,3,1,1,0]);
  assert.deepEqual(p.materials,['Lumber','Masonry','Masonry','Steel']);
