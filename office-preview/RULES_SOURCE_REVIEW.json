@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 41 · 2026-12-28 · восемь утверждённых поправок дохода/VP; текст дохода и реестр справочника проверены; паровая пекарня, эффекты и остальные условия без изменений",
+  "reviewed": "OFFICE 42 · 2026-12-28 · Коттеджи и Клуб и ресторан 1 VP; доходы, эффекты, рецепты и городские службы сохранены; справочник читает каталог",
   "sources": {
-    "game-core.js": "e7b675263bebca8494a53d3a8ba71b554958338250a15bd08ae20cd453ec97c2",
+    "game-core.js": "36b506333671fe958bb2bd99f60355755bd170cb21dd407843b00a09d09c47a6",
     "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
     "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
