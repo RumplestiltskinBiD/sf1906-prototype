@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=landmark28';
-import {initialBotGame,seeded,planBotDispatchTransit,stepBot} from './bot.mjs?v=landmark28';
-import {grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=landmark28';
+import * as G from './game-core.js?v=mixed29';
+import {initialBotGame,seeded,planBotDispatchTransit,stepBot} from './bot.mjs?v=mixed29';
+import {grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=mixed29';
 
 function fixture(){
  const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=6;s.projectMarketRefreshedRound=6;s.constructions=[];

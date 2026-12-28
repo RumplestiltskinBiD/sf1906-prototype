@@ -1,5 +1,5 @@
-import {DISTRICTS,districtNeighbors,districtRisk,createInitialState,fireServiceProtection,researchCardState} from './game-core.js?v=landmark28';
-import {RESEARCH_CARDS} from './research-cards.js?v=landmark28';
+import {DISTRICTS,districtNeighbors,districtRisk,createInitialState,fireServiceProtection,researchCardState} from './game-core.js?v=mixed29';
+import {RESEARCH_CARDS} from './research-cards.js?v=mixed29';
 
 // A separate Phase II laboratory: it does not change Phase I state or saves.
 // Actual risks are nonnegative integers without upper clipping; III is display only.

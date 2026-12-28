@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from './game-core.js?v=office-market5';
 import {initialBotGame,seeded,simulate} from './bot.mjs';
-import {grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=landmark28';
+import {grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=mixed29';
 import {beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice} from './office-actions.mjs?v=market5';
 
 function fixture(round=1){

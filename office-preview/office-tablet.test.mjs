@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialBotGame,seeded} from './bot.mjs';
-import {grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=landmark28';
-import {officeTabletDepartments} from './office-tablet.mjs?v=landmark28';
+import {grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=mixed29';
+import {officeTabletDepartments} from './office-tablet.mjs?v=mixed29';
 test('tablet overview reads real levels, missing slots and current pending choice without mutation',()=>{
  const s=initialBotGame(seeded(5));s.phase='development';s.developmentPlayer=0;s.developmentComplete=false;s.developmentSlotsUsed=[0,0,0];
  for(const [type,tier,slot] of [['Жилое',0,0],['research',1,1]]){
