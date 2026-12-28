@@ -1,5 +1,5 @@
 import {DISTRICTS,fireServiceProtection} from './game-core.js?v=botcrime43';
-import {DISTRICT_IDS,CENTERS,indicator,riskValue,fromGame,preset,begin,next,stats,formatReport,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp} from './catastrophe-core.js';
+import {DISTRICT_IDS,CENTERS,indicator,riskValue,fromGame,preset,begin,next,stats,formatReport,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp,recoveryResults,awardRecoveryVp} from './catastrophe-core.js?v=recovery44';
 const $=id=>document.getElementById(id);
 const known=new Map(DISTRICTS.map(d=>[d.id,d]));
 const savedKey='sf1906_phase1_ui_v030a';
@@ -7,9 +7,27 @@ const name=id=>known.get(id)?.name||id;
 let values=preset('three'),sim=null,selection='soma',playing=false,svg=null,labels=null;
 let scenarioLabel='3 очага: SoMa, Mission, Chinatown';
 let importedGame=null;
+const legacyScorer={recoveryResults,awardRecoveryVp,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp};
+let scorer=legacyScorer,officeMode=false,officeConfig=null;
+const officeKey='sf1906_office_preview_v1';
+const activeConfig=()=>({...officeConfig,ignition:Math.max(1,riskValue($('igniteAt').value)),spread:Math.max(1,riskValue($('spreadBy').value))});
+function useLegacyMode(){if(officeMode){$('igniteAt').value=3;$('spreadBy').value=2;}scorer=legacyScorer;officeMode=false;officeConfig=null;}
+async function loadOfficeGame(){
+ if(sim||playing)return;
+ try{
+  const raw=localStorage.getItem(officeKey);if(!raw)throw Error('Нет сохранённой партии OFFICE в этом браузере.');
+  const game=JSON.parse(raw);if(!Array.isArray(game?.constructions)||!game.districts||!Array.isArray(game.players))throw Error('Неизвестный формат OFFICE');
+  const [office,forecast]=await Promise.all([import('./catastrophe-core.js?v=recovery44'),import('./bot-catastrophe.mjs?v=botcrime43')]);
+  // Use exactly the existing bot forecast candidate, not an approved Phase II contract.
+  values=forecast.catastropheInput(game);officeConfig=forecast.BOT_CATASTROPHE_RULES;officeMode=true;scorer=office;importedGame=game;resetScoringCopy();sim=null;
+  $('igniteAt').value=officeConfig.ignition;$('spreadBy').value=officeConfig.spread;$('preset').value='base';$('history').replaceChildren();
+  scenarioLabel='OFFICE · экспериментальный прогноз'+(game.finished?' · конец фазы I':' · незавершённая партия, предварительно');
+  $('message').textContent='Загружена копия партии OFFICE. Пороги — экспериментальный вариант подготовки ботов. Сохранение не изменено.';draw();
+ }catch(err){$('message').textContent='Не получилось загрузить OFFICE: '+err.message;}
+}
 // A laboratory copy, never the original Phase I save.
 let scoringCopy=null;
-function resetScoringCopy(){scoringCopy=importedGame?JSON.parse(JSON.stringify(importedGame)):null;}
+function resetScoringCopy(){scoringCopy=importedGame?JSON.parse(JSON.stringify(importedGame)):null;$('recoveryFeedback').textContent='Начисления не выполнялись.';}
 const format=r=>{const x=indicator(r);return x.raw>3?'III('+x.raw+')':String(x.raw);};
 const safeText=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function draw(){
@@ -58,16 +76,16 @@ function draw(){
     :'Полные значения: У'+values[selection].z+', П до защиты '+values[selection].p+
       ', П с пожарной частью '+Math.max(0,values[selection].p-(values[selection].firehouse?Math.max(1,values[selection].fireProtection||1):0))+
       '. На карте III — только индикатор.';
-  for(const id of ['z','p','firehouse','zminus','zplus','pminus','pplus','quake','preset','loadSaved','igniteAt','spreadBy'])$(id).disabled=playing||!!sim;
+  for(const id of ['z','p','firehouse','zminus','zplus','pminus','pplus','quake','preset','loadSaved','loadOfficeSaved','igniteAt','spreadBy'])$(id).disabled=playing||!!sim;
   $('step').disabled=playing||!sim||sim.done;
   $('all').disabled=playing||!sim||sim.done;
   $('reset').disabled=playing;
-  const titles=importedGame&&sim?.done?registeredPropertyTitleResults(importedGame,sim):null;
+  const titles=importedGame&&sim?.done?scorer.registeredPropertyTitleResults(importedGame,sim):null;
   $('titleProtectionPreview').textContent=titles?.ok&&titles.entries.length
-    ?'⚖ Зарегистрировано зданий: '+titles.entries.length+'. Гарантированные VP: '+titles.entries.length+'. Предпросмотр без изменения сохранения.'
+    ?'⚖ Зарегистрировано зданий: '+titles.entries.length+'. Гарантия 1 VP даже если здание потеряно; учтена в расчёте ниже, без двойной выплаты.'
     :'';
-  const medical=scoringCopy&&sim?.done?medicalResearchSurvivalResults(scoringCopy,sim):null;
-  const original=importedGame&&sim?.done?medicalResearchSurvivalResults(importedGame,sim):null;
+  const medical=scoringCopy&&sim?.done?scorer.medicalResearchSurvivalResults(scoringCopy,sim):null;
+  const original=importedGame&&sim?.done?scorer.medicalResearchSurvivalResults(importedGame,sim):null;
   const score=$('medicalResearchPreview'),apply=$('applyR08MedicalAward');
   if(!sim?.done){
     score.textContent=importedGame?'R08: расчёт доступен после завершения распространения пожаров.':'R08: сначала загрузите партию, затем завершите катастрофу.';
@@ -88,8 +106,19 @@ function draw(){
       medical.pendingVp+' VP.'+(detail?' '+detail:' Подходящих учреждений нет.');
   }
   apply.disabled=!medical?.ok||medical.pendingVp<=0;
+  const cfg=sim?.config??{damage:officeConfig?.damage??2,collapse:officeConfig?.collapse??3,ignition:Number($('igniteAt').value),spread:Number($('spreadBy').value)};
+  $('profileNote').textContent=(officeMode?'OFFICE · экспериментальный прогноз ботов (не утверждённые правила катастрофы). Исходные счётчики 0–10; распространение моделируется отдельно. ':'Прежний лабораторный сценарий. ')+'У'+cfg.damage+' — повреждение; У'+cfg.collapse+'+ — разрушение, П'+cfg.ignition+'+ — пожар, распространение +'+cfg.spread+' П.';
+  const recovery=scoringCopy&&sim?.done?scorer.recoveryResults(scoringCopy,sim):null;
+  const panel=$('recoveryResults');panel.replaceChildren();
+  $('recoveryPreview').textContent=recovery?.ok?(recovery.alreadyScored?'Базовая часть уже начислена в тестовой копии.':'Всего доступно '+recovery.pendingVp+' VP в тестовой копии.'):(importedGame?'Завершите распространение пожаров.':'Загрузите сохранённую партию для расчёта VP.');
+  if(recovery?.ok)for(const p of recovery.players){
+    const row=document.createElement('p');row.dataset.recoveryPlayer=p.playerId;row.className='tiny';
+    row.textContent=p.name+': '+p.survivingBuildings+' выживших зданий (+'+p.buildingVp+' VP), '+p.survivingStock+' запасов (+'+p.stockVp+' VP)'+(p.deedVp?', гарантии права собственности +'+p.deedVp+' VP':'')+'; потеряно '+p.lostBuildings+' зданий / '+p.lostStock+' легальных запасов. Итого базовая награда '+p.totalVp+' VP; '+(recovery.alreadyScored?'начислено':'ожидает '+p.pendingVp+' VP')+'. Текущие VP копии: '+p.currentVP+'.';
+    panel.append(row);
+  }
+  $('applyRecoveryAward').disabled=!recovery?.ok||recovery.alreadyScored||recovery.pendingVp<=0;
   $('queue').textContent=sim
-    ?'Начальные очаги (У3+ или П'+sim.config.ignition+'+): '+(sim.starts.map(name).join(', ')||'нет')+'. В очереди: '+(sim.queue.map(name).join(' → ')||'пусто')+'. Обработано: '+sim.events.length+'.'
+    ?'Начальные очаги (У'+sim.config.collapse+'+ или П'+sim.config.ignition+'+): '+(sim.starts.map(name).join(', ')||'нет')+'. В очереди: '+(sim.queue.map(name).join(' → ')||'пусто')+'. Обработано: '+sim.events.length+'.'
     :'Сначала запустите землетрясение.';
 }
 async function loadMap(){
@@ -128,12 +157,12 @@ $('firehouse').addEventListener('change',()=>{
   draw();
 });
 $('preset').addEventListener('change',()=>{
-  values=preset($('preset').value);importedGame=null;scoringCopy=null;scenarioLabel=$('preset').selectedOptions[0].textContent;sim=null;$('history').replaceChildren();
+  useLegacyMode();values=preset($('preset').value);importedGame=null;resetScoringCopy();scenarioLabel=$('preset').selectedOptions[0].textContent;sim=null;$('history').replaceChildren();
   $('message').textContent='Риски загружены. Запустите землетрясение.';draw();
 });
 $('reset').addEventListener('click',()=>{
   if(sim){sim=null;resetScoringCopy();$('history').replaceChildren();$('message').textContent='Расчёт сброшен, значения рисков сохранены.';}
-  else{values=preset($('preset').value);importedGame=null;scoringCopy=null;scenarioLabel=$('preset').selectedOptions[0].textContent;$('message').textContent='Сценарий восстановлен.';}
+  else{useLegacyMode();values=preset($('preset').value);importedGame=null;resetScoringCopy();scenarioLabel=$('preset').selectedOptions[0].textContent;$('message').textContent='Сценарий восстановлен.';}
   draw();
 });
 $('loadSaved').addEventListener('click',()=>{
@@ -142,20 +171,22 @@ $('loadSaved').addEventListener('click',()=>{
     if(!raw)throw Error('Нет сохранённой партии.');
     const game=JSON.parse(raw);
     if(!game||!Array.isArray(game.constructions)||!game.districts)throw Error('Неизвестный формат.');
-    values=fromGame(game);importedGame=game;resetScoringCopy();sim=null;scenarioLabel='Риски из сохранённой партии';
+    useLegacyMode();values=fromGame(game);importedGame=game;resetScoringCopy();sim=null;scenarioLabel='Риски из сохранённой партии';
     $('preset').value='base';$('history').replaceChildren();
     $('message').textContent='Загружены реальные риски партии. Сохранение не изменено.';
     draw();
   }catch(err){$('message').textContent='Не получилось загрузить партию: '+err.message;}
 });
+$('loadOfficeSaved').addEventListener('click',loadOfficeGame);
 $('quake').addEventListener('click',()=>{
   if(sim||playing)return;
   resetScoringCopy();
   $('medicalResearchFeedback').textContent='Начисления не выполнялись.';
-  sim=begin(values,{ignition:Math.max(1,riskValue($('igniteAt').value)),spread:Math.max(1,riskValue($('spreadBy').value))});$('history').replaceChildren();
+  $('recoveryFeedback').textContent='Начисления не выполнялись.';
+  sim=begin(values,activeConfig());$('history').replaceChildren();
   $('message').textContent=sim.starts.length
-    ?'Катастрофа началась. Начальные очаги (У3+ или П'+sim.config.ignition+'+): '+sim.starts.map(name).join(', ')+'.'
-    :'Землетрясение прошло: нет районов У3+ и ни один район не достиг порога П'+sim.config.ignition+'.';
+    ?'Катастрофа началась. Начальные очаги (У'+sim.config.collapse+'+ или П'+sim.config.ignition+'+): '+sim.starts.map(name).join(', ')+'.'
+    :'Землетрясение прошло: нет районов У'+sim.config.collapse+'+ и ни один район не достиг порога П'+sim.config.ignition+'.';
   draw();
 });
 function oneStep(){
@@ -175,9 +206,16 @@ function oneStep(){
   draw();
 }
 $('step').addEventListener('click',oneStep);
+$('applyRecoveryAward').addEventListener('click',()=>{
+ if(!sim?.done||!scoringCopy)return;
+ const result=scorer.awardRecoveryVp(scoringCopy,sim);
+ if(!result.ok)return;
+ $('recoveryFeedback').textContent=result.prestige?'Только тестовая копия: начислено '+result.prestige+' VP; исходная партия не изменена.':'Повторная выплата запрещена.';
+ draw();
+});
 $('applyR08MedicalAward').addEventListener('click',()=>{
   if(!sim?.done||!scoringCopy)return;
-  const result=awardMedicalResearchSurvivalVp(scoringCopy,sim);
+  const result=scorer.awardMedicalResearchSurvivalVp(scoringCopy,sim);
   if(!result.ok)return;
   $('medicalResearchFeedback').textContent=result.awards.length
     ?'Только тестовая копия: начислено '+result.prestige+' VP; исходная партия не изменена.'
@@ -193,15 +231,16 @@ $('all').addEventListener('click',async()=>{
   }
   playing=false;draw();
 });
-draw();loadMap();
+draw();loadMap();if(new URLSearchParams(location.search).get('office')==='1')loadOfficeGame();
 
 async function copyFullReport(){
   // No intermediate modal, export, share sheet or file download is needed.
-  const text=formatReport({
+  let text=formatReport({
     input:values,simulation:sim,scenario:scenarioLabel,
-    config:{ignition:Math.max(1,riskValue($('igniteAt').value)),
-      spread:Math.max(1,riskValue($('spreadBy').value))}
+    config:activeConfig()
   });
+  const recovery=importedGame&&sim?.done?scorer.recoveryResults(importedGame,sim):null;
+  if(recovery?.ok)text+='\n\nБазовая награда восстановления города:\n'+recovery.players.map(p=>p.name+': здания '+p.buildingVp+', запасы '+p.stockVp+', права '+p.deedVp+'; итого '+p.totalVp+' VP.').join('\n');
   const feedback=$('copyFeedback');
   try{
     if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
