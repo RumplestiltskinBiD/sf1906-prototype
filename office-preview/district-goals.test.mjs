@@ -33,9 +33,9 @@ for(const [id,d,count,type,money,vp,penalty] of cases){
   const t=fixture(id),pid=G.currentDeclarer(t);assert.ok(G.claimCityGoal(t,0).ok);t.round=6;assert.equal(G.failIncompleteCityGoals(t)[0].prestige,-penalty);assert.equal(t.players[pid].prestige,10-penalty);
  });
 }
-test('18 unique goal types, same three-copy temporary test convention, five distinct market cards',()=>{
+test('18 unique goal types, one card per type, five distinct market cards',()=>{
  assert.equal(G.CITY_GOALS.length,18);
- for(let seed=1;seed<=10;seed++){const pool=G.createCityGoalPool({rng:seeded(seed*100003)});assert.equal(pool.market.length,5);assert.equal(new Set(pool.market.map(g=>g.id)).size,5);const all=[...pool.market,...pool.deck];assert.equal(all.length,18*G.CITY_GOAL_COPIES);for(const g of G.CITY_GOALS)assert.equal(all.filter(c=>c.id===g.id).length,G.CITY_GOAL_COPIES);}
+ for(let seed=1;seed<=10;seed++){const pool=G.createCityGoalPool({rng:seeded(seed*100003)});assert.equal(pool.market.length,5);assert.equal(new Set(pool.market.map(g=>g.id)).size,5);const all=[...pool.market,...pool.deck];assert.equal(G.CITY_GOAL_COPIES,1);assert.equal(all.length,18);for(const g of G.CITY_GOALS)assert.equal(all.filter(c=>c.id===g.id).length,G.CITY_GOAL_COPIES);}
 });
 test('bot plans actual district and category, rejects wrong type, closed sites and impossible late game',()=>{
  for(const [id,d,count,type] of cases){

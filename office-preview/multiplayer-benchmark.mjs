@@ -1,7 +1,7 @@
 // Isolation-only headless benchmark; no browser, API or extra game components.
 // Example: node office-preview/multiplayer-benchmark.mjs --players 5 --games 20 --seed 201 --capital 20 --income 2 --output /tmp/sf1906-five.json
 import {simulate} from './bot.mjs?v=transit24';
-import {WORKERS_PER_PLAYER,MAX_ROUNDS,validateResearchState} from './game-core.js?v=research23';
+import {WORKERS_PER_PLAYER,MAX_ROUNDS,CITY_GOALS,validateResearchState} from './game-core.js?v=research23';
 import {writeFileSync} from 'node:fs';
 const options={players:3,games:1,seed:201,capital:20,income:2,prepared:'none',output:null};
 for(let i=2;i<process.argv.length;i++){
@@ -14,7 +14,16 @@ const styles=Object.fromEntries(Array.from({length:options.players},(_,i)=>[i,i=
 const catastropheAware=options.prepared==='all'?true:options.prepared==='last'?[options.players-1]:false;
 const rows=[];
 for(let i=0;i<options.games;i++){
- const r=simulate(options.seed+i,{playerCount:options.players,capital:options.capital,incomeAdjustment:options.income,styles,catastropheAware,maxSteps:1500});
+ // Track market availability at the first ordinary City Hall declaration of each year.
+ const goalRows=[],seenRounds=new Set(),goalErrors=new Set();
+ const observe=(s,step)=>{
+  const all=[...(s.goalMarket??[]).filter(Boolean),...(s.goalDeck??[]),...(s.goalDiscard??[]),...s.players.flatMap(p=>p.goals??[])];
+  if(all.length!==CITY_GOALS.length||new Set(all.map(c=>c.id)).size!==CITY_GOALS.length||new Set(all.map(c=>c.uid)).size!==CITY_GOALS.length)goalErrors.add('goal-inventory');
+  if(s.phase==='declare'&&!seenRounds.has(s.round)){
+   seenRounds.add(s.round);goalRows.push({round:s.round,step,open:s.goalMarket.filter(Boolean).length,deck:s.goalDeck.length,discard:s.goalDiscard.length,held:s.players.reduce((n,p)=>n+p.goals.length,0),ids:s.goalMarket.filter(Boolean).map(g=>g.id)});
+  }
+ };
+ const r=simulate(options.seed+i,{playerCount:options.players,capital:options.capital,incomeAdjustment:options.income,styles,catastropheAware,maxSteps:1500,observe});
  const s=r.state;
  const errors=[];
  if(!r.ok||!s.finished)errors.push('not-finished');
@@ -22,9 +31,9 @@ for(let i=0;i<options.games;i++){
  if(r.actions.endActivation!==options.players*WORKERS_PER_PLAYER*MAX_ROUNDS)errors.push('activation-count');
  if(s.developmentSlotsUsed?.some(n=>n!==WORKERS_PER_PLAYER))errors.push('final-activation-count');
  if(new Set(s.players.map(p=>p.influence)).size!==options.players)errors.push('duplicate-influence');
- errors.push(...validateResearchState(s));
+ errors.push(...validateResearchState(s),...goalErrors);
  const summary={players:options.players,seed:r.seed,ok:r.ok&&errors.length===0,errors,steps:r.steps,finalVP:s.players.map(p=>p.prestige),built:s.constructions.filter(c=>c.status==='complete').length,activations:r.actions.endActivation,researchFunded:Object.values(s.research).filter(e=>e.status==='funded').length,finalCash:s.players.map(p=>p.capital),result:r.result??null};
- rows.push({summary,...r});console.log(JSON.stringify(summary));
+ rows.push({summary,goalRows,...r});console.log(JSON.stringify(summary));
 }
 if(options.output)writeFileSync(options.output,JSON.stringify({options,styles,rows},null,2));
 if(rows.some(r=>!r.summary.ok))process.exitCode=1;
