@@ -77,3 +77,67 @@ export function validateResearchState(state){
   }
   return errors;
 }
+
+/** OFFICE 22: one physical research deck, a public yearly row and the
+ * original ownership/funding registry. "available" remains the unowned
+ * status; openness is a separate market predicate. No duplicate research. */
+export function researchMarketLimit(playerCount){
+  return Number(playerCount)>=4?3:2;
+}
+const unownedIds=state=>RESEARCH_CARDS.filter(c=>researchCardState(state,c.id)?.status==='available').map(c=>c.id);
+function shuffledIds(ids,rng){
+  const out=[...ids];
+  if(typeof rng==='function')for(let i=out.length-1;i>0;i--){
+    const j=Math.floor(rng()*(i+1));[out[i],out[j]]=[out[j],out[i]];
+  }
+  return out;
+}
+/** Migration is deterministic unless a fresh game explicitly supplies RNG.
+ * The existing row is never filled mid-year. Newly registered cards go
+ * into the closed queue, not into a space already taken this year. */
+export function ensureResearchMarket(state,{rng=null}={}){
+  ensureResearchState(state);
+  const available=unownedIds(state),valid=new Set(available),limit=researchMarketLimit(state.players?.length);
+  if(!Array.isArray(state.researchMarket)||!Array.isArray(state.researchDeck)||!Number.isInteger(state.researchMarketRound)){
+    const order=shuffledIds(available,rng);
+    state.researchMarket=order.slice(0,limit);state.researchDeck=order.slice(limit);
+    state.researchMarketRound=state.round;
+    return state.researchMarket;
+  }
+  const seen=new Set(),row=[];
+  for(const id of state.researchMarket){
+    if(!valid.has(id)||seen.has(id)||row.length>=limit)continue;
+    row.push(id);seen.add(id);
+  }
+  const deck=[];
+  // Preserve any valid closed cards and recover untracked available cards.
+  for(const id of [...state.researchDeck,...available]){
+    if(!valid.has(id)||seen.has(id))continue;
+    deck.push(id);seen.add(id);
+  }
+  state.researchMarket=row;state.researchDeck=deck;
+  return row;
+}
+/** Pure selectors never reveal closed card IDs to the interface or bots. */
+export function researchOpenIds(state){
+  const row=Array.isArray(state.researchMarket)?state.researchMarket:unownedIds(state).slice(0,researchMarketLimit(state.players?.length));
+  return [...new Set(row)].filter(id=>researchCardState(state,id)?.status==='available').slice(0,researchMarketLimit(state.players?.length));
+}
+export function researchIsOpen(state,id){return researchOpenIds(state).includes(id);}
+export function researchClosedCount(state){return Math.max(0,unownedIds(state).length-researchOpenIds(state).length);}
+/** Called only after an actual acquisition (or direct office funding). */
+export function removeOpenResearch(state,id){
+  ensureResearchMarket(state);
+  state.researchMarket=state.researchMarket.filter(x=>x!==id);
+  state.researchDeck=state.researchDeck.filter(x=>x!==id);
+}
+/** One actual new year: unused proposals go to the end of the closed
+ * queue; deal at most the scaled number of distinct unowned cards. */
+export function refreshResearchMarket(state){
+  ensureResearchMarket(state);
+  if(state.finished||state.researchMarketRound>=state.round)return researchOpenIds(state);
+  state.researchDeck.push(...state.researchMarket);
+  state.researchMarket=state.researchDeck.splice(0,researchMarketLimit(state.players?.length));
+  state.researchMarketRound=state.round;
+  return researchOpenIds(state);
+}

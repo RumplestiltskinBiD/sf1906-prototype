@@ -1,11 +1,11 @@
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=investor21';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=research22';
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
-import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
+import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=research22';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
 import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
 import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
-export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES} from './research-state.js';
+export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=research22';
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
 export const PLAYER_KEYS = ['blue','red','green'];
@@ -1181,7 +1181,7 @@ export function researchAcquisitionSources(state,playerId){
 export function acquireResearch(state,playerId,researchId,source={kind:'civic'}){
   const card=researchCardById(researchId);
   if(!card)return {ok:false,reason:'research-not-found'};
-  if(researchCardState(state,researchId)?.status!=='available')
+  if(!researchIsOpen(state,researchId))
     return {ok:false,reason:'research-unavailable'};
   if(!canTakeMainAction(state,playerId))return {ok:false,reason:'main-action-unavailable'};
   if(!source||!['civic','building'].includes(source.kind))
@@ -1206,6 +1206,7 @@ export function acquireResearch(state,playerId,researchId,source={kind:'civic'})
   // All failure checks precede the irreversible main action.
   const consumed=consumeMainAction(state,playerId,point.districtId);
   if(!consumed.ok)return consumed;
+  removeOpenResearch(state,researchId);
   ensureResearchState(state);
   Object.assign(state.research[researchId],{status:'held',holderId:playerId,fundedRound:null});
   let ownerReward=0;
@@ -1273,7 +1274,7 @@ function previewResearchFunding(state,playerId,researchId,{office=false,sponsore
   if(!player)return {ok:false,reason:'invalid-player'};
   const entry=researchCardState(state,researchId);
   if(entry?.status==='funded')return {ok:false,reason:'already-funded'};
-  if(office?entry?.status!=='available':entry?.status!=='held'||entry.holderId!==playerId)
+  if(office?!researchIsOpen(state,researchId):entry?.status!=='held'||entry.holderId!==playerId)
     return {ok:false,reason:office?'research-unavailable':'not-research-holder'};
   if(!canUseFreeAction(state,playerId))return {ok:false,reason:'free-action-unavailable'};
   const requirement=card.requirement?.completedCitywide;
@@ -1349,6 +1350,7 @@ export function officeResearchOptions(state,playerId,level){
 export function officeFundResearch(state,playerId,researchId,level,{rng=Math.random}={}){
   const preview=officeResearchPreview(state,playerId,researchId,level);if(!preview.ok)return preview;
   if(!spendOfficeLeader(state,playerId,'finance',level))return {ok:false,reason:'office-leader-unavailable'};
+  removeOpenResearch(state,researchId);
   return applyResearchFunding(state,playerId,researchId,preview,{rng,office:true,sponsored:level===3});
 }
 
@@ -1757,6 +1759,9 @@ export function createInitialState({rng=Math.random,boundedDistrictRisks=false,p
   if(newsCurrentIds[0]==='C02')applyC02Theft(state,{rng});
   if(newsCurrentIds[0]==='F04')state.newsF04Notices=createF04Notices(state);
   if(newsCurrentIds[0]==='C03')state.newsC03Offer=createC03Offer(state);
+  // The yearly research row is dealt only after the original setup RNG.
+  ensureResearchMarket(state,{rng});
+  logEvent(state,'Исследования: открыто на год '+researchOpenIds(state).length+'.','accent');
   return state;
 }
 
@@ -3875,6 +3880,8 @@ function finishYearTransition(state,{rng=Math.random}={}){
     state.market=[...incoming,...Array(Math.max(0,5-incoming.length-survivors.length)).fill(null),...survivors];
   }
   state.round++;
+  const researchOpened=refreshResearchMarket(state);
+  logEvent(state,'Исследования: открыто на новый год '+researchOpened.length+'.','accent');
   // H01 persists alongside subsequent newspaper editions. Its infection
   // radius grows once when the next calendar year actually starts.
   if(state.newsH01Incident&&state.newsH01Incident.resolvedRound==null)

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=investor21';
+import * as G from './game-core.js?v=research22';
 import {initialBotGame,seeded} from './bot.mjs';
 function fixture(){const s=initialBotGame(seeded(5));s.players.forEach(p=>{p.capital=30;p.prestige=10;p.goals=[];p.goalTakenRound=null});s.phase='declare';s.round=2;s.goalSessionClaims=[];s.goalMarket=[{id:G.COASTAL_GOAL_ID,uid:'coast-1'},null,null,null,null];s.constructions=[];return s}
 const site=(id,districtId,playerId=0,status='complete')=>({id,playerId,projectId:'tenement',districtId,status,materialsDelivered:['Lumber','Lumber','Masonry'],completedRound:1});
