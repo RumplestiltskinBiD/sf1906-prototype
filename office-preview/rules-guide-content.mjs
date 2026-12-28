@@ -1,10 +1,10 @@
 // Player-facing rules for the executable E6.14 Office prototype.
 // Read-only. Constants and card descriptions come from the same registries as the game.
 // Rule text that explains sequencing is reviewed against the engine in rules-guide.test.mjs.
-import * as G from './game-core.js?v=fish35';
-import {RESEARCH_CARDS} from './research-cards.js?v=fish35';
+import * as G from './game-core.js?v=club36';
+import {RESEARCH_CARDS} from './research-cards.js?v=club36';
 import {NEWS_CARDS} from './newspaper-cards.js?v=0590-research-state';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=fish35';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=club36';
 
 const row=(icon,title,...lines)=>({icon,title,lines});
 const example=(title,text,steps)=>({title,text,steps});
@@ -12,7 +12,7 @@ const step=(icon,label,amount)=>({icon,label,amount});
 const dollars=n=>'$'+n;
 const H=G.E614_DELIVERY_HAULER;
 const years='1900–'+(1899+G.MAX_ROUNDS);
-export const GUIDE_VERSION='OFFICE 35';
+export const GUIDE_VERSION='OFFICE 36';
 export const GUIDE_SECTIONS=[
  {id:'start',icon:'year',title:'Начало и игровой год',description:'Цель игры, подготовка, порядок фаз',rows:[
   row('vp','Цель игры','Наберите больше победных очков (VP). В текущем тесте игра заканчивается по итогам фазы I; катастрофа 1906 года ещё не входит в итоговый подсчёт.'),
@@ -59,7 +59,7 @@ export const GUIDE_SECTIONS=[
   row('production','Производство','Розовый и бирюзовый (контрабанда) запас обновляется до вместимости, без накопления. Рыбные промыслы выпускают '+G.pinkProducerCapacity({projectId:G.FISHERY_PROJECT_ID})+' розовых и '+G.contrabandSourceCapacity(G.FISHERY_PROJECT_ID)+' бирюзовый товар; таможенный пакгауз — '+G.contrabandSourceCapacity('customs_warehouse')+' бирюзовых. Цвет стрелки производства совпадает с цветом ресурса. Хлеб выпускается в количестве 2 или 4 по выбору владельца при завершении и в начале года. Каждый непроданный хлеб в конце года навсегда снижает будущий доход на $1 (включая списание в 1905). Ночная смена удваивает доход и выпуск выбранного предприятия, но не отдельную премию за завершение жилья.'),
   row('bread','Пекарная артель','В собственную готовую артель один раз за год доставьте дерево или возьмите его со своего склада в этом же районе. Сразу выберите $7 или +1 VP. Отметка использованного кубика остаётся до конца года — повторная доставка в эту артель в том же году запрещена.'),
   row('credit','Кредит','Частный банк: основное действие даёт '+dollars(G.BANK_LOAN_CASH)+'; ежегодный доход уменьшается на $1 за каждый кредит. До '+G.MAX_ACTIVE_LOANS+' кредитов за игру, погашения нет.'),
-  row('contraband','Контрабанда','Не более одного кубика в рейсе и одного контрабандного рейса в активацию. Доставка от источника подходящему получателю: '+dollars(G.CONTRABAND_CARRIER_PAYMENT)+' перевозчику, по $1 владельцам источника и получателя. Только перевозчик получает подозрение.'),
+  row('contraband','Контрабанда','Не более одного кубика в рейсе и одного контрабандного рейса в активацию. Доставка от источника подходящему получателю: '+dollars(G.CONTRABAND_CARRIER_PAYMENT)+' перевозчику, по $1 владельцам источника и получателя. Только перевозчик получает подозрение. У получателей, включая Игорный клуб, нет годового лимита приёма и физических ячеек; ограничения относятся к рейсу/активации.'),
  ],examples:[example('Два товара чужой пивоварни','В одном районе вы забираете 2 пива и продаёте в чужую пивную: $6 перевозчику, $2 производителю, $2 получателю. При найме за $1 ваша чистая прибыль $5 (если нет других затрат).',[step('production','Производитель','+$2'),step('delivery','Перевозчик','+$6'),step('beer','Получатель','+$2')])]},
  {id:'goals',icon:'goal',title:'Городские цели',description:'Условия, награды, отчёты, '+G.CITY_GOALS.length+' карт',rows:[
   row('goal','Лимит','Одна новая цель на игрока в год, включая Секретариат III. Новая колода содержит '+G.CITY_GOALS.length+' уникальных карт, по '+G.CITY_GOAL_COPIES+' экземпляру. Старые сохранения могут содержать прежние дубликаты. В мэрии до пяти целей; если не все игроки берут цель, остаток обновляется; непринятые карты могут вернуться. Взятые, завершённые и проваленные не возвращаются.'),
