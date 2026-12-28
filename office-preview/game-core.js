@@ -1,11 +1,11 @@
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=club36';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=dist37';
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
-import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=club36';
-import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=club36';
+import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=dist37';
+import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=dist37';
 import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
 import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
-export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=club36';
+export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=dist37';
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
 export const PLAYER_KEYS = ['blue','red','green'];
@@ -19,6 +19,9 @@ export const FARM_PROJECT_ID='family_farm';
 export const FISH_CARGO='FishProduce';
 export const FISHERY_PROJECT_ID='fishery';
 export const FISHERY_STOCK_CAPACITY=2;
+export const SPIRITS_CARGO='SpiritsProduce';
+export const DISTILLERY_PROJECT_ID='distillery';
+export const DISTILLERY_STOCK_CAPACITY=2;
 export const LIVERY_STABLE_ID='livery_stable';
 export const LUMBER_YARD_ID='lumber_yard';
 export const COASTAL_RESORT_ID='coastal_resort';
@@ -27,7 +30,7 @@ export const RICHMOND_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond'])
 export const FARM_STOCK_CAPACITY=2;
 export const FARM_DISTRICTS=Object.freeze(['innerrichmond','outerrichmond','innersunset','sunset']);
 // Only registered legal trade goods are accepted by the shared-capacity buyers.
-export const PINK_GOODS = Object.freeze([BEER_CARGO,BREAD_CARGO,FARM_CARGO,FISH_CARGO]);
+export const PINK_GOODS = Object.freeze([BEER_CARGO,BREAD_CARGO,FARM_CARGO,FISH_CARGO,SPIRITS_CARGO]);
 export const BREAD_FACTORY_ID='steam_bakery';
 export const BREAD_FACTORY_OUTPUTS=Object.freeze([2,4]);
 // All completed copies have their own shared yearly sale capacity across pink goods.
@@ -489,6 +492,8 @@ export const PROJECTS = [
   {prestige:2,income:1,id:'fireworkshop',types:['Промышленное','Общественное'],risk:{earthquake:0,fire:-1},name:'Пожарно-технические мастерские',type:'Городская служба',open:5,materials:['Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +1 · П −1 · улучшает Пожарные части в своём и соседних районах',benefit:'Доход +1/год · пожарная часть рядом: модернизация $1',actionName:'Обслуживание пожарных частей',actionText:'Пассивно: части в своём или соседнем районе проводят добровольную модернизацию за $1 вместо $2. Радиус обслуживания не расширяется.',limits:'Действия проводятся представителем через Пожарную часть, один раз за год на станцию. Мастерские сами действий не дают.'},
   // OFFICE 36: approved trade/business receiver; no new crime rules or stock slots.
   {prestige:1,income:3,id:'gambling_club',types:['Бизнес','Торговое'],risk:{earthquake:0,fire:1},name:'Игорный клуб',type:'Бизнес / Торговля',open:5,materials:['Lumber','Masonry','Masonry','Steel'],acceptsContraband:true,requires:'Нет дополнительных требований',effect:'Доход +$3/год · приём контрабанды',benefit:'Доход +$3/год · +$1 за каждую принятую контрабанду',actionName:'Нелегальный сбыт',actionText:'Принимает контрабанду из любого допустимого источника. Владелец получает +$1 за успешную продажу, перевозчик +$6 и +1 ★.',limits:'У здания нет лимита приёма за год, отдельных ячеек запаса или рабочего. Действуют общие ограничения рейса и активации. Подозрение за чужой рейс не начисляется.'},
+  // OFFICE 37: approved inland mixed-output industrial project; ordinary trade.
+  {prestige:2,income:3,id:DISTILLERY_PROJECT_ID,types:['Промышленное'],risk:{earthquake:0,fire:2},name:'Винно-спиртовой завод',type:'Промышленность',open:5,materials:['Lumber','Lumber','Masonry','Steel','Steel'],contrabandStockCapacity:1,requires:'Нет дополнительных требований',effect:'Доход +$3/год · 2 розовых и 1 бирюзовый товар/год',benefit:'Легальная продукция и нелегальный оборот · обычные выплаты $3/$1/$1 и $6/$1/$1',actionName:'Торговля спиртным',actionText:'Сразу после завершения и в начале года запас до 2 розовых и 1 бирюзового товара. Сбыт по общим правилам; подозрение получает только перевозчик контрабанды.',limits:'Без территориальных льгот или ограничений. Запасы не накапливаются, не хранятся на строительных складах. Отдельная ячейка рабочего не требуется.'},
 ]
 
 // Existing v0.44-L1 saves may contain a started/completed streetcar project.
@@ -569,6 +574,7 @@ export function shuffle(items, rng=Math.random){
 // General costs, yearly action-space occupancy, suspicion/sanctions and delivery
 // are in the common rules, not repeated in each project description.
 const E614_CARD_COPY=Object.freeze({
+ [DISTILLERY_PROJECT_ID]:{b:'Выпуск: до 2 розовых и 1 бирюзового товара в год. +$1 за проданный кубик.'},
  gambling_club:{b:'Принимает контрабанду без годового лимита. Доход $3; +$1 за успешную продажу.'},
  [COASTAL_RESORT_ID]:{r:'Земля $0 · Marina / North Beach',b:'Принимает 2 розовых товара/год. Доход $2.'},
  [LUMBER_YARD_ID]:{r:'Inner / Outer Richmond',b:'Древесина без ограничения, базовая цена $3 за кубик для всех. Доход $1.'},
@@ -2877,12 +2883,12 @@ export function settleBreadSpoilage(state){
 }
 export function beerInventory(c){return Array.from({length:Math.max(0,Math.min(BREWERY_STOCK_CAPACITY,Number.isInteger(c?.beerStock)?c.beerStock:0))},()=>BEER_CARGO);}
 // Shared registry for pink-goods source discovery, inventory and UI.
-export const PINK_PRODUCERS=Object.freeze({brewery:Object.freeze({cargo:BEER_CARGO,field:'beerStock',capacity:BREWERY_STOCK_CAPACITY}),[BREAD_FACTORY_ID]:Object.freeze({cargo:BREAD_CARGO,field:'breadStock',capacity:4}),[FARM_PROJECT_ID]:Object.freeze({cargo:FARM_CARGO,field:'farmStock',capacity:FARM_STOCK_CAPACITY}),[FISHERY_PROJECT_ID]:Object.freeze({cargo:FISH_CARGO,field:'fishStock',capacity:FISHERY_STOCK_CAPACITY})});
+export const PINK_PRODUCERS=Object.freeze({brewery:Object.freeze({cargo:BEER_CARGO,field:'beerStock',capacity:BREWERY_STOCK_CAPACITY}),[BREAD_FACTORY_ID]:Object.freeze({cargo:BREAD_CARGO,field:'breadStock',capacity:4}),[FARM_PROJECT_ID]:Object.freeze({cargo:FARM_CARGO,field:'farmStock',capacity:FARM_STOCK_CAPACITY}),[FISHERY_PROJECT_ID]:Object.freeze({cargo:FISH_CARGO,field:'fishStock',capacity:FISHERY_STOCK_CAPACITY}),[DISTILLERY_PROJECT_ID]:Object.freeze({cargo:SPIRITS_CARGO,field:'spiritsStock',capacity:DISTILLERY_STOCK_CAPACITY})});
 export const pinkProducerInfo=projectId=>PINK_PRODUCERS[projectId]??null;
 export const completedPinkProducers=state=>(state.constructions||[]).filter(c=>c.status==='complete'&&pinkProducerInfo(c.projectId));
 export function pinkInventory(c){const info=pinkProducerInfo(c?.projectId);if(!info)return [];return Array.from({length:Math.max(0,Math.min(info.capacity,Number.isInteger(c[info.field])?c[info.field]:0))},()=>info.cargo);}
 export function pinkProducerCapacity(c){return c?.projectId===BREAD_FACTORY_ID?(c.breadProductionQuantity??0):(pinkProducerInfo(c?.projectId)?.capacity??0);}
-export function pinkCargoLabel(type){return type===BREAD_CARGO?'Хлеб':type===FARM_CARGO?'Фермерские товары':type===FISH_CARGO?'Рыбные товары':type===BEER_CARGO?'Пиво':type;}
+export function pinkCargoLabel(type){return type===BREAD_CARGO?'Хлеб':type===FARM_CARGO?'Фермерские товары':type===FISH_CARGO?'Рыбные товары':type===SPIRITS_CARGO?'Спиртные напитки':type===BEER_CARGO?'Пиво':type;}
 export function goodsBuyerCapacity(projectId){return GOODS_BUYER_CAPACITIES[projectId]||0;}
 export function goodsBuyerUsed(state,construction){
   const capacity=goodsBuyerCapacity(construction?.projectId);

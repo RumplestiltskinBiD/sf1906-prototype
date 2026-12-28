@@ -1,6 +1,6 @@
 // Shared semantic icon registry. Approved artwork overrides legacy placeholders.
-import {APPROVED_ARTWORK,drawApprovedArtwork,RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=club36';
-export {RESOURCE_COLORS,TILE_INK} from './physical-tile-approved-icons.js?v=club36';
+import {APPROVED_ARTWORK,drawApprovedArtwork,RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=dist37';
+export {RESOURCE_COLORS,TILE_INK} from './physical-tile-approved-icons.js?v=dist37';
 // No game rules, project IDs, text parsing, remote fonts or external assets.
 const icon=(id,group,label,description,paths)=>Object.freeze({id,group,label,description,paths:Object.freeze(paths)});
 export const TILE_ICON_GROUPS=Object.freeze([
@@ -48,7 +48,7 @@ export const TILE_ICONS=Object.freeze([...legacyIcons,...addedIcons].map(def=>{
 }));
 const registry=new Map(TILE_ICONS.map(i=>[i.id,i]));
 export function tileIcon(id){return registry.get(id)??registry.get('unknown');}
-const materialIds=Object.freeze({Lumber:'lumber',Masonry:'masonry',Steel:'steel',Beer:'beer',Bread:'bread',FarmProduce:'beer',FishProduce:'beer',Contraband:'contraband'});
+const materialIds=Object.freeze({Lumber:'lumber',Masonry:'masonry',Steel:'steel',Beer:'beer',Bread:'bread',FarmProduce:'beer',FishProduce:'beer',SpiritsProduce:'beer',Contraband:'contraband'});
 const categoryIds=Object.freeze({'Жилое':'housing','Бизнес':'business','Промышленное':'industry','Общественное':'public','Торговое':'trade'});
 export function materialIconId(material){return Object.hasOwn(materialIds,material)?materialIds[material]:'unknown';}
 export function categoryIconId(category){return Object.hasOwn(categoryIds,category)?categoryIds[category]:'unknown';}
