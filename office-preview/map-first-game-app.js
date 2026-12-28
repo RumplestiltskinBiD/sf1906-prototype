@@ -1,3 +1,5 @@
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=rules34';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=rules34';
 import {mountGoalCards} from './goal-card-view.js?v=activation33';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
 import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=activation33';
@@ -6,7 +8,7 @@ import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.m
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
 import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=activation33';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=activation33';
-import {setupBotUI} from './bot-ui.mjs?v=activation33';
+import {setupBotUI} from './bot-ui.mjs?v=rules34';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
@@ -49,7 +51,7 @@ const STABLE_LEGACY_STORAGE_KEYS=['sf1906_phase1_ui_v028','sf1906_phase1_ui_v027
 const LEGACY_STORAGE_KEYS=PHYSICAL_PLAYTEST?[]:STABLE_LEGACY_STORAGE_KEYS;
 if(PHYSICAL_PLAYTEST){
   document.body.classList.add('physical-playtest');
-  if(E614_MODE){document.body.classList.add('physical-e614');document.querySelector('#e614CommonRules').hidden=false;}
+  if(E614_MODE){document.body.classList.add('physical-e614');}
   document.title='San Francisco 1906 — Physical playtest';
   const badge=document.querySelector('.version-badge');
   if(badge){
@@ -65,9 +67,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 29';
+  document.title='Эпицентр · Офис 34';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 33';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 34';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -1666,31 +1668,6 @@ function e05ServiceLabel(count){
     last===1?'завершённая служба':
     last>=2&&last<=4?'завершённые службы':'завершённых служб';
   return n+' '+noun;
-}
-function newspaperEffectShort(card){
-  if(!card)return 'Выпуск отсутствует';
-  if(card.id==='E06')return 'Фонд помощи: одно основное действие, честно −$6 → +3 VP и +2 Influence; присвоить +$8 → −1 Influence и +1 ★';
-  if(card.id==='E05')return 'Стандартная клиника, пожарный и полицейский пост: земля и сбор $0; в конце года +1 Influence за КАЖДУЮ свою завершённую службу';
-  if(card.id==='E04')return 'Забастовка: +$2 за рейс с морской погрузкой; урегулирование в порту $5 + действие → +3 VP и +1 Influence';
-  if(card.id==='E03')return 'По 1 жетону помощи в Outer Richmond и Outer Sunset · 2 разных стройматериала → +$13, +2 VP, +1 Influence';
-  if(card.id==='E02')return 'Одна торговая ярмарка на игрока: +$4–6 и +1 VP организатору, +1 Influence владельцу площадки';
-  if(card.id==='E01')return '2 арендных контракта первым разным владельцам завершённого нового жилья; выбор +$6 или +1 VP и +1 Influence';
-  if(card.id==='C04')return 'Уладить дело: $7 или −3 влияния';
-  if(card.id==='C01')return 'Грабители: −$2/район без полиции; рейд +2 VP +1 Influence';
-  if(card.id==='C02')return '2 похищенных материала · выкуп всей партии $1 · вернуть +1 VP/+1 Influence или присвоить +1 ★';
-  if(card.id==='C03')return 'До City Hall: каждому 1 бесплатная случайная карта за +1 ★; обычные торги сохраняются';
-  if(card.id==='F01')return 'Общий сбор: $2 и −1 Вл каждому; при акте: $6 и −1 Вл виновнику';
-  if(card.id==='F02')return 'Пожар: −$3 всем; розыск: −1 Вл всем, если не устранены';
-  if(card.id==='F03')return 'Один порт закрыт; его материалы перенаправлены, запас города сохранён';
-  if(card.id==='H01')return 'Эпидемия: −$2/незащищённый заражённый район; экспедиция +2 VP +1 Influence';
-  if(card.id==='H02')return 'Дорога $2/переход до санитарной операции; +3 VP и +1 Influence организатору';
-  if(card.id==='H03')return 'Четыре порта: −1 материал при пополнении; всего 13 вместо 17';
-  if(card.id==='H04')return 'Пожертвование $10: +4 VP и +2 Influence, без действия рабочего';
-  if(card.id==='F04')return 'Предписание: исправить за $4, подкупить за $2 + ★ или потерять $4 и Influence';
-  const unit=card.resource==='capital'?'$':card.resource==='influence'?'Влияние ':'ПО ';
-  const sign=card.delta>0?'+':'−';
-  return sign+(unit==='$'?unit+Math.abs(card.delta):Math.abs(card.delta)+' '+unit.trim())+
-    (card.frequency==='perDistrict'?' / район':' / игрока');
 }
 function newsArchiveText(report){
   if(report?.e06)return 'Фонд помощи: '+(report.e06.choices||[]).length+' участников, '+report.e06.unused+' отказов';
@@ -5376,12 +5353,14 @@ if(callNode){
   });
 }
 document.addEventListener('keydown',event=>{
+  if($('#rulesDialog').open)return;
   if(event.key==='Escape'&&$('#researchDrawer')?.classList.contains('open'))closeDrawers();
    else if(event.key==='Escape'&&newsSheetOpen)closeNewspaper();
   else if(event.key==='Escape'&&newsEmergencyMode){newsEmergencyMode=false;render();}
 });
 $('#undoBtn').onclick=undoLastGameAction;
-$('#helpBtn').onclick=()=>{showToast(E614_MODE?'В City Hall можно взять до 1 городской цели; выполненные цели отчитываются в начале следующего года. Основное действие в чужом готовом здании: владельцу +$1 из банка. Собственные действия, перемещение и Доставка — без награды. Общие правила — в настройках ⚙.':'v0.44: в City Hall можно взять до 1 городской цели; выполненные цели отчитываются в начале следующего года. Influence и простой строек работают как в v0.43B.');};
+const rulesGuide=mountRulesGuide($('#rulesDialog'),{getState:()=>state,onClose:()=>botUI.refresh()});
+$('#helpBtn').onclick=()=>rulesGuide.open();
 $('#drawerBackdrop').onclick=closeDrawers;
 $('#contextBackdrop').onclick=closeMobileContext;$$('[data-close-drawer]').forEach(b=>b.onclick=closeDrawers);
 $('#modalBackdrop').onclick=()=>{};
@@ -5457,7 +5436,7 @@ if(MAP_FIRST_MODE){
 }
 const botUI=setupBotUI({
   getState:()=>state,
-  blocked:()=>$('#annualNewsDialog').open||newsAnnouncementReading,
+  blocked:()=>$('#annualNewsDialog').open||newsAnnouncementReading||$('#rulesDialog').open,
   render,
   beforeAction:()=>{
     deliveryDraft=null;fireActionDraft=null;justiceDraft=null;researchSourceDraft=null;

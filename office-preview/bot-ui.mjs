@@ -107,7 +107,8 @@ export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=
  for(const type of ['click','pointerdown','keydown','submit']){
    document.addEventListener(type,e=>{
      if(!controlsDecision(getState())||dialog.open)return;
-     if(e.target instanceof Node&&(status.contains(e.target)||button.contains(e.target)))return;
+     // The read-only rulebook can interrupt automatic play and resumes it on close.
+     if(e.target instanceof Node&&(status.contains(e.target)||button.contains(e.target)||document.getElementById('helpBtn')?.contains(e.target)))return;
      e.preventDefault();e.stopImmediatePropagation();
    },true);
  }
