@@ -1,6 +1,6 @@
-import * as G from './game-core.js?v=fishery18';
+import * as G from './game-core.js?v=departments20';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel} from './office-state.mjs?v=4';
+import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel} from './office-state.mjs?v=departments20';
 const bad=reason=>({ok:false,reason});
 const ready=(s,p,d,l)=>G.canUseFreeAction(s,p)&&officeLeaderReady(s,p,d,l);
 const canBuy=(s,p)=>s.players[p]?.portfolio.length<G.HAND_LIMIT;
@@ -131,4 +131,18 @@ export function officeDoubleConstruction(s,p,workerId,first,second){
  Object.assign(s,d);
  return {ok:true,construction:r.construction};
 }
-export function officeActionAvailable(s,p,deptId,level){return ready(s,p,deptId,level);}
+export function officeInvestor(s,p){
+ if(!ready(s,p,'finance',1)||!spendOfficeLeader(s,p,'finance',1))return bad('office-leader-unavailable');
+ s.players[p].capital+=3;G.logEvent(s,s.players[p].name+': финансовый отдел привлёк частного инвестора · +$3.','good');return {ok:true,capital:3};
+}
+export function officePublicRelations(s,p){
+ if(!ready(s,p,'secretariat',1)||!spendOfficeLeader(s,p,'secretariat',1))return bad('office-leader-unavailable');
+ const influence=G.moveInfluence(s,p,1);G.logEvent(s,s.players[p].name+': секретариат укрепляет общественные связи · +1 Influence.','good');return {ok:true,influence};
+}
+export function officeActionAvailable(s,p,deptId,level){
+ if(!ready(s,p,deptId,level))return false;
+ if(deptId==='finance'&&level>1)return G.officeResearchOptions(s,p,level).length>0;
+ if(deptId==='secretariat'&&level===2)return G.officeGoalReportOptions(s,p).length>0;
+ if(deptId==='secretariat'&&level===3)return G.officeGoalClaimOptions(s,p).length>0;
+ return true;
+}

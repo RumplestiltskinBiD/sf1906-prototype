@@ -14,8 +14,16 @@ export const OFFICE_DEPARTMENTS=Object.freeze([
   {needs:['Промышленное','research','goal'],title:'Дополнительная доставка',text:'Дополнительный обычный рейс за год; все расходы и ограничения груза сохраняются.'}
  ]},
  {id:'commerce',name:'Коммерческий отдел',type:'Торговое',tiers:[]},
- {id:'finance',name:'Финансовый отдел',type:'Бизнес',tiers:[]},
- {id:'secretariat',name:'Секретариат',type:'Общественное',tiers:[]}
+ {id:'finance',name:'Финансовый отдел',type:'Бизнес',tiers:[
+  {needs:['Бизнес'],title:'Частный инвестор',text:'Получить $3 разового финансирования из банка.'},
+  {needs:['Промышленное','research'],title:'Финансирование науки',text:'Выбрать одно открытое исследование и оплатить его обычную стоимость без действия представителя.'},
+  {needs:['Торговое','research','goal'],title:'Спонсорская программа',text:'Выбрать открытое исследование: спонсор покрывает расходы, компания получает обычное признание.'}
+ ]},
+ {id:'secretariat',name:'Секретариат',type:'Общественное',tiers:[
+  {needs:['Общественное'],title:'Общественные связи',text:'Получить один шаг влияния.'},
+  {needs:['Жилое','Общественное'],title:'Досрочный отчёт',text:'Отчитаться по одной выполненной городской цели сейчас, сохранив обычную награду и условия аванса.'},
+  {needs:['Бизнес','partner','goal'],title:'Переговоры с мэрией',text:'Взять открытую цель вне мэрии, при выполнении можно сразу отчитаться. Лимит одной новой цели в год сохраняется.'}
+ ]}
 ]);
 export const departmentById=id=>OFFICE_DEPARTMENTS.find(d=>d.id===id);
 export function ensureOffice(state,playerId){
@@ -26,7 +34,11 @@ export function ensureOffice(state,playerId){
  if(!o.assignments||typeof o.assignments!=='object')o.assignments={};
  if(!Array.isArray(o.history))o.history=[];
  for(const d of OFFICE_DEPARTMENTS.filter(d=>d.tiers.length)){
-   if(!Array.isArray(o.assignments[d.id]))o.assignments[d.id]=d.tiers.map(t=>t.needs.map(()=>null));
+   if(!Array.isArray(o.assignments[d.id]))o.assignments[d.id]=[];
+   for(const [i,tier] of d.tiers.entries()){
+     if(!Array.isArray(o.assignments[d.id][i]))o.assignments[d.id][i]=[];
+     for(let j=0;j<tier.needs.length;j++)if(o.assignments[d.id][i][j]===undefined)o.assignments[d.id][i][j]=null;
+   }
  }
  return o;
 }

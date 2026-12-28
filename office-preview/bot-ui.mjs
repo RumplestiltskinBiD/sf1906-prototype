@@ -1,6 +1,6 @@
-import {stepBot} from './bot.mjs?v=regional19';
-import {catastropheForecast} from './bot-catastrophe.mjs?v=fishery18';
-import * as G from './game-core.js?v=fishery18';
+import {stepBot} from './bot.mjs?v=departments20';
+import {catastropheForecast} from './bot-catastrophe.mjs?v=departments20';
+import * as G from './game-core.js?v=departments20';
 
 const CONFIG='sf1906_office_preview_config_v1';
 const DEFAULT=['human','economist','builder'];
@@ -21,7 +21,7 @@ export function decisionOwner(s){
  if(s.phase==='development'&&!s.developmentComplete)return G.currentDeveloper(s);
  return null;
 }
-const names={officeAssign:'развивает отдел',officeProject:'работает с проектами через бюро',officeTransit:'организует поездку руководителем',revealStarterDraft:'открывает стартовые проекты',toggleStarterDraftCard:'выбирает проект',confirmStarterDraft:'подтверждает стартовые проекты',claimProject:'подаёт заявку',passDeclaration:'заканчивает заявки',submitBid:'делает ставку',selectWorker:'выбирает представителя',beginConstruction:'начинает стройку',executeDelivery:'организует доставку',moveWorker:'перемещает представителя',endActivation:'завершает ход',fundResearch:'финансирует исследование',resolveReinforcementChoice:'определяет укрепление',useFirehouseAction:'готовит пожарную защиту',claimCityGoal:'берёт цель',beginBidding:'начинаются торги',resolveTenders:'подводятся итоги торгов',cleanupMarket:'завершение года',activateBakery:'активирует пекарню',resolveBakeryReward:'выбирает награду артели',useAdvertisingAgency:'заказывает рекламу',takeBankLoan:'берёт кредит'};
+const names={officeInvestor:'привлекает инвестора',officeFundResearch:'финансирует исследование через офис',officePublicRelations:'укрепляет общественные связи',officeReportGoal:'досрочно отчитывает цель',officeClaimGoal:'принимает цель через офис',officeAssign:'развивает отдел',officeProject:'работает с проектами через бюро',officeTransit:'организует поездку руководителем',revealStarterDraft:'открывает стартовые проекты',toggleStarterDraftCard:'выбирает проект',confirmStarterDraft:'подтверждает стартовые проекты',claimProject:'подаёт заявку',passDeclaration:'заканчивает заявки',submitBid:'делает ставку',selectWorker:'выбирает представителя',beginConstruction:'начинает стройку',executeDelivery:'организует доставку',moveWorker:'перемещает представителя',endActivation:'завершает ход',fundResearch:'финансирует исследование',resolveReinforcementChoice:'определяет укрепление',useFirehouseAction:'готовит пожарную защиту',claimCityGoal:'берёт цель',beginBidding:'начинаются торги',resolveTenders:'подводятся итоги торгов',cleanupMarket:'завершение года',activateBakery:'активирует пекарню',resolveBakeryReward:'выбирает награду артели',useAdvertisingAgency:'заказывает рекламу',takeBankLoan:'берёт кредит'};
 export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=>false}){
  let config;
  try{config=JSON.parse(localStorage.getItem(CONFIG)||'null')}catch{}

@@ -1,10 +1,10 @@
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=regional19';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=fishery18';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=4';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit} from './office-actions.mjs?v=fishery18';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=departments20';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=departments20';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=departments20';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=departments20';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=fishery18';
+import * as G from './game-core.js?v=departments20';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -302,7 +302,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  const player=s.players[p],office=player.office,planner=plannerFor(p);
  const officeResult=(result,method)=>({...result,method,playerId:p});
  if(office&&G.canUseFreeAction(s,p)){
-  const order=style(p)==='builder'?['architecture','dispatch']:['dispatch','architecture'];
+  const order=style(p)==='builder'?['architecture','dispatch','secretariat','finance']:['dispatch','architecture','finance','secretariat'];
   for(const id of order){
    const dept=OFFICE_DEPARTMENTS.find(d=>d.id===id),level=officeLevel(s,p,id);
    const tier=dept.tiers[level];if(!tier)continue;
@@ -320,6 +320,17 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   if(officeLeaderReady(s,p,'dispatch',3)&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)){
    const extra=bestDelivery(s,p,null,true);if(extra)return act(p,'executeDelivery',extra.plan);
   }
+  const eligibleGoal=G.officeGoalReportOptions(s,p).sort((a,b)=>b.capital-a.capital||b.prestige-a.prestige)[0];
+  const claimable=G.officeGoalClaimOptions(s,p);
+  const completedClaim=claimable.filter(g=>g.complete).sort((a,b)=>b.reward.prestige-a.reward.prestige||b.reward.capital-a.reward.capital)[0];
+  if(completedClaim)return officeResult(G.officeClaimGoal(s,p,completedClaim.uid,{rng}),'officeClaimGoal');
+  if(eligibleGoal&&s.round<6&&(player.capital<15||G.developmentSlotsRemaining(s,p)<=1))return officeResult(G.officeReportGoal(s,p,eligibleGoal.uid),'officeReportGoal');
+  const financeLevel=officeLevel(s,p,'finance');
+  if(financeLevel>=2){
+   const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(b.reward.vp*2+b.reward.influence-b.cost)-(a.reward.vp*2+a.reward.influence-a.cost));
+   if(choices.length&&(financeLevel===3||G.developmentSlotsRemaining(s,p)<=1||s.round>=5||!player.portfolio.length))return officeResult(G.officeFundResearch(s,p,choices[0].id,financeLevel,{rng}),'officeFundResearch');
+  }
+  if(officeLeaderReady(s,p,'finance',1)&&player.capital<8)return officeResult(officeInvestor(s,p),'officeInvestor');
   if(s.round<6&&player.portfolio.length<2&&player.capital>=12&&officeLeaderReady(s,p,'architecture',1)){
    if(officeLevel(s,p,'architecture')>=2){
     // Choose before revealing: evaluate only the public row, never closed cards.
@@ -328,6 +339,12 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
     if(good||(!s.deck.length&&affordable.length))return officeResult(beginOfficeProjectChoice(s,p,'market'),'officeProject');
     if(s.deck.length)return officeResult(beginOfficeProjectChoice(s,p,'deck'),'officeProject');
    }else if(s.deck.length)return officeResult(officeBlindProject(s,p),'officeProject');
+  }
+  if(G.developmentSlotsRemaining(s,p)<=1){
+   if(eligibleGoal)return officeResult(G.officeReportGoal(s,p,eligibleGoal.uid),'officeReportGoal');
+   if(claimable.length&&s.round<6){const plan=chooseGoal(s,p),c=claimable.find(g=>g.slot===plan?.i);if(c&&plan.score>0)return officeResult(G.officeClaimGoal(s,p,c.uid,{rng}),'officeClaimGoal');}
+   if(officeLeaderReady(s,p,'finance',1)&&s.round<6)return officeResult(officeInvestor(s,p),'officeInvestor');
+   if(officeLeaderReady(s,p,'secretariat',1)&&s.round<6)return officeResult(officePublicRelations(s,p),'officePublicRelations');
   }
  }
  for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round))if(G.bakeryFuelSources(s,p,c.id).length)return act(p,'activateBakery',p,c.id,'cash');
