@@ -1,8 +1,8 @@
 // Lookahead uses only public state and one's own cards. All candidate placements
 // are quotes on a detached state; the real engine still validates every action.
-import * as G from './game-core.js?v=district27';
+import * as G from './game-core.js?v=landmark28';
 export const REGIONAL_GOAL_IDS=Object.freeze(['C01','C05',G.COASTAL_GOAL_ID,G.CAPITAL_GOAL_ID,...G.DISTRICT_GOAL_SPECS.map(g=>g.id)]);
-const zones={C01:G.FARM_DISTRICTS,C05:['missionbay'],[G.COASTAL_GOAL_ID]:G.COASTAL_GOAL_DISTRICTS,[G.CAPITAL_GOAL_ID]:G.DISTRICTS.filter(d=>d.buildable).map(d=>d.id),...Object.fromEntries(G.DISTRICT_GOAL_SPECS.map(g=>[g.id,[g.districtId]]))};
+const zones={C01:G.FARM_DISTRICTS,C05:['missionbay'],[G.COASTAL_GOAL_ID]:G.COASTAL_GOAL_DISTRICTS,[G.CAPITAL_GOAL_ID]:G.DISTRICTS.filter(d=>d.buildable).map(d=>d.id),...Object.fromEntries(G.DISTRICT_GOAL_SPECS.map(g=>[g.id,G.districtGoalEligibleDistricts(g)]))};
 const standards=['std_fire','std_clinic','std_police'];
 const distanceCache=new Map();
 export function workerDistance(from,to){
@@ -56,6 +56,8 @@ export function regionalGoalPlan(s,p,goalId,{allowMarket=false}={}){
  if(!REGIONAL_GOAL_IDS.includes(goalId))return null;
  const goal=G.cityGoalById(goalId),initial=G.cityGoalEvaluation(s,p,goalId);
  if(initial.complete)return {goalId,steps:[],actions:0,cost:0,expectedRound:s.round,score:20+goal.reward.prestige+goal.reward.capital*.3};
+ const spec=G.districtGoalSpec(goalId);
+ const covered=new Set(spec?.distinctDistricts?s.constructions.filter(c=>c.playerId===p&&c.status==='complete'&&G.districtGoalMatchesProject(spec,c.districtId,c.projectId)).map(c=>c.districtId):[]);
  const ctx=makeQuotes(s,p);if(!ctx)return null;
  const player=s.players[p],remainingYears=G.MAX_ROUNDS-s.round;
  const slots=s.phase==='development'?Math.max(0,3-((s.developmentSlotsUsed||[])[p]??0)):ctx.workers.length;
@@ -70,11 +72,11 @@ export function regionalGoalPlan(s,p,goalId,{allowMarket=false}={}){
   if(player.capital>=price+5)choices.push({id:m.id,key:'market:'+m.uid,kind:'market',purchase:price});
  }
  for(const option of choices)for(const d of zones[goalId]){
-  if(!isTarget(goalId,d,option.id))continue;
+  if(covered.has(d)||!isTarget(goalId,d,option.id))continue;
   const q=ctx.quote(option.id,d,option.purchase);if(!q)continue;
   sites.push({...q,...option});
  }
- for(const c of s.constructions.filter(c=>c.playerId===p&&c.status==='under-construction'&&isTarget(goalId,c.districtId,c.projectId))){
+ for(const c of s.constructions.filter(c=>c.playerId===p&&c.status==='under-construction'&&!covered.has(c.districtId)&&isTarget(goalId,c.districtId,c.projectId))){
   const q=G.projectById(c.projectId),materials=remainder(q,c);
   sites.push({id:c.projectId,district:c.districtId,key:'pending:'+c.id,kind:'pending',pendingId:c.id,cost:ctx.delivery(c.districtId,materials),deliveryCost:ctx.delivery(c.districtId,materials),materials:materials.length,annual:q.income??0,vp:q.prestige??0,purchase:0,family:family(c.projectId)});
  }
@@ -95,7 +97,7 @@ export function regionalGoalPlan(s,p,goalId,{allowMarket=false}={}){
    if(site.kind!=='standard'&&a.steps.some(x=>x.key===site.key))continue;
    const built=a.steps.filter(x=>x.kind!=='pending'&&x.district===site.district);
    if(site.kind!=='pending'&&(built.length+G.districtConstructionCount(s,site.district)>=(s.districts[site.district]?.sites??0)||site.family&&built.some(x=>x.family===site.family)))continue;
-   if(['C01',G.COASTAL_GOAL_ID].includes(goalId)&&a.steps.some(x=>x.district===site.district))continue;
+   if((['C01',G.COASTAL_GOAL_ID].includes(goalId)||G.districtGoalSpec(goalId)?.distinctDistricts)&&a.steps.some(x=>x.district===site.district))continue;
    const workers=a.workers.map(w=>({...w}));let moves=0,workerId=null,workerIndex=null,buildRound=s.round;
    if(site.kind!=='pending'){
     const n=nearest(workers,site.district);if(!n||n.distance===99)continue;
