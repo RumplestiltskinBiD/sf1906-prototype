@@ -108,7 +108,7 @@ function projectValue(s,id,style='economist',pid=null,planner=null){
  const producers=completed(s).filter(c=>G.pinkProducerInfo(c.projectId));
  const buyers=completed(s).filter(c=>G.goodsBuyerCapacity(c.projectId)>0);
  const tradeWeight=style==='economist'?1.5:1;
- const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.FISHERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.LUMBER_YARD_ID]:3,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,[G.COASTAL_RESORT_ID]:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
+ const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.FISHERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.DISTILLERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.LUMBER_YARD_ID]:3,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,[G.COASTAL_RESORT_ID]:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
  const late=s.round>=5?1.5:0;
  const safeSites=planner&&pid!==null?plausibleDistricts(s,pid,id):[];
  const preparation=safeSites.length?Math.max(...safeSites.map(d=>planner.project(id,d).score))*.35:0;

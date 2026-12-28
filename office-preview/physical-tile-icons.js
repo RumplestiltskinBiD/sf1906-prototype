@@ -48,7 +48,7 @@ export const TILE_ICONS=Object.freeze([...legacyIcons,...addedIcons].map(def=>{
 }));
 const registry=new Map(TILE_ICONS.map(i=>[i.id,i]));
 export function tileIcon(id){return registry.get(id)??registry.get('unknown');}
-const materialIds=Object.freeze({Lumber:'lumber',Masonry:'masonry',Steel:'steel',Beer:'beer',Bread:'bread',FarmProduce:'beer',FishProduce:'beer',Contraband:'contraband'});
+const materialIds=Object.freeze({Lumber:'lumber',Masonry:'masonry',Steel:'steel',Beer:'beer',Bread:'bread',FarmProduce:'beer',FishProduce:'beer',SpiritsProduce:'beer',Contraband:'contraband'});
 const categoryIds=Object.freeze({'Жилое':'housing','Бизнес':'business','Промышленное':'industry','Общественное':'public','Торговое':'trade'});
 export function materialIconId(material){return Object.hasOwn(materialIds,material)?materialIds[material]:'unknown';}
 export function categoryIconId(category){return Object.hasOwn(categoryIds,category)?categoryIds[category]:'unknown';}
