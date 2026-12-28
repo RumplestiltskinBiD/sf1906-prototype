@@ -1,6 +1,6 @@
-import * as G from './game-core.js?v=departments20';
+import * as G from './game-core.js?v=investor21';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel} from './office-state.mjs?v=departments20';
+import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel,OFFICE_INVESTOR_AMOUNT} from './office-state.mjs?v=investor21';
 const bad=reason=>({ok:false,reason});
 const ready=(s,p,d,l)=>G.canUseFreeAction(s,p)&&officeLeaderReady(s,p,d,l);
 const canBuy=(s,p)=>s.players[p]?.portfolio.length<G.HAND_LIMIT;
@@ -133,7 +133,7 @@ export function officeDoubleConstruction(s,p,workerId,first,second){
 }
 export function officeInvestor(s,p){
  if(!ready(s,p,'finance',1)||!spendOfficeLeader(s,p,'finance',1))return bad('office-leader-unavailable');
- s.players[p].capital+=3;G.logEvent(s,s.players[p].name+': финансовый отдел привлёк частного инвестора · +$3.','good');return {ok:true,capital:3};
+ s.players[p].capital+=OFFICE_INVESTOR_AMOUNT;G.logEvent(s,s.players[p].name+': финансовый отдел привлёк частного инвестора · +$'+OFFICE_INVESTOR_AMOUNT+'.','good');return {ok:true,capital:OFFICE_INVESTOR_AMOUNT};
 }
 export function officePublicRelations(s,p){
  if(!ready(s,p,'secretariat',1)||!spendOfficeLeader(s,p,'secretariat',1))return bad('office-leader-unavailable');
