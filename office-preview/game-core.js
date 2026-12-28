@@ -123,6 +123,21 @@ export const CAPITAL_GOAL_ID='C07';
 export const CAPITAL_GOAL_MIN_MATERIALS=5;
 export function isCapitalGoalProject(id){return (projectById(id)?.materials?.length??0)>=CAPITAL_GOAL_MIN_MATERIALS;}
 export const COASTAL_GOAL_DISTRICTS=Object.freeze(['outerrichmond','sunset','marina','financial']);
+// OFFICE 27: district commissions diversify the map without subsidies or new subsystems.
+export const DISTRICT_GOAL_SPECS=Object.freeze([
+  {id:'C08',name:'Развитие Western Addition',districtId:'western',districtName:'Western Addition',count:3,type:null,capital:8,prestige:7,failPrestige:4},
+  {id:'C09',name:'Освоение Outer Richmond',districtId:'outerrichmond',districtName:'Outer Richmond',count:3,type:null,capital:12,prestige:9,failPrestige:4},
+  {id:'C10',name:'Застройка Outer Sunset',districtId:'sunset',districtName:'Outer Sunset',count:3,type:null,capital:10,prestige:8,failPrestige:4},
+  {id:'C11',name:'Промышленность Haight-Ashbury',districtId:'haight',districtName:'Haight-Ashbury',count:2,type:'Промышленное',capital:8,prestige:6,failPrestige:4},
+  {id:'C12',name:'Торговый North Beach',districtId:'northbeach',districtName:'North Beach',count:2,type:'Торговое',capital:6,prestige:5,failPrestige:3},
+  {id:'C13',name:'Промышленный Potrero',districtId:'potrero',districtName:'Potrero',count:2,type:'Промышленное',capital:6,prestige:5,failPrestige:3}
+].map(Object.freeze));
+export function districtGoalSpec(id){return DISTRICT_GOAL_SPECS.find(g=>g.id===id)||null;}
+export function districtGoalMatchesProject(spec,districtId,projectId){return districtId===spec.districtId&&(!spec.type||projectTypes(projectId).includes(spec.type));}
+function districtGoalRequirement(spec){
+  const typeText=spec.type==='Промышленное'?'промышленных ':spec.type==='Торговое'?'торговых ':'';
+  return spec.count+' собственных завершённых '+typeText+'здания в '+spec.districtName;
+}
 export const CITY_GOALS = Object.freeze([
   {id:'C01',name:'Западная жилая экспансия',sponsor:'Western Land & Improvement Syndicate',
     requirement:'2 Жилых здания в 2 разных западных районах',
@@ -152,7 +167,10 @@ export const CITY_GOALS = Object.freeze([
   {id:CAPITAL_GOAL_ID,name:'Капитальная застройка',sponsor:'City Improvement Association',
     requirement:'2 собственных завершённых здания, каждое с рецептом от 5 материалов; любые районы',
     reward:{capital:10,prestige:8,influence:0},failPrestige:4,
-    flavor:'Инвесторы поощряют крупные капитальные проекты вместо многочисленных мелких строек.'}
+    flavor:'Инвесторы поощряют крупные капитальные проекты вместо многочисленных мелких строек.'},
+  ...DISTRICT_GOAL_SPECS.map(g=>({id:g.id,name:g.name,sponsor:g.districtName+' Development Association',
+    requirement:districtGoalRequirement(g),reward:{capital:g.capital,prestige:g.prestige,influence:0},
+    failPrestige:g.failPrestige,flavor:'Городские инвесторы продвигают развитие района '+g.districtName+'.'}))
 ]);
 export function cityGoalById(id){return CITY_GOALS.find(g=>g.id===id)||null;}
 export function createCityGoalPool({rng=Math.random}={}){
@@ -1819,6 +1837,8 @@ function combinations(items,count){
 function constructionHasType(c,type){return projectTypes(c.projectId).includes(type);}
 function goalCandidateSets(state,playerId,goalId){
   const built=completedPlayerConstructions(state,playerId),sets=[];
+  const local=districtGoalSpec(goalId);
+  if(local)return combinations(built.filter(c=>districtGoalMatchesProject(local,c.districtId,c.projectId)),local.count);
   if(goalId==='C01'){
     const west=new Set(['outerrichmond','innerrichmond','sunset','innersunset']);
     for(const pair of combinations(built.filter(c=>west.has(c.districtId)&&constructionHasType(c,'Жилое')),2)){
@@ -1865,6 +1885,8 @@ export function cityGoalEvaluation(state,playerId,goalEntryOrId){
 }
 export function cityGoalProgress(state,playerId,goalId){
   const built=completedPlayerConstructions(state,playerId);
+  const local=districtGoalSpec(goalId);
+  if(local)return Math.min(local.count,built.filter(c=>districtGoalMatchesProject(local,c.districtId,c.projectId)).length);
   if(goalId==='C01'){
     const west=new Set(['outerrichmond','innerrichmond','sunset','innersunset']);
     return Math.min(2,new Set(built.filter(c=>west.has(c.districtId)&&constructionHasType(c,'Жилое')).map(c=>c.districtId)).size);
@@ -1880,7 +1902,7 @@ export function cityGoalProgress(state,playerId,goalId){
   if(goalId==='C05')return Math.min(3,built.filter(c=>c.districtId==='missionbay').length);
   return 0;
 }
-export function cityGoalTarget(goalId){return ['C05',COASTAL_GOAL_ID].includes(goalId)?3:2;}
+export function cityGoalTarget(goalId){return districtGoalSpec(goalId)?.count??(['C05',COASTAL_GOAL_ID].includes(goalId)?3:2);}
 
 /**
  * R06: city-goal advance is a property of the specific goal contract.
