@@ -6,8 +6,8 @@
 <body><header><h1>Эпицентр · Лаборатория карт целей</h1><p class="subtitle">Все шесть городских целей OFFICE 22. Единая согласованная акцентная заливка для географических целей; обычное условие для цели без фиксированных районов. Макеты утверждены и используются в тестовой игре. Размер 63 × 88 мм пробный.</p></header>
 <main><div class="controls"><label>Городская цель <select id="goal"><option value="all">Все карты целей</option></select></label><label>Размер <select id="zoom"><option value="1">63 × 88 мм · 1:1</option><option value="1.4" selected>Увеличенный</option><option value="1.8">180%</option></select></label><button id="print">Печать 1:1</button></div><div id="compare"></div><div class="hint"><b>Почему это важно:</b> подсветка показывает, <em>где</em> строить; число показывает, <em>сколько</em> различных районов или зданий нужно. Нельзя полагаться только на цвет: выделение также имеет чёткую тёмную рамку. Имена районов остаются в коротком условии. Галочка на тайле означает завершённое здание; цвет — категория, нейтральный серый — любой тип.</div><p class="smallprint">В игре и лаборатории используется один макет. Правила, рынок и сохранения не изменены.</p></main>
 <script type="module">
-import {CITY_GOALS} from './office-preview/game-core.js?v=research22';
-import {GOAL_CARD_PRESENTATION as examples,renderGoalCard as card} from './office-preview/goal-card-view.js?v=research22';
+import {CITY_GOALS} from './office-preview/game-core.js?v=research23';
+import {GOAL_CARD_PRESENTATION as examples,renderGoalCard as card} from './office-preview/goal-card-view.js?v=research23';
 const selectedGoals=CITY_GOALS.filter(g=>examples[g.id]);
 for(const id of ['C01','C02','C03','C04','C05','C06']){const g=selectedGoals.find(x=>x.id===id);if(!g)continue;const o=document.createElement('option');o.value=id;o.textContent=g.name;document.getElementById('goal').append(o);}
 function render(){

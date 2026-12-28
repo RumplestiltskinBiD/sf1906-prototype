@@ -1,7 +1,7 @@
 {
-  "version": "OFFICE 22",
-  "basePublicationCommit": "f7ce23cae52aa9f353a91486cc6774a95092b447",
-  "entry": "map-first-game.html?office=22",
+  "version": "OFFICE 23",
+  "basePublicationCommit": "658e7a29d0d632338261e9d647cfd7bdf0d9a666",
+  "entry": "map-first-game.html?office=23",
   "storageKey": "sf1906_office_preview_v1",
   "botConfigKey": "sf1906_office_preview_config_v1",
   "scope": "Experimental office-preview only. Existing bot-preview, playtest, and main unchanged."

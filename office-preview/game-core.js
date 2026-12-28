@@ -1,11 +1,11 @@
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=research22';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=research23';
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
-import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=research22';
-import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
+import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=research23';
+import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=research23';
 import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
 import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
-export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=research22';
+export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=research23';
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
 export const PLAYER_KEYS = ['blue','red','green'];
@@ -383,7 +383,7 @@ export const PROJECTS = [
   {prestige:1,income:1,id:LUMBER_YARD_ID,types:['Торговое'],risk:{earthquake:0,fire:1},name:'Лесоторговая компания',type:'Коммерция',open:3,materials:['Lumber','Masonry','Steel'],allowedDistricts:RICHMOND_DISTRICTS,requires:'Только Inner/Outer Richmond',supply:Object.freeze({resource:'Lumber',unitPrice:3,unlimited:true}),effect:'Доход +$1/год · древесина без ограничения по $3 за единицу для всех',benefit:'Неограниченная закупка Lumber по $3/шт. (обычные ценовые модификаторы). Без комиссий владельцу.',actionName:'—',actionText:'Любой игрок покупает древесину здесь по обычным правилам доставки. Не требуется представитель. Владелец получает только годовой доход.',limits:'Только Inner/Outer Richmond. Цена базовая $3, в том числе для владельца; запас не исчерпывается. Обычная Procurement и глобальные цены действуют.'},
   {prestige:0,income:2,id:LIVERY_STABLE_ID,types:['Промышленное','Торговое'],risk:{earthquake:0,fire:1},name:'Конный двор',type:'Промышленность / Торговля',open:4,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · П+1 · бесплатное пересечение границ района',benefit:'Любой перевозчик бесплатно въезжает в район и выезжает из него.',actionName:'—',actionText:'При любой грузовой доставке любое пересечение границы района с завершённым конным двором стоит $0. Не требуется представитель. Нет выплат за рейсы.',limits:'Только четыре района Richmond/Sunset. Эффект не суммируется и не отменяет найм, материалы, допогрузки, выкуп, забастовки или выезды городских служб.'},
   {prestige:1,income:2,id:FARM_PROJECT_ID,types:['Жилое','Промышленное'],risk:{earthquake:0,fire:1},name:'Семейное фермерское хозяйство',type:'Жильё / Промышленность',open:3,materials:['Lumber','Lumber','Steel'],allowedDistricts:FARM_DISTRICTS,requires:'Только Inner/Outer Richmond и Inner/Outer Sunset',effect:'Доход +$2/год · 2 розовых товара/год · П+1',benefit:'Молоко, яйца, мясо и другая сельскохозяйственная продукция · обычные выплаты розовых товаров $3/$1/$1',actionName:'Фермерская торговля',actionText:'Сразу после завершения и в начале года запас до 2 розовых товаров; любой игрок доставляет их обычному получателю розовых товаров по общему лимиту.',limits:'Только четыре района Richmond/Sunset. Запас ежегодно обновляется до 2, не накапливается и не хранится на строительных складах. Нет штрафа за остаток.'},
-  {prestige:2,income:1,id:'polytechnic_campus',researchAcquisitionSource:true,researchVisitorOwnerReward:1,types:['Жилое','Общественное'],risk:{earthquake:1,fire:0},name:'Политехнический кампус',type:'Жильё / Городская служба',open:3,materials:['Lumber','Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · при завершении стоимость земли +1 · научная программа: получение R01–R08 через основное действие',benefit:'Доход +$1/год · +1 к стоимости земли района при завершении',actionName:'Научная программа',actionText:'Завершённый кампус: 1 основное действие представителя, чтобы взять одну открытую карту R01–R08. Использование 1 раз на здание в год; чужой визит приносит владельцу +$1 из банка. Финансирование взятой карты — отдельное быстрое действие в собственную активацию.',limits:'У +1 / П 0. Земля +1 только при завершении (максимум 6). 4-й материал можно доставить отдельным завершающим рейсом без склада. Не заменяет полицейские, пожарные или медицинские службы.'},
+  {prestige:2,income:1,id:'polytechnic_campus',researchAcquisitionSource:true,researchVisitorOwnerReward:1,types:['Жилое','Общественное'],risk:{earthquake:1,fire:0},name:'Политехнический кампус',type:'Жильё / Городская служба',open:3,materials:['Lumber','Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · при завершении стоимость земли +1 · научная программа: получение R01–R09 через основное действие',benefit:'Доход +$1/год · +1 к стоимости земли района при завершении',actionName:'Научная программа',actionText:'Завершённый кампус: 1 основное действие представителя, чтобы взять одну открытую карту R01–R09. Использование 1 раз на здание в год; чужой визит приносит владельцу +$1 из банка. Финансирование взятой карты — отдельное быстрое действие в собственную активацию.',limits:'У +1 / П 0. Земля +1 только при завершении (максимум 6). 4-й материал можно доставить отдельным завершающим рейсом без склада. Не заменяет полицейские, пожарные или медицинские службы.'},
   {prestige:2,income:3,id:'residential_quarter',types:['Жилое'],risk:{earthquake:0,fire:1},name:'Жилой квартал',type:'Жилое',open:4,materials:['Lumber','Lumber','Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$3/год · малоэтажная квартальная застройка',benefit:'Доход +$3/год',actionName:'—',actionText:'Отдельного действия нет.',limits:'Последний материал можно доставить на стройку отдельным рейсом. При полном комплекте материалов строительство завершается без склада.'},
   {prestige:2,income:0,id:'grand_city_square',types:['Общественное'],risk:{earthquake:0,fire:0},name:'Большой городской сквер',type:'Городская служба',open:3,materials:['Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'При завершении: +2 к стоимости земли района (макс. 6). Доход 0.',benefit:'Стоимость земли района +2 при завершении',actionName:'—',actionText:'Отдельного действия нет.',limits:'Изменение стоимости земли применяется однократно при завершении, к своему району; максимум 6.'},
   {prestige:2,income:1,id:'hall_of_justice',types:['Бизнес','Общественное'],risk:{earthquake:1,fire:0},name:'Дворец правосудия',type:'Бизнес / Городская служба',open:5,materials:['Lumber','Masonry','Masonry','Steel'],landMin:3,requires:'Стоимость земли 3+',effect:'Доход +$1/год · регистрация собственности или реорганизация',benefit:'Доход +$1/год',actionName:'Судебные услуги (выберите одно)',actionText:'Право собственности ($1): отметьте своё готовое здание с П≤0; 1 VP после катастрофы даже при уничтожении. Реорганизация ($2): замените свой недострой, сбросив его карту, другим своим ещё не начатым проектом. Участок и нужные материалы остаются.',limits:'Земля 3+. При реорганизации лишние материалы теряются, требования нового проекта обязательны. '},
@@ -512,7 +512,7 @@ const E614_CARD_COPY=Object.freeze({
  [LIVERY_STABLE_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Въезд и выезд для всех перевозчиков $0. Доход $2.'},
  [FISHERY_PROJECT_ID]:{r:'Земля $0: Marina / North Beach',b:'Выпуск: до 2 розовых товаров в год. +$1 за проданный кубик.'},
  [FARM_PROJECT_ID]:{r:'Outer/Inner Sunset · Outer/Inner Richmond',b:'Выпуск: до 2 розовых товаров в год. +$1 за проданный кубик.'},
- polytechnic_campus:{b:'При завершении: земля +1.',a:'Основное: взять 1 открытую карту исследования (R01–R08).'},
+ polytechnic_campus:{b:'При завершении: земля +1.',a:'Основное: взять 1 открытую карту исследования (R01–R09).'},
  residential_quarter:{},
  grand_city_square:{b:'При завершении: земля района +2.'},
  hall_of_justice:{a:'Основное: $1 — зарегистрировать своё готовое здание с П ≤ 0 (1 VP даже при уничтожении в 1906); $2 — заменить свой недострой неначатым проектом, сохранив участок и подходящие материалы.'},
@@ -1252,6 +1252,22 @@ const RESEARCH_INSTANT_FUNDING_PREPARERS=Object.freeze({
       }
     }
     return {ok:true,landValueChanges:changes};
+  },
+  // R09 funds the survey AND remediation, not a recurrent tax or new
+  // protection marker. Evaluate the authoritative bounded counters once.
+  'fire-risk-remediation-once':(state,effect)=>{
+    if(!boundedRiskEnabled(state)||!Number.isInteger(effect.minimumCurrentFireRisk)||
+      effect.minimumCurrentFireRisk<1||effect.minimumCurrentFireRisk>10||effect.fireRiskDelta!==-1)
+      return {ok:false,reason:'research-effect-invalid'};
+    const changes=[];
+    try{
+      for(const district of DISTRICTS){
+        const {fire}=readDistrictRiskCounters(state,district.id);
+        if(fire>=effect.minimumCurrentFireRisk)
+          changes.push({districtId:district.id,from:fire,to:fire+effect.fireRiskDelta});
+      }
+    }catch{return {ok:false,reason:'research-effect-invalid'};}
+    return {ok:true,landValueChanges:[],fireRiskChanges:changes};
   }
 });
 function previewResearchInstantFundingEffect(state,card){
@@ -1292,7 +1308,7 @@ function previewResearchFunding(state,playerId,researchId,{office=false,sponsore
   const instant=previewResearchInstantFundingEffect(state,card);
   if(!instant.ok)return instant;
   return {ok:true,cost,reward:{...card.sponsorReward},
-    effectType:card.effect?.type||null,landValueChanges:instant.landValueChanges};
+    effectType:card.effect?.type||null,landValueChanges:instant.landValueChanges,fireRiskChanges:instant.fireRiskChanges||[]};
 }
 
 export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
@@ -1324,14 +1340,16 @@ function applyResearchFunding(state,playerId,researchId,preview,{rng=Math.random
   // Every affected district was checked before payment. The canonical land
   // setter preserves the same 0..6 bounds used by construction pricing.
   for(const change of preview.landValueChanges)setLandValue(state,change.districtId,change.to);
+  for(const change of preview.fireRiskChanges)applyRiskEffect(state,change.districtId,{fire:change.to-change.from});
   logEvent(state,player.name+' финансирует исследование «'+card.name+'»'+(office?' через финансовый отдел':'')+(sponsored?' за счёт спонсора (стоимость $'+card.fundingCost+')':' за $'+preview.cost)+
     ': +'+(card.sponsorReward?.vp||0)+' VP, +'+(card.sponsorReward?.influence||0)+
     ' шаг(а) Influence.'+(preview.landValueChanges.length
-      ?' Land Value изменён в '+preview.landValueChanges.length+' районах.':'') ,'good');
+      ?' Land Value изменён в '+preview.landValueChanges.length+' районах.':'') +
+    (card.effect?.type==='fire-risk-remediation-once'?' П снижена на 1: '+(preview.fireRiskChanges.map(c=>districtById(c.districtId).name+' '+c.from+'→'+c.to).join(', ')||'нет районов с П ≥ '+card.effect.minimumCurrentFireRisk)+'.':'') ,'good');
   return {ok:true,researchId,playerId,cost:preview.cost,
     vp:card.sponsorReward?.vp||0,influence,
     fundedRound:state.round,effectType:card.effect?.type||null,
-    landValueChanges:preview.landValueChanges};
+    landValueChanges:preview.landValueChanges,fireRiskChanges:preview.fireRiskChanges};
 }
 
 // Finance II/III: acquire and fund one currently open card atomically. No
@@ -1344,7 +1362,7 @@ function officeResearchPreview(state,playerId,researchId,level){
 export function officeResearchOptions(state,playerId,level){
   return RESEARCH_CARDS.flatMap(card=>{
     const preview=officeResearchPreview(state,playerId,card.id,level);if(!preview.ok)return [];
-    return [{id:card.id,name:card.name,cost:preview.cost,printedCost:card.fundingCost,reward:preview.reward,effectText:card.effectText}];
+    return [{id:card.id,name:card.name,cost:preview.cost,printedCost:card.fundingCost,reward:preview.reward,effectText:card.effectText,fireRiskChanges:preview.fireRiskChanges}];
   });
 }
 export function officeFundResearch(state,playerId,researchId,level,{rng=Math.random}={}){

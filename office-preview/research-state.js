@@ -1,13 +1,13 @@
 /**
- * SF1906 research state foundation (R01–R08).
+ * SF1906 research state foundation (registry-backed).
  *
  * One canonical record per research ID. This module owns migration and
  * selectors; acquisition, financing and global effects are implemented by
  * the shared game-core research transactions, not duplicated here.
  *
- * Future R09 is registered in research-cards.js, not hard-coded in this module.
+ * New cards are registered in research-cards.js, not hard-coded in this module.
  */
-import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
+import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=research23';
 
 export const RESEARCH_STATUSES=Object.freeze(['available','held','funded']);
 
