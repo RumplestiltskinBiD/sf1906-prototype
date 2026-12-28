@@ -1,6 +1,6 @@
 // Mobile presentation only. The same canonical controls and handlers remain
 // mounted in the DOM; selecting a sector changes visibility, never game state.
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,officeLevel,officeAvailableCards} from './office-state.mjs?v=research23';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,officeLevel,officeAvailableCards} from './office-state.mjs?v=resort25';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={...OFFICE_TYPE_LABELS,research:'Исслед.',partner:'Партнёр',goal:'Цель'};
