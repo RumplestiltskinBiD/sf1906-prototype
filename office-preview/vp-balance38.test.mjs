@@ -4,7 +4,7 @@ import * as G from './game-core.js';
 import {initialBotGame,seeded} from './bot.mjs';
 import {gameTileView,tileLayoutKind} from './physical-playtest-tile-adapter.js';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
-const TARGETS={hotel:5,luxury:4,factory:2,firehouse:2,police:2,clinic:2,school:1};
+const TARGETS={hotel:6,luxury:4,factory:2,firehouse:2,police:2,clinic:2,school:1};
 function fixture(){const s=initialBotGame(seeded(5));Object.assign(s,{phase:'development',view:'city',developmentPlayer:0,developmentComplete:false,activationMainActionUsed:false,newsCurrentIds:['E04'],newsH02Incident:null,round:3,projectMarketRefreshedRound:3,activeWorkerId:null,nextConstructionId:4,procurementRemaining:0});s.players.forEach(p=>{p.capital=30;p.portfolio=[];p.prestige=10});s.constructions=[];return s}
 function site(id,p,projectId,i,extra={}){return {id,playerId:p,projectId,districtId:'soma',plotSlot:E614_ORDINALS.soma[i],status:'complete',materialsDelivered:[...G.projectById(projectId).materials],warehouseInventory:[],startedRound:1,completedRound:1,...extra}}
 test('seven approved completion scores: cash, requirements, printed data and existing standard points',()=>{
@@ -16,7 +16,7 @@ test('seven approved completion scores: cash, requirements, printed data and exi
   assert.ok(r.ok,id+' '+JSON.stringify(r));assert.equal(r.prestige,vp);assert.equal(s.players[0].prestige,before+vp);
  }
  for(const p of G.STANDARD_PROJECTS)assert.equal(p.prestige,1);
- assert.equal(G.projectById('skyscraper').prestige,5);
+ assert.equal(G.projectById('skyscraper').prestige,6);
  assert.equal(G.projectById('press_tower').prestige,3);
  assert.equal(G.projectById('distillery').prestige,2);
 });
@@ -42,9 +42,9 @@ test('skyscraper: exact 3+3 deliveries require completed own local warehouse',()
  warehouse.playerId=0;warehouse.status='under-construction';assert.equal(G.validateDeliveryPlan(s,final).reason,'local-warehouse-required');
  warehouse.status='complete';warehouse.districtId='soma';assert.equal(G.validateDeliveryPlan(s,final).reason,'local-warehouse-required');
  warehouse.districtId=d;q=G.validateDeliveryPlan(s,final);assert.ok(q.ok,JSON.stringify(q));assert.ok(G.executeDelivery(s,plan(['Steel','Steel','Steel'])).ok);
- const completed=s.constructions.find(x=>x.id===c.id);assert.equal(completed.status,'complete');assert.equal(s.players[0].prestige,15);assert.equal(G.buildingIncome(s,0),7);assert.equal(s.constructions.length,2);
+ const completed=s.constructions.find(x=>x.id===c.id);assert.equal(completed.status,'complete');assert.equal(s.players[0].prestige,16);assert.equal(G.buildingIncome(s,0),7);assert.equal(s.constructions.length,2);
 });
 
 test('direct completion and warehouse completion share the mandatory local warehouse condition',()=>{
- for(const id of ['std_warehouse','warehouse']){const s=fixture(),c=site('C1',0,'skyscraper',0,{status:'under-construction'});s.constructions=[c];assert.equal(G.canCompleteConstruction(s,c.id).reason,'local-warehouse-required');assert.equal(G.completeConstruction(s,c).ok,false);const wh=site('WH',0,id,1);s.constructions.push(wh);assert.equal(G.canCompleteConstruction(s,c.id).warehouseUse,0);assert.equal(G.completeConstruction(s,c).prestige,5);}
+ for(const id of ['std_warehouse','warehouse']){const s=fixture(),c=site('C1',0,'skyscraper',0,{status:'under-construction'});s.constructions=[c];assert.equal(G.canCompleteConstruction(s,c.id).reason,'local-warehouse-required');assert.equal(G.completeConstruction(s,c).ok,false);const wh=site('WH',0,id,1);s.constructions.push(wh);assert.equal(G.canCompleteConstruction(s,c.id).warehouseUse,0);assert.equal(G.completeConstruction(s,c).prestige,6);}
 });
