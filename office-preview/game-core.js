@@ -1,11 +1,11 @@
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=unique31';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=strategy32';
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
-import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=unique31';
-import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=unique31';
+import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=strategy32';
+import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=strategy32';
 import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
 import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
-export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=unique31';
+export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=strategy32';
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
 export const PLAYER_KEYS = ['blue','red','green'];
