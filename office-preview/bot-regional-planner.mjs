@@ -1,6 +1,6 @@
 // Lookahead uses only public state and one's own cards. All candidate placements
 // are quotes on a detached state; the real engine still validates every action.
-import * as G from './game-core.js?v=fishery18';
+import * as G from './game-core.js?v=departments20';
 export const REGIONAL_GOAL_IDS=Object.freeze(['C01','C05',G.COASTAL_GOAL_ID]);
 const zones={C01:G.FARM_DISTRICTS,C05:['missionbay'],[G.COASTAL_GOAL_ID]:G.COASTAL_GOAL_DISTRICTS};
 const standards=['std_fire','std_clinic','std_police'];

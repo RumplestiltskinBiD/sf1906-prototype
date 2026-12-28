@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=fishery18';
+import * as G from './game-core.js?v=departments20';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
 import {regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs';
 function fixture(){const s=initialBotGame(seeded(201));s.phase='declare';s.round=1;s.players[0].capital=20;s.players[0].debugIncomeAdjustment=2;s.players[0].portfolio=['fishery','tenement'];s.constructions=[];return s}

@@ -1,4 +1,4 @@
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=4';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=departments20';
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
 import {createResearchState,ensureResearchState,researchCardState} from './research-state.js';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js';
@@ -1264,14 +1264,17 @@ function previewResearchInstantFundingEffect(state,card){
  * expose this transaction to real players.
  */
 export function researchFundingPreview(state,playerId,researchId){
+  return previewResearchFunding(state,playerId,researchId);
+}
+function previewResearchFunding(state,playerId,researchId,{office=false,sponsored=false}={}){
   const card=researchCardById(researchId);
   if(!card)return {ok:false,reason:'research-not-found'};
   const player=state.players?.[playerId];
   if(!player)return {ok:false,reason:'invalid-player'};
   const entry=researchCardState(state,researchId);
   if(entry?.status==='funded')return {ok:false,reason:'already-funded'};
-  if(entry?.status!=='held'||entry.holderId!==playerId)
-    return {ok:false,reason:'not-research-holder'};
+  if(office?entry?.status!=='available':entry?.status!=='held'||entry.holderId!==playerId)
+    return {ok:false,reason:office?'research-unavailable':'not-research-holder'};
   if(!canUseFreeAction(state,playerId))return {ok:false,reason:'free-action-unavailable'};
   const requirement=card.requirement?.completedCitywide;
   if(requirement){
@@ -1282,22 +1285,26 @@ export function researchFundingPreview(state,playerId,researchId){
     if(count<requirement.count)return {ok:false,reason:'research-prerequisite',
       serviceFamily:requirement.serviceFamily,required:requirement.count,completed:count};
   }
-  if(player.capital<card.fundingCost)return {ok:false,reason:'capital',
-    cost:card.fundingCost,available:player.capital};
+  const cost=sponsored?0:card.fundingCost;
+  if(player.capital<cost)return {ok:false,reason:'capital',
+    cost,available:player.capital};
   const instant=previewResearchInstantFundingEffect(state,card);
   if(!instant.ok)return instant;
-  return {ok:true,cost:card.fundingCost,reward:{...card.sponsorReward},
+  return {ok:true,cost,reward:{...card.sponsorReward},
     effectType:card.effect?.type||null,landValueChanges:instant.landValueChanges};
 }
 
 export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
   const preview=researchFundingPreview(state,playerId,researchId);
   if(!preview.ok)return preview;
+  return applyResearchFunding(state,playerId,researchId,preview,{rng});
+}
+function applyResearchFunding(state,playerId,researchId,preview,{rng=Math.random,office=false,sponsored=false}={}){
   // Prepare R05 before charging; other research never touches supply RNG.
   const player=state.players[playerId],card=researchCardById(researchId);
   const forecast=card.effect?.type==='reveal-next-year-logistics-supply'&&state.round<MAX_ROUNDS
     ?{round:state.round+1,supply:generateLogisticsSupply({rng})}:null;
-  player.capital-=card.fundingCost;
+  player.capital-=preview.cost;
   player.prestige+=(card.sponsorReward?.vp||0);
   const influence=moveInfluence(state,playerId,card.sponsorReward?.influence||0);
   ensureResearchState(state);
@@ -1316,14 +1323,33 @@ export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
   // Every affected district was checked before payment. The canonical land
   // setter preserves the same 0..6 bounds used by construction pricing.
   for(const change of preview.landValueChanges)setLandValue(state,change.districtId,change.to);
-  logEvent(state,player.name+' финансирует исследование «'+card.name+'» за $'+card.fundingCost+
+  logEvent(state,player.name+' финансирует исследование «'+card.name+'»'+(office?' через финансовый отдел':'')+(sponsored?' за счёт спонсора (стоимость $'+card.fundingCost+')':' за $'+preview.cost)+
     ': +'+(card.sponsorReward?.vp||0)+' VP, +'+(card.sponsorReward?.influence||0)+
     ' шаг(а) Influence.'+(preview.landValueChanges.length
       ?' Land Value изменён в '+preview.landValueChanges.length+' районах.':'') ,'good');
-  return {ok:true,researchId,playerId,cost:card.fundingCost,
+  return {ok:true,researchId,playerId,cost:preview.cost,
     vp:card.sponsorReward?.vp||0,influence,
     fundedRound:state.round,effectType:card.effect?.type||null,
     landValueChanges:preview.landValueChanges};
+}
+
+// Finance II/III: acquire and fund one currently open card atomically. No
+// representative, no intermediary capital grant and no bypass of prerequisites.
+function officeResearchPreview(state,playerId,researchId,level){
+  if(![2,3].includes(level)||!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'finance',level))
+    return {ok:false,reason:'office-leader-unavailable'};
+  return previewResearchFunding(state,playerId,researchId,{office:true,sponsored:level===3});
+}
+export function officeResearchOptions(state,playerId,level){
+  return RESEARCH_CARDS.flatMap(card=>{
+    const preview=officeResearchPreview(state,playerId,card.id,level);if(!preview.ok)return [];
+    return [{id:card.id,name:card.name,cost:preview.cost,printedCost:card.fundingCost,reward:preview.reward,effectText:card.effectText}];
+  });
+}
+export function officeFundResearch(state,playerId,researchId,level,{rng=Math.random}={}){
+  const preview=officeResearchPreview(state,playerId,researchId,level);if(!preview.ok)return preview;
+  if(!spendOfficeLeader(state,playerId,'finance',level))return {ok:false,reason:'office-leader-unavailable'};
+  return applyResearchFunding(state,playerId,researchId,preview,{rng,office:true,sponsored:level===3});
 }
 
 // Successful representative visit, not merely entering a district or
@@ -1859,6 +1885,9 @@ export function cityGoalAdvanceOptions(state,playerId){
 export function claimCityGoal(state,slot,{takeAdvance=false}={}){
   if(state.phase!=='declare')return {ok:false,reason:'wrong-phase'};
   const pid=currentDeclarer(state);if(pid==null)return {ok:false,reason:'no-declarer'};
+  return takeCityGoalForPlayer(state,pid,slot,{takeAdvance});
+}
+function takeCityGoalForPlayer(state,pid,slot,{takeAdvance=false,office=false}={}){
   const player=state.players[pid];
   if(player.goalTakenRound===state.round)return {ok:false,reason:'already-taken'};
   const card=state.goalMarket?.[slot];if(!card)return {ok:false,reason:'empty-slot'};
@@ -1879,44 +1908,85 @@ export function claimCityGoal(state,slot,{takeAdvance=false}={}){
   if(amount)player.capital+=amount;
   player.goalTakenRound=state.round;
   state.goalMarket[slot]=null;
-  state.goalSessionClaims=state.goalSessionClaims||[];
-  state.goalSessionClaims.push({playerId:pid,uid:card.uid,id:card.id});
+  if(!office){
+    state.goalSessionClaims=state.goalSessionClaims||[];
+    state.goalSessionClaims.push({playerId:pid,uid:card.uid,id:card.id});
+  }
   logEvent(state,`${player.name} принимает городскую цель «${goal.name}»`+
     (amount?` и получает аванс $${amount} по R06`:'')+
-    '. Отчёт возможен только в следующей City Hall Session.','accent');
+    (office?' через секретариат.':'. Отчёт возможен только в следующей City Hall Session.'),'accent');
   return {ok:true,playerId:pid,goalId:card.id,advanceAmount:amount};
 }
 
+function reportOneCityGoal(state,player,entry,{early=false}={}){
+  if(entry?.status!=='active'||(!early&&entry.acquiredRound>=state.round))return null;
+  const goal=cityGoalById(entry.id),evaluation=cityGoalEvaluation(state,player.id,entry);
+  if(!goal||!evaluation.complete)return null;
+  const advance=cityGoalAdvanceForEntry(entry);
+  const withheld=advance?advance.successReduction:0;
+  const paid=Math.max(0,(goal.reward.capital||0)-withheld);
+  player.capital+=paid;
+  player.prestige=(player.prestige||0)+(goal.reward.prestige||0);
+  let influenceMove=null;
+  if(goal.reward.influence)influenceMove=moveInfluence(state,player.id,goal.reward.influence);
+  entry.status='completed';entry.reportedRound=state.round;entry.matchedConstructionIds=evaluation.constructionIds;
+  // Duplicate prototype goals pay normally, but grant only one document per distinct goal.
+  grantOfficeCard(state,player.id,{id:'goal:'+entry.id,types:['goal'],name:goal.name});
+  // Clear legacy metadata after reporting; old buildings are ordinary valid matches.
+  delete entry.retroactiveCount;
+  delete entry.preExistingConstructionIds;
+  logEvent(state,`${player.name} отчитывает цель «${goal.name}»${early?' досрочно через секретариат':''}: +$${paid}`+
+    (advance?` (аванс $${entry.advanceAmount} получен ранее)`:'')+
+    `, +${goal.reward.prestige} VP${goal.reward.influence?`, +${goal.reward.influence} Influence`:''}.`,'good');
+  return {playerId:player.id,goalId:goal.id,capital:paid,prestige:goal.reward.prestige,
+    influence:goal.reward.influence||0,influenceMove,
+    advanceAmount:advance?entry.advanceAmount:0,withheld};
+}
 export function reportCompletedCityGoals(state){
   const reports=[];
-  for(const player of state.players){
-    for(const entry of player.goals||[]){
-      if(entry.status!=='active'||entry.acquiredRound>=state.round)continue;
-      const goal=cityGoalById(entry.id),evaluation=cityGoalEvaluation(state,player.id,entry);
-      if(!goal||!evaluation.complete)continue;
-      const advance=cityGoalAdvanceForEntry(entry);
-      const withheld=advance?advance.successReduction:0;
-      const paid=Math.max(0,(goal.reward.capital||0)-withheld);
-      player.capital+=paid;
-      player.prestige=(player.prestige||0)+(goal.reward.prestige||0);
-      let influenceMove=null;
-      if(goal.reward.influence)influenceMove=moveInfluence(state,player.id,goal.reward.influence);
-      entry.status='completed';entry.reportedRound=state.round;entry.matchedConstructionIds=evaluation.constructionIds;
-      // Duplicate prototype goals pay normally, but grant only one document per distinct goal.
-      grantOfficeCard(state,player.id,{id:'goal:'+entry.id,types:['goal'],name:goal.name});
-      // Clear legacy metadata after reporting; old buildings are ordinary valid matches.
-      delete entry.retroactiveCount;
-      delete entry.preExistingConstructionIds;
-      logEvent(state,`${player.name} отчитывает цель «${goal.name}»: +$${paid}`+
-        (advance?` (аванс $${entry.advanceAmount} получен ранее)`:'')+
-        `, +${goal.reward.prestige} VP${goal.reward.influence?`, +${goal.reward.influence} Influence`:''}.`,'good');
-      reports.push({playerId:player.id,goalId:goal.id,capital:paid,prestige:goal.reward.prestige,
-        influence:goal.reward.influence||0,influenceMove,
-        advanceAmount:advance?entry.advanceAmount:0,withheld});
-    }
+  for(const player of state.players)for(const entry of player.goals||[]){
+    const report=reportOneCityGoal(state,player,entry);if(report)reports.push(report);
   }
   state.lastGoalReports=reports;
   return reports;
+}
+// Secretariat II settles the exact selected active completed promise;
+// ordinary reward, R06 withholding and unique office document are shared.
+export function officeGoalReportOptions(state,playerId){
+  if(!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'secretariat',2))return [];
+  return (state.players[playerId].goals||[]).flatMap(entry=>{
+    if(entry.status!=='active'||!cityGoalEvaluation(state,playerId,entry).complete)return [];
+    const goal=cityGoalById(entry.id),advance=cityGoalAdvanceForEntry(entry);
+    return [{uid:entry.uid,id:entry.id,name:goal.name,capital:Math.max(0,goal.reward.capital-(advance?advance.successReduction:0)),prestige:goal.reward.prestige,influence:goal.reward.influence||0}];
+  });
+}
+export function officeReportGoal(state,playerId,uid){
+  if(!officeGoalReportOptions(state,playerId).some(x=>x.uid===uid))return {ok:false,reason:'office-goal-report'};
+  const player=state.players[playerId],entry=player.goals.find(x=>x.uid===uid&&x.status==='active');
+  if(!spendOfficeLeader(state,playerId,'secretariat',2))return {ok:false,reason:'office-leader-unavailable'};
+  return {ok:true,report:reportOneCityGoal(state,player,entry,{early:true})};
+}
+export function officeGoalClaimOptions(state,playerId){
+  if(!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'secretariat',3)||state.players[playerId].goalTakenRound===state.round)return [];
+  return (state.goalMarket||[]).flatMap((card,slot)=>{
+    if(!card)return [];
+    const goal=cityGoalById(card.id);if(!goal)return [];
+    const ev=cityGoalEvaluation(state,playerId,card.id);
+    return [{uid:card.uid,id:card.id,slot,name:goal.name,requirement:goal.requirement,reward:{...goal.reward},failPrestige:goal.failPrestige,complete:ev.complete,progress:ev.progress,target:cityGoalTarget(goal.id)}];
+  });
+}
+export function officeClaimGoal(state,playerId,uid,{reportNow=true,rng=Math.random}={}){
+  const option=officeGoalClaimOptions(state,playerId).find(x=>x.uid===uid);
+  if(!option)return {ok:false,reason:'office-goal-claim'};
+  // No R06 advance outside City Hall. The same annual limit still applies.
+  if(!spendOfficeLeader(state,playerId,'secretariat',3))return {ok:false,reason:'office-leader-unavailable'};
+  const r=takeCityGoalForPlayer(state,playerId,option.slot,{office:true});if(!r.ok)return r;
+  const player=state.players[playerId],entry=player.goals.find(x=>x.uid===uid);
+  const report=reportNow&&option.complete?reportOneCityGoal(state,player,entry,{early:true}):null;
+  // Only replenish the taken slot, not the entire market or City Hall history.
+  const present=new Set(state.goalMarket.filter(Boolean).map(card=>card.id));
+  state.goalMarket[option.slot]=drawGoalCard(state,rng,present);
+  return {...r,report};
 }
 
 function drawGoalCard(state,rng=Math.random,excludeIds=new Set()){

@@ -1,8 +1,8 @@
 // Shared approved goal-card face. Presentation only: claims and evaluation belong to game-core.
 
 import {E614} from './physical-playtest-e614-data.js';
-import {COASTAL_GOAL_DISTRICTS,DISTRICTS} from './game-core.js?v=fishery18';
-import {renderTileIcon} from './physical-tile-icons.js?v=fishery18';
+import {COASTAL_GOAL_DISTRICTS,DISTRICTS} from './game-core.js?v=departments20';
+import {renderTileIcon} from './physical-tile-icons.js?v=departments20';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 export const GOAL_CARD_PRESENTATION={
  C06:{ids:COASTAL_GOAL_DISTRICTS,stat:'3/4',headline:'3 разных района',rule:'По одному своему готовому зданию в любых трёх: Outer Richmond, Outer Sunset, Marina, Financial District.'},
