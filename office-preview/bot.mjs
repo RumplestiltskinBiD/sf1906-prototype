@@ -1,3 +1,4 @@
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=research23';
 import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=research23';
 import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=research23';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=research23';
@@ -97,7 +98,7 @@ function chooseGoal(s,p){
     if(first.some(a=>sites.some(b=>a.cardIndex!==b.cardIndex&&a.districtId!==b.districtId&&G.cityGoalEvaluation(withSites(base,[a,b]),p,g.id).complete)))score=4+goal.reward.prestige;
    }
   }
-  if(score>=0&&(!best||score>best.score))best={i,score,complete:evaluation.complete};
+  if(score>=0){score+=influenceGain(s,p,goal.reward.influence??0)*(evaluation.complete?1:.6);if(!best||score>best.score)best={i,score,complete:evaluation.complete};}
  }
  return best;
 }
@@ -147,11 +148,30 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false){
   const plan={playerId:p,haulerId:hauler.id,source:first.source,cargo:a,route:path,drops:[{kind:'construction',id:c.id,routeIndex:path.length-1,materials:cargo}]};
   if(second)plan.pickups=[{source:second.source,cargo:b,routeIndex:mid.length-1}];
   const finishes=cargo.length===need.length;
-  consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0));
+  consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0));
  }
  for(const c of own(s,p).filter(c=>c.status==='under-construction')){
   const need=missing(c);for(const a of sources){buildPlan(c,need,a);for(const b of sources){if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;buildPlan(c,need,a,b)}}
  }
+  // E03: compete for the actual two-material relief contract, using ordinary
+  // validated freight and visible source inventories; no extra delivery.
+  if(targetId===null&&G.e03AidPreview(s).active&&!G.e03AidPreview(s).claims.some(c=>c.playerId===p)){
+   for(const t of G.e03AidPreview(s).tokens.filter(t=>!t.claimed)){
+    for(const a of sources)for(const m of new Set(a.info.inventory.filter(x=>G.E03_AID_MATERIALS.includes(x)))){
+     const routeA=freightRoute(s,a.info.districtId,t.districtId);
+     for(const n of new Set(a.info.inventory.filter(x=>G.E03_AID_MATERIALS.includes(x)&&x!==m))){
+      if(routeA)consider({playerId:p,haulerId:hauler.id,source:a.source,cargo:[m,n],route:routeA,drops:[{kind:'e03-aid',id:t.districtId,routeIndex:routeA.length-1,materials:[m,n]}]},13+5+influenceGain(s,p,1),'aid');
+     }
+     for(const b of sources){
+      if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;
+      const mid=freightRoute(s,a.info.districtId,b.info.districtId),tail=mid&&freightRoute(s,b.info.districtId,t.districtId);
+      if(!mid||!tail)continue;const path=[...mid,...tail.slice(1)];
+      for(const n of new Set(b.info.inventory.filter(x=>G.E03_AID_MATERIALS.includes(x)&&x!==m)))
+       consider({playerId:p,haulerId:hauler.id,source:a.source,cargo:[m],route:path,pickups:[{source:b.source,cargo:[n],routeIndex:mid.length-1}],drops:[{kind:'e03-aid',id:t.districtId,routeIndex:path.length-1,materials:[m,n]}]},13+5+influenceGain(s,p,1),'aid');
+     }
+    }
+   }
+  }
  const buyers=completed(s).filter(x=>G.goodsBuyerRemaining(s,x)>0);
  for(const c of G.completedPinkProducers(s)){
   const source={kind:'goods',id:c.id},info=G.deliverySourceInfo(s,p,source);
@@ -224,7 +244,7 @@ function chooseMain(s,p,style,planner=null){
    if(c.projectId==='ad_agency'&&player.capital>=2&&s.round<6)consider(worker.id,2*(6-s.round)-2,'useAdvertisingAgency',[p,c.id]);
    if(c.projectId==='bank'&&player.capital<5&&player.loans.length<G.MAX_ACTIVE_LOANS)consider(worker.id,8,'takeBankLoan',[p,c.id]);
    if(c.projectId==='commission_house'&&player.capital<7&&player.portfolio.length)consider(worker.id,6,'useCommissionHouse',[p,c.id,player.portfolio.map(id=>projectValue(s,id,style)).indexOf(Math.min(...player.portfolio.map(id=>projectValue(s,id,style))))]);
-   if(c.projectId==='club'&&player.capital>=3&&s.round<6){const lead=Math.max(...s.players.filter(x=>x.id!==p).map(x=>x.influence));if(player.influence<=lead)consider(worker.id,player.influence>=lead-1?3:.5,'useSocialClub',[p,c.id]);}
+   if(c.projectId==='club'&&player.capital>=1&&s.round<6){const value=influenceGain(s,p,1)+cashValue(s,p,-1);if(value>0)consider(worker.id,value,'useSocialClub',[p,c.id]);}
    if(planner&&c.projectId==='firehouse'){
     for(const target of G.firehouseUpgradeCandidates(probe,p,c.id)){
      const tmp=structuredClone(probe),r=G.useFirehouseAction(tmp,p,c.id,'upgrade',target.id);
@@ -242,10 +262,10 @@ function chooseMain(s,p,style,planner=null){
    if(!G.researchIsOpen(s,card.id)||player.capital<card.fundingCost+(s.round<5?5:0))continue;
    const req=card.requirement?.completedCitywide;
    if(req&&completed(s).filter(c=>req.projectIds?.includes(c.projectId)).length<req.count)continue;
-   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+(s.round<6?card.sponsorReward.influence*.7:0)+(planner?card.id==='R02'&&s.round<6?5:card.id==='R03'?6:0:0)+researchSafetyValue(s,p,card,planner);
+   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+influenceGain(s,p,card.sponsorReward.influence??0)+(planner?card.id==='R02'&&s.round<6?5:card.id==='R03'?6:0:0)+researchSafetyValue(s,p,card,planner);
    consider(worker.id,score,'acquireResearch',[p,card.id,{kind:'civic'}]);
   }
-  if(G.e06ReliefOptions(probe,p).honest)consider(worker.id,style==='builder'?5:1,'chooseE06Relief',[p,'honest']);
+  for(const event of newspaperMainCandidates(probe,p))consider(worker.id,event.score,event.method,event.args);
   // Move toward affordable materials and buildable cheap land rather than idling.
   for(const d of districts.filter(d=>d!==worker.districtId)){
    const land=s.districts[d]?.landValue??9;
@@ -313,14 +333,14 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  const act=(p,method,...args)=>{if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};const result=G[method](s,...args);return {...result,method,playerId:p};};
  const global=(method,...args)=>advanceShared?{...G[method](s,...args),method}:{ok:false,waiting:'shared',method};
  if(s.finished)return {ok:true,finished:true};
- const bakery=G.currentBakeryReward(s);if(bakery)return act(bakery.playerId,'resolveBakeryReward',bakery.id,'cash');
- let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return act(x.playerId,'chooseF04Notice',x.playerId,x.candidateIds[0]);
+ const bakery=G.currentBakeryReward(s);if(bakery)return act(bakery.playerId,'resolveBakeryReward',bakery.id,bakeryChoice(s,bakery.playerId));
+ let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return act(x.playerId,'chooseF04Notice',x.playerId,chooseF04Target(s,x.playerId,x.candidateIds));
  x=G.currentReinforcementChoice(s);if(x){const c=s.constructions.find(c=>c.id===(x.id??x.constructionId));return act(c?.playerId,'resolveReinforcementChoice',c?.id,!!(prepared(c?.playerId)&&shouldReinforce(s,c.playerId,c)))}
  x=G.currentBreadProductionChoice(s);if(x)return act(x.playerId,'chooseBreadProduction',x.id,2);
  x=G.currentSailorRecruitment(s);if(x)return act(x.playerId,'resolveSailorRecruitment',x.id,'lawful');
  x=G.currentWorkforceLink(s);if(x)return act(x.playerId,'resolveWorkforceLink',x.id,G.availableWorkforceTargets(s,x.playerId,x.districtId,x.id)[0]?.id);
- x=G.currentPressCampaign(s);if(x)return act(x.playerId,'resolvePressCampaign',x.id,'cash');
- x=G.currentE01PendingContract(s);if(x)return act(x.playerId,'chooseE01Contract',x.playerId,'cash');
+ x=G.currentPressCampaign(s);if(x)return act(x.playerId,'resolvePressCampaign',x.id,pressChoice(s,x.playerId));
+ x=G.currentE01PendingContract(s);if(x)return act(x.playerId,'chooseE01Contract',x.playerId,e01Choice(s,x.playerId));
  if(s.phase==='draft'){
   const p=G.currentDraftPlayer(s);if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};
   if(!s.draftRevealed)return act(p,'revealStarterDraft');
@@ -330,7 +350,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   return act(p,'confirmStarterDraft');
  }
  if(s.phase==='declare'){
-  const offer=G.c03OfferPlayer(s);if(offer!=null)return act(offer,'declineC03Offer',offer);
+  const offer=G.c03OfferPlayer(s);if(offer!=null){if(!allowed.has(offer))return {ok:false,waiting:'human',playerId:offer};return act(offer,c03Choice(s,offer),offer);}
   const p=G.currentDeclarer(s);if(p==null)return global('beginBidding');
   if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};
   const player=s.players[p];
@@ -345,7 +365,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  if(s.phase==='ready')return global('resolveTenders',{rng});
  if(s.phase==='upkeep'){const p=s.yearTransition.playerId,c=G.unfinishedConstructions(s,p)[0];return act(p,'closeConstructionForUpkeep',p,c.id,{rng});}
  if(s.phase==='crime-assessment'){
-  const q=G.currentAnnualCrimeAssessment(s);const pay=q.cash?'cash':q.influence?'influence':q.mixed?'mixed':'arrest';return act(q.playerId,'resolveAnnualCrimeAssessment',q.playerId,pay,q.unjailed[0],{rng});
+  const q=G.currentAnnualCrimeAssessment(s);const pay=crimePayment(s,q.playerId,q);return act(q.playerId,'resolveAnnualCrimeAssessment',q.playerId,pay,q.unjailed[0],{rng});
  }
  if(s.phase!=='development')return {ok:false,reason:'unknown-phase',phase:s.phase};
  if(s.developmentComplete)return global('cleanupMarket',{rng});
@@ -353,6 +373,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  // First-pass office policy, no synthetic partners and no hidden project info.
  const player=s.players[p],office=player.office,planner=plannerFor(p);
  const officeResult=(result,method)=>({...result,method,playerId:p});
+ const newsFree=newspaperFreeCandidate(s,p);if(newsFree)return act(p,newsFree.method,...newsFree.args);
  if(office&&G.canUseFreeAction(s,p)){
   const order=style(p)==='builder'?['architecture','dispatch','secretariat','finance']:['dispatch','architecture','finance','secretariat'];
   for(const id of order){
@@ -379,7 +400,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   if(eligibleGoal&&s.round<6&&(player.capital<15||G.developmentSlotsRemaining(s,p)<=1))return officeResult(G.officeReportGoal(s,p,eligibleGoal.uid),'officeReportGoal');
   const financeLevel=officeLevel(s,p,'finance');
   if(financeLevel>=2){
-   const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(b.reward.vp*2+b.reward.influence-b.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===b.id),planner))-(a.reward.vp*2+a.reward.influence-a.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===a.id),planner)));
+   const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(b.reward.vp*2+influenceGain(s,p,b.reward.influence??0)-b.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===b.id),planner))-(a.reward.vp*2+influenceGain(s,p,a.reward.influence??0)-a.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===a.id),planner)));
    if(choices.length&&(financeLevel===3||G.developmentSlotsRemaining(s,p)<=1||s.round>=5||!player.portfolio.length))return officeResult(G.officeFundResearch(s,p,choices[0].id,financeLevel,{rng}),'officeFundResearch');
   }
   if(officeLeaderReady(s,p,'finance',1)&&player.capital<8)return officeResult(officeInvestor(s,p),'officeInvestor');
@@ -395,16 +416,16 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   if(G.developmentSlotsRemaining(s,p)<=1){
    if(eligibleGoal)return officeResult(G.officeReportGoal(s,p,eligibleGoal.uid),'officeReportGoal');
    if(claimable.length&&s.round<6){const plan=chooseGoal(s,p),c=claimable.find(g=>g.slot===plan?.i);if(c&&plan.score>0)return officeResult(G.officeClaimGoal(s,p,c.uid,{rng}),'officeClaimGoal');}
+   if(officeLeaderReady(s,p,'secretariat',1)&&s.round<6&&influenceGain(s,p,1)>(officeLeaderReady(s,p,'finance',1)?cashValue(s,p,2):0.25))return officeResult(officePublicRelations(s,p),'officePublicRelations');
    if(officeLeaderReady(s,p,'finance',1)&&s.round<6)return officeResult(officeInvestor(s,p),'officeInvestor');
-   if(officeLeaderReady(s,p,'secretariat',1)&&s.round<6)return officeResult(officePublicRelations(s,p),'officePublicRelations');
   }
  }
- for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round))if(G.bakeryFuelSources(s,p,c.id).length)return act(p,'activateBakery',p,c.id,'cash');
+ for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round))if(G.bakeryFuelSources(s,p,c.id).length)return act(p,'activateBakery',p,c.id,bakeryChoice(s,p));
  for(const id of Object.keys(s.research)){const preview=G.researchFundingPreview(s,p,id);if(preview.ok&&s.players[p].capital>=preview.cost+(s.round<5?4:0))return act(p,'fundResearch',p,id,{rng})}
  if(!s.activationMainActionUsed&&G.availableWorkers(s,p).length){
   const existingTrip=bestDelivery(s,p);
   const candidate=chooseMain(s,p,style(p),planner);
-  if(existingTrip&&candidate?.method!=='useShoppingProcurement'&&existingTrip.plan.drops.some(d=>d.kind==='construction'||d.kind==='goods-sale'||d.kind==='bakery'))return act(p,'executeDelivery',existingTrip.plan);
+  if(existingTrip&&candidate?.method!=='useShoppingProcurement'&&existingTrip.plan.drops.some(d=>d.kind==='construction'||d.kind==='goods-sale'||d.kind==='bakery'||d.kind==='e03-aid'))return act(p,'executeDelivery',existingTrip.plan);
   if(!candidate)return {ok:false,reason:'no-legal-main-candidate',playerId:p};
   if(officeLeaderReady(s,p,'dispatch',1)){
    const transit=planBotDispatchTransit(s,p,style(p),planner,candidate);
