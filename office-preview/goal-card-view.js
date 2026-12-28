@@ -12,7 +12,7 @@ export const GOAL_CARD_PRESENTATION={
  C03:{ids:DISTRICTS.filter(d=>d.port||d.rail).map(d=>d.id),stat:'2',headline:'В одном районе',types:['Промышленное','Торговое'],rule:'Два своих здания в одном выделенном районе с портом или ж/д: промышленное и торговое.'},
  C04:{ids:null,stat:'2',headline:'Разные службы',types:['Общественное'],rule:'Два своих завершённых общественных здания разных типов в двух разных районах. Любые районы.'},
  C05:{ids:['missionbay'],stat:'3',headline:'В одном районе',rule:'Три своих готовых здания в Mission Bay, минимум две разные категории.'},
- ...Object.fromEntries(DISTRICT_GOAL_SPECS.map(g=>[g.id,{ids:districtGoalEligibleDistricts(g),stat:g.distinctDistricts?g.count+'/'+districtGoalEligibleDistricts(g).length:String(g.count),headline:g.distinctDistricts?'В разных районах':g.type==='Промышленное'?'Промышленные здания':g.type==='Торговое'?'Торговые здания':'В одном районе',types:g.type?[g.type]:undefined,landmarkId:g.landmarkId,rule:cityGoalById(g.id).requirement+'.'}]))
+ ...Object.fromEntries(DISTRICT_GOAL_SPECS.map(g=>[g.id,{ids:districtGoalEligibleDistricts(g),stat:g.distinctDistricts?g.count+'/'+districtGoalEligibleDistricts(g).length:String(g.count),headline:g.distinctDistricts?'В разных районах':g.type==='Промышленное'?'Промышленные здания':g.type==='Торговое'?'Торговые здания':'В одном районе',types:g.requiredTypes??(g.type?[g.type]:undefined),landmarkId:g.landmarkId,rule:cityGoalById(g.id).requirement+'.'}]))
 };
 const NS='http://www.w3.org/2000/svg',el=(name,attrs={})=>{const n=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n};
 function miniMap(ids,landmarkId=null){
