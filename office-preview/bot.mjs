@@ -1,11 +1,11 @@
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=mixed29';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=mixed29';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=mixed29';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=mixed29';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=north30';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=north30';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=north30';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=north30';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=mixed29';
-import {RESEARCH_CARDS} from './research-cards.js?v=mixed29';
+import * as G from './game-core.js?v=north30';
+import {RESEARCH_CARDS} from './research-cards.js?v=north30';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);

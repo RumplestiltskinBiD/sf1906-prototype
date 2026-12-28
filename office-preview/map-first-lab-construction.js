@@ -1,7 +1,7 @@
 // Isolated map-first construction draft. Only the canonical engine starts a building.
-import {STANDARD_PROJECTS,projectById,playerWorkers,activeWorker,selectWorker,constructionEligibility,beginConstruction,isStandardProject} from './game-core.js?v=mixed29';
+import {STANDARD_PROJECTS,projectById,playerWorkers,activeWorker,selectWorker,constructionEligibility,beginConstruction,isStandardProject} from './game-core.js?v=north30';
 import {PLOTS,plotByOrdinal} from './physical-playtest-e614-map.js';
-import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=mixed29';
+import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=north30';
 const node=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!=null)a.textContent=text;return a;};
 const button=(text,fn,{id='',cls='',disabled=false,attrs={}}={})=>{const b=node('button',cls,text);b.type='button';b.disabled=disabled;if(id)b.id=id;for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener('click',fn);return b;};
 const live=c=>!['abandoned','redeveloped'].includes(c.status);
