@@ -12,8 +12,8 @@ header{padding:16px 22px;border-bottom:1px solid #344456;background:#111e2c}
 h1{font-size:19px;margin:0 0 4px}
 header p{margin:0;color:#bdcad5;font-size:13px}
 a{color:#95d7e8}
-.workspace{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:calc(100vh - 80px)}
-aside{padding:16px 16px 32px;border-right:1px solid #344456;overflow-y:auto;max-height:calc(100vh - 80px)}
+.workspace{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:calc(100vh - 128px)}
+aside{padding:16px 16px 32px;border-right:1px solid #344456;overflow-y:auto;max-height:calc(100vh - 128px)}
 section{margin-bottom:18px}
 h2{font-size:15px;margin:0 0 9px;color:#fafafa}
 small,.sub{font-size:12px;color:#b7c6d2}
@@ -116,8 +116,12 @@ button.danger{background:#51313c}
 #nodeLayer text{font-weight:700;fill:#42351f;text-anchor:middle;pointer-events:none}
 </style>
 <link rel="stylesheet" href="./physical-tile.css">
+<link rel="stylesheet" href="./lab-navigation.css?v=1">
+<script type="module" src="./lab-navigation.js?v=1"></script>
 </head>
 <body>
+<nav class="lab-nav" data-lab-navigation data-current="map" aria-label="Лаборатории Эпицентра"></nav>
+
 <header>
 <h1>San Francisco 1906 · лаборатория физических строительных мест</h1>
 <p>Отдельный редактор. Оригинальная карта V8 и редактируемая схема районов. На основную игру и её сохранения не влияет.</p>

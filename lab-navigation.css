@@ -1,0 +1,44 @@
+/* Namespaced so the lab's own header, controls, SVG and print styles are unchanged. */
+.lab-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #19272b;
+  border-bottom: 1px solid #495a5b;
+  color: #f7f3e8;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  padding: 6px 12px;
+}
+.lab-nav-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.lab-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #e6ebe7;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lab-nav a:hover { background: #2c4144; color: white; }
+.lab-nav a[aria-current="page"] {
+  background: #e9e1cb;
+  color: #1d2b2d;
+  border-color: #e9e1cb;
+}
+.lab-nav a:focus-visible { outline: 2px solid #73d6dc; outline-offset: 2px; }
+@media (max-width: 560px) {
+  .lab-nav { padding: 5px 6px; font-size: 12px; }
+  .lab-nav-inner { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
+  .lab-nav a { min-height: 36px; padding: 5px 3px; white-space: normal; text-align:center; }
+}
+@media print { .lab-nav { display: none !important; } }
