@@ -1,8 +1,8 @@
 // Lookahead uses only public state and one's own cards. All candidate placements
 // are quotes on a detached state; the real engine still validates every action.
 import * as G from './game-core.js?v=research23';
-export const REGIONAL_GOAL_IDS=Object.freeze(['C01','C05',G.COASTAL_GOAL_ID]);
-const zones={C01:G.FARM_DISTRICTS,C05:['missionbay'],[G.COASTAL_GOAL_ID]:G.COASTAL_GOAL_DISTRICTS};
+export const REGIONAL_GOAL_IDS=Object.freeze(['C01','C05',G.COASTAL_GOAL_ID,G.CAPITAL_GOAL_ID]);
+const zones={C01:G.FARM_DISTRICTS,C05:['missionbay'],[G.COASTAL_GOAL_ID]:G.COASTAL_GOAL_DISTRICTS,[G.CAPITAL_GOAL_ID]:G.DISTRICTS.filter(d=>d.buildable).map(d=>d.id)};
 const standards=['std_fire','std_clinic','std_police'];
 const distanceCache=new Map();
 export function workerDistance(from,to){
@@ -20,7 +20,7 @@ function freightDistance(s,from,to,yards){
  }
  return 99;
 }
-const isTarget=(goal,d,id)=>zones[goal]?.includes(d)&&(goal!=='C01'||G.projectTypes(id).includes('Жилое'));
+const isTarget=(goal,d,id)=>zones[goal]?.includes(d)&&(goal!=='C01'||G.projectTypes(id).includes('Жилое'))&&(goal!==G.CAPITAL_GOAL_ID||G.isCapitalGoalProject(id));
 function remainder(project,c){const a=[...project.materials];for(const m of c.materialsDelivered??[]){const i=a.indexOf(m);if(i>=0)a.splice(i,1);}return a}
 const family=id=>['std_fire','firehouse'].includes(id)?'fire':['std_police','police'].includes(id)?'police':['std_clinic','clinic'].includes(id)?'clinic':null;
 const nearest=(workers,d)=>workers.map((w,index)=>{const distance=workerDistance(w.districtId,d);return {index,distance,finish:(w.availableRound??0)+Math.max(0,distance-1)};}).sort((a,b)=>a.finish-b.finish||a.distance-b.distance||a.index-b.index)[0];

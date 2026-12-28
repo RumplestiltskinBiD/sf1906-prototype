@@ -9,7 +9,7 @@ test('approved presentation covers all goals and highlights canonical eligible d
  assert.deepEqual(faces.C01.ids,['outerrichmond','innerrichmond','sunset','innersunset']);
  assert.deepEqual(faces.C02.ids,['financial','civic','soma']);
  assert.deepEqual(faces.C05.ids,['missionbay']);
- assert.equal(faces.C04.ids,null);
+ assert.equal(faces.C04.ids,null);assert.equal(faces.C07.ids,null);assert.equal(faces.C07.diagram,'capital');
  for(const g of CITY_GOALS)assert.equal(Number(faces[g.id].stat.split('/')[0]),cityGoalTarget(g.id));
  assert.deepEqual(faces.C03.types,['Промышленное','Торговое']);
 });
