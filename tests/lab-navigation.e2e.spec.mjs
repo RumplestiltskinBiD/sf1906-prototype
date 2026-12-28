@@ -20,7 +20,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
    await expect(nav.getByRole('link')).toHaveCount(6);
    if(id!=='tiles'){
     await nav.getByRole('link',{name:label,exact:true}).click();
-    await expect(page).toHaveURL(new RegExp('/'+path.replace('.','\\.')+'\\?nav=1(?:&v=35)?$'));
+    await expect(page).toHaveURL(new RegExp('/'+path.replace('.','\\.')+'\\?nav=1(?:&v=(?:35|recovery44))?$'));
    }
    await expect(nav).toHaveAttribute('data-current',id);
    await expect(nav.locator('a[aria-current="page"]')).toHaveText(label);

@@ -5,7 +5,7 @@ export const LAB_PAGES = Object.freeze([
   { id: 'goals', label: 'Карты целей', href: 'physical-goal-lab.html?nav=1&v=35' },
   { id: 'icons', label: 'Иконки', href: 'physical-icon-lab.html?nav=1&v=35' },
   { id: 'map', label: 'Редактор карты', href: 'physical-map-lab.html?nav=1', title: 'Отдельный редактор физических мест, не актуальная игровая карта' },
-  { id: 'catastrophe', label: 'Катастрофа', href: 'catastrophe.html?nav=1', title: 'Отдельная экспериментальная лаборатория Phase II' },
+  { id: 'catastrophe', label: 'Катастрофа', href: 'catastrophe.html?nav=1&v=recovery44', title: 'Отдельная экспериментальная лаборатория Phase II' },
   { id: 'geography', label: 'География (архив)', href: 'physical-geographic-requirement-lab.html?nav=1&v=35', title: 'Отложенный эксперимент с мини-картами на тайлах' },
 ].map(Object.freeze));
 
