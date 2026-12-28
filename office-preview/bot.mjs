@@ -1,15 +1,26 @@
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=research22';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=research22';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=research22';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=research22';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=research23';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=research23';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=research23';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=research23';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=research22';
-import {RESEARCH_CARDS} from './research-cards.js';
+import * as G from './game-core.js?v=research23';
+import {RESEARCH_CARDS} from './research-cards.js?v=research23';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);
 const completed=s=>s.constructions.filter(c=>c.status==='complete');
+function researchSafetyValue(s,p,card,planner){
+ if(!planner||card?.effect?.type!=='fire-risk-remediation-once')return 0;
+ const threshold=card.effect.minimumCurrentFireRisk;
+ const affected=new Set(G.DISTRICTS.filter(d=>G.districtRisk(s,d.id).fire.raw>=threshold).map(d=>d.id));
+ if(!affected.size)return 0;
+ // Public counter preview only; real reduction happens in the funding action.
+ const next=structuredClone(s);
+ for(const id of affected)next.districts[id].fireRisk+=card.effect.fireRiskDelta;
+ return Math.max(-3,Math.min(8,planner.stateBenefit(next)*1.5));
+}
+
 const missing=c=>subtract(G.projectById(c.projectId).materials,c.materialsDelivered??[]);
 function subtract(a,b){const out=[...a];for(const x of b){const i=out.indexOf(x);if(i>=0)out.splice(i,1)}return out}
 function match(stock,need,max=3){const remaining=[...need],out=[];for(const x of stock){const i=remaining.indexOf(x);if(i>=0&&out.length<max){out.push(x);remaining.splice(i,1)}}return out}
@@ -230,7 +241,7 @@ function chooseMain(s,p,style,planner=null){
    if(!G.researchIsOpen(s,card.id)||player.capital<card.fundingCost+(s.round<5?5:0))continue;
    const req=card.requirement?.completedCitywide;
    if(req&&completed(s).filter(c=>req.projectIds?.includes(c.projectId)).length<req.count)continue;
-   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+(s.round<6?card.sponsorReward.influence*.7:0)+(planner?card.id==='R02'&&s.round<6?5:card.id==='R03'?6:0:0);
+   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+(s.round<6?card.sponsorReward.influence*.7:0)+(planner?card.id==='R02'&&s.round<6?5:card.id==='R03'?6:0:0)+researchSafetyValue(s,p,card,planner);
    consider(worker.id,score,'acquireResearch',[p,card.id,{kind:'civic'}]);
   }
   if(G.e06ReliefOptions(probe,p).honest)consider(worker.id,style==='builder'?5:1,'chooseE06Relief',[p,'honest']);
@@ -327,7 +338,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   if(eligibleGoal&&s.round<6&&(player.capital<15||G.developmentSlotsRemaining(s,p)<=1))return officeResult(G.officeReportGoal(s,p,eligibleGoal.uid),'officeReportGoal');
   const financeLevel=officeLevel(s,p,'finance');
   if(financeLevel>=2){
-   const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(b.reward.vp*2+b.reward.influence-b.cost)-(a.reward.vp*2+a.reward.influence-a.cost));
+   const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(b.reward.vp*2+b.reward.influence-b.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===b.id),planner))-(a.reward.vp*2+a.reward.influence-a.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===a.id),planner)));
    if(choices.length&&(financeLevel===3||G.developmentSlotsRemaining(s,p)<=1||s.round>=5||!player.portfolio.length))return officeResult(G.officeFundResearch(s,p,choices[0].id,financeLevel,{rng}),'officeFundResearch');
   }
   if(officeLeaderReady(s,p,'finance',1)&&player.capital<8)return officeResult(officeInvestor(s,p),'officeInvestor');
