@@ -1,14 +1,14 @@
 import {test,expect} from '@playwright/test';
-const ENTRY='/office-preview/map-first-game.html?office=39';
+const ENTRY='/office-preview/map-first-game.html?office=40';
 const KEY='sf1906_office_preview_v1';
 if(process.env.SF_CHROMIUM) test.use({launchOptions:{executablePath:process.env.SF_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}});
 for(const [width,height] of [[1280,900],[390,844],[932,430]]){
- test('OFFICE 39 interactive rules '+width+'×'+height,async({page})=>{
+ test('OFFICE 40 interactive rules '+width+'×'+height,async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width,height});
   await page.addInitScript(()=>localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']})));
   await page.goto(ENTRY);
-  await expect(page.locator('.version-badge')).toHaveText('ОФИС 39');
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 40');
   if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
   const original=await page.evaluate(key=>localStorage.getItem(key),KEY);
   await page.locator('#helpBtn').click();
@@ -43,7 +43,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await page.keyboard.press('Escape');
   await expect(page.locator('#rulesDialog')).not.toBeVisible();
   await page.reload();
-  await expect(page.locator('.version-badge')).toHaveText('ОФИС 39');
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 40');
   if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
   await page.locator('#helpBtn').click();
   await expect(page.locator('#rulesDialog')).toBeVisible();
@@ -53,7 +53,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
 }
 test('rules pause automatic players, close resumes without altering state',async({page})=>{
  await page.goto(ENTRY);
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 39');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 40');
  await expect(page.locator('#botSetup')).toBeVisible();
  for(const role of await page.locator('#botRoleRows select').all())await role.selectOption('economist');
  await page.locator('#botSpeed').selectOption('800');

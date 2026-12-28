@@ -1,6 +1,6 @@
 // Shared semantic icon registry. Approved artwork overrides legacy placeholders.
-import {APPROVED_ARTWORK,drawApprovedArtwork,RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=warehouse39';
-export {RESOURCE_COLORS,TILE_INK} from './physical-tile-approved-icons.js?v=warehouse39';
+import {APPROVED_ARTWORK,drawApprovedArtwork,RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=balance40';
+export {RESOURCE_COLORS,TILE_INK} from './physical-tile-approved-icons.js?v=balance40';
 // No game rules, project IDs, text parsing, remote fonts or external assets.
 const icon=(id,group,label,description,paths)=>Object.freeze({id,group,label,description,paths:Object.freeze(paths)});
 export const TILE_ICON_GROUPS=Object.freeze([
