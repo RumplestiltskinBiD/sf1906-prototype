@@ -29,5 +29,11 @@ test('fish uses ordinary payout and common buyer limit; preview, wrong goods, no
  s.developmentComplete=true;s.developmentSlotsUsed=[3,3,3];s.developmentPlayer=null;const r=G.cleanupMarket(s,{rng:seeded(7)});assert.ok(r.ok,JSON.stringify(r));assert.equal(s.round,4);assert.equal(s.constructions[0].fishStock,2);assert.equal(G.goodsBuyerRemaining(s,s.constructions[1]),2);
 });
 test('ordinary third party bot sells fish to resort, not special rules',()=>{
- const s=fixture();s.constructions=[site('C1',1,ID,'northbeach',1,{fishStock:2}),site('C2',2,G.COASTAL_RESORT_ID,'northbeach',2)];const r=stepBot(s,{controlled:[0],rng:seeded(3),styles:{0:'economist'}});assert.ok(r.ok,JSON.stringify(r));assert.equal(r.method,'executeDelivery');assert.equal(s.constructions[0].fishStock,0);assert.equal(G.goodsBuyerRemaining(s,s.constructions[1]),0);
+ const s=fixture();s.constructions=[site('C1',1,ID,'northbeach',1,{fishStock:2}),site('C2',2,G.COASTAL_RESORT_ID,'northbeach',2)];// OFFICE33 deliberately compares building + freight against a sale rather
+  // than mandating freight as the first action. Isolate the buyer/source
+  // contract by spending the ordinary worker via a real legal move first.
+  const worker=G.availableWorkers(s,0)[0];assert.ok(G.selectWorker(s,0,worker.id).ok);
+  const target=G.workerReachableDistricts(s,0,worker.id).find(id=>id!==worker.districtId);
+  assert.ok(G.moveWorker(s,0,target).ok);
+  const r=stepBot(s,{controlled:[0],rng:seeded(3),styles:{0:'economist'}});assert.ok(r.ok,JSON.stringify(r));assert.equal(r.method,'executeDelivery');assert.equal(s.constructions[0].fishStock,0);assert.equal(G.goodsBuyerRemaining(s,s.constructions[1]),0);
 });

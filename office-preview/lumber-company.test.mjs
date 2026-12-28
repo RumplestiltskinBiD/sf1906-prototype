@@ -32,7 +32,10 @@ test('company follows ordinary procurement and R07 global lumber-price change',(
 });
 test('bot uses company as public local source when competing nodes are empty',()=>{
  const s=fixture();s.constructions=[site('C1',1,ID),site('C2',0,'cottages','innerrichmond',2,{status:'under-construction',materialsDelivered:['Lumber','Masonry']})];for(const n of G.LOGISTICS_NODES)s.logisticsSupply[n.id]=[];
- const r=stepBot(s,{controlled:[0],rng:seeded(2)});assert.ok(r.ok,JSON.stringify(r));assert.equal(r.method,'executeDelivery');assert.equal(s.constructions[1].status,'complete');assert.ok(s.log.some(x=>JSON.stringify(x).includes('Лесоторговая компания')));
+ // OFFICE33 may legitimately acquire/fund research before the freight.
+ // The contract is to use the public local source within this activation.
+ let r;for(let i=0;i<8;i++){r=stepBot(s,{controlled:[0],rng:seeded(2)});assert.ok(r.ok,JSON.stringify(r));if(r.method==='executeDelivery'||r.method==='endActivation')break;}
+ assert.equal(r.method,'executeDelivery');assert.equal(s.constructions[1].status,'complete');assert.ok(s.log.some(x=>JSON.stringify(x).includes('Лесоторговая компания')));
 });
 test('company works as extra public pickup en route, no extra charge per cube or owner payment',()=>{
  const s=fixture();s.constructions=[site('C1',2,ID),site('C2',0,'std_warehouse','outerrichmond',2),site('C3',0,'std_warehouse','western',1,{warehouseInventory:['Steel']})];
