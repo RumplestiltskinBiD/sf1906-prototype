@@ -9,6 +9,13 @@ export {createResearchState,ensureResearchState,researchCardState,listResearchSt
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
 export const PLAYER_KEYS = ['blue','red','green'];
+// Multiplayer lab: the existing 3-seat browser remains unchanged. Additional
+// seats/colors are test identifiers, not final component-design choices.
+export const MIN_PLAYERS=2;
+export const MAX_PLAYERS=5;
+const MULTIPLAYER_NAMES=Object.freeze([...PLAYER_NAMES,'Жёлтый','Фиолетовый']);
+const MULTIPLAYER_KEYS=Object.freeze([...PLAYER_KEYS,'yellow','purple']);
+
 export const MAX_ROUNDS = 6;
 export const RESOURCE_PRICES = {Lumber:1,Masonry:1,Steel:2};
 export const CONTRABAND_CARGO = 'Contraband';
@@ -41,6 +48,11 @@ export const CONTRABAND_CARRIER_PAYMENT = 6;
 export const BASE_ROUND_INCOME = 3;
 export const CONSTRUCTION_UPKEEP_COST = 1;
 export const INFLUENCE_START_POSITIONS = Object.freeze([2,3,4]);
+function startingInfluencePositions(playerCount){
+  // Preserve the original 3-seat RNG and starting positions. For other
+  // counts, provisionally extend the consecutive positions from 2.
+  return playerCount===3?INFLUENCE_START_POSITIONS:Array.from({length:playerCount},(_,i)=>i+2);
+}
 export const ADVERTISING_CAMPAIGN_COST = 2;
 export const ADVERTISING_CAMPAIGN_INCOME = 2;
 export const BANK_LOAN_CASH = 5;
@@ -972,7 +984,7 @@ export function setYearTurnOrderFromInfluence(state){
 export function normalizeInfluenceTrack(state,{rng=Math.random,fresh=false}={}){
   if(!Array.isArray(state?.players)||!state.players.length)return [];
   if(fresh){
-    const positions=shuffle(INFLUENCE_START_POSITIONS,rng);
+    const positions=shuffle(startingInfluencePositions(state.players.length),rng);
     state.players.forEach((p,i)=>{p.influence=positions[i%positions.length];});
   }else{
     state.players.forEach(p=>{p.influence=Math.max(0,Math.floor(Number(p.influence)||0));});
@@ -980,9 +992,9 @@ export function normalizeInfluenceTrack(state,{rng=Math.random,fresh=false}={}){
     if(new Set(values).size!==values.length){
       const prior=Array.isArray(state.yearTurnOrder)&&state.yearTurnOrder.length===state.players.length
         ?[...state.yearTurnOrder]
-        :[0,1,2].map((_,i)=>((Number(state.firstPlayer)||0)+i)%state.players.length);
+        :state.players.map((_,i)=>((Number(state.firstPlayer)||0)+i)%state.players.length);
       const rank=[...state.players].sort((a,b)=>b.influence-a.influence||prior.indexOf(a.id)-prior.indexOf(b.id));
-      let pos=Math.max(4,...rank.map(p=>p.influence));
+      let pos=Math.max(4,rank.length-1,...rank.map(p=>p.influence));
       rank.forEach(p=>{p.influence=pos--;});
     }
   }
@@ -1055,7 +1067,7 @@ export function turnOrder(state){
   return stored.length===state.players?.length?[...stored]:setYearTurnOrderFromInfluence(state);
 }
 export function currentDeclarer(state){return c03CurrentOffer(state)&&!state.newsC03Offer.completed?null:
-  state.declarationIndex<3?turnOrder(state)[state.declarationIndex]:null;}
+  state.declarationIndex<state.players.length?turnOrder(state)[state.declarationIndex]:null;}
 // B2: a player's three annual activation opportunities exist even while staff is jailed.
 // Kept independent of workersLeft: a service turn must not silently disappear.
 export function ensureDevelopmentSlots(state){
@@ -1145,7 +1157,7 @@ export function endActivation(state,playerId,{skipRemainingService=false}={}){
     state.developmentPlayer=null;
     state.activationMainActionUsed=false;
     state.developmentComplete=true;
-    logEvent(state,'Все девять окон активации завершены. Можно закончить Development Phase.','accent');
+    logEvent(state,state.players.length===3?'Все девять окон активации завершены. Можно закончить Development Phase.':`Все окна активации завершены (${state.players.length*WORKERS_PER_PLAYER}). Можно закончить Development Phase.`,'accent');
     return {ok:true,complete:true,nextPlayer:null,serviceOnly,slotsConsumed:consumed};
   }
   const order=turnOrder(state),at=order.indexOf(playerId);
@@ -1639,19 +1651,17 @@ export function resolveCriminalAction(state,playerId,{mode,workerId=null,arrestW
     gainedSuspicion:!caught,arrested:caught,workerId:offenderId,effect,arrest};
 }
 
-export function createInitialState({rng=Math.random,boundedDistrictRisks=false,physicalLayout=null}={}){
+export function createInitialState({rng=Math.random,boundedDistrictRisks=false,physicalLayout=null,playerCount=3}={}){
+  if(!Number.isInteger(playerCount)||playerCount<MIN_PLAYERS||playerCount>MAX_PLAYERS)
+    throw new RangeError('playerCount must be an integer from 2 to 5');
   const pool=createProjectCardPool({rng});
   const market=pool.splice(0,5).map(emptyMarketCard);
-  const starterDraftHands=[
-    pool.splice(0,STARTER_DRAFT_SIZE),
-    pool.splice(0,STARTER_DRAFT_SIZE),
-    pool.splice(0,STARTER_DRAFT_SIZE)
-  ];
+  const starterDraftHands=Array.from({length:playerCount},()=>pool.splice(0,STARTER_DRAFT_SIZE));
   // Keep Phase I project market/draft seed stable for existing QA scenarios.
   const newsDeck=shuffle(NEWS_CARDS.map(c=>c.id),rng);
   const newsCurrentIds=[newsDeck.shift()];
-  const influencePositions=shuffle(INFLUENCE_START_POSITIONS,rng);
-  const players=PLAYER_NAMES.map((name,id)=>({id,name,key:PLAYER_KEYS[id],capital:14,influence:influencePositions[id],prestige:0,suspicion:0,caseSettledRound:null,workers:createWorkers(id),workersLeft:WORKERS_PER_PLAYER,portfolio:[],loans:[],bureauContracts:0,goals:[],goalTakenRound:null,fireIncomePenalty:0,breadIncomePenalty:0,advertisingIncomeBonus:0}));
+  const influencePositions=shuffle(startingInfluencePositions(playerCount),rng);
+  const players=MULTIPLAYER_NAMES.slice(0,playerCount).map((name,id)=>({id,name,key:MULTIPLAYER_KEYS[id],capital:14,influence:influencePositions[id],prestige:0,suspicion:0,caseSettledRound:null,workers:createWorkers(id),workersLeft:WORKERS_PER_PLAYER,portfolio:[],loans:[],bureauContracts:0,goals:[],goalTakenRound:null,fireIncomePenalty:0,breadIncomePenalty:0,advertisingIncomeBonus:0}));
   const yearTurnOrder=players.map(p=>p.id).sort((a,b)=>players[b].influence-players[a].influence);
   const goalSetup=createCityGoalPool({rng});
   const initialF02Incident=newsCurrentIds[0]==='F02'?createF02Incident(1,rng):null;
@@ -2086,7 +2096,7 @@ export function passDeclaration(state){
 }
 
 export function beginBidding(state){
-  if(state.phase!=='declare'||state.declarationIndex<3||
+  if(state.phase!=='declare'||state.declarationIndex<state.players.length||
     (c03CurrentOffer(state)&&!state.newsC03Offer.completed))return {ok:false};
   state.bidQueue=[];
   state.market.forEach((m,slot)=>{
