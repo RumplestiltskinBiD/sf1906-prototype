@@ -247,12 +247,12 @@ test('family farm is an isolated draft with correct two-sided print semantics',a
 test('livery stable remains lab-only, with exact cost, shared transit and no extra component',async()=>{
  const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='livery_stable');
  assert.ok(!PROJECTS.some(x=>x.id===p.id));assert.equal(REVIEWED_TILE_LAYOUTS[p.id].draft,true);
- assert.deepEqual([p.open,p.income,p.prestige,p.materials],[4,2,0,['Lumber','Lumber','Steel']]);
+ assert.deepEqual([p.open,p.income,p.prestige,p.materials],[4,2,1,['Lumber','Lumber','Steel']]);
  assert.deepEqual(p.allowedDistricts,['innerrichmond','outerrichmond','innersunset','sunset']);
  for(let d=40;d<=65;d++)for(const side of ['front','back'])for(const filled of [false,true]){
   const v=view(p,side),slots=reviewedTileSlots(v,d),g=docStub().createElementNS('svg','g');
   assert.ok(reviewedSlotMargins(v,d).every(m=>m>=.2));assert.ok(slots.every(s=>s.w===8&&s.h===8));drawReviewedTileArtwork(g,v,d,{surface:'#353B40',filled});const n=flat(g),icons=n.map(x=>x.attrs['data-icon']);
-  if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent==='$4'));assert.ok(n.some(x=>x.attrs['data-layout-block']==='west-requirement'));assert.ok(!n.some(x=>x.attrs['data-layout-block']==='reward-vp'));assert.equal(icons.filter(x=>x==='income').length,1);}
+  if(side==='front'){assert.deepEqual(slots.map(s=>s.resource),p.materials);assert.ok(n.some(x=>x.textContent==='$4'));assert.ok(n.some(x=>x.attrs['data-layout-block']==='west-requirement'));assert.ok(n.some(x=>x.attrs['data-layout-block']==='reward-vp'));assert.equal(icons.filter(x=>x==='income').length,1);}
   else{assert.equal(slots.length,0);assert.equal(icons.filter(x=>x==='district-transit-area').length,1);assert.equal(icons.filter(x=>x==='delivery').length,0);assert.equal(icons.filter(x=>x==='fire').length,1);assert.equal(icons.filter(x=>x==='income').length,0);for(const label of ['=','$0'])assert.ok(n.some(x=>x.textContent===label));}
  }
 });
@@ -272,10 +272,10 @@ test('Office 12 approved lab factory revision keeps fixed stock, removes owner f
 
 test('Richmond approved lumber yard: no root engine project, unlimited public sale formula, no stock/worker slots',async()=>{
  const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='lumber_yard'),doc=docStub();
- assert.ok(p.draft&&p.labApproved);assert.ok(!PROJECTS.some(x=>x.id===p.id));assert.deepEqual(p.types,['Торговое']);assert.deepEqual(p.allowedDistricts,['innerrichmond','outerrichmond']);assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[3,1,1,1,0]);assert.deepEqual(p.materials,['Lumber','Masonry','Steel']);
+ assert.ok(p.draft&&p.labApproved);assert.ok(!PROJECTS.some(x=>x.id===p.id));assert.deepEqual(p.types,['Торговое']);assert.deepEqual(p.allowedDistricts,['innerrichmond','outerrichmond']);assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[3,2,2,1,0]);assert.deepEqual(p.materials,['Lumber','Masonry','Steel']);
  for(const d of [40,50,65])for(const side of ['front','back']){
   const v=view(p,side),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,d,{surface:'#A58B43'}),true);const nodes=flat(g),slots=reviewedTileSlots(v,d);
-  if(side==='front'){assert.deepEqual(slots.map(x=>x.resource),p.materials);assert.ok(slots.every(x=>x.w===8&&x.h===8));assert.ok(nodes.some(x=>x.textContent==='Richmond'));assert.ok(!nodes.some(x=>x.textContent==='Sunset'));assert.equal(v.catalog.baseIncome,1);}
+  if(side==='front'){assert.deepEqual(slots.map(x=>x.resource),p.materials);assert.ok(slots.every(x=>x.w===8&&x.h===8));assert.ok(nodes.some(x=>x.textContent==='Richmond'));assert.ok(!nodes.some(x=>x.textContent==='Sunset'));assert.equal(v.catalog.baseIncome,2);}
   else{assert.equal(slots.length,0);assert.ok(nodes.some(x=>x.textContent==='∞'));assert.ok(nodes.some(x=>x.textContent==='$3'));assert.ok(nodes.some(x=>x.attrs['data-icon']==='lumber'));assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);assert.deepEqual(v.catalog.supply,{resource:'Lumber',unitPrice:3,unlimited:true});}
  }
 });
@@ -351,16 +351,44 @@ test('approved distillery: five real construction cells and two pink plus one cy
  }
 });
 
-test('OFFICE 40 physical lab override agrees with eight current market VP, legacy engine untouched',async()=>{
+test('OFFICE 41 physical lab override agrees with thirteen current market VP, legacy engine untouched',async()=>{
  const {TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');
  const {PROJECTS:officeProjects}=await import('../office-preview/game-core.js');
- const scores={hotel:6,luxury:4,factory:2,firehouse:2,police:2,clinic:2,school:1,skyscraper:6},legacy={hotel:3,luxury:3,factory:0,firehouse:3,police:3,clinic:3,school:2,skyscraper:4};
+ const scores={hotel:6,luxury:5,factory:2,firehouse:2,police:2,clinic:2,school:1,skyscraper:6,bank:2,customs_warehouse:2,foundry:2,hall_of_justice:3,cannery:2},legacy={hotel:3,luxury:3,factory:0,firehouse:3,police:3,clinic:3,school:2,skyscraper:4,bank:1,customs_warehouse:2,foundry:1,hall_of_justice:2,cannery:1};
  const doc=docStub();
  for(const [id,vp] of Object.entries(scores)){
   const p=PROJECTS.find(x=>x.id===id);assert.equal(p.prestige,legacy[id]);assert.equal(TILE_LAB_PROJECT_OVERRIDES[id].prestige,vp);assert.equal(officeProjects.find(x=>x.id===id).prestige,vp);
-  if(id==='hotel'||id==='luxury'||id==='skyscraper'){
+  if(Object.hasOwn(REVIEWED_TILE_LAYOUTS,id)){
    const v=view({...p,...TILE_LAB_PROJECT_OVERRIDES[id]},'front'),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'}),true);
    assert.ok(flat(g).some(x=>x.textContent===vp+' VP'));
   }else assert.equal(REVIEWED_TILE_LAYOUTS[id],undefined,'do not promote provisional artwork');
+ }
+});
+
+test('OFFICE 41 lab and actual catalog agree on all eight rewards; new printed numbers fit approved layouts',async()=>{
+ const {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');
+ const {PROJECTS:office}=await import('../office-preview/game-core.js');
+ const expected={lumber_yard:[2,2],livery_stable:[1,2],bank:[2,3],customs_warehouse:[2,2],luxury:[5,3],hall_of_justice:[3,1],foundry:[2,4],cannery:[2,1]};
+ for(const [id,[vp,income]] of Object.entries(expected)){
+  const p={...[...PROJECTS,...TILE_DRAFT_PROJECTS].find(x=>x.id===id),...TILE_LAB_PROJECT_OVERRIDES[id]};
+  assert.deepEqual([p.prestige,p.income],[vp,income],id);
+  const live=office.find(x=>x.id===id);assert.deepEqual([live.prestige,live.income],[vp,income],id);
+  if(!REVIEWED_TILE_LAYOUTS[id])continue;
+  for(const d of [40,45,50,65])for(const side of ['front','back']){
+   const v=view(p,side),g=docStub().createElementNS('svg','g');
+   const margins=reviewedSlotMargins(v,d);
+   // Existing four-in-row front layouts have a documented -0.18mm margin at 40mm;
+   // this data-only test must not alter their approved geometry. Compare slots,
+   // require full clearance at 45mm+ and all unaffected layouts.
+   const fourRow40=d===40&&side==='front'&&['bank','customs_warehouse','luxury','foundry'].includes(id);
+   if(fourRow40){const legacy=PROJECTS.find(x=>x.id===id);assert.deepEqual(margins,reviewedSlotMargins(view(legacy,side),d));assert.ok(margins.every(m=>m>=-.18));}
+   else assert.ok(margins.every(m=>m>=.2),id+' '+d+' '+side);
+   assert.equal(drawReviewedTileArtwork(g,v,d,{surface:'#A58B43'}),true);
+   if(side==='front'){
+    const n=flat(g),reward=n.find(x=>x.attrs['data-layout-block']==='reward-vp'),incomeBlock=n.find(x=>x.attrs['data-layout-block']==='reward-income-value');
+    assert.ok(reward&&flat(reward).some(x=>x.textContent===(vp===1?'VP':vp+' VP')),id);
+    assert.ok(incomeBlock&&flat(incomeBlock).some(x=>x.textContent===String(income)||x.textContent==='+'+income||x.textContent==='$'+income),id+' income');
+   }
+  }
  }
 });

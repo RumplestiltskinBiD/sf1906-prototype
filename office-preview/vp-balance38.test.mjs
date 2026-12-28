@@ -4,7 +4,7 @@ import * as G from './game-core.js';
 import {initialBotGame,seeded} from './bot.mjs';
 import {gameTileView,tileLayoutKind} from './physical-playtest-tile-adapter.js';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
-const TARGETS={hotel:6,luxury:4,factory:2,firehouse:2,police:2,clinic:2,school:1};
+const TARGETS={hotel:6,luxury:5,factory:2,firehouse:2,police:2,clinic:2,school:1};
 function fixture(){const s=initialBotGame(seeded(5));Object.assign(s,{phase:'development',view:'city',developmentPlayer:0,developmentComplete:false,activationMainActionUsed:false,newsCurrentIds:['E04'],newsH02Incident:null,round:3,projectMarketRefreshedRound:3,activeWorkerId:null,nextConstructionId:4,procurementRemaining:0});s.players.forEach(p=>{p.capital=30;p.portfolio=[];p.prestige=10});s.constructions=[];return s}
 function site(id,p,projectId,i,extra={}){return {id,playerId:p,projectId,districtId:'soma',plotSlot:E614_ORDINALS.soma[i],status:'complete',materialsDelivered:[...G.projectById(projectId).materials],warehouseInventory:[],startedRound:1,completedRound:1,...extra}}
 test('seven approved completion scores: cash, requirements, printed data and existing standard points',()=>{
@@ -47,4 +47,14 @@ test('skyscraper: exact 3+3 deliveries require completed own local warehouse',()
 
 test('direct completion and warehouse completion share the mandatory local warehouse condition',()=>{
  for(const id of ['std_warehouse','warehouse']){const s=fixture(),c=site('C1',0,'skyscraper',0,{status:'under-construction'});s.constructions=[c];assert.equal(G.canCompleteConstruction(s,c.id).reason,'local-warehouse-required');assert.equal(G.completeConstruction(s,c).ok,false);const wh=site('WH',0,id,1);s.constructions.push(wh);assert.equal(G.canCompleteConstruction(s,c.id).warehouseUse,0);assert.equal(G.completeConstruction(s,c).prestige,6);}
+});
+
+test('OFFICE 41 eight approved rewards: actual completion VP, base income, live view; steam bakery unchanged',()=>{
+ const rewards={lumber_yard:[2,2],livery_stable:[1,2],bank:[2,3],customs_warehouse:[2,2],luxury:[5,3],hall_of_justice:[3,1],foundry:[2,4],cannery:[2,1],steam_bakery:[1,1]};
+ for(const [id,[vp,income]] of Object.entries(rewards)){
+  const s=fixture(),p=G.projectById(id);assert.deepEqual([p.prestige,p.income],[vp,income],id);
+  const c=site('C1',0,id,0,{status:'under-construction',completedRound:null});s.constructions=[c];
+  const view=gameTileView(s,c);assert.equal(view.catalog.baseVP,vp,id);assert.equal(view.catalog.baseIncome,income,id);
+  const result=G.completeConstruction(s,c);assert.ok(result.ok,id+' '+JSON.stringify(result));assert.equal(result.prestige,vp,id);assert.equal(s.players[0].prestige,10+vp,id);assert.equal(G.buildingIncome(s,0),income,id);
+ }
 });
