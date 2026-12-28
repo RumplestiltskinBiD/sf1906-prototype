@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=capital26';
+import * as G from './game-core.js?v=district27';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
 import {regionalGoalPlan} from './bot-regional-planner.mjs';
 const id=G.CAPITAL_GOAL_ID;
