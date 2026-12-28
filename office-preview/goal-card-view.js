@@ -1,8 +1,8 @@
 // Shared approved goal-card face. Presentation only: claims and evaluation belong to game-core.
 
 import {E614} from './physical-playtest-e614-data.js';
-import {COASTAL_GOAL_DISTRICTS,CAPITAL_GOAL_MIN_MATERIALS,DISTRICTS} from './game-core.js?v=capital26';
-import {renderTileIcon} from './physical-tile-icons.js?v=capital26';
+import {COASTAL_GOAL_DISTRICTS,CAPITAL_GOAL_MIN_MATERIALS,DISTRICT_GOAL_SPECS,cityGoalById,DISTRICTS} from './game-core.js?v=district27';
+import {renderTileIcon} from './physical-tile-icons.js?v=district27';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 export const GOAL_CARD_PRESENTATION={
  C07:{ids:null,stat:'2',headline:'Крупные здания',diagram:'capital',rule:'Два своих завершённых здания, каждое с рецептом от '+CAPITAL_GOAL_MIN_MATERIALS+' материалов. Любые районы.'},
@@ -11,7 +11,8 @@ export const GOAL_CARD_PRESENTATION={
  C02:{ids:['financial','civic','soma'],stat:'2',headline:'Здания бизнеса',types:['Бизнес'],rule:'Два своих бизнес-здания в Financial District, Civic Center или SoMa.'},
  C03:{ids:DISTRICTS.filter(d=>d.port||d.rail).map(d=>d.id),stat:'2',headline:'В одном районе',types:['Промышленное','Торговое'],rule:'Два своих здания в одном выделенном районе с портом или ж/д: промышленное и торговое.'},
  C04:{ids:null,stat:'2',headline:'Разные службы',types:['Общественное'],rule:'Два своих завершённых общественных здания разных типов в двух разных районах. Любые районы.'},
- C05:{ids:['missionbay'],stat:'3',headline:'В одном районе',rule:'Три своих готовых здания в Mission Bay, минимум две разные категории.'}
+ C05:{ids:['missionbay'],stat:'3',headline:'В одном районе',rule:'Три своих готовых здания в Mission Bay, минимум две разные категории.'},
+ ...Object.fromEntries(DISTRICT_GOAL_SPECS.map(g=>[g.id,{ids:[g.districtId],stat:String(g.count),headline:g.type==='Промышленное'?'Промышленные здания':g.type==='Торговое'?'Торговые здания':'В одном районе',types:g.type?[g.type]:undefined,rule:cityGoalById(g.id).requirement+'.'}]))
 };
 const NS='http://www.w3.org/2000/svg',el=(name,attrs={})=>{const n=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n};
 function miniMap(ids){

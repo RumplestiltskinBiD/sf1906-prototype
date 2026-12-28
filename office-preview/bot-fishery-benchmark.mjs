@@ -2,8 +2,8 @@
 // OFFICE 18 control result is reproducible at commit 77718a625b908b82df0284696d214998bc05be46.
 // Run: node office-preview/bot-fishery-benchmark.mjs [output-json]
 // Comparison seeds 201–210, base $3 + $2 debug income, $20 starting cash.
-import {simulate} from './bot.mjs?v=capital26';
-import * as G from './game-core.js?v=capital26';
+import {simulate} from './bot.mjs?v=district27';
+import * as G from './game-core.js?v=district27';
 import {writeFileSync} from 'node:fs';
 const rows=[];
 for(let seed=201;seed<=210;seed++){

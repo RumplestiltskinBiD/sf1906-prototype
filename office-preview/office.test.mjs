@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from './game-core.js?v=office-market5';
 import {initialBotGame,seeded,simulate} from './bot.mjs';
-import {OFFICE_DEPARTMENTS,grantOfficeCard,grantDebugPartner,assignOfficeCard,officeAvailableCards,officeLevel,ensureOffice} from './office-state.mjs?v=capital26';
+import {OFFICE_DEPARTMENTS,grantOfficeCard,grantDebugPartner,assignOfficeCard,officeAvailableCards,officeLevel,ensureOffice} from './office-state.mjs?v=district27';
 import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction} from './office-actions.mjs?v=market5';
 function fixture(){
  const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.projectMarketRefreshedRound=3;s.players.forEach(p=>p.capital=30);s.players[0].portfolio=['tenement','pub'];s.constructions=[];s.nextConstructionId=1;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GOAL_CARD_PRESENTATION as faces} from './goal-card-view.js';
-import {CITY_GOALS,DISTRICTS,COASTAL_GOAL_DISTRICTS,cityGoalTarget,cityGoalEvaluation} from './game-core.js?v=capital26';
+import {CITY_GOALS,DISTRICTS,COASTAL_GOAL_DISTRICTS,cityGoalTarget,cityGoalEvaluation} from './game-core.js?v=district27';
 test('approved presentation covers all goals and highlights canonical eligible districts',()=>{
  assert.deepEqual(Object.keys(faces).sort(),CITY_GOALS.map(g=>g.id).sort());
  assert.deepEqual(faces.C06.ids,COASTAL_GOAL_DISTRICTS);
