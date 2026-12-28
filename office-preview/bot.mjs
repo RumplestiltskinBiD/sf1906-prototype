@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=vp38';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=vp38';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=vp38';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=vp38';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=vp38';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=warehouse39';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=warehouse39';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=warehouse39';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=warehouse39';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=warehouse39';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=vp38';
-import {RESEARCH_CARDS} from './research-cards.js?v=vp38';
+import * as G from './game-core.js?v=warehouse39';
+import {RESEARCH_CARDS} from './research-cards.js?v=warehouse39';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);
@@ -151,6 +151,7 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
   consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0));
  }
  for(const c of own(s,p).filter(c=>c.status==='under-construction'&&(targetId===null||c.id===targetId))){
+  if(!G.hasRequiredConstructionWarehouse(s,c))continue;
   const need=missing(c);for(const a of sources){buildPlan(c,need,a);for(const b of sources){if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;buildPlan(c,need,a,b)}}
  }
  // A targeted construction quote can never select other delivery kinds.
@@ -207,6 +208,11 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
  const player=s.players[p];let best=null;const byMethod=new Map();
  function consider(worker,score,method,args,moveTarget=null,bundle=null,deferred=false){const c={worker,score,method,args,moveTarget,bundle,deferred};if(!best||score>best.score)best=c;if(score>(byMethod.get(method)?.score??-Infinity))byMethod.set(method,c);}
  const open=own(s,p).filter(c=>c.status==='under-construction');
+ const warehousePreparation=d=>{
+   if(s.round>=5||G.completedWarehouses(s,p,d).length||own(s,p).some(c=>G.isWarehouseConstruction(c)&&c.districtId===d&&c.status==='under-construction'))return false;
+   const pending=open.some(c=>c.projectId==='skyscraper'&&c.districtId===d);
+   return (pending||player.portfolio.includes('skyscraper'))&&s.districts[d].landValue>=3&&s.districts[d].sites-G.districtConstructionCount(s,d)>=(pending?1:2);
+ };
  const spent=s.lastDeliveryKey===G.currentDeliveryKey(s,p),extra=spent&&officeLeaderReady(s,p,'dispatch',3);
  const evaluatedSites=new Set();
  const canDefer=allowDeferred&&spent&&!extra&&!open.length&&(s.round<G.MAX_ROUNDS||G.developmentSlotsRemaining(s,p)>1);
@@ -235,9 +241,10 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
   const districts=G.workerReachableDistricts(probe,p,worker.id);
   for(const d of districts){
    // Only one pending project unless a new one can be completed immediately.
-   for(const id of new Set([...player.portfolio,...(player.capital>=9?['std_fire','std_clinic','std_police']:[])])){
+   for(const id of new Set([...player.portfolio,...(player.capital>=9?['std_fire','std_clinic','std_police']:[]),...(warehousePreparation(d)?['std_warehouse']:[])])){
     const key=id+'|'+d;
     if(evaluatedSites.has(key))continue;
+    if(!G.hasRequiredConstructionWarehouse(s,{projectId:id,playerId:p,districtId:d}))continue;
     const check=G.constructionEligibility(probe,p,id,d);if(!check.ok)continue;
     const tmp=structuredClone(probe);const start=G.beginConstruction(tmp,p,id,d);if(!start.ok)continue;
     // Once a worker legally reaches this exact project/district, the cargo,
@@ -258,6 +265,7 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
      const finishes=trip.plan.drops.some(x=>x.id===start.construction.id&&x.materials.length===missing(start.construction).length);
     if(open.length&&!finishes)continue;
     let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0)+goalBuildBonus(s,p,id,d)+tradeSiteBonus(s,id,d,style)+regionalPriority(id,d)+(planner?planner.project(id,d).score:0);
+    if(id==='std_warehouse'&&warehousePreparation(d))score+=16;
     if(finishes)score+=6; if(s.round===6&&!finishes)score-=8; if(G.projectById(id).standard)score-=goalBuildBonus(s,p,id,d)>0?3:12; if(s.round===6&&!finishes&&G.developmentSlotsRemaining(s,p)<=1)continue; if(!finishes&&s.lastDeliveryKey===G.currentDeliveryKey(s,p))score-=10;
     if(deferred){
       // Future progress has value but cannot outrank a comparable completed

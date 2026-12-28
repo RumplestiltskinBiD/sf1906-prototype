@@ -16,7 +16,7 @@ test('seven approved completion scores: cash, requirements, printed data and exi
   assert.ok(r.ok,id+' '+JSON.stringify(r));assert.equal(r.prestige,vp);assert.equal(s.players[0].prestige,before+vp);
  }
  for(const p of G.STANDARD_PROJECTS)assert.equal(p.prestige,1);
- assert.equal(G.projectById('skyscraper').prestige,4);
+ assert.equal(G.projectById('skyscraper').prestige,5);
  assert.equal(G.projectById('press_tower').prestige,3);
  assert.equal(G.projectById('distillery').prestige,2);
 });
@@ -27,14 +27,24 @@ test('school retains zero-to-two conditional VP with exactly one base VP',()=>{
   const result=G.completeConstruction(s,c);assert.ok(result.ok,JSON.stringify(result));assert.equal(result.schoolHousingVp,Math.min(2,homes));assert.equal(result.prestige,1+Math.min(2,homes));assert.equal(s.players[0].prestige,11+Math.min(2,homes));
  }
 });
-test('existing skyscraper remains unchanged: legal exact 3+3 deliveries in Civic Center without warehouse',()=>{
+test('skyscraper: exact 3+3 deliveries require completed own local warehouse',()=>{
  const s=fixture(),d='civic';s.newsCurrentIds=['E01'];s.players[0].portfolio=['skyscraper'];s.districts[d].landValue=3;s.players[0].workers[0].districtId=d;assert.ok(G.selectWorker(s,0,s.players[0].workers[0].id).ok);
- const site=G.beginConstruction(s,0,'skyscraper',d,{plotSlot:E614_ORDINALS.civic[0]});assert.ok(site.ok,JSON.stringify(site));const c=site.construction;
+ const started=G.beginConstruction(s,0,'skyscraper',d,{plotSlot:E614_ORDINALS.civic[0]});assert.ok(started.ok,JSON.stringify(started));const c=started.construction;
  s.logisticsSupply.pacificmail=['Lumber','Masonry','Masonry','Steel','Steel','Steel'];
  const plan=materials=>({playerId:0,haulerId:G.availableDeliveryHaulers(s)[0].id,source:{kind:'node',id:'pacificmail'},cargo:materials,route:['soma',d],drops:[{kind:'construction',id:c.id,routeIndex:1,materials}]});
  let q=G.validateDeliveryPlan(s,plan(['Lumber','Masonry','Masonry']));assert.ok(q.ok,JSON.stringify(q));assert.ok(G.executeDelivery(s,plan(['Lumber','Masonry','Masonry'])).ok);assert.equal(c.status,'under-construction');
  assert.ok(G.endActivation(s,0).ok);
  while(G.currentDeveloper(s)!==0){const id=G.currentDeveloper(s);const w=G.availableWorkers(s,id)[0];assert.ok(G.selectWorker(s,id,w.id).ok);const to=G.workerReachableDistricts(s,id,w.id).find(x=>x!==w.districtId);assert.ok(G.moveWorker(s,id,to).ok);assert.ok(G.endActivation(s,id).ok);}
- q=G.validateDeliveryPlan(s,plan(['Steel','Steel','Steel']));assert.ok(q.ok,JSON.stringify(q));assert.ok(G.executeDelivery(s,plan(['Steel','Steel','Steel'])).ok);
- const completed=s.constructions.find(x=>x.id===c.id);assert.equal(completed.status,'complete');assert.equal(s.players[0].prestige,14);assert.equal(G.buildingIncome(s,0),7);assert.equal(s.constructions.length,1);
+ const final=plan(['Steel','Steel','Steel']);
+ const before=JSON.stringify(s);assert.equal(G.validateDeliveryPlan(s,final).reason,'local-warehouse-required');assert.equal(G.executeDelivery(s,final).ok,false);assert.equal(JSON.stringify(s),before);
+ const warehouse=site('WH',1,'std_warehouse',1,{districtId:d,plotSlot:E614_ORDINALS.civic[1]});s.constructions.push(warehouse);
+ assert.equal(G.validateDeliveryPlan(s,final).reason,'local-warehouse-required');
+ warehouse.playerId=0;warehouse.status='under-construction';assert.equal(G.validateDeliveryPlan(s,final).reason,'local-warehouse-required');
+ warehouse.status='complete';warehouse.districtId='soma';assert.equal(G.validateDeliveryPlan(s,final).reason,'local-warehouse-required');
+ warehouse.districtId=d;q=G.validateDeliveryPlan(s,final);assert.ok(q.ok,JSON.stringify(q));assert.ok(G.executeDelivery(s,plan(['Steel','Steel','Steel'])).ok);
+ const completed=s.constructions.find(x=>x.id===c.id);assert.equal(completed.status,'complete');assert.equal(s.players[0].prestige,15);assert.equal(G.buildingIncome(s,0),7);assert.equal(s.constructions.length,2);
+});
+
+test('direct completion and warehouse completion share the mandatory local warehouse condition',()=>{
+ for(const id of ['std_warehouse','warehouse']){const s=fixture(),c=site('C1',0,'skyscraper',0,{status:'under-construction'});s.constructions=[c];assert.equal(G.canCompleteConstruction(s,c.id).reason,'local-warehouse-required');assert.equal(G.completeConstruction(s,c).ok,false);const wh=site('WH',0,id,1);s.constructions.push(wh);assert.equal(G.canCompleteConstruction(s,c.id).warehouseUse,0);assert.equal(G.completeConstruction(s,c).prestige,5);}
 });

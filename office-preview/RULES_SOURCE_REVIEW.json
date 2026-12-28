@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 38 · 2026-12-28 · seven approved base VP changes, school bonus and standard service rewards unchanged",
+  "reviewed": "OFFICE 39 · 2026-12-28 · собственный готовый склад обязателен для завершения небоскрёба, 5 VP; прямые поставки и прочие здания без изменений",
   "sources": {
-    "game-core.js": "83bd1c889677e3aa43c69b3488df211ee5744eeec837117ed4ed3fd8f6f05a68",
+    "game-core.js": "ee0d2f986d622dbb78c30ead6c4addcf90f70ff920949fab1d72c8af1e3c5fb9",
     "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
     "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",

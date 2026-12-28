@@ -1,7 +1,7 @@
 {
-  "version": "OFFICE 38",
+  "version": "OFFICE 39",
   "basePublicationCommit": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
-  "entry": "map-first-game.html?office=38",
+  "entry": "map-first-game.html?office=39",
   "storageKey": "sf1906_office_preview_v1",
   "botConfigKey": "sf1906_office_preview_config_v1",
   "scope": "Experimental office-preview only. Existing bot-preview, playtest, and main unchanged.",
