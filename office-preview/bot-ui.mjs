@@ -1,4 +1,4 @@
-import {stepBot} from './bot.mjs?v=research23';
+import {stepBot} from './bot.mjs?v=transit24';
 import {catastropheForecast} from './bot-catastrophe.mjs?v=research23';
 import * as G from './game-core.js?v=research23';
 
