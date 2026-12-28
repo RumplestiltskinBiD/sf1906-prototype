@@ -1,6 +1,6 @@
-import * as G from './game-core.js?v=north30';
+import * as G from './game-core.js?v=unique31';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel,OFFICE_INVESTOR_AMOUNT} from './office-state.mjs?v=north30';
+import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel,OFFICE_INVESTOR_AMOUNT} from './office-state.mjs?v=unique31';
 const bad=reason=>({ok:false,reason});
 const ready=(s,p,d,l)=>G.canUseFreeAction(s,p)&&officeLeaderReady(s,p,d,l);
 const canBuy=(s,p)=>s.players[p]?.portfolio.length<G.HAND_LIMIT;

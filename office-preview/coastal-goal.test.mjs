@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=north30';
+import * as G from './game-core.js?v=unique31';
 import {initialBotGame,seeded} from './bot.mjs';
 function fixture(){const s=initialBotGame(seeded(5));s.players.forEach(p=>{p.capital=30;p.prestige=10;p.goals=[];p.goalTakenRound=null});s.phase='declare';s.round=2;s.goalSessionClaims=[];s.goalMarket=[{id:G.COASTAL_GOAL_ID,uid:'coast-1'},null,null,null,null];s.constructions=[];return s}
 const site=(id,districtId,playerId=0,status='complete')=>({id,playerId,projectId:'tenement',districtId,status,materialsDelivered:['Lumber','Lumber','Masonry'],completedRound:1});
@@ -12,9 +12,9 @@ test('coastal goal three distinct owned completed buildings, any 3 of 4, exclude
  s.constructions.push(site('G','marina'),site('H','sunset'));assert.equal(G.cityGoalProgress(s,0,id),3);const ev=G.cityGoalEvaluation(s,0,id);assert.ok(ev.complete);assert.deepEqual(ev.constructionIds,['A','G','H']);
  for(const omit of G.COASTAL_GOAL_DISTRICTS){s.constructions=G.COASTAL_GOAL_DISTRICTS.filter(d=>d!==omit).map((d,i)=>site('X'+i,d));assert.ok(G.cityGoalEvaluation(s,0,id).complete,omit);}
 });
-test('five visible distinct goals, three copies of all current goal types, coastal card can be open or in deck; no game expansion mid-save',()=>{
+test('five visible distinct goals, one copy of every goal type, coastal card can be open or in deck; no game expansion mid-save',()=>{
  let visible=0,hidden=0;
- for(let seed=1;seed<=20;seed++){const pool=G.createCityGoalPool({rng:seeded(seed*100003)});assert.equal(pool.market.length,5);assert.equal(new Set(pool.market.map(x=>x.id)).size,5);assert.equal([...pool.market,...pool.deck].length,G.CITY_GOALS.length*G.CITY_GOAL_COPIES);for(const g of G.CITY_GOALS)assert.equal([...pool.market,...pool.deck].filter(c=>c.id===g.id).length,3);visible+=Number(pool.market.some(c=>c.id===id));hidden+=Number(!pool.market.some(c=>c.id===id));}
+ for(let seed=1;seed<=20;seed++){const pool=G.createCityGoalPool({rng:seeded(seed*100003)});assert.equal(pool.market.length,5);assert.equal(new Set(pool.market.map(x=>x.id)).size,5);assert.equal([...pool.market,...pool.deck].length,G.CITY_GOALS.length*G.CITY_GOAL_COPIES);for(const g of G.CITY_GOALS)assert.equal([...pool.market,...pool.deck].filter(c=>c.id===g.id).length,1);visible+=Number(pool.market.some(c=>c.id===id));hidden+=Number(!pool.market.some(c=>c.id===id));}
  assert.ok(visible&&hidden);
 });
 test('claim once, existing buildings count, report following year only, R06/failure uses ordinary rules',()=>{

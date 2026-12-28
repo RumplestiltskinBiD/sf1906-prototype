@@ -1,11 +1,11 @@
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=north30';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=unique31';
 import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
-import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=north30';
-import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=north30';
+import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=unique31';
+import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=unique31';
 import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
 import {choosePlot,ensurePlotAssignments} from './physical-plot-state.js';
 import {DISTRICT_RISK_MODEL,initializeDistrictRiskCounters,readDistrictRiskCounters,previewDistrictRiskChange,changeDistrictRiskCounters} from './district-risk-state.js';
-export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=north30';
+export {createResearchState,ensureResearchState,researchCardState,listResearchStates,validateResearchState,RESEARCH_STATUSES,ensureResearchMarket,researchOpenIds,researchIsOpen,researchClosedCount,researchMarketLimit,refreshResearchMarket} from './research-state.js?v=unique31';
 
 export const PLAYER_NAMES = ['Синий','Красный','Зелёный'];
 export const PLAYER_KEYS = ['blue','red','green'];
@@ -105,7 +105,8 @@ export const NEUTRAL_MATERIAL_SUPPLIERS = Object.freeze([
   {id:'axford-iron',name:'Axford Bros. Iron Foundry',shortName:'Axford Bros.',districtId:'mission',resource:'Steel',unitPrice:5,x:844,y:688,code:'С',historical:'Iron foundry · 2256 Harrison'}
 ]);
 
-export const CITY_GOAL_COPIES = 3;
+// OFFICE 31: one physical card per goal type; existing legacy saves retain their actual cards.
+export const CITY_GOAL_COPIES = 1;
 export const COASTAL_GOAL_ID='C06';
 export const CAPITAL_GOAL_ID='C07';
 export const CAPITAL_GOAL_MIN_MATERIALS=5;
@@ -193,7 +194,8 @@ export const CITY_GOALS = Object.freeze([
 ]);
 export function cityGoalById(id){return CITY_GOALS.find(g=>g.id===id)||null;}
 export function createCityGoalPool({rng=Math.random}={}){
-  // Goal types may grow; the City Hall market retains its five open places.
+  // A unique goal deck; unclaimed cards may rotate, but held/completed/failed cards never return.
+  // The City Hall market retains its five places, which may remain empty when the pool runs out.
   const initial=shuffle(CITY_GOALS.map((g,i)=>({uid:`G0-${i+1}-${g.id}`,id:g.id})),rng);
   const market=initial.slice(0,5);const deck=initial.slice(5);let serial=1;
   for(let copy=1;copy<CITY_GOAL_COPIES;copy++)for(const goal of CITY_GOALS)deck.push({uid:`GD${serial++}-${goal.id}`,id:goal.id});
