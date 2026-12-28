@@ -1,6 +1,7 @@
 {
   "version": "OFFICE 34",
-  "entry": "map-first-game.html?office=34",
+  "entry": "map-first-game.html?office=34&nav=1",
   "base": "644b4a9cc4bbba8687aa0e0bdd12f3cdfe7be8cd",
-  "storage": "sf1906_office_preview_v1"
+  "storage": "sf1906_office_preview_v1",
+  "labNavigation": 1
 }
