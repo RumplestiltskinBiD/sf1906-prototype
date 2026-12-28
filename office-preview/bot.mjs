@@ -1,4 +1,4 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=research23';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=research23';
 import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=research23';
 import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=research23';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=research23';
@@ -138,7 +138,27 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
  if(!G.canUseFreeAction(s,p)||(!officeDelivery&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)))return allKinds?[]:null;
  const hauler=G.availableDeliveryHaulers(s).find(h=>h.id==='standard'&&h.available);if(!hauler)return allKinds?[]:null;
  let best=null;const byKind=new Map(),sources=materialSources(s,p);
- function consider(plan,score,kind='construction',bonus=0){if(officeDelivery)plan.officeDelivery=true;if(targetId!==null&&!plan.drops.some(d=>d.kind==='construction'&&d.id===targetId))return;const checked=G.validateDeliveryPlan(s,plan);if(!checked.ok||kind==='goods'&&score<=checked.cost.total)return;const value=score-checked.cost.total+bonus;if(value<=0)return;const found={plan,value,cost:checked.cost.total,kind};if(!best||value>best.value)best=found;if(value>(byKind.get(kind)?.value??-Infinity))byKind.set(kind,found);}
+ function consider(plan,score,kind='construction',bonus=0){
+  if(officeDelivery)plan.officeDelivery=true;
+  if(targetId!==null&&!plan.drops.some(d=>d.kind==='construction'&&d.id===targetId))return;
+  const criminal=kind==='contraband';
+  if(criminal){
+   const initialRisk=contrabandRisk(s,p);
+   if(!Number.isFinite(initialRisk.cost))return;
+   if(initialRisk.arrestWorkerId)plan.arrestWorkerId=initialRisk.arrestWorkerId;
+  }
+  const checked=G.validateDeliveryPlan(s,plan);
+  if(!checked.ok||(kind==='goods'||criminal)&&score<=checked.cost.total)return;
+  const net=score-checked.cost.total;
+  const penalty=criminal?contrabandRisk(s,p,net).cost:0;
+  // Cash shortages make extra earnings useful, but a bonus cannot turn an
+  // actual cash-loss trip into a profitable one.
+  const value=net+bonus-penalty;
+  if(value<=0)return;
+  const found={plan,value,cost:checked.cost.total,kind};
+  if(!best||value>best.value)best=found;
+  if(value>(byKind.get(kind)?.value??-Infinity))byKind.set(kind,found);
+ }
  function buildPlan(c,need,first,second=null){
   const a=match(first.info.inventory,need,hauler.capacity);if(!a.length)return;
   const b=second?match(second.info.inventory,subtract(need,a),hauler.capacity-a.length):[];if(second&&!b.length)return;
@@ -195,6 +215,40 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
     const tail=freightRoute(s,buyer.districtId,other.districtId);if(!b.length||!tail)continue;
     const full=[...path,...tail.slice(1)];
     buildPlan([...a,...b],full,[drop(buyer,a,path.length-1),drop(other,b,full.length-1)],gross(buyer,a.length)+gross(other,b.length));
+   }
+  }
+ }
+ // OFFICE 43: actual one-cube contraband freight is a competing action.
+ // Use public sources and completed buyers. Mixed-load producers can add up
+ // to two pink cubes at the same district, paying the normal extra loading;
+ // both destination orders use genuine routes and engine validation.
+ if(s.lastContrabandDeliveryKey!==G.currentContrabandDeliveryKey(s,p)&&G.playerWorkers(s,p).some(w=>!w.jailed)){
+  const illicitBuyers=completed(s).filter(c=>G.acceptsContraband(c.projectId));
+  const liquidity=s.players[p].capital<12&&s.round<G.MAX_ROUNDS?3:0;
+  for(const producer of G.completedContrabandSources(s)){
+   if(!G.contrabandInventory(producer).length)continue;
+   const source={kind:'contraband',id:producer.id},cargo=[G.CONTRABAND_CARGO];
+   const pink=G.pinkInventory(producer).slice(0,hauler.capacity-1);
+   for(const buyer of illicitBuyers){
+    const path=freightRoute(s,producer.districtId,buyer.districtId);
+    if(!path)continue;
+    const gross=G.CONTRABAND_CARRIER_PAYMENT+Number(producer.playerId===p)+Number(buyer.playerId===p);
+    const rivalCommission=Number(producer.playerId!==p)+Number(buyer.playerId!==p);
+    const illicitDrop=index=>({kind:'contraband-sale',id:buyer.id,routeIndex:index,materials:cargo});
+    consider({playerId:p,haulerId:hauler.id,source,cargo,route:path,drops:[illicitDrop(path.length-1)]},gross,'contraband',liquidity-.25*rivalCommission);
+    if(!pink.length)continue;
+    for(const pinkBuyer of buyers){
+     const materials=pink.slice(0,G.goodsBuyerRemaining(s,pinkBuyer));if(!materials.length)continue;
+     const pinkGross=materials.length*(G.PINK_CARRIER_PAYMENT+Number(producer.playerId===p)+Number(pinkBuyer.playerId===p));
+     const rivalPink=materials.length*(Number(producer.playerId!==p)+Number(pinkBuyer.playerId!==p));
+     const pinkDrop=index=>({kind:'goods-sale',id:pinkBuyer.id,routeIndex:index,materials,goodsSourceIds:materials.map(()=>producer.id)});
+     const pickups=[{source:{kind:'goods',id:producer.id},cargo:materials,routeIndex:0}];
+     // Carry both cargoes at first, then deliver to either buyer first.
+     const tail=freightRoute(s,buyer.districtId,pinkBuyer.districtId);
+     if(tail){const full=[...path,...tail.slice(1)];consider({playerId:p,haulerId:hauler.id,source,cargo,pickups,route:full,drops:[illicitDrop(path.length-1),pinkDrop(full.length-1)]},gross+pinkGross,'contraband',liquidity-.25*(rivalCommission+rivalPink));}
+     const first=freightRoute(s,producer.districtId,pinkBuyer.districtId),last=first&&freightRoute(s,pinkBuyer.districtId,buyer.districtId);
+     if(first&&last){const full=[...first,...last.slice(1)];consider({playerId:p,haulerId:hauler.id,source,cargo,pickups,route:full,drops:[pinkDrop(first.length-1),illicitDrop(full.length-1)]},gross+pinkGross,'contraband',liquidity-.25*(rivalCommission+rivalPink));}
+    }
    }
   }
  }
@@ -437,7 +491,7 @@ function ordinaryActivation(s,p,style,planner){
  }
  // Preserve a distinct cash-generating alternative even when a construction
  // delivery scores higher in isolation. Quote at most two initial trips.
- const cashTrip=trips.find(x=>x.kind==='goods'||x.kind==='aid');
+ const cashTrip=trips.find(x=>x.kind==='goods'||x.kind==='aid'||x.kind==='contraband');
  const selected=[trips[0],cashTrip??trips[1]].filter((x,i,a)=>x&&a.indexOf(x)===i);
  for(const trip of selected){
   const d=afterTrip(s,p,trip,planner);if(!d)continue;
@@ -448,7 +502,7 @@ function ordinaryActivation(s,p,style,planner){
    if(Number.isFinite(q.value)){score+=q.value;main=c;}
   }
   // Small tie-break: collect urgently contested goods before a non-dependent worker.
-  if(trip.kind==='goods'||trip.kind==='aid')score+=.2;
+  if(trip.kind==='goods'||trip.kind==='aid'||trip.kind==='contraband')score+=.2;
   update({score,first:{kind:'delivery',trip},sequence:['delivery',...(main?['main']:[])],main});
  }
  return best;
