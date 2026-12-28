@@ -130,12 +130,19 @@ export const DISTRICT_GOAL_SPECS=Object.freeze([
   {id:'C10',name:'Застройка Outer Sunset',districtId:'sunset',districtName:'Outer Sunset',count:3,type:null,capital:10,prestige:8,failPrestige:4},
   {id:'C11',name:'Промышленность Haight-Ashbury',districtId:'haight',districtName:'Haight-Ashbury',count:2,type:'Промышленное',capital:8,prestige:6,failPrestige:4},
   {id:'C12',name:'Торговый North Beach',districtId:'northbeach',districtName:'North Beach',count:2,type:'Торговое',capital:6,prestige:5,failPrestige:3},
-  {id:'C13',name:'Промышленный Potrero',districtId:'potrero',districtName:'Potrero',count:2,type:'Промышленное',capital:6,prestige:5,failPrestige:3}
+  {id:'C13',name:'Промышленный Potrero',districtId:'potrero',districtName:'Potrero',count:2,type:'Промышленное',capital:6,prestige:5,failPrestige:3},
+  // OFFICE 28: distribute like services across distinct approaches to one landmark.
+  {id:'C14',name:'Освоение склонов Twin Peaks',landmarkId:'twinpeaks',districtName:'Twin Peaks',distinctDistricts:true,count:3,type:'Жилое',capital:12,prestige:9,failPrestige:4,flavor:'Жилая застройка расширяется на разных склонах, а не только в одном квартале.'},
+  {id:'C15',name:'Торговля у Golden Gate Park',landmarkId:'park',districtName:'Golden Gate Park',distinctDistricts:true,count:3,type:'Торговое',capital:8,prestige:7,failPrestige:4,flavor:'Развитие торговли обслуживает посетителей, подходящих к парку с разных сторон.'}
 ].map(Object.freeze));
 export function districtGoalSpec(id){return DISTRICT_GOAL_SPECS.find(g=>g.id===id)||null;}
-export function districtGoalMatchesProject(spec,districtId,projectId){return districtId===spec.districtId&&(!spec.type||projectTypes(projectId).includes(spec.type));}
+export function districtGoalEligibleDistricts(spec){
+  return spec.landmarkId?districtNeighbors(spec.landmarkId).filter(id=>districtById(id)?.buildable):[spec.districtId];
+}
+export function districtGoalMatchesProject(spec,districtId,projectId){return districtGoalEligibleDistricts(spec).includes(districtId)&&(!spec.type||projectTypes(projectId).includes(spec.type));}
 function districtGoalRequirement(spec){
-  const typeText=spec.type==='Промышленное'?'промышленных ':spec.type==='Торговое'?'торговых ':'';
+  const typeText=spec.type==='Промышленное'?'промышленных ':spec.type==='Торговое'?'торговых ':spec.type==='Жилое'?'жилых ':'';
+  if(spec.distinctDistricts)return spec.count+' собственных завершённых '+typeText+'здания в '+spec.count+' разных районах, прилегающих к '+spec.districtName;
   return spec.count+' собственных завершённых '+typeText+'здания в '+spec.districtName;
 }
 export const CITY_GOALS = Object.freeze([
@@ -170,7 +177,7 @@ export const CITY_GOALS = Object.freeze([
     flavor:'Инвесторы поощряют крупные капитальные проекты вместо многочисленных мелких строек.'},
   ...DISTRICT_GOAL_SPECS.map(g=>({id:g.id,name:g.name,sponsor:g.districtName+' Development Association',
     requirement:districtGoalRequirement(g),reward:{capital:g.capital,prestige:g.prestige,influence:0},
-    failPrestige:g.failPrestige,flavor:'Городские инвесторы продвигают развитие района '+g.districtName+'.'}))
+    failPrestige:g.failPrestige,flavor:g.flavor??('Городские инвесторы продвигают развитие района '+g.districtName+'.')}))
 ]);
 export function cityGoalById(id){return CITY_GOALS.find(g=>g.id===id)||null;}
 export function createCityGoalPool({rng=Math.random}={}){
@@ -1838,7 +1845,7 @@ function constructionHasType(c,type){return projectTypes(c.projectId).includes(t
 function goalCandidateSets(state,playerId,goalId){
   const built=completedPlayerConstructions(state,playerId),sets=[];
   const local=districtGoalSpec(goalId);
-  if(local)return combinations(built.filter(c=>districtGoalMatchesProject(local,c.districtId,c.projectId)),local.count);
+  if(local)return combinations(built.filter(c=>districtGoalMatchesProject(local,c.districtId,c.projectId)),local.count).filter(set=>!local.distinctDistricts||new Set(set.map(c=>c.districtId)).size===local.count);
   if(goalId==='C01'){
     const west=new Set(['outerrichmond','innerrichmond','sunset','innersunset']);
     for(const pair of combinations(built.filter(c=>west.has(c.districtId)&&constructionHasType(c,'Жилое')),2)){
@@ -1886,7 +1893,7 @@ export function cityGoalEvaluation(state,playerId,goalEntryOrId){
 export function cityGoalProgress(state,playerId,goalId){
   const built=completedPlayerConstructions(state,playerId);
   const local=districtGoalSpec(goalId);
-  if(local)return Math.min(local.count,built.filter(c=>districtGoalMatchesProject(local,c.districtId,c.projectId)).length);
+  if(local){const matched=built.filter(c=>districtGoalMatchesProject(local,c.districtId,c.projectId));return Math.min(local.count,local.distinctDistricts?new Set(matched.map(c=>c.districtId)).size:matched.length);}
   if(goalId==='C01'){
     const west=new Set(['outerrichmond','innerrichmond','sunset','innersunset']);
     return Math.min(2,new Set(built.filter(c=>west.has(c.districtId)&&constructionHasType(c,'Жилое')).map(c=>c.districtId)).size);
