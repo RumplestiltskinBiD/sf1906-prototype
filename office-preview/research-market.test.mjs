@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=research23';
-import {RESEARCH_CARDS} from './research-cards.js?v=research23';
+import * as G from './game-core.js?v=resort25';
+import {RESEARCH_CARDS} from './research-cards.js?v=resort25';
 import {initialBotGame,seeded} from './bot.mjs';
-import {OFFICE_DEPARTMENTS,grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=research23';
+import {OFFICE_DEPARTMENTS,grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=resort25';
 function fixture(){const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.projectMarketRefreshedRound=3;s.players.forEach(p=>p.capital=30);s.constructions=[];s.researchMarketRound=3;s.researchMarket=['R01','R02'];s.researchDeck=RESEARCH_CARDS.map(c=>c.id).filter(id=>!s.researchMarket.includes(id));return s}
 function unlockFinance(s,level){const d=OFFICE_DEPARTMENTS.find(d=>d.id==='finance');for(let i=0;i<level;i++)for(const [j,t] of d.tiers[i].needs.entries()){const id='finance-'+i+'-'+j;assert.ok(grantOfficeCard(s,0,{id,name:id,types:[t],debug:true}));assert.ok(assignOfficeCard(s,0,'finance',i,j,id).ok);}}
 test('scale two open for 2–3 and three for 4–5; initial offer deterministic for seeded fresh game, no duplicate IDs',()=>{

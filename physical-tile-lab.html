@@ -23,7 +23,7 @@
 </main>
 <script type="module">
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js';
-import {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES} from './physical-tile-drafts.js?fishery-lab=2';
+import {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES} from './physical-tile-drafts.js?resort-lab=2';
 import {createTileView} from './physical-tile-view.js?resort-lab=1';
 import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?fishery-lab=1';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
@@ -78,7 +78,7 @@ function render(){
  const catalog=$('catalog');catalog.style.setProperty('--card-min',(Math.max(...ds)*pxPerMm*zoom*cal*(sides.length===2?2:1)+48)+'px');catalog.replaceChildren();
  for(const p of projects.filter(p=>($('batch').value==='review'||($('batch').value==='all'&&!isCandidate(p))||String(REVIEWED_TILE_LAYOUTS[p.id].batch??1)===$('batch').value)&&($('building').value==='all'||$('building').value===p.id)&&($('category').value==='all'||p.types.includes($('category').value)))){
   const article=document.createElement('article');article.className='building';article.dataset.projectId=p.id;
-  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=isCandidate(p)?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent=(isCandidate(p)?'На согласовании · общий стиль':'Согласовано · в OFFICE 18')+(p.id==='family_farm'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Общие правила розовых товаров.':p.id==='livery_stable'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Бесплатный въезд и выезд для всех перевозчиков.':p.id==='lumber_yard'?' · только Inner/Outer Richmond. Неограниченная закупка древесины по $3 за единицу для всех; отдельной ячейки рабочего и запаса кубиков нет.':p.id==='fishery'?' · земля $0 в Marina / North Beach, в остальных районах обычная цена. 2 розовых товара в год, общие правила.':p.id==='coastal_resort'?' · земля $0 в Marina / North Beach, в остальных районах обычная цена. Принимает 2 розовых товара в год.':'');article.append(status);}
+  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=isCandidate(p)?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent=(isCandidate(p)?'На согласовании · общий стиль':'Согласовано · в OFFICE 18')+(p.id==='family_farm'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Общие правила розовых товаров.':p.id==='livery_stable'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Бесплатный въезд и выезд для всех перевозчиков.':p.id==='lumber_yard'?' · только Inner/Outer Richmond. Неограниченная закупка древесины по $3 за единицу для всех; отдельной ячейки рабочего и запаса кубиков нет.':p.id==='fishery'?' · земля $0 в Marina / North Beach, в остальных районах обычная цена. 2 розовых товара в год, общие правила.':p.id==='coastal_resort'?' · OFFICE 25: 1 дерево + 2 камня + 1 сталь · земля $0 в Marina / North Beach, в остальных районах обычная цена. Принимает 2 розовых товара в год.':'');article.append(status);}
   const faces=document.createElement('div');faces.className='faces';article.append(faces);
   for(const size of ds)for(const side of sides){
    const slot={id:p.id+'-'+side+'-'+size,districtId:'preview',n:1};
