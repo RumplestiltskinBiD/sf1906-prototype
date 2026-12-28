@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=resort25';
+import * as G from './game-core.js?v=capital26';
 import {initialBotGame,seeded} from './bot.mjs';
 import {gameTileView,tileLayoutKind} from './physical-playtest-tile-adapter.js';
 import {changeDistrictRiskCounters} from './district-risk-state.js';

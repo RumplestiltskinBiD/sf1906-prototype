@@ -319,8 +319,8 @@ button.danger{background:#51313c}
 import {SLOT_DISTRICTS as DISTRICTS,SLOT_COUNT as TOTAL,REFERENCE_TILE_MM as TILE_MM,SHAPE_SIDES,DEFAULT_CLEARANCE_MM,validClearance,legacyCenter,readSlotRegistry,regularVertices,holeDiameterMm,slotGeometry,polygonOverlap,pointEdgeDistanceSq,holeConflicts,OWNERS,ownershipGeometry} from './physical-map-geometry.js';
 import {defaultFold,readFold,changeFoldPreset,foldLayout,foldConflicts} from './physical-map-folds.js';
 import {DEFAULT_MANUFACTURING,MANUFACTURING_FIELDS,readManufacturing,manufacturingDiagnostics,tileMaterial} from './physical-map-manufacturing.js';
-import {svgElement,vertexString,drawCornerMarks,renderPhysicalTile} from './physical-tile-renderer.js?v=resort25';
-import {TILE_ICONS,TILE_ICON_GROUPS,renderTileIcon} from './physical-tile-icons.js?v=resort25';
+import {svgElement,vertexString,drawCornerMarks,renderPhysicalTile} from './physical-tile-renderer.js?v=capital26';
+import {TILE_ICONS,TILE_ICON_GROUPS,renderTileIcon} from './physical-tile-icons.js?v=capital26';
 import {emptyDemo,readDemoRecord,writeDemoRecord,startDemo,finishDemo,supplyDemo,changeDemoOwner,demoTileView} from './physical-map-demo.js';
 'use strict';
 const MIN_TILE_MM=25,MAX_TILE_MM=70,GAP_MM=2,VB_WIDTH=1536,VB_HEIGHT=1024,STORAGE_KEY='sf1906_physical_map_lab_v1';
@@ -801,7 +801,7 @@ async function loadAuthorLayout(){
  applySnapshot(await res.json());
 }
 async function initCatalog(){
- const data=await import('./game-core.js?v=resort25');
+ const data=await import('./game-core.js?v=capital26');
  nodeCatalog=[...data.LOGISTICS_NODES,...data.NEUTRAL_MATERIAL_SUPPLIERS];editNodeId=nodeCatalog[0]?.id;
  for(const n of nodeCatalog)$('editNode').add(new Option(n.shortName,n.id));
  projectCatalog=[...data.PROJECTS,...data.STANDARD_PROJECTS];

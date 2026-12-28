@@ -1,10 +1,11 @@
 // Shared approved goal-card face. Presentation only: claims and evaluation belong to game-core.
 
 import {E614} from './physical-playtest-e614-data.js';
-import {COASTAL_GOAL_DISTRICTS,DISTRICTS} from './game-core.js?v=resort25';
-import {renderTileIcon} from './physical-tile-icons.js?v=resort25';
+import {COASTAL_GOAL_DISTRICTS,CAPITAL_GOAL_MIN_MATERIALS,DISTRICTS} from './game-core.js?v=capital26';
+import {renderTileIcon} from './physical-tile-icons.js?v=capital26';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 export const GOAL_CARD_PRESENTATION={
+ C07:{ids:null,stat:'2',headline:'Крупные здания',diagram:'capital',rule:'Два своих завершённых здания, каждое с рецептом от '+CAPITAL_GOAL_MIN_MATERIALS+' материалов. Любые районы.'},
  C06:{ids:COASTAL_GOAL_DISTRICTS,stat:'3/4',headline:'3 разных района',rule:'По одному своему готовому зданию в любых трёх: Outer Richmond, Outer Sunset, Marina, Financial District.'},
  C01:{ids:['outerrichmond','innerrichmond','sunset','innersunset'],stat:'2/4',headline:'2 разных района',types:['Жилое'],rule:'Два своих жилых здания в двух разных выделенных районах Richmond / Sunset.'},
  C02:{ids:['financial','civic','soma'],stat:'2',headline:'Здания бизнеса',types:['Бизнес'],rule:'Два своих бизнес-здания в Financial District, Civic Center или SoMa.'},
@@ -38,6 +39,18 @@ function civicDiagram(){
  const sub=el('text',{x:426,y:491,'font-size':26,fill:'#596d73'});sub.textContent='Два разных проекта';svg.append(sub);
  return svg;
 }
+function capitalDiagram(){
+ const svg=el('svg',{viewBox:'16 18 820 574',role:'img','aria-label':'Два завершённых здания, каждое требует не менее '+CAPITAL_GOAL_MIN_MATERIALS+' материалов. Любые районы.'});
+ svg.append(el('rect',{x:16,y:18,width:820,height:574,fill:'#e8e4d7'}));
+ for(const x of [226,626]){
+  svg.append(renderTileIcon(document,'completion',{x:x-117,y:87,size:234,ink:'#878177',surface:'#FFF4DB',decorative:true}));
+  const number=el('text',{x,y:357,'font-size':62,fill:'#69421f'});number.textContent='≥'+CAPITAL_GOAL_MIN_MATERIALS;svg.append(number);
+  const label=el('text',{x,y:417,'font-size':33,fill:'#596d73'});label.textContent='материалов';svg.append(label);
+ }
+ const plus=el('text',{x:426,y:215,'font-size':68,fill:'#735637'});plus.textContent='+';svg.append(plus);
+ const label=el('text',{x:426,y:516,'font-size':32,fill:'#365267'});label.textContent='Любые районы';svg.append(label);
+ return svg;
+}
 function inlineIcon(id,color='#293b3e'){
  const svg=el('svg',{viewBox:'0 0 24 24','aria-hidden':'true'});svg.append(renderTileIcon(document,id,{x:0,y:0,size:24,ink:color,surface:'#efe2c4',decorative:true}));return svg;
 }
@@ -49,7 +62,7 @@ function completedIcon(type){
 export function renderGoalCard(goal){
  const ex=GOAL_CARD_PRESENTATION[goal.id],article=document.createElement('article');article.className='sf-goal-face';article.dataset.goal=goal.id;
  article.innerHTML='<div class="sf-goal-card-inner"><div class="sf-goal-card-header"><span>ГОРОДСКАЯ ЦЕЛЬ</span><span>'+goal.id+'</span></div><h3'+(goal.name.length>26?' class="sf-goal-long"':'')+'>'+goal.name+'</h3><div class="sf-goal-map-frame'+(ex.ids?'':' sf-goal-symbolic')+'"></div><div class="sf-goal-badge"><strong>'+ex.stat+'</strong><span class="sf-goal-condition">'+ex.headline+'</span></div><p class="sf-goal-rule">'+ex.rule+'</p><div class="sf-goal-reward"><span><b>+$'+goal.reward.capital+'</b></span><span><b>'+goal.reward.prestige+' VP</b></span>'+(goal.reward.influence?'<span class="sf-goal-influence-gain">+'+goal.reward.influence+'</span>':'')+'<span class="sf-goal-penalty">Провал −'+goal.failPrestige+' VP</span></div></div>';
- article.querySelector('.sf-goal-map-frame').append(ex.ids?miniMap(ex.ids):civicDiagram());
+ article.querySelector('.sf-goal-map-frame').append(ex.ids?miniMap(ex.ids):ex.diagram==='capital'?capitalDiagram():civicDiagram());
  const category=article.querySelector('.sf-goal-condition'),symbols=document.createElement('span');symbols.className='sf-goal-category-symbol';
  (ex.types?.length?ex.types:[null]).forEach((type,i)=>{if(i){const plus=document.createElement('span');plus.className='sf-goal-plus';plus.textContent='+';symbols.append(plus);}symbols.append(completedIcon(type));});
  category.before(symbols);
