@@ -1,11 +1,11 @@
 // Shared SVG renderer. Callers supply the physical geometry and immutable tile view.
 // No dependency on the laboratory, catalog lookup, game rules, saves or global DOM.
 import {SHAPE_SIDES,regularVertices,OWNERS,clippedCorner,ownershipGeometry} from './physical-map-geometry.js';
-import {drawReviewedTileArtwork,REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS} from './physical-tile-layouts.js?v=departments20';
+import {drawReviewedTileArtwork,REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS} from './physical-tile-layouts.js?v=investor21';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {tileSafePolygon} from './physical-tile-zones.js';
-import {drawReviewedLivePieces,drawProvisionalPlaytestArtwork} from './physical-tile-playtest-artwork.js?v=departments20';
-import {renderTileIcon,materialIconId,categoryIconId} from './physical-tile-icons.js?v=departments20';
+import {drawReviewedLivePieces,drawProvisionalPlaytestArtwork} from './physical-tile-playtest-artwork.js?v=investor21';
+import {renderTileIcon,materialIconId,categoryIconId} from './physical-tile-icons.js?v=investor21';
 import {BUILDING_TYPE_COLORS,categoryColors,smoothCategoryStops,categoryTextStyle} from './building-type-palette.js';
 const SVG_NS='http://www.w3.org/2000/svg';
 const COLORS=OWNERS.map(o=>o.color),SEAT_COLORS=[...COLORS,'#d1d9df','#bcc6cd'];

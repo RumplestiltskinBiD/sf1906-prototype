@@ -1,8 +1,8 @@
-import * as G from './game-core.js?v=departments20';
-import {renderGoalCard} from './goal-card-view.js?v=departments20';
+import * as G from './game-core.js?v=investor21';
+import {renderGoalCard} from './goal-card-view.js?v=investor21';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=departments20';
-import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=departments20';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=investor21';
+import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=investor21';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const roman=['I','II','III'];
 const labels=OFFICE_TYPE_LABELS;
@@ -107,7 +107,7 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
    else if(dept==='architecture'&&level===3)buildForm(key);
    else if(dept==='dispatch'&&level<=2)transitForm(key,level);
    else if(dept==='dispatch'&&level===3)startDelivery(pid);
-   else if(dept==='finance'&&level===1)finish(officeInvestor(state,pid),'Инвестиция +$3');
+   else if(dept==='finance'&&level===1){const r=officeInvestor(state,pid);finish(r,r.ok?'Инвестиция +$'+r.capital:'');}
    else if(dept==='finance'&&level>1)researchForm(key,level);
    else if(dept==='secretariat'&&level===1)finish(officePublicRelations(state,pid),'Общественные связи: +1 влияние');
    else if(dept==='secretariat'&&level===2)reportForm(key);

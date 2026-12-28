@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=departments20';
+import * as G from './game-core.js?v=investor21';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
-import {OFFICE_DEPARTMENTS,ensureOffice,grantOfficeCard,assignOfficeCard,officeLevel} from './office-state.mjs?v=departments20';
-import {officeInvestor,officePublicRelations,officeActionAvailable} from './office-actions.mjs?v=departments20';
+import {OFFICE_DEPARTMENTS,ensureOffice,grantOfficeCard,assignOfficeCard,officeLevel} from './office-state.mjs?v=investor21';
+import {officeInvestor,officePublicRelations,officeActionAvailable} from './office-actions.mjs?v=investor21';
 function fixture(){const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.projectMarketRefreshedRound=3;s.players.forEach(p=>p.capital=30);s.constructions=[];return s}
 function unlock(s,dept,level,p=0){const d=OFFICE_DEPARTMENTS.find(d=>d.id===dept);for(let i=0;i<level;i++)for(const [j,t] of d.tiers[i].needs.entries()){const id=dept+'-'+p+'-'+i+'-'+j;assert.ok(grantOfficeCard(s,p,{id,name:id,types:[t],debug:true}));assert.ok(assignOfficeCard(s,p,dept,i,j,id).ok);}assert.equal(officeLevel(s,p,dept),level);}
 function built(id,d,p=0,projectId='tenement'){return {id,playerId:p,projectId,districtId:d,status:'complete'}}
@@ -19,9 +19,9 @@ test('four working departments, unchanged old slots and additive migration inclu
  assert.equal(OFFICE_DEPARTMENTS.filter(d=>d.tiers.length).length,4);
  assert.equal(OFFICE_DEPARTMENTS.find(d=>d.id==='commerce').tiers.length,0);
 });
-test('finance I +$3, secretariat I exactly one free influence step; one shared leader per year',()=>{
+test('finance I +$2, secretariat I exactly one free influence step; one shared leader per year',()=>{
  const s=fixture();unlock(s,'finance',1);unlock(s,'secretariat',1);
- const w=workerSnapshot(s),cash=s.players[0].capital;assert.ok(officeInvestor(s,0).ok);assert.equal(s.players[0].capital,cash+3);assert.equal(workerSnapshot(s),w);
+ const w=workerSnapshot(s),cash=s.players[0].capital;assert.ok(officeInvestor(s,0).ok);assert.equal(s.players[0].capital,cash+2);assert.equal(workerSnapshot(s),w);
  const before=JSON.stringify(s);assert.equal(officePublicRelations(s,0).ok,false);assert.equal(officeInvestor(s,0).ok,false);assert.equal(JSON.stringify(s),before);
  s.round++;const expected=structuredClone(s);G.moveInfluence(expected,0,1);assert.ok(officePublicRelations(s,0).ok);assert.equal(s.players[0].influence,expected.players[0].influence);assert.equal(workerSnapshot(s),w);
 });
@@ -66,7 +66,7 @@ test('incomplete office goal remains a binding promise, no premature reward or w
  const r=G.officeClaimGoal(s,0,'coast');assert.ok(r.ok);assert.equal(r.report,null);assert.equal(p.capital,cash);assert.equal(p.goals[0].status,'active');assert.equal(G.failIncompleteCityGoals(s).length,1);assert.equal(p.prestige,1);
 });
 test('bots use investor when cash is short and report early through the actual secretary action',()=>{
- const a=fixture();unlock(a,'finance',1);a.players[0].capital=2;assert.equal(stepBot(a,{controlled:[0],rng:seeded(5)}).method,'officeInvestor');assert.equal(a.players[0].capital,5);
+ const a=fixture();unlock(a,'finance',1);a.players[0].capital=2;assert.equal(stepBot(a,{controlled:[0],rng:seeded(5)}).method,'officeInvestor');assert.equal(a.players[0].capital,4);
  const b=fixture();unlock(b,'secretariat',2);b.players[0].capital=10;coastal(b);b.players[0].goals=[{uid:'coast',id:'C06',status:'active',acquiredRound:b.round}];b.players[0].goalTakenRound=b.round;
  assert.equal(stepBot(b,{controlled:[0],rng:seeded(5)}).method,'officeReportGoal');assert.equal(b.players[0].capital,20);
 });
