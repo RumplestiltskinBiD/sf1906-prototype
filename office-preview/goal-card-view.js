@@ -1,8 +1,8 @@
 // Shared approved goal-card face. Presentation only: claims and evaluation belong to game-core.
 
 import {E614} from './physical-playtest-e614-data.js';
-import {COASTAL_GOAL_DISTRICTS,CAPITAL_GOAL_MIN_MATERIALS,DISTRICT_GOAL_SPECS,districtGoalEligibleDistricts,cityGoalById,DISTRICTS} from './game-core.js?v=north30';
-import {renderTileIcon} from './physical-tile-icons.js?v=north30';
+import {COASTAL_GOAL_DISTRICTS,CAPITAL_GOAL_MIN_MATERIALS,DISTRICT_GOAL_SPECS,districtGoalEligibleDistricts,cityGoalById,DISTRICTS} from './game-core.js?v=unique31';
+import {renderTileIcon} from './physical-tile-icons.js?v=unique31';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 export const GOAL_CARD_PRESENTATION={
  C07:{ids:null,stat:'2',headline:'Крупные здания',diagram:'capital',rule:'Два своих завершённых здания, каждое с рецептом от '+CAPITAL_GOAL_MIN_MATERIALS+' материалов. Любые районы.'},
