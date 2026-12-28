@@ -1,7 +1,7 @@
 import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=research23';
 import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=research23';
 import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=research23';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=research23';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=research23';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
 import * as G from './game-core.js?v=research23';
@@ -182,14 +182,14 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false){
 }
 function chooseMain(s,p,style,planner=null){
  const player=s.players[p];let best=null;
- function consider(worker,score,method,args){if(!best||score>best.score)best={worker,score,method,args}}
+ function consider(worker,score,method,args,moveTarget=null){if(!best||score>best.score)best={worker,score,method,args,moveTarget}}
  const open=own(s,p).filter(c=>c.status==='under-construction');
  const regional=activeGoals(s,p).filter(g=>REGIONAL_GOAL_IDS.includes(g.id)).map(g=>regionalGoalPlan(s,p,g.id)).filter(Boolean);
  const investments=regionalInvestmentPlans(s,p);
  const activeTarget=regional.flatMap(plan=>plan.steps.filter(t=>t.kind!=='pending').map(t=>({...t,plan})));
  const regionalPriority=(id,d)=>Math.max(0,...activeTarget.filter(t=>t.district===d&&t.id===id).map(t=>Math.min(8,(G.cityGoalById(t.plan.goalId).reward.prestige*2+G.cityGoalById(t.plan.goalId).reward.capital*.4)/Math.max(1,t.plan.actions))));
  function plannedMove(worker,d){
-  let score=-Infinity;
+  let score=-Infinity,target=null;
   for(const t of [...activeTarget,...investments]){
    if(t.workerId!==worker.id)continue;
    const before=workerDistance(worker.districtId,t.district),after=workerDistance(d,t.district);
@@ -199,9 +199,10 @@ function chooseMain(s,p,style,planner=null){
    const card=G.projectById(t.id),regionalBonus=t.plan?regionalPriority(t.id,t.district)+4:0;
    const future=projectValue(s,t.id,style)+12+card.materials.length*4+(card.income??0)*.8-t.deliveryCost-t.buildCost-8+6
       -(card.standard?(t.plan?3:12):0)+regionalBonus+tradeSiteBonus(s,t.id,t.district,style);
-   score=Math.max(score,future/Math.max(2,before)-1);
+   const value=future/Math.max(2,before)-1;
+   if(value>score){score=value;target=t.district;}
   }
-  return score;
+  return {score,target};
  }
  for(const worker of G.availableWorkers(s,p)){
   const probe=structuredClone(s);if(!G.selectWorker(probe,p,worker.id).ok)continue;
@@ -256,7 +257,47 @@ function chooseMain(s,p,style,planner=null){
    const resortTargets=s.round<6&&player.capital>=8?[...new Set(player.portfolio.flatMap(id=>G.projectById(id)?.freeLandDistricts??[]))].filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
    const destinations=[...new Set([...westTargets,...coastalTarget,...resortTargets])];
    const travelDistance=(from)=>Math.min(99,...destinations.map(id=>(route(from,id)?.length??100)-1));const farmMove=destinations.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
-   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&G.researchOpenIds(s).length>0?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,Math.max(-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2),plannedMove(worker,d))+(planner?planner.movement(d):0),'moveWorker',[p,d]);
+   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&G.researchOpenIds(s).length>0?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;const fallback=-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2),planned=plannedMove(worker,d);consider(worker.id,Math.max(fallback,planned.score)+(planner?planner.movement(d):0),'moveWorker',[p,d],planned.score>=fallback?planned.target:null);
+  }
+ }
+ return best;
+}
+
+/**
+ * OFFICE 24: spend the annual leader only for a deliberate transit.
+ * Before committing, run the real transit on a detached state and evaluate
+ * the next main action with the same ordinary policy. Prefer a newly useful
+ * action by the transported representative (including replacing an already
+ * useful action if the gain is substantial). A two-leg positioning move is
+ * allowed only if both legs lead toward the same explicit investment/goal.
+ * Ordinary fallback movement, return to origin, and spending a leader just
+ * because one remains are not a plan. The probes grant no real movement,
+ * cash, workers or hidden information.
+ */
+export function planBotDispatchTransit(s,p,style='economist',planner=null,baseline=null){
+ if(!officeLeaderReady(s,p,'dispatch',1)||s.activationMainActionUsed)return null;
+ baseline=baseline||chooseMain(s,p,style,planner);
+ if(!baseline)return null;
+ let best=null;
+ for(const worker of G.availableWorkers(s,p)){
+  for(const option of officeTransitTargets(s,p,worker.id,1)){
+   const target=option.districtId,probe=structuredClone(s);
+   if(!officeTransit(probe,p,worker.id,target,1).ok)continue;
+   const next=chooseMain(probe,p,style,planner);
+   if(!next||next.worker!==worker.id)continue;
+   const improvement=next.score-baseline.score;
+   const threshold=baseline.method==='moveWorker'?1:4;
+   const usefulAction=next.method!=='moveWorker'&&next.score>=1&&improvement>=threshold;
+   let goalProgress=false;
+   if(baseline.method==='moveWorker'&&next.method==='moveWorker'&&next.moveTarget&&s.round<G.MAX_ROUNDS&&next.args[1]!==worker.districtId){
+    const fromDistance=workerDistance(worker.districtId,next.moveTarget);
+    const midDistance=workerDistance(target,next.moveTarget);
+    const lastDistance=workerDistance(next.args[1],next.moveTarget);
+    goalProgress=fromDistance<99&&midDistance<fromDistance&&lastDistance<midDistance&&improvement>=-1;
+   }
+   if(!usefulAction&&!goalProgress)continue;
+   const score=improvement+(usefulAction?100:0);
+   if(!best||score>best.score)best={workerId:worker.id,target,score,nextMethod:next.method,nextDistrict:next.method==='moveWorker'?next.args[1]:null,goal:goalProgress?next.moveTarget:null};
   }
  }
  return best;
@@ -365,7 +406,10 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   const candidate=chooseMain(s,p,style(p),planner);
   if(existingTrip&&candidate?.method!=='useShoppingProcurement'&&existingTrip.plan.drops.some(d=>d.kind==='construction'||d.kind==='goods-sale'||d.kind==='bakery'))return act(p,'executeDelivery',existingTrip.plan);
   if(!candidate)return {ok:false,reason:'no-legal-main-candidate',playerId:p};
-  if(candidate.method==='moveWorker'&&officeLeaderReady(s,p,'dispatch',1))return officeResult(officeTransit(s,p,candidate.worker,candidate.args[1],1),'officeTransit');
+  if(officeLeaderReady(s,p,'dispatch',1)){
+   const transit=planBotDispatchTransit(s,p,style(p),planner,candidate);
+   if(transit)return officeResult(officeTransit(s,p,transit.workerId,transit.target,1),'officeTransit');
+  }
   if(s.activeWorkerId!==candidate.worker)return act(p,'selectWorker',p,candidate.worker);
   return act(p,candidate.method,...candidate.args);
  }
