@@ -46,19 +46,20 @@ footer{padding:0 16px 25px;color:var(--sub);font-size:12px}
 @media(max-width:1000px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side .panel{height:fit-content}}
 @media(max-width:650px){main{padding:7px;gap:8px}.panel{padding:10px}.side{display:block}.side .panel{margin-bottom:9px}header{display:block;padding:10px}header a{display:block;margin-top:5px}.toolbar button{flex:1}.map-window{max-height:48vh}.stats{gap:4px}.stats b{font-size:19px}}
 </style></head><body>
-<header><div><small>ФАЗА II · ИЗОЛИРОВАННЫЙ ТЕСТ 0.1 · НЕ ОСНОВНАЯ ИГРА</small>
+<header><div><small>ФАЗА II · ИЗОЛИРОВАННЫЙ ТЕСТ · ВОССТАНОВЛЕНИЕ · НЕ ОСНОВНАЯ ИГРА</small>
 <h1>Катастрофа 1906 года</h1><small>Землетрясение по районам и непрерывная цепная реакция пожаров</small></div>
 <a href="./index.html">← Основная игра</a></header>
 <main>
 <section class="panel">
-<div class="toolbar"><button id="reset" class="danger">Сбросить расчёт</button><button id="loadSaved">Загрузить риски из партии</button></div>
+<div class="toolbar"><button id="reset" class="danger">Сбросить расчёт</button><button id="loadOfficeSaved" class="primary">Загрузить партию OFFICE</button><button id="loadSaved">Загрузить старую партию</button></div>
 <div class="map-window" id="mapWindow" aria-label="Карта катастрофы"><p>Загружается настоящая карта районов…</p></div>
 <div class="key">
 <span><span class="dot" style="background:#48896e"></span>Цел</span>
 <span><span class="dot" style="background:#c99840"></span>Повреждён</span>
 <span><span class="dot" style="background:#a43232"></span>Разрушен</span>
 <span><span class="dot" style="background:#e44c30"></span>Пожар</span></div>
-<div class="stats" id="stats"></div><p id="message" aria-live="polite">Выберите сценарий, затем запустите землетрясение.</p><p id="titleProtectionPreview" aria-live="polite"></p>
+<div class="stats" id="stats"></div><p id="message" aria-live="polite">Выберите сценарий, затем запустите землетрясение.</p><p id="titleProtectionPreview" aria-live="polite"></p><p id="profileNote" class="tiny"></p>
+<div class="panel" aria-label="Базовые очки восстановления города"><strong>Восстановление города · базовая награда</strong><p class="tiny">+1 VP за каждое выжившее готовое здание и +1 VP за каждый его сохранившийся собственный легальный кубик материала или продукции. Контрабанда, нейтральные поставки, недострой, потраченные и проданные кубики не учитываются. Повреждённые, но выжившие здания считаются. Право собственности гарантирует тот же 1 VP даже при гибели.</p><p id="recoveryPreview" class="tiny" aria-live="polite"></p><div id="recoveryResults"></div><button id="applyRecoveryAward" class="primary" disabled>Начислить базовые VP в тестовой копии</button><p id="recoveryFeedback" class="tiny" role="status">Основное сохранение не меняется.</p></div>
 <div class="phase2-medical-research panel" aria-label="R08 — расчёт медицинских бонусов после катастрофы">
 <strong>R08 · Медицинские бонусы 1906</strong>
 <p id="medicalResearchPreview" class="tiny" aria-live="polite">Загрузите партию, затем завершите катастрофу.</p>
@@ -66,7 +67,7 @@ footer{padding:0 16px 25px;color:var(--sub);font-size:12px}
 <p id="medicalResearchFeedback" class="tiny" role="status" aria-live="polite">Основное сохранение не меняется; итог игры пока не интегрирован с лабораторией.</p>
 </div>
 <div class="hint">Разместите пожарную часть в выбранном на карте районе с помощью галочки справа. При загрузке партии готовые части подтягиваются автоматически.</div>
-<div class="hint">Тестовые пороги: У0–1 — цел; У2 — повреждён (+1 П); У3+ — разрушен и сразу горит. Независимо от У, район также сразу становится очагом, если после землетрясения и защиты пожарной части его П3+. Каждый очаг передаёт +2 П соседям; распространение без ограничения волн.</div>
+<div class="hint">Пороги прежних сценариев: У0–1 — цел; У2 — повреждён (+1 П); У3+ — разрушен и сразу горит. Независимо от У, район также сразу становится очагом, если после землетрясения и защиты пожарной части его П3+. Каждый очаг передаёт +2 П соседям; распространение без ограничения волн.</div>
 </section>
 <div class="side">
 <section class="panel">
@@ -80,7 +81,7 @@ footer{padding:0 16px 25px;color:var(--sub);font-size:12px}
 <option value="base">Исходные значения без изменений</option>
 </select>
 <p class="tiny">До землетрясения коснитесь района на карте и измените его риски. Полные значения У и П никогда не обрезаются до III.</p>
-<hr><h2>Параметры пожара (эксперимент)</h2><div class="grid"><div><label for="igniteAt">Порог возгорания П</label><input id="igniteAt" type="number" min="1" step="1" inputmode="numeric" value="3"></div><div><label for="spreadBy">Передача от очага +П</label><input id="spreadBy" type="number" min="1" step="1" inputmode="numeric" value="2"></div></div><p class="tiny">Исходные значения: порог П3 и передача +2. Можно проверить более мягкую цепную реакцию, не переписывая правила.</p><hr><h2 id="selectedTitle">SoMa</h2><p id="selectionInfo"></p>
+<hr><h2>Параметры пожара (эксперимент)</h2><div class="grid"><div><label for="igniteAt">Порог возгорания П</label><input id="igniteAt" type="number" min="1" step="1" inputmode="numeric" value="3"></div><div><label for="spreadBy">Передача от очага +П</label><input id="spreadBy" type="number" min="1" step="1" inputmode="numeric" value="2"></div></div><p class="tiny">Прежний сценарий: П3 / +2. При загрузке OFFICE автоматически выбирается экспериментальный профиль П4 / +1, параметры можно изменить.</p><hr><h2 id="selectedTitle">SoMa</h2><p id="selectionInfo"></p>
 <div class="grid">
 <div><label for="z">Уязвимость (У)</label><input id="z" type="number" inputmode="numeric" min="0" step="1"></div>
 <div><label for="p">Пожар (П)</label><input id="p" type="number" inputmode="numeric" min="0" step="1"></div>
@@ -98,5 +99,5 @@ footer{padding:0 16px 25px;color:var(--sub);font-size:12px}
 <p class="tiny">Водопровод, военные, гражданские, эвакуация, политические последствия и окончательная потеря VP — будущие слои катастрофы. Пожарные части работают по правилам лаборатории; R08 рассчитывается отдельно по завершённому землетрясению и пожару. Golden Gate Park, Presidio и Twin Peaks сейчас условно исключены из распространения пожара.</p></section>
 </div></main>
 <footer>Ветер влияет только на визуальный порядок обработки (с востока на запад), но не на силу огня. Численные пороги и специальные препятствия пока экспериментальные. Основная партия не изменяется.</footer>
-<script type="module" src="./catastrophe-ui.js?v=6-r08-medical"></script>
+<script type="module" src="./catastrophe-ui.js?v=recovery44"></script>
 </body></html>

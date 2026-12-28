@@ -1,3 +1,5 @@
+import * as SCORE_GAME from './game-core.js?v=research23';
+import {recoveryScoringResults,awardRecoveryScoring,ownedLegalRecoveryStock} from '../catastrophe-survival-score.mjs?v=recovery44';
 import {DISTRICTS,districtNeighbors,districtRisk,createInitialState,fireServiceProtection,researchCardState} from './game-core.js?v=research23';
 import {RESEARCH_CARDS} from './research-cards.js?v=research23';
 
@@ -331,7 +333,7 @@ export function formatReport({input,simulation=null,config=RULES,scenario='Не 
       (n.origin==='earthquake'?'; первоначальный очаг от разрушения':
         n.origin==='fire-risk'?'; первоначальный очаг по П':''));
   }
-  lines.push('Первоначальные очаги (У3+ или П'+c.ignition+'+, порядок): '+(simulation.starts.map(name).join(' → ')||'нет'));
+  lines.push('Первоначальные очаги (У'+c.collapse+'+ или П'+c.ignition+'+, порядок): '+(simulation.starts.map(name).join(' → ')||'нет'));
   lines.push('','=== ПОШАГОВОЕ РАСПРОСТРАНЕНИЕ ПОЖАРА ===');
   if(!simulation.events.length)lines.push('Обработанных очагов пока нет.');
   for(const step of simulation.events){
@@ -365,3 +367,8 @@ export function formatReport({input,simulation=null,config=RULES,scenario='Не 
   }
   return lines.join('\n');
 }
+
+// Independent, testable final recovery award; does not launch or complete Phase I.
+export const recoveryResults=(game,simulation)=>recoveryScoringResults(game,simulation,SCORE_GAME,DISTRICT_IDS);
+export const awardRecoveryVp=(game,simulation)=>awardRecoveryScoring(game,simulation,SCORE_GAME,DISTRICT_IDS);
+export const recoveryStock=(game,construction)=>ownedLegalRecoveryStock(game,construction,SCORE_GAME);
