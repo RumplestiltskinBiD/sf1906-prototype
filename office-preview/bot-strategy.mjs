@@ -1,6 +1,6 @@
 // Strategic marginal values for the test opponents. Only visible state and
 // engine-approved outcomes are used. No random future supply/card peeking.
-import * as G from './game-core.js?v=balance42';
+import * as G from './game-core.js?v=botcrime43';
 
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const finished=s=>(s.constructions??[]).filter(c=>c.status==='complete');
@@ -57,6 +57,57 @@ const riskValue=(s,p)=>{
  const x=G.suspicionLevel(s,p)||0,years=Math.max(0,G.MAX_ROUNDS-s.round);
  return x===0?0:x===1?1.1:x===2?3+years*.9:6+years*1.35;
 };
+// OFFICE 43: price only board-game consequences of taking a marginal star.
+// Use the actual public annual assessment choices, not a fictional fine,
+// and compare both states using the post-trip treasury.
+function crimeBurden(s,p,level){
+ if(level<=0)return 0;
+ if(level===1)return 1.1;
+ const probe={...s,players:s.players.map(x=>({...x}))};probe.players[p].suspicion=level;
+ const q=G.annualCrimeOptions(probe,p),costs=[];
+ if(q.cash)costs.push(-cashValue(probe,p,-q.cost));
+ if(q.influence)costs.push(Math.max(.5*q.steps,-influenceGain(probe,p,-q.steps)));
+ if(q.mixed)costs.push(-cashValue(probe,p,-3)+Math.max(.5,-influenceGain(probe,p,-1)));
+ const annual=costs.length?Math.min(...costs):10;
+ const years=Math.max(0,G.MAX_ROUNDS-s.round);
+ // A known assessment plus discounted exposure; future settlement is possible
+ // but never guaranteed. The third star also removes a safe illegal option.
+ return (level===2?2:4.5)+annual*(1+.35*Math.min(4,years));
+}
+export function contrabandRisk(s,p,netCash=0){
+ const workers=G.playerWorkers(s,p).filter(w=>!w.jailed);
+ if(!workers.length)return {cost:Infinity,arrestWorkerId:null};
+ const level=G.suspicionLevel(s,p),probe={...s,players:s.players.map(x=>({...x}))};
+ probe.players[p].capital+=netCash;
+ if(level<G.MAX_SUSPICION)return {cost:Math.max(.5,crimeBurden(probe,p,level+1)-crimeBurden(probe,p,level)),arrestWorkerId:null};
+ // At three stars a fourth offense arrests a real staff member. Prefer a
+ // used worker if any, but do not pretend the subsequent year's lost slot
+ // or final imprisoned-worker VP penalty disappears.
+ const worker=[...workers].sort((a,b)=>Number(b.used)-Number(a.used)||Number(a.id===s.activeWorkerId)-Number(b.id===s.activeWorkerId)||a.number-b.number)[0];
+ const preview=G.arrestSanctionPreview(s,p);
+ if(!preview.ok)return {cost:Infinity,arrestWorkerId:null};
+ const after={...s,players:s.players.map(x=>({...x}))};after.players[p].influence=preview.influenceAfter;
+ const vpValue=s.round>=5?3.1:2.45;
+ const lostWork=(worker.used?0:4)+(s.round<G.MAX_ROUNDS?8:0);
+ const finalJail=s.round>=G.MAX_ROUNDS-1?5*vpValue:0;
+ const avoided=Math.min(3,crimeBurden(probe,p,level)*.25);
+ const cost=Math.max(7,lostWork+finalJail+preview.vpPenalty*vpValue+Math.max(0,-influenceTransition(s,after,p))-avoided);
+ return {cost,arrestWorkerId:worker.id};
+}
+export function legalCaseCandidate(s,p){
+ const q=G.legalCaseOptions(s,p);
+ if(!q.ok||q.level<2)return null;
+ const candidates=[];
+ for(const choice of ['cash','influence']){
+  if(!q[choice])continue;
+  const draft=structuredClone(s),r=G.settleLegalCase(draft,p,choice);if(!r.ok)continue;
+  const a=s.players[p],b=draft.players[p];
+  const avoidance=crimeBurden(s,p,q.level)-crimeBurden(draft,p,q.level-1);
+  const score=avoidance+cashValue(s,p,b.capital-a.capital)+influenceTransition(s,draft,p);
+  if(score>1)candidates.push({method:'settleLegalCase',args:[p,choice],score});
+ }
+ return candidates.sort((a,b)=>b.score-a.score)[0]??null;
+}
 function transitionValue(before,after,p){
  const a=before.players[p],b=after.players[p];
  let value=cashValue(before,p,b.capital-a.capital)+(b.prestige-a.prestige)*(before.round>=5?3.1:2.45)
@@ -177,13 +228,6 @@ export function newspaperFreeCandidate(s,p){
  if(issue==='E03')for(const t of G.e03WarehouseAidOptions(s,p).tokens.filter(t=>t.available)){
   for(const pair of t.pairs)add('claimE03WarehouseAid',[p,t.districtId,pair.contributions],-pair.materials.reduce((sum,m)=>sum+(G.RESOURCE_PRICES[m]??2),0));
  }
- if(issue==='C04'&&G.suspicionLevel(s,p)>=2){
-  const o=G.legalCaseOptions(s,p);
-  // One less suspicion avoids/reduces known recurring fines. Compare actual
-  // cash/influence costs and discount future penalties.
-  const avoidance=3*Math.max(1,Math.min(2,G.MAX_ROUNDS-s.round+1));
-  if(o.cash)add('settleLegalCase',[p,'cash'],avoidance);
-  if(o.influence)add('settleLegalCase',[p,'influence'],avoidance);
- }
+ const settle=legalCaseCandidate(s,p);if(settle)candidates.push(settle);
  return candidates.sort((a,b)=>b.score-a.score)[0]??null;
 }
