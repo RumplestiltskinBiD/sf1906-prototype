@@ -1,6 +1,6 @@
-import {stepBot} from './bot.mjs?v=mixed29';
-import {catastropheForecast} from './bot-catastrophe.mjs?v=mixed29';
-import * as G from './game-core.js?v=mixed29';
+import {stepBot} from './bot.mjs?v=north30';
+import {catastropheForecast} from './bot-catastrophe.mjs?v=north30';
+import * as G from './game-core.js?v=north30';
 
 const CONFIG='sf1906_office_preview_config_v1';
 const DEFAULT=['human','economist','builder'];
