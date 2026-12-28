@@ -1,10 +1,10 @@
 // Player-facing rules for the executable E6.14 Office prototype.
 // Read-only. Constants and card descriptions come from the same registries as the game.
 // Rule text that explains sequencing is reviewed against the engine in rules-guide.test.mjs.
-import * as G from './game-core.js?v=warehouse39';
-import {RESEARCH_CARDS} from './research-cards.js?v=warehouse39';
+import * as G from './game-core.js?v=balance40';
+import {RESEARCH_CARDS} from './research-cards.js?v=balance40';
 import {NEWS_CARDS} from './newspaper-cards.js?v=0590-research-state';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=warehouse39';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=balance40';
 
 const row=(icon,title,...lines)=>({icon,title,lines});
 const example=(title,text,steps)=>({title,text,steps});
@@ -12,7 +12,7 @@ const step=(icon,label,amount)=>({icon,label,amount});
 const dollars=n=>'$'+n;
 const H=G.E614_DELIVERY_HAULER;
 const years='1900–'+(1899+G.MAX_ROUNDS);
-export const GUIDE_VERSION='OFFICE 39';
+export const GUIDE_VERSION='OFFICE 40';
 export const GUIDE_SECTIONS=[
  {id:'start',icon:'year',title:'Начало и игровой год',description:'Цель игры, подготовка, порядок фаз',rows:[
   row('vp','Цель игры','Наберите больше победных очков (VP). В текущем тесте игра заканчивается по итогам фазы I; катастрофа 1906 года ещё не входит в итоговый подсчёт.'),
