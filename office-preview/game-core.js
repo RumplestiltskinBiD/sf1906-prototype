@@ -496,7 +496,7 @@ export const PROJECTS = [
   {prestige:1,income:1,id:'wholesale_market',types:['Торговое'],risk:{earthquake:0,fire:2},name:'Оптовый рынок',type:'Коммерция',open:3,materials:['Lumber','Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · +$3 за новую категорию здания в районе · Принимает розовый товар: 3/год',benefit:'Доход +$1/год · +$3 за новую категорию · Принимает розовый товар: 3/год',actionName:'Новые отрасли',actionText:'После завершения другого здания при появлении новой категории в районе получите $3 (макс. $3 за смешанное). Принимает любые розовые товары: всего 3 кубика за год, +$1 владельцу за кубик.',limits:'Учитываются здания всех игроков; бонус только за новые категории после открытия рынка. Приём без рабочего: общая вместимость 3 розовых кубика за год.'},
   {prestige:1,income:2,id:'commission_house',types:['Торговое'],risk:{earthquake:0,fire:1},name:'Дом брокеров',type:'Коммерция',open:4,materials:['Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +$2/год · продажа неначатого проекта за $4',benefit:'Доход +$2/год · продажа проекта',actionName:'Перепродажа проекта',actionText:'1 представитель → сбросьте одну карту неначатого проекта из своей руки и получите $4.',limits:'Любая карта руки, включая стартовую и купленную на аукционе. Требуется доступ представителя к району здания. Одна активация ячейки здания за год.'},
   {prestige:1,income:2,id:'pub',types:['Торговое'],risk:{earthquake:0,fire:1},name:'Пивная',type:'Коммерция',open:3,materials:['Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'Доход +$2/год · принимает розовый товар: 2 кубика/год',benefit:'Доход +$2/год · принимает розовые товары: 2/год',actionName:'Приём пива',actionText:'Принимает любые розовые товары, всего до 2 кубиков за год. +$1 владельцу за каждый успешно доставленный кубик без действия рабочего.',limits:'Общий лимит 2 розовых кубика за год для всех товаров. Запас не хранится: товар продаётся при доставке, места освобождаются в новом году. Доход +$2 сохраняется.'},
-  {prestige:4,income:7,id:'skyscraper',types:['Бизнес'],largeBuilding:true,risk:{earthquake:0,fire:1},name:'Стальной деловой небоскрёб',type:'Коммерция',open:7,materials:['Lumber','Masonry','Masonry','Steel','Steel','Steel'],requires:'Стоимость земли 3+ · склад для завершения',landMin:3,effect:'Крупное здание · Доход +$7/год · занимает 1 место',benefit:'Крупное здание · Доход +$7/год',actionName:'—',actionText:'Отдельного действия нет. 6 материалов требуют хранения сверх лимита стройплощадки 3.',limits:'Стоимость земли 3+ · одно место в районе. Для завершения нужен собственный склад в том же районе.'},
+  {prestige:5,income:7,id:'skyscraper',requiresLocalWarehouse:true,types:['Бизнес'],largeBuilding:true,risk:{earthquake:0,fire:1},name:'Стальной деловой небоскрёб',type:'Коммерция',open:7,materials:['Lumber','Masonry','Masonry','Steel','Steel','Steel'],requires:'Стоимость земли 3+ · собственный готовый склад в том же районе для завершения',landMin:3,effect:'Крупное здание · Доход +$7/год · занимает 1 место',benefit:'Крупное здание · Доход +$7/год',actionName:'—',actionText:'Отдельного действия нет. Для завершения обязателен свой готовый склад в этом районе, даже при точной завершающей доставке.',limits:'Стоимость земли 3+ · одно место в районе. Для завершения нужен собственный склад в том же районе.'},
   {prestige:0,income:1,id:'wagonboarding',types:['Жилое','Бизнес'],risk:{earthquake:0,fire:1},name:'Вагонный пансион «Виста-дель-Мар»',type:'Жильё',open:3,materials:['Lumber','Lumber'],requires:'Только западные районы: Outer/Inner Sunset, Outer/Inner Richmond',wagonDistricts:['sunset','innersunset','outerrichmond','innerrichmond'],effect:'Доход $1/$2/$3 · быстрое расширение за $2 · перестройка возвращает 1/2/3 Lumber',benefit:'Стартовый доход +$1/год · уровень II/III: +$2/+$3 дохода, П+2/П+3',actionName:'Пристройка / перестройка',actionText:'Быстрое действие без рабочего: $2, +1 уровень (раз в год). Основное действие рабочего: заменить пансион другим проектом на том же участке без повторной покупки земли, засчитав Lumber по уровню.',limits:'Максимум уровень III; один апгрейд в год на здание; максимум 3 Lumber при перестройке, без излишка, staging=3; нельзя перестроить в такой же пансион.'},
   {prestige:0,income:1,id:'sailorlodging',types:['Жилое','Бизнес'],risk:{earthquake:1,fire:2},name:'Матросская ночлежка',type:'Жильё',open:3,materials:['Lumber','Lumber','Lumber'],requires:'Только район с действующим снабженческим портом',effect:'Доход +$1/год · вербовка после портовой погрузки: законно +$2 или незаконно +$6 и +1 ★ подозрения',benefit:'После погрузки любого игрока в портовом узле района — комиссия за вербовку раз в год, выбор немедленно',actionName:'Вербовка экипажа',actionText:'Обычная +$2; незаконная +$6 и +1 ★. При ★★★ после выплаты — арест выбранного незаключённого сотрудника, подозрение → 0 и санкции C1.2.',limits:'Одна вербовка на ночлежку за год независимо от числа погрузок, не действует от Gas House Cove; незаконный вариант требует хотя бы одного неарестованного сотрудника.'},
   {prestige:3,income:4,id:'press_tower',types:['Бизнес','Промышленное'],risk:{earthquake:0,fire:1},name:'Газетный небоскрёб',type:'Коммерция',open:6,materials:['Lumber','Masonry','Masonry','Steel','Steel'],requires:'Стоимость земли 3+; крупное здание, 5 материалов',landMin:3,effect:'Доход +$4/год · после годового газетного выпуска: +$2 ИЛИ −$2 и +1 Влияние',benefit:'Газетная кампания после каждого ежегодного выпуска · выбор без рабочего',actionName:'Газетная кампания',actionText:'После подведения итогов газеты автоматически выберите +$2 или уплатите $2, чтобы повысить Влияние на 1 шаг. Один раз за год на небоскрёб, включая 1905.',limits:'Выбор после газетных последствий, до годового дохода; платёж — из имеющихся денег, никаких авансов; без действия рабочего.'},
@@ -630,7 +630,7 @@ const E614_CARD_COPY=Object.freeze({
  wholesale_market:{b:'+$3 за новое готовое здание, впервые добавившее категорию в район (макс. $3 за здание). Приём 3 розовых товаров/год: +$1 за кубик.'},
  commission_house:{a:'Основное: сбросьте 1 неначатый проект из руки → $4.'},
  pub:{b:'Приём 2 розовых товаров/год: +$1 за кубик.'},
- skyscraper:{r:'Земля 3+'},
+ skyscraper:{r:'Земля 3+ · свой готовый склад в районе для завершения'},
  wagonboarding:{r:'Outer/Inner Sunset · Outer/Inner Richmond',a:'Быстрое, раз в год: $2 → +1 уровень (до III; доход и П растут). Перестройка основным действием: земля $0, дерево по уровню.'},
  sailorlodging:{r:'Действующий снабженческий порт в районе',b:'После портовой погрузки любого игрока: законно +$2 или незаконно +$6. Раз в год, без представителя.'},
  press_tower:{r:'Земля 3+',b:'После годового выпуска газеты: +$2 или −$2 → +1 Влияние.'},
@@ -2480,6 +2480,10 @@ export function completedWarehouseCount(state,playerId,districtId){
   ).length;
 }
 
+export function hasRequiredConstructionWarehouse(state,construction){
+  return !projectById(construction.projectId)?.requiresLocalWarehouse||completedWarehouses(state,construction.playerId,construction.districtId).length>0;
+}
+
 export function completedWarehouses(state,playerId,districtId=null){
   return (state.constructions||[]).filter(c=>
     c.playerId===playerId&&isWarehouseConstruction(c)&&c.status==='complete'
@@ -2660,6 +2664,7 @@ export function canCompleteConstruction(state,constructionId){
   if(!project)return {ok:false,reason:'project'};
   const missing=missingProjectMaterials(project,construction.materialsDelivered||[]);
   const missingTotal=Object.values(missing).reduce((a,b)=>a+b,0);
+  if(!hasRequiredConstructionWarehouse(state,construction))return {ok:false,reason:'local-warehouse-required',missing,warehouseUse:missingTotal};
   if(missingTotal===0)return {ok:true,missing:{},warehouseUse:0};
   const warehouses=completedWarehouses(state,construction.playerId,construction.districtId);
   if(!warehouses.length)return {ok:false,reason:'warehouse-required',missing,warehouseUse:missingTotal};
@@ -3249,6 +3254,7 @@ export function validateDeliveryPlan(state,plan){
       const required=materialCounts(recipe),counts=materialCounts(staged);
       if(Object.entries(counts).some(([t,n])=>n>(required[t]||0)))return {ok:false,reason:'target-material'};
       const completesProject=multisetEquals(staged,recipe);
+      if(completesProject&&!hasRequiredConstructionWarehouse(state,con))return {ok:false,reason:'local-warehouse-required'};
       if(staged.length>CONSTRUCTION_STAGING_CAPACITY&&!completesProject)return {ok:false,reason:'target-capacity'};
       constructionDraft.set(con.id,staged);
     }else if(drop.kind==='bakery'){
