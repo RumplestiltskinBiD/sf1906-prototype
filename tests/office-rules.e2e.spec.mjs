@@ -1,0 +1,68 @@
+import {test,expect} from '@playwright/test';
+const ENTRY='/office-preview/map-first-game.html?office=34';
+const KEY='sf1906_office_preview_v1';
+if(process.env.SF_CHROMIUM) test.use({launchOptions:{executablePath:process.env.SF_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}});
+for(const [width,height] of [[1280,900],[390,844],[932,430]]){
+ test('OFFICE 34 interactive rules '+width+'×'+height,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width,height});
+  await page.addInitScript(()=>localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']})));
+  await page.goto(ENTRY);
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 34');
+  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
+  const original=await page.evaluate(key=>localStorage.getItem(key),KEY);
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#rulesDialog')).toBeVisible();
+  await expect(page.locator('.rg-topic')).toHaveCount(14);
+  await page.locator('.rg-topic').filter({hasText:'Логистика и доставка'}).click();
+  await expect(page.getByText('Рейс с дозагрузкой',{exact:true})).toBeAttached();
+  expect(await page.locator('#rulesBody svg[data-icon="delivery"]').count()).toBeGreaterThan(0);
+  const b=await page.locator('#rulesDialog').boundingBox();
+  expect(b.x).toBeGreaterThanOrEqual(-1);expect(b.y).toBeGreaterThanOrEqual(-1);
+  expect(b.x+b.width).toBeLessThanOrEqual(width+1);expect(b.y+b.height).toBeLessThanOrEqual(height+1);
+  expect(await page.locator('#rulesBody').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+  await page.locator('#rulesSearch').fill('C18');
+  await page.locator('.rg-result').filter({hasText:'Освоение северных кварталов'}).click();
+  await expect(page.locator('#rg-item-C18 .sf-goal-face')).toBeVisible();
+  expect(await page.locator('#rg-item-C18 [data-eligible=true]').count()).toBeGreaterThanOrEqual(3);
+  await page.locator('#rulesSearch').fill('R09');
+  await page.locator('.rg-result').filter({hasText:'Санборна'}).click();
+  await expect(page.locator('#rg-item-R09 .rg-detail-body')).toContainText('Эффект');
+  await page.locator('#rulesSearch').fill('Дворец правосудия');
+  await page.locator('.rg-result').filter({hasText:'Дворец правосудия'}).click();
+  await expect(page.locator('#rg-item-hall_of_justice [data-icon="completion"]')).toHaveCount(2);
+  await page.locator('#rulesSearch').fill('zzzyyyxxx');
+  await expect(page.locator('#rulesBody')).toContainText('Ничего не найдено');
+  await page.locator('#rulesBack').click();
+  await page.locator('.rg-topic').filter({hasText:'Все обозначения'}).click();
+  expect(await page.locator('.rg-symbol').count()).toBeGreaterThan(35);
+  await page.locator('#rulesClose').click();
+  await expect(page.locator('#rulesDialog')).not.toBeVisible();
+  expect(await page.evaluate(key=>localStorage.getItem(key),KEY)).toEqual(original);
+  await page.locator('#helpBtn').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#rulesDialog')).not.toBeVisible();
+  await page.reload();
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 34');
+  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#rulesDialog')).toBeVisible();
+  await page.locator('#rulesClose').click();
+  expect(errors).toEqual([]);
+ });
+}
+test('rules pause automatic players, close resumes without altering state',async({page})=>{
+ await page.goto(ENTRY);
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 34');
+ await expect(page.locator('#botSetup')).toBeVisible();
+ for(const role of await page.locator('#botRoleRows select').all())await role.selectOption('economist');
+ await page.locator('#botSpeed').selectOption('800');
+ // Start automatic play, open guide before its first scheduled action.
+ await page.locator('#botRun').click();
+ await page.locator('#helpBtn').click();
+ const saved=await page.evaluate(key=>localStorage.getItem(key),KEY);
+ await page.waitForTimeout(1700);
+ expect(await page.evaluate(key=>localStorage.getItem(key),KEY)).toBe(saved);
+ await page.locator('#rulesClose').click();
+ await expect.poll(()=>page.evaluate(key=>localStorage.getItem(key),KEY),{timeout:8000}).not.toBe(saved);
+});

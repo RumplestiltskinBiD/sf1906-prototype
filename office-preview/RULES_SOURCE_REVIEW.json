@@ -1,0 +1,19 @@
+{
+  "reviewed": "OFFICE 34 · 2026-12-28 · сверены с актуальной фазой I / E6.14, каталогом, газетой и офисом; при изменениях читать docs/CHANGE_CHECKLIST.md",
+  "sources": {
+    "game-core.js": "3fdb642af58efab46ba722fc5f5a7dfab165035a2d2481483316668c05572e5e",
+    "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
+    "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
+    "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
+    "research-state.js": "3bf1aa8b70c1ba385df4189174bc60262497ba6876daea1f4040a5028c7bd300",
+    "newspaper-cards.js": "fbb9fb4db37f896b17556c4ab948715d7d64cd4a344d9035624726163c383947",
+    "delivery-visits.mjs": "4c4ab4285c8595a4f22f17eea2f56513ec37123a1afae3b23cac29e539771ecf",
+    "goal-card-view.js": "3cdf3b54efa40f1fe0782d41e02d098c11c07043427330c46baceff5b0825e61",
+    "physical-tile-icons.js": "bd9053611b492e384d0b444400642d21e3865059e7d4185ff84e0b53e302fed7",
+    "physical-tile-approved-icons.js": "2a04a9549ca2f938ef991ee94c67b071d02f4365028b33233a9dad57d15fb387",
+    "building-type-palette.js": "9f3a3d182ae8c9fe048b66eb79478b7f722509ba26f2269d2d23dca4a85a34c6",
+    "physical-playtest-e614-state.js": "cd622f0e60e94be0c3bee7277ac3f0ed4b7fc2a540208b318fcb1d321b915d5b",
+    "physical-playtest-e614-data.js": "e9b8e6f56add30c53fac63f39634b18f5c199d87389751bf602fcddac7c120c3",
+    "district-risk-state.js": "ead4959ed023a6fecfd20bfdb8a2027e0775efe7a0bef12ba9cebc495a6cd17e"
+  }
+}
