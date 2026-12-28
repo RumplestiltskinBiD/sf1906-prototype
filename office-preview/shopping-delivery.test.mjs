@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from './game-core.js?v=office-market5';
 import {initialBotGame,seeded} from './bot.mjs';
-import {OFFICE_DEPARTMENTS,grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=unique31';
+import {OFFICE_DEPARTMENTS,grantOfficeCard,assignOfficeCard} from './office-state.mjs?v=strategy32';
 import {ensurePlotAssignments} from './physical-plot-state.js';
 
 export function shoppingFixture(level=0){
