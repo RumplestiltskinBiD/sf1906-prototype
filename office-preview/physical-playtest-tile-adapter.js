@@ -34,7 +34,7 @@ export function liveTileFacts(state,construction,project){
  if(warehouse){stock=warehouseInventory(copy);capacity=warehouse;stockKind='storage';}
  else if(INDUSTRIAL_PRODUCTION[c.projectId]){stock=industrialInventory(copy);capacity=industrialProductionCapacity(state,c);stockKind='stock';}
  else if(c.projectId==='bakery'){stock=bakeryDisplayInventory(state,copy);capacity=1;stockKind='stock';}
- else if(pinkProducerInfo(c.projectId)){stock=pinkInventory(copy);capacity=pinkProducerCapacity(c);stockKind='stock';}
+ else if(pinkProducerInfo(c.projectId)){stock=[...pinkInventory(copy),...contrabandInventory(copy)];capacity=pinkProducerCapacity(c)+contraband;stockKind='stock';}
  else if(contraband){stock=contrabandInventory(copy);capacity=contraband;stockKind='stock';}
  else if(buyer){capacity=buyer;stockKind='goods';}
  const hasAction=MAIN_ACTIONS.has(c.projectId)||project.researchAcquisitionSource===true;

@@ -26,7 +26,8 @@ export function reviewedLivePieces(view,d){
  const pieces=[];
  for(const slot of reviewedTileSlots(view,d)){
   if(slot.kind==='storage'||slot.kind==='stock'){
-   if(stock.length)pieces.push({slot,kind:'cube',resource:stock.shift()});
+   const i=slot.kind==='stock'&&slot.resource?stock.indexOf(slot.resource):stock.length?0:-1;
+   if(i>=0)pieces.push({slot,kind:'cube',resource:stock.splice(i,1)[0]});
   }else if(slot.kind==='goods'&&goods>0){
    pieces.push({slot,kind:'goods'});goods--;
   }else if(slot.kind==='worker'&&view.live.occupantId!=null){
