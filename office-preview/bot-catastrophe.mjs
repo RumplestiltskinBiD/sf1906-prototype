@@ -2,7 +2,11 @@
 // cascade algorithm; the adapter reads today's bounded physical risk counters.
 import {begin,run,stats,DISTRICT_IDS} from '../catastrophe-core.js';
 import * as G from './game-core.js?v=research23';
+import {ownedLegalRecoveryStock,RECOVERY_SCORE_RULES} from '../catastrophe-survival-score.mjs?v=recovery44';
+import {cashValue} from './bot-strategy.mjs?v=research23';
+import {RESEARCH_CARDS} from './research-cards.js?v=research23';
 export const BOT_CATASTROPHE_RULES=Object.freeze({damage:3,collapse:4,ignition:4,spread:1,damageFire:1});
+export const preparedSeatsFor=(seed,players,mode)=>mode==='all'?Array.from({length:players},(_,i)=>i):mode==='last'?[players-1]:mode==='rotate'?[((seed%players)+players)%players]:[];
 const playable=new Set(DISTRICT_IDS);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const completed=s=>(s.constructions||[]).filter(c=>c.status==='complete'&&playable.has(c.districtId));
@@ -24,58 +28,103 @@ export function catastropheForecast(s,config=BOT_CATASTROPHE_RULES){
   modernized:sites.filter(c=>c.fireSafetyModernized).length};
 }
 const damage=n=>n.burning||n.quake==='destroyed';
-// Continuous risk prevents the policy from caring only about the exact final
-// thresholds while four or five years of other players' moves remain.
-// All inputs are public; no future cards, private bids or hidden RNG are read.
-function exposure(n){
- return Number(damage(n))+(n.quake==='damaged'?.15:0)+.045*Math.min(n.z,8)+.065*Math.min(n.p,7);
+const simulateInput=input=>run(begin(input,BOT_CATASTROPHE_RULES));
+// Decision weights only: NOT catastrophe rules or actual points. Match the
+// existing bot's VP-to-action scale, with a transparent uncertainty margin
+// for years when future public construction can still change today's map.
+const vpWeight=s=>s.round>=5?3.1:2.45;
+const future=s=>Math.max(0,G.MAX_ROUNDS-s.round)/5;
+function survival(s,n){
+ if(!n)return 0;
+ const margin=future(s);
+ if(damage(n))return .12*margin;
+ const pressure=Math.max(n.z/(BOT_CATASTROPHE_RULES.collapse),n.p/(BOT_CATASTROPHE_RULES.ignition));
+ return clamp(1-margin*.5*pressure,0,1);
 }
-function weight(c,p){
- const own=c.playerId===p;
- return (own?7:1.75)+(own&&c.projectId==='orphanage'?2:0);
+const medical=RESEARCH_CARDS.find(c=>c.effect?.phase2?.type==='medical-survivor-neighbor-earthquake-award');
+function specialVp(s,c,sim){
+ let bonus=c.projectId==='orphanage'?4:0;
+ const e=medical?.effect?.phase2;
+ if(e&&G.researchCardState(s,medical.id)?.status==='funded'&&e.eligibleMedicalProjects.includes(c.projectId)
+  &&G.districtNeighbors(c.districtId).some(id=>e.neighboringEarthquakeStatuses.includes(sim.nodes[id]?.quake)))bonus+=e.pointsPerEligibleBuilding;
+ return bonus;
 }
-function weightedExposure(s,sim,p){return completed(s).reduce((v,c)=>v+weight(c,p)*exposure(sim.nodes[c.districtId]),0);}
-function simulateInput(input){return run(begin(input,BOT_CATASTROPHE_RULES));}
-export function createCatastrophePlanner(s,p){
- const input=catastropheInput(s),baseline=simulateInput(input),original=weightedExposure(s,baseline,p),cache=new Map();
+function recoverable(s,c,sim){
+ return (c.propertyTitleRegistered?0:RECOVERY_SCORE_RULES.buildingVp)
+   +ownedLegalRecoveryStock(s,c,G).length*RECOVERY_SCORE_RULES.stockVp*(1-.75*future(s))+specialVp(s,c,sim);
+}
+function expectedOwned(s,sim,p){
+ return completed(s).filter(c=>c.playerId===p).reduce((v,c)=>v+recoverable(s,c,sim)*survival(s,sim.nodes[c.districtId]),0);
+}
+export function createCatastrophePlanner(s,p,context=new WeakMap()){
+ if(context.has(s))return context.get(s);
+ const input=catastropheInput(s),baseline=simulateInput(input),original=expectedOwned(s,baseline,p),cache=new Map(),projections=new Map();
  function project(id,d,reinforce=false){
   const key=id+':'+d+':'+reinforce;if(cache.has(key))return cache.get(key);
-  if(!playable.has(d))return {score:-20,safe:false};
-  const preview=G.districtRiskPreview(s,d,id,{reinforce});if(!preview)return {score:-20,safe:false};
+  if(!playable.has(d))return {score:-20,safe:false,saved:0};
+  const preview=G.districtRiskPreview(s,d,id,{reinforce});if(!preview)return {score:-20,safe:false,saved:0};
   const protection=input[d].fireProtection+G.fireServiceProtection(s,id);
   const projected={...input,[d]:{z:preview.after.earthquake.raw,p:preview.after.fire.raw+protection,fireProtection:protection,firehouse:protection>0}};
   const sim=simulateInput(projected),n=sim.nodes[d];
-  const saved=original-weightedExposure(s,sim,p);
-  // Add real existing-building benefits, not just the value of the proposed
-  // new building. Global benefits are lower than benefits to this company.
-  const neighbors=G.districtNeighbors(d).filter(x=>playable.has(x));
-  const localPressure=preview.after.earthquake.raw+preview.after.fire.raw;
-  const nearby=neighbors.length?neighbors.reduce((sum,id)=>sum+Math.max(0,baseline.nodes[id].initialAfterQuakeP-1)+Math.max(0,baseline.nodes[id].z-2),0)/neighbors.length:0;
-  let score=(damage(n)?-13:7)-(n.quake==='damaged'?2:0)-.85*localPressure-.7*nearby+clamp(saved,-25,25);
-  if(G.fireServiceProtection(s,id)>0){
-   const affected=completed(s).filter(c=>c.districtId===d);
-   // Protect an existing developed district even if the single intervention is
-   // not enough to prevent today's chain; don't spam posts in empty safe land.
-   const ownLocal=affected.filter(c=>c.playerId===p).length;
-   if(preview.before.fire.raw>0&&preview.after.fire.raw<preview.before.fire.raw)
-    score+=Math.min(10,2+1.6*ownLocal+affected.length*.6);
-  }
-  const value={score:clamp(score,-35,35),safe:!damage(n),saved,quake:n.quake,fire:n.burning,after:preview.after};
-  cache.set(key,value);return value;
+  const saved=expectedOwned(s,sim,p)-original;
+  const newSite={projectId:id,districtId:d};
+  const ownVp=(RECOVERY_SCORE_RULES.buildingVp+specialVp(s,newSite,sim))*survival(s,n);
+  const value={score:vpWeight(s)*(ownVp+saved),safe:!damage(n),saved,ownVp,probability:survival(s,n),quake:n.quake,fire:n.burning,after:preview.after};
+  cache.set(key,value);projections.set(key,sim);return value;
  }
  function stateBenefit(next){
-  const sim=simulateInput(catastropheInput(next));return original-weightedExposure(next,sim,p);
+  const sim=simulateInput(catastropheInput(next));return expectedOwned(next,sim,p)-original;
+ }
+ // Only actual stored goods count. Moving an already-owned cube between safe
+ // locations is not a new VP; moving it away from unsafe risk may save it.
+ const stockHorizon=s.round>=G.MAX_ROUNDS?1:s.round===G.MAX_ROUNDS-1?.55:s.round===G.MAX_ROUNDS-2?.2:0;
+ function stockDelta(plan,completion=null){
+  if(!stockHorizon)return 0;
+  let points=0;
+  let sim=baseline;
+  if(completion){project(completion.projectId,completion.districtId);sim=projections.get(completion.projectId+':'+completion.districtId+':false')??baseline;}
+  for(const pickup of [{source:plan.source,cargo:plan.cargo},...(plan.pickups??[])]){
+   if(!['warehouse','goods','industry'].includes(pickup.source?.kind))continue;
+   const c=s.constructions.find(x=>x.id===pickup.source.id&&x.playerId===p&&x.status==='complete');
+   if(!c)continue;
+   // Production can refill in later years; warehouse inventory cannot.
+   if(s.round<G.MAX_ROUNDS&&pickup.source.kind!=='warehouse')continue;
+   const stock=[...ownedLegalRecoveryStock(s,c,G)];
+   for(const cube of pickup.cargo){const ix=stock.indexOf(cube);if(ix>=0){stock.splice(ix,1);points-=survival(s,sim.nodes[c.districtId]);}}
+  }
+  for(const drop of plan.drops??[]){
+   if(drop.kind!=='warehouse')continue;
+   const c=s.constructions.find(x=>x.id===drop.id&&x.playerId===p&&x.status==='complete');
+   if(!c)continue;
+   points+=drop.materials.filter(x=>Object.hasOwn(G.RESOURCE_PRICES,x)).length*survival(s,sim.nodes[c.districtId]);
+  }
+  return points*RECOVERY_SCORE_RULES.stockVp*stockHorizon*vpWeight(s);
+ }
+ function warehouseOpportunity(id,d){
+  const cap=G.projectById(id)?.warehouseCapacity??0;
+  if(!cap||s.round<4||s.players[p].capital<12)return 0;
+  const remaining=(G.MAX_ROUNDS-s.round)*G.WORKERS_PER_PLAYER+G.developmentSlotsRemaining(s,p)-1;
+  if(remaining<=0)return 0;
+  const existing=G.completedWarehouses(s,p).reduce((v,c)=>v+Math.max(0,G.warehouseStorageCapacity(c)-G.warehouseInventory(c).length)*survival(s,baseline.nodes[c.districtId]),0);
+  const room=Math.max(0,Math.min(cap,remaining*3)-existing);
+  const local=new Set([d,...G.deliveryNeighbors(d)]);
+  const available=G.LOGISTICS_NODES.some(n=>local.has(n.districtId)&&(s.logisticsSupply[n.id]?.length??0)>0)
+   ||G.materialSuppliers(s).some(n=>local.has(n.districtId))
+   ||completed(s).some(c=>G.INDUSTRIAL_PRODUCTION[c.projectId]&&local.has(c.districtId)&&G.industrialInventory(c).length);
+  if(!available||!room)return 0;
+  // Discount unknown future cash, supplies and the additional delivery cost.
+  return Math.max(0,room*(project(id,d).probability??0)*vpWeight(s)*.7-room*.8);
  }
  function movement(d){
-  const n=baseline.nodes[d];if(!n)return -4;
-  return (damage(n)?-2:2)-.35*(n.z+n.initialAfterQuakeP);
+  const n=baseline.nodes[d];if(!n)return -1;
+  return (survival(s,n)-.5)*1.5;
  }
- return {project,stateBenefit,movement};
+ const result={project,stateBenefit,movement,stockDelta,warehouseOpportunity,forState:next=>createCatastrophePlanner(next,p,context),probability:d=>survival(s,baseline.nodes[d])};
+ context.set(s,result);return result;
 }
 export function shouldReinforce(s,p,c){
  const option=G.constructionReinforcementOption(s,c.id);if(!option.ok||!option.affordable)return false;
  const planner=createCatastrophePlanner(s,p),normal=planner.project(c.projectId,c.districtId),strong=planner.project(c.projectId,c.districtId,true);
  const benefit=strong.score-normal.score;
- const cash=s.players[p].capital;
- return benefit>=7||cash>=option.cost+3&&(benefit>=2||normal.after?.earthquake.raw>=3&&strong.after?.earthquake.raw<normal.after?.earthquake.raw);
+ return benefit>Math.max(.5,-cashValue(s,p,-option.cost));
 }

@@ -12,14 +12,22 @@ import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);
 const completed=s=>s.constructions.filter(c=>c.status==='complete');
 function researchSafetyValue(s,p,card,planner){
- if(!planner||card?.effect?.type!=='fire-risk-remediation-once')return 0;
- const threshold=card.effect.minimumCurrentFireRisk;
- const affected=new Set(G.DISTRICTS.filter(d=>G.districtRisk(s,d.id).fire.raw>=threshold).map(d=>d.id));
- if(!affected.size)return 0;
- // Public counter preview only; real reduction happens in the funding action.
+ if(!planner)return 0;
+ const e=card?.effect;
+ if(!e)return 0;
+ if(e.type==='optional-building-earthquake-reinforcement')
+  return s.round<G.MAX_ROUNDS&&s.players[p].portfolio.some(id=>G.projectRisk(id).earthquake>0)?1:0;
+ if(!['fire-risk-remediation-once','citywide-firehouse-upgrade'].includes(e.type)&&!e.phase2)return 0;
  const next=structuredClone(s);
- for(const id of affected)next.districts[id].fireRisk+=card.effect.fireRiskDelta;
- return Math.max(-3,Math.min(8,planner.stateBenefit(next)*1.5));
+ if(e.type==='fire-risk-remediation-once'){
+  for(const d of G.DISTRICTS)if(G.districtRisk(s,d.id).fire.raw>=e.minimumCurrentFireRisk)
+   next.districts[d.id].fireRisk=Math.max(0,next.districts[d.id].fireRisk+e.fireRiskDelta);
+ }else if(e.type==='citywide-firehouse-upgrade'){
+  for(const c of completed(s))if(G.fireServiceProtection(s,c.projectId)>0)
+   next.districts[c.districtId].fireRisk=Math.max(0,next.districts[c.districtId].fireRisk+e.fireProtectionInOwnDistrictBefore-e.fireProtectionInOwnDistrictAfter);
+ }
+ next.research[card.id]={status:'funded',holderId:p,fundedRound:s.round};
+ return planner.stateBenefit(next)*(s.round>=5?3.1:2.45);
 }
 
 const missing=c=>subtract(G.projectById(c.projectId).materials,c.materialsDelivered??[]);
@@ -111,7 +119,7 @@ function projectValue(s,id,style='economist',pid=null,planner=null){
  const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.FISHERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.DISTILLERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.LUMBER_YARD_ID]:3,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,[G.COASTAL_RESORT_ID]:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
  const late=s.round>=5?1.5:0;
  const safeSites=planner&&pid!==null?plausibleDistricts(s,pid,id):[];
- const preparation=safeSites.length?Math.max(...safeSites.map(d=>planner.project(id,d).score))*.35:0;
+ const preparation=safeSites.length?Math.max(...safeSites.map(d=>planner.project(id,d).score+planner.warehouseOpportunity(id,d)))*.35:0;
  return 8+(p.income??0)*years*early+(p.prestige??0)*(style==='builder'?2.4+late:1.6+late)+utility*Math.min(1,years/2)-p.materials.length*(1.7+(s.round===6?1:0))-(p.landMin??0)*1.5-(p.accessAll?.length??0)*5-(['workers_complex','wagonboarding'].includes(id)?4:0)+(pid!==null?goalBuildBonus(s,pid,id):0)+preparation;
 }
 // Public claims, opening price and visible influence only, never inspect sealed bids.
@@ -134,11 +142,15 @@ function tradeSiteBonus(s,id,district,style){
  return Math.max(0,4-distance*2)*(style==='economist'?1.5:1);
 }
 function materialSources(s,p){return [...G.LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),...G.materialSuppliers(s).map(n=>({kind:'supplier',id:n.id})),...completed(s).filter(c=>G.INDUSTRIAL_PRODUCTION[c.projectId]).map(c=>({kind:'industry',id:c.id})),...G.completedWarehouses(s,p).map(c=>({kind:'warehouse',id:c.id}))].map(source=>({source,info:G.deliverySourceInfo(s,p,source)})).filter(x=>x.info?.inventory.length)}
-function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
+function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,planner=null){
+ // A targeted quote follows only worker selection + start of a new plot;
+ // neither changes completed stock or risk. Reuse its caller's forecast.
+ // General freight after a real hypothetical delivery/upgrade refreshes it.
+ if(targetId===null)planner=planner?.forState(s)??null;
  if(!G.canUseFreeAction(s,p)||(!officeDelivery&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)))return allKinds?[]:null;
  const hauler=G.availableDeliveryHaulers(s).find(h=>h.id==='standard'&&h.available);if(!hauler)return allKinds?[]:null;
  let best=null;const byKind=new Map(),sources=materialSources(s,p);
- function consider(plan,score,kind='construction',bonus=0){
+ function consider(plan,score,kind='construction',bonus=0,completion=null){
   if(officeDelivery)plan.officeDelivery=true;
   if(targetId!==null&&!plan.drops.some(d=>d.kind==='construction'&&d.id===targetId))return;
   const criminal=kind==='contraband';
@@ -153,7 +165,8 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
   const penalty=criminal?contrabandRisk(s,p,net).cost:0;
   // Cash shortages make extra earnings useful, but a bonus cannot turn an
   // actual cash-loss trip into a profitable one.
-  const value=net+bonus-penalty;
+  const cashOnly=kind==='goods'||criminal||kind==='recovery';
+  const value=(planner&&cashOnly?cashValue(s,p,net):net)+bonus-penalty+(planner?.stockDelta(plan,completion)??0);
   if(value<=0)return;
   const found={plan,value,cost:checked.cost.total,kind};
   if(!best||value>best.value)best=found;
@@ -168,7 +181,7 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
   const plan={playerId:p,haulerId:hauler.id,source:first.source,cargo:a,route:path,drops:[{kind:'construction',id:c.id,routeIndex:path.length-1,materials:cargo}]};
   if(second)plan.pickups=[{source:second.source,cargo:b,routeIndex:mid.length-1}];
   const finishes=cargo.length===need.length;
-  consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0));
+  consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0),'construction',finishes?(planner?.project(c.projectId,c.districtId).score??0):0,finishes?c:null);
  }
  for(const c of own(s,p).filter(c=>c.status==='under-construction'&&(targetId===null||c.id===targetId))){
   if(!G.hasRequiredConstructionWarehouse(s,c))continue;
@@ -177,6 +190,35 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
  // A targeted construction quote can never select other delivery kinds.
  // Avoid enumerating unrelated goods/aid/bakery routes at every candidate plot.
  if(targetId!==null)return allKinds?[...byKind.values()].sort((a,b)=>b.value-a.value):best;
+ // Optional recovery freight: real capacity, public stock and actual costs.
+ if(planner&&s.round>=G.MAX_ROUNDS-1){
+  for(const wh of G.completedWarehouses(s,p)){
+   const remaining=Math.min(hauler.capacity,G.warehouseStorageCapacity(wh)-G.warehouseInventory(wh).length);
+   if(remaining<=0||planner.probability(wh.districtId)<=.15)continue;
+   const candidates=sources.filter(a=>!(a.source.kind==='warehouse'&&a.source.id===wh.id));
+   function stockTrip(a,b=null,limit=remaining){
+    const first=a.info.inventory.filter(x=>Object.hasOwn(G.RESOURCE_PRICES,x)).sort((x,y)=>G.RESOURCE_PRICES[x]-G.RESOURCE_PRICES[y]).slice(0,limit);
+    if(!first.length)return;
+    const second=b?b.info.inventory.filter(x=>Object.hasOwn(G.RESOURCE_PRICES,x)).sort((x,y)=>G.RESOURCE_PRICES[x]-G.RESOURCE_PRICES[y]).slice(0,limit-first.length):[];
+    if(b&&!second.length)return;
+    const mid=b?freightRoute(s,a.info.districtId,b.info.districtId):[a.info.districtId];
+    const tail=mid&&freightRoute(s,mid.at(-1),wh.districtId);
+    if(!tail)return;
+    const path=[...mid,...tail.slice(1)],cargo=[...first,...second];
+    const plan={playerId:p,haulerId:hauler.id,source:a.source,cargo:first,route:path,drops:[{kind:'warehouse',id:wh.id,routeIndex:path.length-1,materials:cargo}]};
+    if(b)plan.pickups=[{source:b.source,cargo:second,routeIndex:mid.length-1}];
+    if(planner.stockDelta(plan)<=0)return;
+    const quote=G.deliveryPlanCost(s,plan),reserve=s.round<G.MAX_ROUNDS?8:own(s,p).some(c=>c.status==='under-construction')?5:0;
+    if(s.players[p].capital-quote.total<reserve)return;
+    consider(plan,0,'recovery');
+   }
+   for(const a of candidates){
+    for(let n=1;n<=Math.min(remaining,a.info.inventory.length);n++)stockTrip(a,null,n);
+    if(a.info.inventory.length<remaining)
+     for(const b of candidates)if(b.source.kind!==a.source.kind||b.source.id!==a.source.id)stockTrip(a,b);
+   }
+  }
+ }
   // E03: compete for the actual two-material relief contract, using ordinary
   // validated freight and visible source inventories; no extra delivery.
   if(targetId===null&&G.e03AidPreview(s).active&&!G.e03AidPreview(s).claims.some(c=>c.playerId===p)){
@@ -259,6 +301,7 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false){
  return allKinds?[...byKind.values()].sort((a,b)=>b.value-a.value):best;
 }
 function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}={}){
+ planner=planner?.forState(s)??null;
  const player=s.players[p];let best=null;const byMethod=new Map();
  function consider(worker,score,method,args,moveTarget=null,bundle=null,deferred=false){const c={worker,score,method,args,moveTarget,bundle,deferred};if(!best||score>best.score)best=c;if(score>(byMethod.get(method)?.score??-Infinity))byMethod.set(method,c);}
  const open=own(s,p).filter(c=>c.status==='under-construction');
@@ -295,7 +338,7 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
   const districts=G.workerReachableDistricts(probe,p,worker.id);
   for(const d of districts){
    // Only one pending project unless a new one can be completed immediately.
-   for(const id of new Set([...player.portfolio,...(player.capital>=9?['std_fire','std_clinic','std_police']:[]),...(warehousePreparation(d)?['std_warehouse']:[])])){
+   for(const id of new Set([...player.portfolio,...(player.capital>=9?['std_fire','std_clinic','std_police']:[]),...(warehousePreparation(d)||(planner?.warehouseOpportunity('std_warehouse',d)??0)>0?['std_warehouse']:[])])){
     const key=id+'|'+d;
     if(evaluatedSites.has(key))continue;
     if(!G.hasRequiredConstructionWarehouse(s,{projectId:id,playerId:p,districtId:d}))continue;
@@ -305,22 +348,22 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
     // land payment, project score and future delivery are identical for the
     // other workers that can reach it. Preserve the first deterministic tie.
     evaluatedSites.add(key);
-    let trip=bestDelivery(tmp,p,start.construction.id,extra);
+    let trip=bestDelivery(tmp,p,start.construction.id,extra,false,planner);
      let deferred=false;
      if(!trip&&canDefer){
       // A quote, not an extra trip: use currently visible stock/prices on a
       // disposable state to check a later delivery is affordable. Only plan
       // a new site when there is a later window and no other unfinished site.
-      if(G.isStandardProject(id)&&goalBuildBonus(s,p,id,d)<=0&&projectEventBonus(s,p,id)<=0)continue;
-      const later={...tmp,lastDeliveryKey:null};trip=bestDelivery(later,p,start.construction.id);
+      if(G.isStandardProject(id)&&goalBuildBonus(s,p,id,d)<=0&&projectEventBonus(s,p,id)<=0&&!(planner?.warehouseOpportunity(id,d)>0))continue;
+      const later={...tmp,lastDeliveryKey:null};trip=bestDelivery(later,p,start.construction.id,false,false,planner);
       if(trip)deferred=true;
      }
      if(!trip)continue;
      const finishes=trip.plan.drops.some(x=>x.id===start.construction.id&&x.materials.length===missing(start.construction).length);
     if(open.length&&!finishes)continue;
-    let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0)+goalBuildBonus(s,p,id,d)+tradeSiteBonus(s,id,d,style)+regionalPriority(id,d)+(planner?planner.project(id,d).score:0);
+    let score=projectValue(s,id,style)+trip.value-check.cost-8-(open.length?8:0)+goalBuildBonus(s,p,id,d)+tradeSiteBonus(s,id,d,style)+regionalPriority(id,d)+(planner&&!finishes?planner.project(id,d).score*.35:0)+(planner?.warehouseOpportunity(id,d)??0);
     if(id==='std_warehouse'&&warehousePreparation(d))score+=16;
-    if(finishes)score+=6; if(s.round===6&&!finishes)score-=8; if(G.projectById(id).standard)score-=goalBuildBonus(s,p,id,d)>0?3:12; if(s.round===6&&!finishes&&G.developmentSlotsRemaining(s,p)<=1)continue; if(!finishes&&s.lastDeliveryKey===G.currentDeliveryKey(s,p))score-=10;
+    if(finishes)score+=6; if(s.round===6&&!finishes)score-=8; if(G.projectById(id).standard)score-=goalBuildBonus(s,p,id,d)>0||(planner?.warehouseOpportunity(id,d)??0)>0?3:12; if(s.round===6&&!finishes&&G.developmentSlotsRemaining(s,p)<=1)continue; if(!finishes&&s.lastDeliveryKey===G.currentDeliveryKey(s,p))score-=10;
     if(deferred){
       // Future progress has value but cannot outrank a comparable completed
       // action just by counting materials we have not yet delivered.
@@ -340,19 +383,19 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
      const tmp=structuredClone(probe),r=G.useFirehouseAction(tmp,p,c.id,'upgrade',target.id);
      if(!r.ok)continue;
      const benefit=planner.stateBenefit(tmp),fee=r.impacts[0]?.cost||2;
-     if(benefit>0.15)consider(worker.id,4+benefit*2-fee+(s.round>=5?2:0),'useFirehouseAction',[p,c.id,'upgrade',target.id]);
+     if(benefit>0.15)consider(worker.id,benefit*(s.round>=5?3.1:2.45)+cashValue(s,p,-fee),'useFirehouseAction',[p,c.id,'upgrade',target.id]);
     }
    }
    if(c.projectId==='bureau'&&!player.bureauContracts&&player.portfolio.length&&player.capital>=3&&(s.round<6||G.developmentSlotsRemaining(s,p)>1))consider(worker.id,3,'takeBureauContract',[p,c.id]);
    if(c.projectId==='shops'&&open.length&&player.capital>=1&&(!spent||extra)){
-    const tmp=structuredClone(probe);const r=G.useShoppingProcurement(tmp,p,c.id);if(r.ok){const trip=bestDelivery(tmp,p,null,extra);if(trip&&G.deliveryPlanCost(tmp,trip.plan).procurementDiscount>1)consider(worker.id,6+trip.value,'useShoppingProcurement',[p,c.id],null,trip);}
+    const tmp=structuredClone(probe);const r=G.useShoppingProcurement(tmp,p,c.id);if(r.ok){const trip=bestDelivery(tmp,p,null,extra,false,planner);if(trip&&G.deliveryPlanCost(tmp,trip.plan).procurementDiscount>1)consider(worker.id,6+trip.value,'useShoppingProcurement',[p,c.id],null,trip);}
    }
   }
   if(districts.includes('civic'))for(const card of RESEARCH_CARDS){
    if(!G.researchIsOpen(s,card.id)||player.capital<card.fundingCost+(s.round<5?5:0))continue;
    const req=card.requirement?.completedCitywide;
    if(req&&completed(s).filter(c=>req.projectIds?.includes(c.projectId)).length<req.count)continue;
-   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+influenceGain(s,p,card.sponsorReward.influence??0)+(planner?card.id==='R02'&&s.round<6?5:card.id==='R03'?6:0:0)+researchSafetyValue(s,p,card,planner);
+   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+influenceGain(s,p,card.sponsorReward.influence??0)+researchSafetyValue(s,p,card,planner);
    consider(worker.id,score,'acquireResearch',[p,card.id,{kind:'civic'}]);
   }
   for(const event of newspaperMainCandidates(probe,p))consider(worker.id,event.score,event.method,event.args);
@@ -421,8 +464,8 @@ export function planBotDispatchTransit(s,p,style='economist',planner=null,baseli
 const regularSpent=(s,p)=>s.lastDeliveryKey===G.currentDeliveryKey(s,p);
 const canOfficeDelivery=(s,p)=>regularSpent(s,p)&&officeLeaderReady(s,p,'dispatch',3);
 const leaderCost=(s,p)=>G.developmentSlotsRemaining(s,p)<=1?.5:2.1;
-function availableTrip(s,p,allKinds=false){
- return bestDelivery(s,p,null,canOfficeDelivery(s,p),allKinds);
+function availableTrip(s,p,allKinds=false,planner=null){
+ return bestDelivery(s,p,null,canOfficeDelivery(s,p),allKinds,planner);
 }
 function tripScore(s,p,trip){return trip.value-(trip.plan.officeDelivery?leaderCost(s,p):0);}
 function settleKnownDeliveryChoices(d,p,planner){
@@ -462,12 +505,12 @@ function assignDeliveryScore(s,p,planner,c,d){
  let value=c.score-(c.bundle?.value??0),trip=null;
  if(!d)return {value:-Infinity,trip:null};
  if(c.bundle&&G.validateDeliveryPlan(d,c.bundle.plan).ok)trip=c.bundle;
- else trip=availableTrip(d,p);
+ else trip=availableTrip(d,p,false,planner);
  if(trip){
   const v=tripScore(d,p,trip);
   if(v>0){value+=v;
    if(!trip.plan.officeDelivery&&officeLeaderReady(d,p,'dispatch',3)){
-    const after=afterTrip(d,p,trip,planner),more=after&&availableTrip(after,p);
+    const after=afterTrip(d,p,trip,planner),more=after&&availableTrip(after,p,false,planner);
     if(more?.plan.officeDelivery)value+=Math.max(0,tripScore(after,p,more));
    }
   }else trip=null;
@@ -476,7 +519,7 @@ function assignDeliveryScore(s,p,planner,c,d){
 }
 function ordinaryActivation(s,p,style,planner){
  const mainAvailable=!s.activationMainActionUsed&&G.availableWorkers(s,p).length>0;
- const trips=availableTrip(s,p,true);
+ const trips=availableTrip(s,p,true,planner);
  let best={score:mainAvailable?-1e9:0,first:{kind:'end'},sequence:[]};
  const update=plan=>{if(plan.score>best.score)best=plan;};
  if(!mainAvailable){
@@ -492,7 +535,8 @@ function ordinaryActivation(s,p,style,planner){
  // Preserve a distinct cash-generating alternative even when a construction
  // delivery scores higher in isolation. Quote at most two initial trips.
  const cashTrip=trips.find(x=>x.kind==='goods'||x.kind==='aid'||x.kind==='contraband');
- const selected=[trips[0],cashTrip??trips[1]].filter((x,i,a)=>x&&a.indexOf(x)===i);
+ const recoveryTrip=planner?trips.find(x=>x.kind==='recovery'):null;
+ const selected=[trips[0],cashTrip??trips[1],recoveryTrip].filter((x,i,a)=>x&&a.indexOf(x)===i);
  for(const trip of selected){
   const d=afterTrip(s,p,trip,planner);if(!d)continue;
   const c=chooseMain(d,p,style,planner,{allowDeferred:true});
