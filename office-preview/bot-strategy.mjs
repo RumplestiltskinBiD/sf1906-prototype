@@ -1,6 +1,6 @@
 // Strategic marginal values for the test opponents. Only visible state and
 // engine-approved outcomes are used. No random future supply/card peeking.
-import * as G from './game-core.js?v=dist37';
+import * as G from './game-core.js?v=vp38';
 
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const finished=s=>(s.constructions??[]).filter(c=>c.status==='complete');

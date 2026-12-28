@@ -1,8 +1,8 @@
-import {GUIDE_VERSION,GUIDE_SECTIONS,GUIDE_CATALOGS,newspaperEffectShort,officeNeedLabel} from './rules-guide-content.mjs?v=dist37';
-import {projectById,RESOURCE_PRICES,STANDARD_PROJECT_FEE,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js?v=dist37';
-import {TILE_ICONS,TILE_ICON_GROUPS,renderTileIcon,materialIconId,categoryIconId,RESOURCE_COLORS} from './physical-tile-icons.js?v=dist37';
+import {GUIDE_VERSION,GUIDE_SECTIONS,GUIDE_CATALOGS,newspaperEffectShort,officeNeedLabel} from './rules-guide-content.mjs?v=vp38';
+import {projectById,RESOURCE_PRICES,STANDARD_PROJECT_FEE,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js?v=vp38';
+import {TILE_ICONS,TILE_ICON_GROUPS,renderTileIcon,materialIconId,categoryIconId,RESOURCE_COLORS} from './physical-tile-icons.js?v=vp38';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
-import {renderGoalCard} from './goal-card-view.js?v=dist37';
+import {renderGoalCard} from './goal-card-view.js?v=vp38';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
 const button=(text,cls,fn)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b};

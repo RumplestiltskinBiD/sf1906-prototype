@@ -350,3 +350,17 @@ test('approved distillery: five real construction cells and two pink plus one cy
   else{assert.deepEqual(slots.map(x=>x.resource),['SpiritsProduce','SpiritsProduce','Contraband']);const arrows=nodes.filter(x=>x.attrs['data-icon']==='production');assert.equal(arrows.length,3);assert.deepEqual(arrows.map(a=>flat(a).find(x=>x.attrs.d==='M50 3L86 41H65V95H35V41H14Z').attrs.fill),['#E77DAD','#E77DAD','#008C83']);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='earthquake').length,0);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,0);}
  }
 });
+
+test('OFFICE 38 physical lab override agrees with seven current market VP, legacy engine untouched',async()=>{
+ const {TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');
+ const {PROJECTS:officeProjects}=await import('../office-preview/game-core.js');
+ const scores={hotel:5,luxury:4,factory:2,firehouse:2,police:2,clinic:2,school:1},legacy={hotel:3,luxury:3,factory:0,firehouse:3,police:3,clinic:3,school:2};
+ const doc=docStub();
+ for(const [id,vp] of Object.entries(scores)){
+  const p=PROJECTS.find(x=>x.id===id);assert.equal(p.prestige,legacy[id]);assert.equal(TILE_LAB_PROJECT_OVERRIDES[id].prestige,vp);assert.equal(officeProjects.find(x=>x.id===id).prestige,vp);
+  if(id==='hotel'||id==='luxury'){
+   const v=view({...p,...TILE_LAB_PROJECT_OVERRIDES[id]},'front'),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'}),true);
+   assert.ok(flat(g).some(x=>x.textContent===vp+' VP'));
+  }else assert.equal(REVIEWED_TILE_LAYOUTS[id],undefined,'do not promote provisional artwork');
+ }
+});

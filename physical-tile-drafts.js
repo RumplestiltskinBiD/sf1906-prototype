@@ -51,8 +51,17 @@ export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
  draft:true,labApproved:true
 })]);
 
-// Visually approved OFFICE 12 revision; only the root physical lab uses this override.
+// Published OFFICE overrides; only the root physical lab uses this registry.
+// Unreviewed artwork remains unreviewed; its catalog values are shown in the VP test summary.
 export const TILE_LAB_PROJECT_OVERRIDES=Object.freeze({
+ hotel:Object.freeze({prestige:5}),
+ luxury:Object.freeze({prestige:4}),
+ factory:Object.freeze({prestige:2}),
+ firehouse:Object.freeze({prestige:2}),
+ police:Object.freeze({prestige:2}),
+ clinic:Object.freeze({prestige:2}),
+ school:Object.freeze({prestige:1}),
+
  brickworks:Object.freeze({income:3,landChange:-1,materialPricing:'public',effect:'Доход +3 · земля −1 при завершении · 2 Masonry/год; $1/шт. для всех'}),
  foundry:Object.freeze({income:4,landChange:-1,materialPricing:'public',effect:'Доход +4 · земля −1 при завершении · 1 Steel/год; $2/шт. для всех'})
 });
