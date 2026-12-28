@@ -332,12 +332,13 @@ test('approved gambling club: root lab/office parity, unbounded receive symbol w
  }
 });
 
-test('distillery visual candidate: five real construction cells and two pink plus one cyan stock cells',async()=>{
+test('approved distillery: five real construction cells and two pink plus one cyan stock cells',async()=>{
  const {TILE_DRAFT_PROJECTS}=await import('../physical-tile-drafts.js');
  const {PROJECTS:officeProjects}=await import('../office-preview/game-core.js');
  const p=TILE_DRAFT_PROJECTS.find(x=>x.id==='distillery'),doc=docStub();
- assert.ok(p.draft&&!p.labApproved&&REVIEWED_TILE_LAYOUTS[p.id].draft);
- assert.ok(![...PROJECTS,...STANDARD_PROJECTS,...officeProjects].some(x=>x.id===p.id));
+ assert.ok(p.draft&&p.labApproved&&REVIEWED_TILE_LAYOUTS[p.id].draft);
+ assert.ok(![...PROJECTS,...STANDARD_PROJECTS].some(x=>x.id===p.id));
+ const live=officeProjects.find(x=>x.id===p.id);assert.ok(live);for(const field of ['name','open','income','prestige','risk','materials','types','contrabandStockCapacity'])assert.deepEqual(live[field],p[field]);
  assert.deepEqual(p.types,['Промышленное']);
  assert.deepEqual([p.open,p.income,p.prestige,p.risk.fire,p.risk.earthquake],[5,3,2,2,0]);
  assert.deepEqual(p.materials,['Lumber','Lumber','Masonry','Steel','Steel']);
@@ -346,6 +347,6 @@ test('distillery visual candidate: five real construction cells and two pink plu
   const nodes=flat(g),slots=reviewedTileSlots(v,d);
   assert.ok(slots.every(x=>x.w===8&&x.h===8));assert.ok(reviewedSlotMargins(v,d).every(m=>m>=1.5));
   if(side==='front'){assert.deepEqual(slots.map(x=>x.resource),p.materials);assert.ok(nodes.some(x=>x.textContent==='$5'));assert.ok(nodes.some(x=>x.textContent==='2 VP'));assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,1);assert.ok(nodes.some(x=>x.textContent==='3'));}
-  else{assert.deepEqual(slots.map(x=>x.resource),['Beer','Beer','Contraband']);const arrows=nodes.filter(x=>x.attrs['data-icon']==='production');assert.equal(arrows.length,3);assert.deepEqual(arrows.map(a=>flat(a).find(x=>x.attrs.d==='M50 3L86 41H65V95H35V41H14Z').attrs.fill),['#E77DAD','#E77DAD','#008C83']);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='earthquake').length,0);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,0);}
+  else{assert.deepEqual(slots.map(x=>x.resource),['SpiritsProduce','SpiritsProduce','Contraband']);const arrows=nodes.filter(x=>x.attrs['data-icon']==='production');assert.equal(arrows.length,3);assert.deepEqual(arrows.map(a=>flat(a).find(x=>x.attrs.d==='M50 3L86 41H65V95H35V41H14Z').attrs.fill),['#E77DAD','#E77DAD','#008C83']);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='fire').length,1);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='earthquake').length,0);assert.equal(nodes.filter(x=>x.attrs['data-icon']==='income').length,0);}
  }
 });

@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=club36';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=club36';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=club36';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=club36';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=club36';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=dist37';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=dist37';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=dist37';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=dist37';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=dist37';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=club36';
-import {RESEARCH_CARDS} from './research-cards.js?v=club36';
+import * as G from './game-core.js?v=dist37';
+import {RESEARCH_CARDS} from './research-cards.js?v=dist37';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);
@@ -108,7 +108,7 @@ function projectValue(s,id,style='economist',pid=null,planner=null){
  const producers=completed(s).filter(c=>G.pinkProducerInfo(c.projectId));
  const buyers=completed(s).filter(c=>G.goodsBuyerCapacity(c.projectId)>0);
  const tradeWeight=style==='economist'?1.5:1;
- const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.FISHERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.LUMBER_YARD_ID]:3,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,[G.COASTAL_RESORT_ID]:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
+ const utility={bakery:5,brewery:(buyers.length?14:7)*tradeWeight,[G.FARM_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.FISHERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.DISTILLERY_PROJECT_ID]:(buyers.length?14:7)*tradeWeight,[G.LIVERY_STABLE_ID]:6,[G.LUMBER_YARD_ID]:3,[G.BREAD_FACTORY_ID]:(buyers.length?9:-3)*tradeWeight,pub:(producers.length?7:1)*tradeWeight,[G.COASTAL_RESORT_ID]:(producers.length?7:1)*tradeWeight,shops:5,club:(producers.length?6:2)*tradeWeight,ad_agency:5,woodworks:2,sailorlodging:3,wholesale_market:(producers.length?8:2)*tradeWeight,warehouse:2,commission_house:1,bank:1,workers_complex:2}[id]??0;
  const late=s.round>=5?1.5:0;
  const safeSites=planner&&pid!==null?plausibleDistricts(s,pid,id):[];
  const preparation=safeSites.length?Math.max(...safeSites.map(d=>planner.project(id,d).score))*.35:0;

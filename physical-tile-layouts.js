@@ -1,11 +1,11 @@
 // Reviewed physical-tile layouts. Presentation only; numbers for price,
 // materials, VP, Income, risks and requirements come from createTileView.
-import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js?v=fish35';
+import {renderTileIcon,formatTileGain,materialIconId,RESOURCE_COLORS,TILE_INK} from './physical-tile-icons.js?v=dist37';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {REVIEWED_TILE_STYLE as STYLE} from './physical-tile-style.js';
 import {clippedCorner,edgeMargin} from './physical-map-geometry.js';
 export const REVIEWED_TILE_LAYOUTS=Object.freeze({
- distillery:Object.freeze({batch:16,draft:true,title:['Завод','винно-спиртовой'],goods:0,art:'distillery',tradeProducer:true,stockResources:Object.freeze(['Beer','Beer','Contraband']),riskRow:'three-stock',denseMaterials:true,compactFiveMaterials:true,centerRequirements:true,inlineIncome:true}),
+ distillery:Object.freeze({batch:16,draft:true,title:['Завод','винно-спиртовой'],goods:0,art:'distillery',tradeProducer:true,stockResources:Object.freeze(['SpiritsProduce','SpiritsProduce','Contraband']),riskRow:'three-stock',denseMaterials:true,compactFiveMaterials:true,centerRequirements:true,inlineIncome:true}),
  gambling_club:Object.freeze({batch:15,draft:true,title:['Игорный клуб'],goods:0,art:'gambling-club',wideShop:true,riskRow:'standard',inlineIncome:true,centerRequirements:true,compactFourMaterials:true}),
  fishery:Object.freeze({batch:14,draft:true,title:['Рыбные','промыслы'],goods:0,art:'fishery',tradeProducer:true,stockResources:Object.freeze(['FishProduce','FishProduce','Contraband']),riskRow:'three-stock',centerRequirements:true,freeLandBand:true}),
  coastal_resort:Object.freeze({batch:13,draft:true,title:['Комплекс','курортный'],goods:2,art:'coastal-resort',resort:true,centerRequirements:true,inlineIncome:true,riskRow:'standard'}),

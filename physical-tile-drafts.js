@@ -5,7 +5,7 @@ export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
  contrabandStockCapacity:1,requires:'Нет дополнительных требований',
  effect:'Доход +$3/год · 2 розовых и 1 бирюзовый товар/год',
  benefit:'Легальная продукция и необлагаемый акцизом нелегальный оборот; обычные правила сбыта розовых товаров и контрабанды.',
- draft:true
+ draft:true,labApproved:true
  }),Object.freeze({
  id:'gambling_club',name:'Игорный клуб',types:Object.freeze(['Бизнес','Торговое']),type:'Бизнес / Торговля',
  open:5,materials:Object.freeze(['Lumber','Masonry','Masonry','Steel']),income:3,prestige:1,risk:Object.freeze({earthquake:0,fire:1}),
