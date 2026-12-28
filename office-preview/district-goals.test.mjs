@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=district27';
+import * as G from './game-core.js?v=landmark28';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
 import {regionalGoalPlan} from './bot-regional-planner.mjs';
 import {GOAL_CARD_PRESENTATION as faces} from './goal-card-view.js';
@@ -33,9 +33,9 @@ for(const [id,d,count,type,money,vp,penalty] of cases){
   const t=fixture(id),pid=G.currentDeclarer(t);assert.ok(G.claimCityGoal(t,0).ok);t.round=6;assert.equal(G.failIncompleteCityGoals(t)[0].prestige,-penalty);assert.equal(t.players[pid].prestige,10-penalty);
  });
 }
-test('13 unique goal types, same three-copy temporary test convention, five distinct market cards',()=>{
- assert.equal(G.CITY_GOALS.length,13);
- for(let seed=1;seed<=10;seed++){const pool=G.createCityGoalPool({rng:seeded(seed*100003)});assert.equal(pool.market.length,5);assert.equal(new Set(pool.market.map(g=>g.id)).size,5);const all=[...pool.market,...pool.deck];assert.equal(all.length,13*G.CITY_GOAL_COPIES);for(const g of G.CITY_GOALS)assert.equal(all.filter(c=>c.id===g.id).length,G.CITY_GOAL_COPIES);}
+test('15 unique goal types, same three-copy temporary test convention, five distinct market cards',()=>{
+ assert.equal(G.CITY_GOALS.length,15);
+ for(let seed=1;seed<=10;seed++){const pool=G.createCityGoalPool({rng:seeded(seed*100003)});assert.equal(pool.market.length,5);assert.equal(new Set(pool.market.map(g=>g.id)).size,5);const all=[...pool.market,...pool.deck];assert.equal(all.length,15*G.CITY_GOAL_COPIES);for(const g of G.CITY_GOALS)assert.equal(all.filter(c=>c.id===g.id).length,G.CITY_GOAL_COPIES);}
 });
 test('bot plans actual district and category, rejects wrong type, closed sites and impossible late game',()=>{
  for(const [id,d,count,type] of cases){

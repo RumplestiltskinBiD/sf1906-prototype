@@ -1,4 +1,4 @@
-import {DISTRICTS,fireServiceProtection} from './game-core.js?v=district27';
+import {DISTRICTS,fireServiceProtection} from './game-core.js?v=landmark28';
 import {DISTRICT_IDS,CENTERS,indicator,riskValue,fromGame,preset,begin,next,stats,formatReport,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp} from './catastrophe-core.js';
 const $=id=>document.getElementById(id);
 const known=new Map(DISTRICTS.map(d=>[d.id,d]));
