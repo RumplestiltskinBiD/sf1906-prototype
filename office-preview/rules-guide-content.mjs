@@ -1,10 +1,10 @@
 // Player-facing rules for the executable E6.14 Office prototype.
 // Read-only. Constants and card descriptions come from the same registries as the game.
 // Rule text that explains sequencing is reviewed against the engine in rules-guide.test.mjs.
-import * as G from './game-core.js?v=activation33';
-import {RESEARCH_CARDS} from './research-cards.js?v=activation33';
+import * as G from './game-core.js?v=fish35';
+import {RESEARCH_CARDS} from './research-cards.js?v=fish35';
 import {NEWS_CARDS} from './newspaper-cards.js?v=0590-research-state';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=activation33';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=fish35';
 
 const row=(icon,title,...lines)=>({icon,title,lines});
 const example=(title,text,steps)=>({title,text,steps});
@@ -12,7 +12,7 @@ const step=(icon,label,amount)=>({icon,label,amount});
 const dollars=n=>'$'+n;
 const H=G.E614_DELIVERY_HAULER;
 const years='1900–'+(1899+G.MAX_ROUNDS);
-export const GUIDE_VERSION='OFFICE 34';
+export const GUIDE_VERSION='OFFICE 35';
 export const GUIDE_SECTIONS=[
  {id:'start',icon:'year',title:'Начало и игровой год',description:'Цель игры, подготовка, порядок фаз',rows:[
   row('vp','Цель игры','Наберите больше победных очков (VP). В текущем тесте игра заканчивается по итогам фазы I; катастрофа 1906 года ещё не входит в итоговый подсчёт.'),
@@ -56,7 +56,7 @@ export const GUIDE_SECTIONS=[
  {id:'trade',icon:'beer',title:'Товары, производство и деньги',description:'Розовые кубики, артель, контрабанда, кредиты',rows:[
   row('beer','Розовые товары','Пиво, хлеб, фермерская и рыбная продукция — общие розовые товары. Любой игрок доставляет их от готового производителя к готовому получателю. Оплачивается обычный рейс. Запасы и общие лимиты приёма за год указаны на зданиях: '+Object.entries(G.GOODS_BUYER_CAPACITIES).map(([id,n])=>G.projectById(id).name+' '+n).join('; ')+'.'),
   row('money','Выплаты за продажу','За каждый проданный кубик перевозчику '+dollars(G.PINK_CARRIER_PAYMENT)+', владельцу производителя $1 и владельцу получателя $1 из банка. Если это один игрок, его выплаты суммируются. Товар сразу продан, а не хранится на складе.'),
-  row('production','Производство','Розовый и контрабандный запас обновляется до вместимости, без накопления; хлеб выпускается в количестве 2 или 4 по выбору владельца при завершении и в начале года. Каждый непроданный хлеб в конце года навсегда снижает будущий доход на $1 (включая списание в 1905). Ночная смена удваивает доход и выпуск выбранного предприятия, но не отдельную премию за завершение жилья.'),
+  row('production','Производство','Розовый и бирюзовый (контрабанда) запас обновляется до вместимости, без накопления. Рыбные промыслы выпускают '+G.pinkProducerCapacity({projectId:G.FISHERY_PROJECT_ID})+' розовых и '+G.contrabandSourceCapacity(G.FISHERY_PROJECT_ID)+' бирюзовый товар; таможенный пакгауз — '+G.contrabandSourceCapacity('customs_warehouse')+' бирюзовых. Цвет стрелки производства совпадает с цветом ресурса. Хлеб выпускается в количестве 2 или 4 по выбору владельца при завершении и в начале года. Каждый непроданный хлеб в конце года навсегда снижает будущий доход на $1 (включая списание в 1905). Ночная смена удваивает доход и выпуск выбранного предприятия, но не отдельную премию за завершение жилья.'),
   row('bread','Пекарная артель','В собственную готовую артель один раз за год доставьте дерево или возьмите его со своего склада в этом же районе. Сразу выберите $7 или +1 VP. Отметка использованного кубика остаётся до конца года — повторная доставка в эту артель в том же году запрещена.'),
   row('credit','Кредит','Частный банк: основное действие даёт '+dollars(G.BANK_LOAN_CASH)+'; ежегодный доход уменьшается на $1 за каждый кредит. До '+G.MAX_ACTIVE_LOANS+' кредитов за игру, погашения нет.'),
   row('contraband','Контрабанда','Не более одного кубика в рейсе и одного контрабандного рейса в активацию. Доставка от источника подходящему получателю: '+dollars(G.CONTRABAND_CARRIER_PAYMENT)+' перевозчику, по $1 владельцам источника и получателя. Только перевозчик получает подозрение.'),

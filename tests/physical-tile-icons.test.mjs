@@ -81,3 +81,14 @@ test('approved district crossing T4 is reusable and has no built-in price',()=>{
  const t=tileIcon('district-crossing');assert.equal(t.designStatus,'approved');assert.equal(t.artwork.children.length,4);
  assert.equal(t.artwork.children[3].attrs.d,'M32 50H72 M63 42L72 50L63 58');assert.ok(t.artwork.children.every(n=>n.tag==='path'));
 });
+
+test('production uses the approved resource colors without a new glyph',()=>{
+ const doc=docStub();
+ for(const [resource,fill] of Object.entries({Lumber:'#A66B35',Masonry:'#F5F4F0',Steel:'#58636F',Beer:'#E77DAD',Bread:'#E77DAD',FarmProduce:'#E77DAD',FishProduce:'#E77DAD',Contraband:'#008C83'})){
+  const icon=renderTileIcon(doc,'production',{resource});
+  assert.equal(icon.attrs['data-production-resource'],resource);
+  const a=flat(icon).find(n=>n.attrs.d==='M50 3L86 41H65V95H35V41H14Z');
+  assert.equal(a.attrs.fill,fill);
+ }
+ assert.equal(flat(renderTileIcon(doc,'production',{ink:'#FFF4DB'})).find(n=>n.attrs.d==='M50 3L86 41H65V95H35V41H14Z').attrs.fill,'#FFF4DB');
+});

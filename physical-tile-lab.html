@@ -6,7 +6,7 @@
 /* Review the printed component itself, not the board cutout behind it. Map markers stay in the map laboratory. */
 #catalog .physical-tile .slot-hole,#catalog .physical-tile .slot-guide,#catalog .physical-tile .owner-seat,#catalog .physical-tile .owner-symbol{display:none}
 </style><link rel="stylesheet" href="./lab-navigation.css?v=1">
-<script type="module" src="./lab-navigation.js?v=1"></script>
+<script type="module" src="./lab-navigation.js?v=2"></script>
 </head><body>
 <nav class="lab-nav" data-lab-navigation data-current="tiles" aria-label="Лаборатории Эпицентра"></nav>
 <header><h1>San Francisco 1906 · Лаборатория тайлов</h1><p class="no-print">Общий каталог физических тайлов: согласованные макеты и явно отмеченные кандидаты. Векторный арт пока эскизный. <a href="?batch=review">Все тайлы (включая кандидатов)</a> · <a href="physical-map-lab.html">Лаборатория карты</a> · <a href="physical-icon-lab.html">Лаборатория иконок</a> · <a href="physical-geographic-requirement-lab.html?v=1">География на тайлах · кандидаты</a></p></header>
@@ -27,13 +27,13 @@
 </main>
 <script type="module">
 import {PROJECTS,STANDARD_PROJECTS,GOODS_BUYER_CAPACITIES,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js';
-import {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES} from './physical-tile-drafts.js?resort-lab=2';
+import {TILE_DRAFT_PROJECTS,TILE_LAB_PROJECT_OVERRIDES} from './physical-tile-drafts.js?v=fish35';
 import {createTileView} from './physical-tile-view.js?resort-lab=1';
-import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?fishery-lab=1';
+import {renderPhysicalTile,svgElement} from './physical-tile-renderer.js?v=fish35';
 import {shapeVertices,holeDiameterMm} from './physical-map-geometry.js';
-import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js?fishery-lab=1';
+import {REVIEWED_TILE_LAYOUTS,REVIEW_DIMENSIONS,reviewedSlotMargins,alignReviewedRows} from './physical-tile-layouts.js?v=fish35';
 import {TILE_ZONES,TILE_SAFE_MARGIN_MM,tileSafePolygon,measureTileBlocks,auditTileBlocks} from './physical-tile-zones.js';
-import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?resort-lab=1';
+import {TILE_ICONS,renderTileIcon,TILE_INK} from './physical-tile-icons.js?v=fish35';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 const $=id=>document.getElementById(id),pxPerMm=96/25.4;
 const projects=[...PROJECTS,...STANDARD_PROJECTS,...TILE_DRAFT_PROJECTS].filter(p=>Object.hasOwn(REVIEWED_TILE_LAYOUTS,p.id)).map(p=>Object.hasOwn(TILE_LAB_PROJECT_OVERRIDES,p.id)?{...p,...TILE_LAB_PROJECT_OVERRIDES[p.id]}:p);
@@ -82,7 +82,7 @@ function render(){
  const catalog=$('catalog');catalog.style.setProperty('--card-min',(Math.max(...ds)*pxPerMm*zoom*cal*(sides.length===2?2:1)+48)+'px');catalog.replaceChildren();
  for(const p of projects.filter(p=>($('batch').value==='review'||($('batch').value==='all'&&!isCandidate(p))||String(REVIEWED_TILE_LAYOUTS[p.id].batch??1)===$('batch').value)&&($('building').value==='all'||$('building').value===p.id)&&($('category').value==='all'||p.types.includes($('category').value)))){
   const article=document.createElement('article');article.className='building';article.dataset.projectId=p.id;
-  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=isCandidate(p)?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent=(isCandidate(p)?'На согласовании · общий стиль':'Согласовано · в OFFICE 18')+(p.id==='family_farm'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Общие правила розовых товаров.':p.id==='livery_stable'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Бесплатный въезд и выезд для всех перевозчиков.':p.id==='lumber_yard'?' · только Inner/Outer Richmond. Неограниченная закупка древесины по $3 за единицу для всех; отдельной ячейки рабочего и запаса кубиков нет.':p.id==='fishery'?' · земля $0 в Marina / North Beach, в остальных районах обычная цена. 2 розовых товара в год, общие правила.':p.id==='coastal_resort'?' · OFFICE 25: 1 дерево + 2 камня + 1 сталь · земля $0 в Marina / North Beach, в остальных районах обычная цена. Принимает 2 розовых товара в год.':'');article.append(status);}
+  const title=document.createElement('h2');title.textContent=p.name;article.append(title);article.dataset.reviewStatus=isCandidate(p)?'draft':'approved';if(REVIEWED_TILE_LAYOUTS[p.id].draft){const status=document.createElement('p');status.className='meta';status.textContent=(isCandidate(p)?'На согласовании · общий стиль':p.id==='fishery'?'Согласовано · OFFICE 35':'Согласовано · в OFFICE 18')+(p.id==='family_farm'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Общие правила розовых товаров.':p.id==='livery_stable'?' · только Inner/Outer Richmond и Inner/Outer Sunset. Бесплатный въезд и выезд для всех перевозчиков.':p.id==='lumber_yard'?' · только Inner/Outer Richmond. Неограниченная закупка древесины по $3 за единицу для всех; отдельной ячейки рабочего и запаса кубиков нет.':p.id==='fishery'?' · земля $0 в Marina / North Beach, в остальных районах обычная цена. 2 розовых и 1 бирюзовый товар в год, обычные правила сбыта.':p.id==='coastal_resort'?' · OFFICE 25: 1 дерево + 2 камня + 1 сталь · земля $0 в Marina / North Beach, в остальных районах обычная цена. Принимает 2 розовых товара в год.':'');article.append(status);}
   const faces=document.createElement('div');faces.className='faces';article.append(faces);
   for(const size of ds)for(const side of sides){
    const slot={id:p.id+'-'+side+'-'+size,districtId:'preview',n:1};

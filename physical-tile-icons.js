@@ -1,6 +1,6 @@
 // Shared semantic icon registry. Approved artwork overrides legacy placeholders.
-import {APPROVED_ARTWORK,drawApprovedArtwork} from './physical-tile-approved-icons.js?factory-final=1';
-export {RESOURCE_COLORS,TILE_INK} from './physical-tile-approved-icons.js?factory-final=1';
+import {APPROVED_ARTWORK,drawApprovedArtwork,RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=fish35';
+export {RESOURCE_COLORS,TILE_INK} from './physical-tile-approved-icons.js?v=fish35';
 // No game rules, project IDs, text parsing, remote fonts or external assets.
 const icon=(id,group,label,description,paths)=>Object.freeze({id,group,label,description,paths:Object.freeze(paths)});
 export const TILE_ICON_GROUPS=Object.freeze([
@@ -54,13 +54,13 @@ export function materialIconId(material){return Object.hasOwn(materialIds,materi
 export function categoryIconId(category){return Object.hasOwn(categoryIds,category)?categoryIds[category]:'unknown';}
 const NS='http://www.w3.org/2000/svg';
 const node=(doc,tag,attrs)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
-export function renderTileIcon(doc,id,{x=0,y=0,size=24,ink='#202b32',surface='#f0dfbd',value,label,decorative=false}={}){
+export function renderTileIcon(doc,id,{x=0,y=0,size=24,ink='#202b32',surface='#f0dfbd',value,label,decorative=false,resource}={}){
  if(!Number.isFinite(size)||size<=0)throw Error('Invalid icon size');
  const def=tileIcon(id);
  const svg=node(doc,'svg',{x,y,width:size,height:size,viewBox:def.artwork?.viewBox??'0 0 24 24',class:'physical-icon','data-icon':def.id,
   ...(decorative?{'aria-hidden':'true'}:{role:'img','aria-label':label??def.label})});
  const title=node(doc,'title',{});title.textContent=label??def.label;svg.append(title);
- if(def.artwork){svg.append(drawApprovedArtwork(doc,def.artwork,{ink,surface,value}));return svg;}
+ if(def.artwork){const output=resource&&def.id==='production'?RESOURCE_COLORS[resource]:null;const art=drawApprovedArtwork(doc,def.artwork,{ink:output||ink,surface,value});if(output){svg.setAttribute('data-production-resource',resource);for(const child of Array.from(art.children||art.childNodes||[])){child.setAttribute('stroke',output==='#F5F4F0'?'#303b3e':'#FFF4DB');child.setAttribute('stroke-width','2.3');child.setAttribute('stroke-linejoin','round');child.setAttribute('paint-order','stroke fill');}}svg.append(art);return svg;}
  const group=node(doc,'g',{fill:'none',stroke:ink,'stroke-width':1.9,'stroke-linecap':'round','stroke-linejoin':'round'});
  for(const d of def.paths)group.append(node(doc,'path',{d}));svg.append(group);
  return svg;

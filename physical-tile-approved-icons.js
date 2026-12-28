@@ -1,7 +1,7 @@
 // Approved artwork from DECISION_LOG.md (27 Nov 2026); no rule inference.
 // Tokens are resolved at render time to a common ink and surface color.
 export const TILE_INK='#FFF4DB';
-export const RESOURCE_COLORS=Object.freeze({Lumber:'#A66B35',Masonry:'#F5F4F0',Steel:'#58636F',Beer:'#E77DAD',Bread:'#E77DAD',Contraband:'#008C83'});
+export const RESOURCE_COLORS=Object.freeze({Lumber:'#A66B35',Masonry:'#F5F4F0',Steel:'#58636F',Beer:'#E77DAD',Bread:'#E77DAD',FarmProduce:'#E77DAD',FishProduce:'#E77DAD',Contraband:'#008C83'});
 const drawings={
  "construction": {
   "viewBox": "0 0 100 100",

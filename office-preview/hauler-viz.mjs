@@ -1,7 +1,8 @@
 // Purely visual projection of the current delivery draft; no saved game state.
-const COLORS={Lumber:'#9b6035',Masonry:'#fffdf7',Steel:'#374151',Beer:'#ef8dbe',Bread:'#ef8dbe',FarmProduce:'#ef8dbe',FishProduce:'#ef8dbe',Contraband:'#9462bd'};
+import {RESOURCE_COLORS} from "./physical-tile-icons.js?v=fish35";
+const COLORS={Lumber:'#9b6035',Masonry:'#fffdf7',Steel:'#374151',Beer:'#ef8dbe',Bread:'#ef8dbe',FarmProduce:'#ef8dbe',FishProduce:'#ef8dbe',Contraband:RESOURCE_COLORS.Contraband};
 const LABELS={Lumber:'Дерево',Masonry:'Камень',Steel:'Сталь',Beer:'Пиво',Bread:'Хлеб',FarmProduce:'Фермерские товары',FishProduce:'Рыбные товары',Contraband:'Контрабанда'};
-const SHORT={Lumber:'Д',Masonry:'К',Steel:'С',Beer:'П',Bread:'Х',FarmProduce:'А',FishProduce:'Ры',Contraband:'Ф'};
+const SHORT={Lumber:'Д',Masonry:'К',Steel:'С',Beer:'П',Bread:'Х',FarmProduce:'А',FishProduce:'Ры',Contraband:'Кн'};
 const q=s=>document.querySelector(s);
 const esc=s=>CSS.escape(String(s));
 const center=r=>({x:r.left+r.width/2,y:r.top+r.height/2});
