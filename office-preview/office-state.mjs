@@ -1,6 +1,6 @@
 // Isolated office prototype. Requirements are data, not a combination lookup.
 // One achievement card can be committed once (including a two-color building).
-// OFFICE 21: balance adjustment approved after the first five bot games.
+// OFFICE 22: balance adjustment approved after the first five bot games.
 export const OFFICE_INVESTOR_AMOUNT=2;
 export const OFFICE_TYPES=Object.freeze(['Жилое','Бизнес','Промышленное','Общественное','Торговое','research','partner','goal']);
 export const OFFICE_TYPE_LABELS=Object.freeze({Жилое:'Жилое',Бизнес:'Бизнес',Промышленное:'Промышленное',Общественное:'Общественное',Торговое:'Торговое',research:'Исследование',partner:'Партнёрство',goal:'Городская цель'});

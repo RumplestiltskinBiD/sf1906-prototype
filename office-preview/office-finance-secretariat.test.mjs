@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as G from './game-core.js?v=investor21';
+import * as G from './game-core.js?v=research22';
 import {initialBotGame,seeded,stepBot} from './bot.mjs';
-import {OFFICE_DEPARTMENTS,ensureOffice,grantOfficeCard,assignOfficeCard,officeLevel} from './office-state.mjs?v=investor21';
-import {officeInvestor,officePublicRelations,officeActionAvailable} from './office-actions.mjs?v=investor21';
-function fixture(){const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.projectMarketRefreshedRound=3;s.players.forEach(p=>p.capital=30);s.constructions=[];return s}
+import {OFFICE_DEPARTMENTS,ensureOffice,grantOfficeCard,assignOfficeCard,officeLevel} from './office-state.mjs?v=research22';
+import {officeInvestor,officePublicRelations,officeActionAvailable} from './office-actions.mjs?v=research22';
+function fixture(){const s=initialBotGame(seeded(5));s.phase='development';s.view='city';s.developmentPlayer=0;s.developmentComplete=false;s.activationMainActionUsed=false;s.newsCurrentIds=['E01'];s.round=3;s.projectMarketRefreshedRound=3;s.players.forEach(p=>p.capital=30);s.constructions=[];s.researchMarket=['R01','R03'];s.researchDeck=Object.keys(s.research).filter(id=>!s.researchMarket.includes(id));s.researchMarketRound=s.round;return s}
 function unlock(s,dept,level,p=0){const d=OFFICE_DEPARTMENTS.find(d=>d.id===dept);for(let i=0;i<level;i++)for(const [j,t] of d.tiers[i].needs.entries()){const id=dept+'-'+p+'-'+i+'-'+j;assert.ok(grantOfficeCard(s,p,{id,name:id,types:[t],debug:true}));assert.ok(assignOfficeCard(s,p,dept,i,j,id).ok);}assert.equal(officeLevel(s,p,dept),level);}
 function built(id,d,p=0,projectId='tenement'){return {id,playerId:p,projectId,districtId:d,status:'complete'}}
 function coastal(s){s.constructions=['marina','financial','sunset'].map((d,i)=>built('C'+i,d));}
@@ -33,14 +33,14 @@ test('finance II funds available research at printed cost and preserves ordinary
 });
 test('finance III sponsor pays exactly zero, no unavailable or other-player held research, prerequisite still enforced',()=>{
  const s=fixture();unlock(s,'finance',3);s.players[0].capital=0;
- Object.assign(s.research.R02,{status:'held',holderId:1});
+ Object.assign(s.research.R02,{status:'held',holderId:1});s.researchDeck=s.researchDeck.filter(id=>id!=='R02');
  const prior=JSON.stringify(s);assert.equal(G.officeFundResearch(s,0,'R03',3).reason,'research-prerequisite');assert.equal(G.officeFundResearch(s,0,'R02',3).reason,'research-unavailable');assert.equal(JSON.stringify(s),prior);
  s.constructions=[built('A','soma',1,'std_fire'),built('B','mission',2,'std_fire')];
  const vp=s.players[0].prestige,r=G.officeFundResearch(s,0,'R03',3);assert.ok(r.ok,JSON.stringify(r));assert.equal(s.players[0].capital,0);assert.equal(s.players[0].prestige,vp+2);assert.equal(s.research.R03.status,'funded');assert.equal(r.cost,0);assert.equal(s.players[0].office.leaderUsedRound,s.round);
  const next=fixture();unlock(next,'finance',2);next.players[0].capital=0;assert.equal(G.officeFundResearch(next,0,'R01',2).reason,'capital');assert.notEqual(next.players[0].office.leaderUsedRound,next.round);
 });
 test('office sponsored R05 produces normal seeded forecast and does not alter current supplies',()=>{
- const s=fixture();unlock(s,'finance',3);const current=JSON.stringify(s.logisticsSupply);const r=G.officeFundResearch(s,0,'R05',3,{rng:seeded(10)});
+ const s=fixture();unlock(s,'finance',3);s.researchMarket=['R05','R06'];s.researchDeck=Object.keys(s.research).filter(id=>!s.researchMarket.includes(id));const current=JSON.stringify(s.logisticsSupply);const r=G.officeFundResearch(s,0,'R05',3,{rng:seeded(10)});
  assert.ok(r.ok,JSON.stringify(r));assert.equal(r.cost,0);assert.equal(s.researchLogisticsForecast.round,s.round+1);assert.equal(JSON.stringify(s.logisticsSupply),current);
 });
 test('secretariat II reports current-year exact completed goal, honours R06 withholding, no duplicate payout or second card',()=>{

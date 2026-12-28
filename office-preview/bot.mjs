@@ -1,10 +1,10 @@
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=investor21';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=investor21';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=investor21';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=investor21';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=research22';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=research22';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=research22';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=research22';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=investor21';
+import * as G from './game-core.js?v=research22';
 import {RESEARCH_CARDS} from './research-cards.js';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -227,7 +227,7 @@ function chooseMain(s,p,style,planner=null){
    }
   }
   if(districts.includes('civic'))for(const card of RESEARCH_CARDS){
-   if(G.researchCardState(s,card.id)?.status!=='available'||player.capital<card.fundingCost+(s.round<5?5:0))continue;
+   if(!G.researchIsOpen(s,card.id)||player.capital<card.fundingCost+(s.round<5?5:0))continue;
    const req=card.requirement?.completedCitywide;
    if(req&&completed(s).filter(c=>req.projectIds?.includes(c.projectId)).length<req.count)continue;
    const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+(s.round<6?card.sponsorReward.influence*.7:0)+(planner?card.id==='R02'&&s.round<6?5:card.id==='R03'?6:0:0);
@@ -245,7 +245,7 @@ function chooseMain(s,p,style,planner=null){
    const resortTargets=s.round<6&&player.capital>=8?[...new Set(player.portfolio.flatMap(id=>G.projectById(id)?.freeLandDistricts??[]))].filter(id=>G.districtConstructionCount(s,id)<(s.districts[id]?.sites??0)):[];
    const destinations=[...new Set([...westTargets,...coastalTarget,...resortTargets])];
    const travelDistance=(from)=>Math.min(99,...destinations.map(id=>(route(from,id)?.length??100)-1));const farmMove=destinations.length&&travelDistance(worker.districtId)>travelDistance(d)?5:0;
-   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&RESEARCH_CARDS.some(c=>G.researchCardState(s,c.id)?.status==='available')?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,Math.max(-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2),plannedMove(worker,d))+(planner?planner.movement(d):0),'moveWorker',[p,d]);
+   const next=new Set([d,...G.districtNeighbors(d)]);const civicReach=next.has('civic')&&G.researchOpenIds(s).length>0?2:0;const actions=completed(s).filter(c=>next.has(c.districtId)&&['ad_agency','shops','bureau','bank','commission_house'].includes(c.projectId)).length;consider(worker.id,Math.max(-5-land-near+Math.min(room,3)+farmMove+civicReach+Math.min(actions,2),plannedMove(worker,d))+(planner?planner.movement(d):0),'moveWorker',[p,d]);
   }
  }
  return best;
