@@ -7,7 +7,7 @@
  *
  * New cards are registered in research-cards.js, not hard-coded in this module.
  */
-import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=balance40';
+import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=balance41';
 
 export const RESEARCH_STATUSES=Object.freeze(['available','held','funded']);
 
