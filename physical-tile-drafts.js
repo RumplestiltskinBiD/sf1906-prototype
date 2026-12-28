@@ -54,6 +54,7 @@ export const TILE_DRAFT_PROJECTS=Object.freeze([Object.freeze({
 // Published OFFICE overrides; only the root physical lab uses this registry.
 // Unreviewed artwork remains unreviewed; its catalog values are shown in the VP test summary.
 export const TILE_LAB_PROJECT_OVERRIDES=Object.freeze({
+ skyscraper:Object.freeze({prestige:5,requiresLocalWarehouse:true}),
  hotel:Object.freeze({prestige:5}),
  luxury:Object.freeze({prestige:4}),
  factory:Object.freeze({prestige:2}),

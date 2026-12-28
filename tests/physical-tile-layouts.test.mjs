@@ -351,14 +351,14 @@ test('approved distillery: five real construction cells and two pink plus one cy
  }
 });
 
-test('OFFICE 38 physical lab override agrees with seven current market VP, legacy engine untouched',async()=>{
+test('OFFICE 39 physical lab override agrees with eight current market VP, legacy engine untouched',async()=>{
  const {TILE_LAB_PROJECT_OVERRIDES}=await import('../physical-tile-drafts.js');
  const {PROJECTS:officeProjects}=await import('../office-preview/game-core.js');
- const scores={hotel:5,luxury:4,factory:2,firehouse:2,police:2,clinic:2,school:1},legacy={hotel:3,luxury:3,factory:0,firehouse:3,police:3,clinic:3,school:2};
+ const scores={hotel:5,luxury:4,factory:2,firehouse:2,police:2,clinic:2,school:1,skyscraper:5},legacy={hotel:3,luxury:3,factory:0,firehouse:3,police:3,clinic:3,school:2,skyscraper:4};
  const doc=docStub();
  for(const [id,vp] of Object.entries(scores)){
   const p=PROJECTS.find(x=>x.id===id);assert.equal(p.prestige,legacy[id]);assert.equal(TILE_LAB_PROJECT_OVERRIDES[id].prestige,vp);assert.equal(officeProjects.find(x=>x.id===id).prestige,vp);
-  if(id==='hotel'||id==='luxury'){
+  if(id==='hotel'||id==='luxury'||id==='skyscraper'){
    const v=view({...p,...TILE_LAB_PROJECT_OVERRIDES[id]},'front'),g=doc.createElementNS('svg','g');assert.equal(drawReviewedTileArtwork(g,v,50,{surface:'#A58B43'}),true);
    assert.ok(flat(g).some(x=>x.textContent===vp+' VP'));
   }else assert.equal(REVIEWED_TILE_LAYOUTS[id],undefined,'do not promote provisional artwork');

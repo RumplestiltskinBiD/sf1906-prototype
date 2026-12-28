@@ -1,10 +1,10 @@
 // Player-facing rules for the executable E6.14 Office prototype.
 // Read-only. Constants and card descriptions come from the same registries as the game.
 // Rule text that explains sequencing is reviewed against the engine in rules-guide.test.mjs.
-import * as G from './game-core.js?v=vp38';
-import {RESEARCH_CARDS} from './research-cards.js?v=vp38';
+import * as G from './game-core.js?v=warehouse39';
+import {RESEARCH_CARDS} from './research-cards.js?v=warehouse39';
 import {NEWS_CARDS} from './newspaper-cards.js?v=0590-research-state';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=vp38';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=warehouse39';
 
 const row=(icon,title,...lines)=>({icon,title,lines});
 const example=(title,text,steps)=>({title,text,steps});
@@ -12,7 +12,7 @@ const step=(icon,label,amount)=>({icon,label,amount});
 const dollars=n=>'$'+n;
 const H=G.E614_DELIVERY_HAULER;
 const years='1900–'+(1899+G.MAX_ROUNDS);
-export const GUIDE_VERSION='OFFICE 38';
+export const GUIDE_VERSION='OFFICE 39';
 export const GUIDE_SECTIONS=[
  {id:'start',icon:'year',title:'Начало и игровой год',description:'Цель игры, подготовка, порядок фаз',rows:[
   row('vp','Цель игры','Наберите больше победных очков (VP). В текущем тесте игра заканчивается по итогам фазы I; катастрофа 1906 года ещё не входит в итоговый подсчёт.'),
@@ -36,7 +36,7 @@ export const GUIDE_SECTIONS=[
  {id:'construction',icon:'construction',title:'Строительство и район',description:'Земля, материалы, завершение, склад, риски',rows:[
   row('land','Начало строительства','Выберите проект из руки либо стандартный, свободный участок и достижимый район. Выполните требования проекта (категория района, земля, соответствующая служба и т. п.). Оплатите землю и, если нужно, сбор стандартного проекта. Рыночный проект уже оплачен при приобретении; его карта уходит из руки.'),
   row('construction','Незавершённое здание','Завезите точный рецепт. На незавершённой площадке можно хранить до '+G.CONSTRUCTION_STAGING_CAPACITY+' кубиков. Завершающая доставка может превысить лимит, если сразу заполняет весь рецепт. Излишки запрещены. Готовое здание переворачивается, даёт указанные VP и эффекты, начинает действовать сразу.'),
-  row('warehouse','Склады','Стандартный склад хранит '+G.STANDARD_PROJECTS.find(p=>p.id==='std_warehouse').warehouseCapacity+', большой склад — '+G.WAREHOUSE_STORAGE_CAPACITY+' строительных материалов. Только владелец грузит и выгружает материалы; собственные стройки в этом же районе можно завершать непосредственно со своего склада, без перевозки. Розовые товары не складируются.'),
+  row('warehouse','Склады','Стандартный склад хранит '+G.STANDARD_PROJECTS.find(p=>p.id==='std_warehouse').warehouseCapacity+', большой склад — '+G.WAREHOUSE_STORAGE_CAPACITY+' строительных материалов. Только владелец грузит и выгружает материалы; собственные стройки в этом же районе можно завершать непосредственно со своего склада, без перевозки. Розовые товары не складируются. Стальной деловой небоскрёб — исключение: для завершения требуется собственный готовый строительный или большой склад в том же районе, даже если весь рецепт доставлен напрямую. Начать стройку можно до склада; склад не обязан содержать материалы.'),
   row('land','Контракт строительного бюро','Основное действие в готовом бюро даёт один контракт. Пока он есть, нельзя брать второй в любом бюро. При использовании на иначе платном участке земля становится $0. Сбор оформления остаётся; бесплатный участок не расходует контракт. Неиспользованный контракт переносится между годами.'),
   row('protection','Общественные службы','В одном районе допускается не более одного пожарного, полицейского и медицинского учреждения каждого семейства, включая недострой. Пост действует в своём районе, полноценная часть/клиника/полиция — также в соседних. Сами требования проверяются по готовым службам.'),
   row('fire','Земля и риски','Земля $0–6; У — риск землетрясения, П — пожароопасность района. При завершении здания меняются риски и, если указано, земля. Готовый промышленный завод может снизить цену земли, общественная служба — повысить. П и У важны для газетных событий и исследований; не являются самостоятельными очками.'),
