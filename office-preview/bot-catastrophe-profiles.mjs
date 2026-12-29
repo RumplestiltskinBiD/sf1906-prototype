@@ -1,0 +1,39 @@
+// Experimental profiles only; default retains the previous laboratory.
+// The same exact resolver is used by planning and final benchmark scoring.
+import {begin,run,eastToWest,DISTRICT_IDS} from '../catastrophe-core.js';
+export const BOT_CATASTROPHE_RULES=Object.freeze({damage:3,collapse:4,ignition:4,spread:1,damageFire:1});
+const profile=(id,config,guaranteed)=>Object.freeze({id,config:Object.freeze(config),guaranteed});
+export const CATASTROPHE_PROFILES=Object.freeze({
+ current:profile('current',BOT_CATASTROPHE_RULES,false),
+ A:profile('A',{...BOT_CATASTROPHE_RULES,damage:2,collapse:4,ignition:5},true),
+ B:profile('B',{...BOT_CATASTROPHE_RULES,damage:2,collapse:3,ignition:5},true)
+});
+export function catastropheProfile(id='current'){
+ const selected=CATASTROPHE_PROFILES[typeof id==='string'?id:id?.id];
+ if(!selected)throw Error('Unknown catastrophe profile: '+id);
+ return selected;
+}
+export function runCatastropheProfile(input,occupied,profileId='current',{trackNatural=false}={}){
+ const chosen=catastropheProfile(profileId),sim=begin(input,chosen.config);
+ if(!chosen.guaranteed)return run(sim);
+ const sites=[...new Set(occupied)].filter(id=>DISTRICT_IDS.includes(id));
+ sites.sort((a,b)=>sim.nodes[b].z-sim.nodes[a].z||sim.nodes[b].initialAfterQuakeP-sim.nodes[a].initialAfterQuakeP||eastToWest(a,b));
+ const target=sites[0]??null;
+ sim.guaranteedSource=target;
+ let natural=null;
+ if(target&&!sim.nodes[target].burning){
+  if(trackNatural)natural=run(structuredClone(sim));
+  const n=sim.nodes[target];n.burning=true;n.origin='external-ignition';n.firehouseDestroyed=n.firehouseBuilt;n.firehouseActive=false;
+  sim.starts.push(target);sim.queue.push(target);sim.starts.sort(eastToWest);sim.queue.sort(eastToWest);sim.done=false;
+ }
+ const result=run(sim);
+ // Planning only: distinguish losses that exist even without forced source
+ // from the changing relative maximum early in development. Never affect
+ // actual scoring or the public deterministic simulation.
+ if(natural)for(const id of DISTRICT_IDS){
+  const n=result.nodes[id],before=natural.nodes[id];
+  n.externalOnly=n.burning&&!before.burning&&before.quake!=='destroyed';
+  n.naturalP=before.p;
+ }
+ return result;
+}

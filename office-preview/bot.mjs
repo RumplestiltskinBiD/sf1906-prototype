@@ -477,7 +477,7 @@ function settleKnownDeliveryChoices(d,p,planner){
   const rent=G.currentE01PendingContract(d);
   if(rent){if(rent.playerId!==p||!G.chooseE01Contract(d,p,e01Choice(d,p)).ok)return;continue;}
   const rein=G.currentReinforcementChoice(d);
-  if(rein){const c=d.constructions.find(c=>c.id===(rein.id??rein.constructionId));if(!c||c.playerId!==p||!G.resolveReinforcementChoice(d,c.id,!!(planner&&shouldReinforce(d,p,c))).ok)return;continue;}
+  if(rein){const c=d.constructions.find(c=>c.id===(rein.id??rein.constructionId));if(!c||c.playerId!==p||!G.resolveReinforcementChoice(d,c.id,!!(planner&&shouldReinforce(d,p,c,planner.profile))).ok)return;continue;}
   return;
  }
 }
@@ -600,16 +600,16 @@ const confirmedFollowTrips=new WeakMap();
 // A single step; a caller must explicitly supply the set of computer players.
 // Returns without acting when a human decision is needed. No auto-advance of shared
 // boundaries unless the caller explicitly requests it (headless simulation).
-export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.random,catastropheAware=false}={}){
+export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.random,catastropheAware=false,catastropheProfile='current'}={}){
  const allowed=new Set(controlled);const style=p=>styles[p]??(p===2?'builder':'economist');
  const prepared=p=>allowed.has(p)&&(catastropheAware===true||Array.isArray(catastropheAware)&&catastropheAware.includes(p));
- const plannerFor=p=>prepared(p)?createCatastrophePlanner(s,p):null;
+ const plannerFor=p=>prepared(p)?createCatastrophePlanner(s,p,catastropheProfile):null;
  const act=(p,method,...args)=>{if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};const result=G[method](s,...args);return {...result,method,playerId:p};};
  const global=(method,...args)=>advanceShared?{...G[method](s,...args),method}:{ok:false,waiting:'shared',method};
  if(s.finished)return {ok:true,finished:true};
  const bakery=G.currentBakeryReward(s);if(bakery)return act(bakery.playerId,'resolveBakeryReward',bakery.id,bakeryChoice(s,bakery.playerId));
  let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return act(x.playerId,'chooseF04Notice',x.playerId,chooseF04Target(s,x.playerId,x.candidateIds));
- x=G.currentReinforcementChoice(s);if(x){const c=s.constructions.find(c=>c.id===(x.id??x.constructionId));return act(c?.playerId,'resolveReinforcementChoice',c?.id,!!(prepared(c?.playerId)&&shouldReinforce(s,c.playerId,c)))}
+ x=G.currentReinforcementChoice(s);if(x){const c=s.constructions.find(c=>c.id===(x.id??x.constructionId));return act(c?.playerId,'resolveReinforcementChoice',c?.id,!!(prepared(c?.playerId)&&shouldReinforce(s,c.playerId,c,catastropheProfile)))}
  x=G.currentBreadProductionChoice(s);if(x)return act(x.playerId,'chooseBreadProduction',x.id,2);
  x=G.currentSailorRecruitment(s);if(x)return act(x.playerId,'resolveSailorRecruitment',x.id,'lawful');
  x=G.currentWorkforceLink(s);if(x)return act(x.playerId,'resolveWorkforceLink',x.id,G.availableWorkforceTargets(s,x.playerId,x.districtId,x.id)[0]?.id);
@@ -723,11 +723,11 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
 export function initialBotGame(rng=Math.random,{playerCount=3}={}){return G.createInitialState({rng,boundedDistrictRisks:true,physicalLayout:E614_LAYOUT_ID,playerCount})}
 // Simple, repeatable RNG solely for experiments.
 export function seeded(seed){let n=seed>>>0;return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)}
-export function simulate(seed,{maxSteps=1000,capital=null,incomeAdjustment=0,styles={},catastropheAware=false,playerCount=3,observe=null}={}){
+export function simulate(seed,{maxSteps=1000,capital=null,incomeAdjustment=0,styles={},catastropheAware=false,catastropheProfile='current',playerCount=3,observe=null}={}){
  const rng=seeded(seed),state=initialBotGame(rng,{playerCount}),controlled=state.players.map(p=>p.id),actions={};let steps=0;
  for(const player of state.players){if(capital!==null)player.capital=capital;player.debugIncomeAdjustment=incomeAdjustment;}
  observe?.(state,0);
- while(!state.finished&&steps<maxSteps){const r=stepBot(state,{controlled,advanceShared:true,rng,styles,catastropheAware});steps++;actions[r.method??r.reason??'unknown']=(actions[r.method??r.reason??'unknown']??0)+1;observe?.(state,steps);
+ while(!state.finished&&steps<maxSteps){const r=stepBot(state,{controlled,advanceShared:true,rng,styles,catastropheAware,catastropheProfile});steps++;actions[r.method??r.reason??'unknown']=(actions[r.method??r.reason??'unknown']??0)+1;observe?.(state,steps);
   // Several engine calls legitimately signal a mandatory decision while advancing state.
   if(!r.ok&&!['pending-press-campaign','upkeep-choice','crime-choice'].includes(r.reason))return {ok:false,seed,steps,result:r,state,actions};
  }
