@@ -14,15 +14,17 @@ function game(){
   b('F',1,'fishery','soma',0,{fishStock:2,contrabandStock:1}),
   b('P',0,'pub','soma',1),
   b('FH',0,'firehouse','mission',0),
-  b('BUILD',0,'factory','mission',1,{status:'under-construction',materialsDelivered:['Lumber'],completedRound:null})
+  b('BUILD',0,'factory','mission',1,{status:'under-construction',materialsDelivered:['Lumber'],completedRound:null}),
+  b('FH2',1,'firehouse','civic',0)
  ];
+ s.actionSpaceOccupancy={FH2:2};s.players[2].workers[0].used=true;s.developmentSlotsUsed[2]=1;
  return s;
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430],[390,670]])test('tap opens large live tile and does not interrupt delivery '+width+'×'+height,async({page},testInfo)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:game()});
- await page.goto('/office-preview/map-first-game.html?office=50&ui=tile1');
+ await page.goto('/office-preview/map-first-game.html?office=50&ui=tile2');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
  const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
@@ -31,6 +33,10 @@ for(const [width,height] of [[1280,900],[390,844],[932,430],[390,670]])test('tap
  const preview=page.locator('.map-first-context-top .game-tile-inspector');
  await expect(preview).toBeVisible();
  await expect(preview.locator('[data-game-tile-project=fishery]')).toBeVisible();
+ await expect(preview.locator('.game-tile-owner')).toContainText('Красный');
+ await expect(preview.locator('[data-notch-owner="1"]')).toHaveAttribute('transform',/^rotate\(0 /);
+ await expect(page.locator('[data-construction-token=F] [data-notch-owner="1"]')).toHaveAttribute('transform',/^rotate\(60 /);
+
  await expect(preview.locator('[data-live-resource=FishProduce]')).toHaveCount(2);
  await expect(preview.locator('[data-live-resource=Contraband]')).toHaveCount(1);
  const layout=await preview.evaluate(e=>{
@@ -50,6 +56,19 @@ for(const [width,height] of [[1280,900],[390,844],[932,430],[390,670]])test('tap
  }
  await page.screenshot({path:testInfo.outputPath('large-tile.png')});
  await expect(page.locator('.map-first-context-more .game-tile-inspector')).toHaveCount(0);
+ // The occupied foreign service still displays both the original action
+ // cell and the actual owner/occupant; occupation on the board is unchanged.
+ await tap('FH2');
+ await expect(preview.locator('.game-tile-owner')).toContainText('Красный');
+ await expect(preview.locator('.game-tile-action-status')).toContainText('Модернизация / инспекция');
+ await expect(preview.locator('.game-tile-action-occupant')).toContainText('Занято: Зелёный');
+ await expect(preview.locator('[data-live-piece=action-marker]')).toHaveCount(0);
+ await expect(preview.locator('[data-component-slot=worker]')).toBeVisible();
+ await expect(page.locator('[data-construction-token=FH2] [data-live-piece=action-marker][data-action-occupant="2"]')).toHaveCount(1);
+ await expect(preview.locator('[data-notch-owner="1"]')).toHaveAttribute('transform',/^rotate\(0 /);
+ const actionLayout=await preview.evaluate(e=>{const sc=e.closest('.map-first-panel-scroll').getBoundingClientRect(),a=e.querySelector('.game-tile-action-status').getBoundingClientRect(),i=e.querySelector('svg').getBoundingClientRect();return a.top>=sc.top-1&&a.bottom<=i.top+1&&i.bottom<=sc.bottom+1&&i.width>=145;});
+ expect(actionLayout).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('occupied-tile.png')});
  // A second map tap replaces the tile immediately.
  await tap('BUILD');await expect(preview.locator('[data-game-tile-project=factory][data-game-tile-side=front]')).toBeVisible();
  await expect(page.locator('.map-first-building-actions button').filter({hasText:'Доставить материалы'})).toBeEnabled();
@@ -67,6 +86,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430],[390,670]])test('tap
  await tap('F');await expect(preview.locator('[data-live-resource=FishProduce]')).toHaveCount(1);
  // The same one-tap tile panel still delegates special actions to existing rules.
  await tap('FH');
+ await expect(preview.locator('.game-tile-action-occupant')).toHaveText('Свободно');
  await page.getByRole('button',{name:'Пожарная модернизация',exact:true}).click();
  await expect(page.locator('#fireTargetPanel')).toBeVisible();
  await tap('P');
@@ -78,4 +98,26 @@ for(const [width,height] of [[1280,900],[390,844],[932,430],[390,670]])test('tap
  expect((await saved()).constructions.find(c=>c.id==='P').fireSafetyModernized).toBe(true);
  expect(errors).toEqual([]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+});
+
+test('reviewed bank formula is unobscured in the green owner preview',async({page})=>{
+ const state=game();
+ state.constructions.push({id:'BANK',projectId:'bank',districtId:'financial',playerId:2,plotSlot:E614_ORDINALS.financial[0],status:'complete',materialsDelivered:[...projectById('bank').materials],warehouseInventory:[],startedRound:1,completedRound:1});
+ state.actionSpaceOccupancy.BANK=1;
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state});
+ await page.goto('/office-preview/map-first-game.html?office=50&ui=tile2');
+ if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
+ if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
+ const map=page.locator('[data-construction-token=BANK]');
+ await expect(map.locator('[data-notch-owner="2"]')).toHaveAttribute('transform',/^rotate\(120 /);
+ await expect(map.locator('[data-live-piece=action-marker][data-action-occupant="1"]')).toHaveCount(1);
+ await map.locator('.game-tile-hit').click();
+ const preview=page.locator('.map-first-context-top .game-tile-inspector');
+ await expect(preview.locator('.game-tile-owner')).toContainText('Зелёный');
+ await expect(preview.locator('.game-tile-action-occupant')).toContainText('Занято: Красный');
+ await expect(preview.locator('[data-notch-owner="2"]')).toHaveAttribute('transform',/^rotate\(0 /);
+ await expect(preview.locator('[data-worker-formula=bank]')).toBeVisible();
+ await expect(preview.locator('[data-live-piece=action-marker]')).toHaveCount(0);
+ expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).actionSpaceOccupancy.BANK,KEY)).toBe(1);
 });

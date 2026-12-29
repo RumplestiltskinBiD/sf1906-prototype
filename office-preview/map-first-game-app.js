@@ -16,7 +16,7 @@ import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup}
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=production50';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=production50-tile2';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
 import {alignReviewedRows} from './physical-tile-layouts.js?v=production50';
@@ -4848,7 +4848,7 @@ function renderMapFirstContext(){
    top.classList.add('map-first-building-preview');
    top.dataset.previewBuilding=con.id;
    const face=inspector.querySelector(':scope > svg');
-   if(face)inspector.prepend(face);
+   if(face){const meta=inspector.querySelector(':scope > .game-tile-inspector-meta');if(meta)meta.after(face);else inspector.prepend(face);}
    top.append(inspector);
   }
   const summary=panel.querySelector('.focused-object-detail');
@@ -5050,12 +5050,32 @@ if(PHYSICAL_PLAYTEST&&focusedHere){
  const image=document.createElementNS('http://www.w3.org/2000/svg','svg');
  image.setAttribute('viewBox','-26 -26 52 52');image.setAttribute('role','img');
  image.setAttribute('aria-label',v.name+' · '+tileDetailText(v));
- image.append(renderGameTile(document,v,{diameter:50,namespace:'game-inspect'}));
+ image.append(renderGameTile(document,v,{diameter:50,namespace:'game-inspect',inspection:MAP_FIRST_MODE}));
  const desc=document.createElement('p');desc.textContent=tileDetailText(v);
  const rules=document.createElement('p');rules.textContent=focusedHere.status==='under-construction'?(v.catalog.requires||v.live.requirements||''):(v.catalog.effect||'');
- info.append(caption,image,desc);
+ if(MAP_FIRST_MODE){
+  // Separate reading orientation from physical ownership. The action
+  // label and occupancy are visible above the tile even on small screens.
+  const meta=document.createElement('div');meta.className='game-tile-inspector-meta';
+  const player=state.players[focusedHere.playerId];
+  const ownerLabel=document.createElement('div');ownerLabel.className='game-tile-owner';
+  ownerLabel.dataset.playerId=String(player.id);
+  ownerLabel.innerHTML='<span class="player-dot '+player.key+'"></span><b>Владелец: '+escapeHtml(player.name)+'</b><span>'+escapeHtml(d.name)+'</span>';
+  meta.append(ownerLabel);
+  if(v.live.hasAction){
+   info.classList.add('game-tile-inspector-has-action');
+   const row=document.createElement('div');row.className='game-tile-action-status';
+   const label=document.createElement('b');label.textContent=v.catalog.actionName&&v.catalog.actionName!=='—'?v.catalog.actionName:'Основное действие';
+   const occupied=actionSpaceOccupant(state,focusedHere.id),actor=occupied==null?null:state.players[occupied];
+   const status=document.createElement('span');status.className='game-tile-action-occupant';
+   if(actor){status.dataset.occupantId=String(actor.id);status.innerHTML='<span class="player-dot '+actor.key+'"></span>Занято: '+escapeHtml(actor.name);}
+   else{status.textContent='Свободно';status.classList.add('free');}
+   row.append(label,status);meta.append(row);
+  }
+  info.append(meta,image,caption,desc);
+ }else info.append(caption,image,desc);
  if(rules.textContent&&!(MAP_FIRST_MODE&&focusedHere.status==='complete'))info.append(rules);
- if(!E614_MODE&&focusedHere.status==='complete'&&v.catalog.actionText&&v.catalog.actionText!=='—'){
+ if((!E614_MODE||MAP_FIRST_MODE&&v.live.hasAction)&&focusedHere.status==='complete'&&v.catalog.actionText&&v.catalog.actionText!=='—'){
   const action=document.createElement('p');action.textContent=v.catalog.actionText;info.append(action);
  }
  focusedHtml+=info.outerHTML;
