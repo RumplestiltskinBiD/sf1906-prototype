@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="./hauler-viz.css?v=2" />
   <link rel="stylesheet" href="./office.css?v=6" />
 <link rel="stylesheet" href="./goal-card.css?v=goals17" />
-<link rel="stylesheet" href="./rules-guide.css?v=botcrime43" />
+<link rel="stylesheet" href="./rules-guide.css?v=cat48" />
+<link rel="stylesheet" href="./catastrophe-finale.css?v=cat48">
 </head>
 <body>
 <div class="app-shell">
@@ -34,6 +35,7 @@
   </header>
 
   <section class="players-bar" id="playersBar" aria-label="Игроки"></section>
+  <button type="button" class="secondary-btn" id="catastropheFinaleBtn" hidden>Итоги 1906 · Катастрофа</button>
 
   <div class="year-transition-backdrop" id="yearTransitionBackdrop" hidden></div>
   <section class="year-transition-sheet" id="yearTransitionSheet" role="dialog" aria-modal="true" aria-label="Обслуживание незавершённых строек" hidden>
@@ -197,6 +199,11 @@
   <div class="rg-tools"><button type="button" id="rulesBack" hidden>‹ Разделы</button><input type="search" id="rulesSearch" placeholder="Найти правило, здание, карту…" aria-label="Поиск по правилам" autocomplete="off"></div>
   <div class="rg-main"><nav id="rulesNav" aria-label="Разделы правил"></nav><section class="rg-reading"><h3 id="rulesSectionTitle">Разделы правил</h3><div id="rulesBody" tabindex="0"></div></section></div>
 </dialog>
+<dialog id="catastropheFinaleDialog" aria-labelledby="finaleHeading">
+<header class="finale-head"><div><small>18 АПРЕЛЯ 1906 · ЭПИЦЕНТР</small><h2 id="finaleHeading" data-finale-heading></h2></div><button type="button" class="close-btn" data-finale-close aria-label="Закрыть итоги">×</button></header>
+<div class="finale-body" data-finale-body></div>
+<footer class="finale-actions"><button type="button" data-finale-prev>← Назад</button><button type="button" data-finale-skip>К итогам</button><button type="button" data-finale-next>Далее →</button></footer>
+</dialog>
 <dialog id="annualNewsDialog" class="annual-news-dialog" aria-labelledby="annualNewsTitle">
   <article class="annual-news-paper">
     <div class="annual-news-masthead"><small>НОВЫЙ ВЫПУСК · <span id="annualNewsYear"></span></small><strong>THE SAN FRANCISCO CALL</strong></div>
@@ -235,6 +242,6 @@
 <div class="v051-decision-backdrop reinforcement-backdrop" id="reinforcementBackdrop" hidden></div>
 <section class="v051-decision-sheet reinforcement-sheet" id="reinforcementSheet" role="dialog" aria-modal="true" aria-label="R02 — выбор укрепления здания" hidden></section>
 <div class="toast" id="toast"></div>
-<script type="module" src="./map-first-game-app.js?v=office-preview43"></script>
+<script type="module" src="./map-first-game-app.js?v=office-preview48"></script>
 </body>
 </html>

@@ -1,0 +1,25 @@
+#catastropheFinaleDialog{width:min(920px,calc(100vw - 20px));max-width:920px;max-height:calc(100dvh - 16px);border:1px solid #827356;border-radius:12px;background:#f4efe4;color:#29251f;padding:0;box-shadow:0 12px 70px #0008;overflow:hidden}
+#catastropheFinaleDialog[open]{display:flex;flex-direction:column}
+#catastropheFinaleDialog::backdrop{background:#121a20bb}
+.finale-head,.finale-actions{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#dfd3bc;flex-shrink:0}
+.finale-head>div{flex:1}
+.finale-head h2{margin:2px 0;font-size:clamp(17px,3vw,24px)}
+.finale-head small{letter-spacing:.08em;font-weight:700}
+.finale-body{padding:10px 16px;overflow:auto;min-height:0}
+.finale-note,.finale-legend{font-size:14px;line-height:1.4;margin:0 0 9px}
+.finale-map{width:100%;max-height:40dvh;background:#39566b;border-radius:8px;display:block;margin:auto auto 8px}
+.finale-score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:6px 0 12px}
+.finale-score{background:white;border:1px solid #c6b99f;padding:9px;border-radius:8px;text-align:left}
+.finale-score h4,.finale-score p{margin:3px 0;font-size:13px}.finale-total{font-size:24px}.finale-winner{margin:0 0 8px}
+.finale-actions>button{flex:1;padding:9px;min-height:38px;border:1px solid #827356;border-radius:6px;color:#29251f;background:#faf5eb;font-weight:600;cursor:pointer}
+.finale-actions>button:disabled{opacity:.45}
+.finale-actions>[data-finale-next]{background:#3c6555;color:#fff}
+.finale-details summary{cursor:pointer;font-weight:700;padding:8px 0}.finale-district{border-top:1px solid #c6b99f;padding:6px 0;font-size:13px}
+#catastropheFinaleBtn[hidden]{display:none!important}
+#catastropheFinaleBtn{white-space:nowrap;position:relative}
+@media(max-height:500px){.finale-head,.finale-actions{padding:5px 10px}.finale-head h2{font-size:16px}.finale-body{padding:5px 10px}.finale-map{max-height:42dvh}}
+
+.city-board [data-district].finale-lost-district>path{fill:#a44731!important;fill-opacity:.6!important;stroke:#8f2d25!important}
+.city-board [data-district].finale-damaged-district>path{fill:#c9a35a!important;fill-opacity:.45!important}
+.city-board .finale-lost-tile{opacity:.45;filter:grayscale(1)}
+@media(max-width:640px){.finale-body{padding:8px 10px}.finale-score{display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 9px}.finale-score h4{font-size:14px}.finale-score p,.finale-score small{grid-column:1/-1;font-size:12px;line-height:1.2;margin:1px 0}.finale-total{font-size:20px}.finale-score-grid{gap:5px;margin-bottom:8px}.finale-map{max-height:30dvh}}

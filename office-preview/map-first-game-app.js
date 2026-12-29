@@ -1,23 +1,25 @@
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=botcrime43';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=botcrime43';
-import {mountGoalCards} from './goal-card-view.js?v=botcrime43';
+import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=cat48';
+import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=cat48';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=cat48';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=cat48';
+import {mountGoalCards} from './goal-card-view.js?v=cat48';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
-import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=botcrime43';
-import {renderCompanyOffice} from './office-ui.mjs?v=botcrime43';
-import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=botcrime43';
+import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=cat48';
+import {renderCompanyOffice} from './office-ui.mjs?v=cat48';
+import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=cat48';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=botcrime43';
-import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=botcrime43';
-import {setupBotUI} from './bot-ui.mjs?v=botcrime43';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=cat48';
+import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=cat48';
+import {setupBotUI} from './bot-ui.mjs?v=cat48';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=botcrime43';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=cat48';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
-import {alignReviewedRows} from './physical-tile-layouts.js?v=botcrime43';
+import {alignReviewedRows} from './physical-tile-layouts.js?v=cat48';
 import {measureTileBlocks} from './physical-tile-zones.js';
 import {
 PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
@@ -30,9 +32,9 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=botcrime43';
+} from './game-core.js?v=cat48';
 import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
-import {RESEARCH_CARDS} from './research-cards.js?v=botcrime43';
+import {RESEARCH_CARDS} from './research-cards.js?v=cat48';
 // Explicit mode, kept separate from the normal game's browser storage.
 const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=true;
@@ -40,7 +42,7 @@ const E614_MODE=true;
 const MAP_FIRST_MODE=true;
 const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.3'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
-const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=botcrime43'):null;
+const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=cat48'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
@@ -67,14 +69,15 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 38';
+  document.title='Эпицентр · Офис 48';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 43';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 48';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
 let mapFirstSite=null;
 let state=loadState();
+const catastropheFinaleUI=mountCatastropheFinale({dialog:document.querySelector('#catastropheFinaleDialog'),button:document.querySelector('#catastropheFinaleBtn')});
 let inspectedOffice=0;
 let pendingBidReveal=false;
 let mobileContextOpen=false;
@@ -3130,6 +3133,7 @@ function renderBakeryReward(){
  if(!dialog.open)dialog.showModal();
 }
 function render(){
+const finale=settleCatastropheFinale(state);
 mapFirstShell?.setCity(state.view==='city');
 const oldPanelScroll=mapFirstShell?.scroll.scrollTop;
 if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
@@ -3139,12 +3143,13 @@ saveState();
 renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
 if(mapFirstShell){renderMapFirstActions();mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft,{busy:!!(state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft||mapFirstSite?.chooseProject||mapFirstSite?.plotSlot&&!mapFirstSite?.source)});}
 if(state.phase==='bids'&&!botUI?.controlsDecision(state)&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
+catastropheFinaleUI.sync(finale);
 botUI?.refresh();
 }
 function renderTop(){
 $('#roundStat').textContent=state.finished?`${MAX_ROUNDS} / ${MAX_ROUNDS}`:`${state.round} / ${MAX_ROUNDS}`;
 $('#firstStat').textContent=state.players[state.firstPlayer].name;
-$('#phaseStat').textContent=state.phase==='draft'?'Стартовый драфт':state.phase==='declare'?(c03OfferPlayer(state)!=null?'Мэрия · сомнительные разрешения':'Мэрия · заявки'):state.phase==='bids'?'Мэрия · ставки':state.phase==='ready'?'Мэрия · вскрытие':state.phase==='development'?'Развитие города':state.phase==='upkeep'?'Начало года · простой':state.phase==='bread-production'?'Начало года · выпуск хлеба':state.phase==='crime-assessment'?'Конец года · годовой штраф':'Тест завершён';
+$('#phaseStat').textContent=state.phase==='draft'?'Стартовый драфт':state.phase==='declare'?(c03OfferPlayer(state)!=null?'Мэрия · сомнительные разрешения':'Мэрия · заявки'):state.phase==='bids'?'Мэрия · ставки':state.phase==='ready'?'Мэрия · вскрытие':state.phase==='development'?'Развитие города':state.phase==='upkeep'?'Начало года · простой':state.phase==='bread-production'?'Начало года · выпуск хлеба':state.phase==='crime-assessment'?'Конец года · годовой штраф':state.catastropheFinale?'1906 · Итоги':'Тест завершён';
 }
 // Original handcuff pictogram, independent of the Flaticon visual reference.
 const arrestedWorkerIcon='<svg class="arrested-worker-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="7.5" height="9.5" rx="3.3"/><rect x="14" y="4" width="7.5" height="9.5" rx="3.3"/><path d="M3.4 10.4h5.7M14.9 10.4h5.7M6.25 13.5v2.9l3.4 2.8 2.35-1.8 2.35 1.8 3.4-2.8v-2.9"/><path d="M9.6 19.2h4.8"/></svg>';
@@ -3255,7 +3260,7 @@ btn.disabled=state.phase!=='development'||state.finished||!state.developmentComp
 const used=(state.players||[]).flatMap(p=>p.workers||[]).filter(w=>w.used).length;
 const progress=state.phase==='development'&&!state.developmentComplete;
 btn.classList.toggle('round-progress-only',progress);
-btn.textContent=progress?'Представители '+used+'/'+(state.players.length*WORKERS_PER_PLAYER):'Завершить тестовый раунд';
+btn.textContent=progress?'Представители '+used+'/'+(state.players.length*WORKERS_PER_PLAYER):state.round===MAX_ROUNDS?'Завершить 1905 · Катастрофа':'Завершить тестовый раунд';
 }
 function setViewSilently(view){$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');}
 function renderTenderSteps(){
@@ -4331,6 +4336,9 @@ mode.innerHTML='';
 }
 $$('[data-district]').forEach(g=>{
 const id=g.dataset.district;
+const disaster=state.catastropheFinale?.simulation.nodes[id];
+g.classList.toggle('finale-lost-district',!!(disaster&&(disaster.burning||disaster.quake==='destroyed')));
+g.classList.toggle('finale-damaged-district',!!(disaster&&!disaster.burning&&disaster.quake==='damaged'));
 g.classList.toggle('selected',state.selectedDistrictId===id);
 g.classList.remove('build-ok','build-blocked','build-dim','worker-reachable','worker-unreachable','worker-origin','move-target','delivery-route','delivery-current','delivery-next','delivery-blocked','risk-watch','risk-warning','risk-critical');
 if(deliveryMode?.step==='route'){
@@ -4464,6 +4472,8 @@ if(plot){
  group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource||companySource||pickupAvailable?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
  group.setAttribute('transform',tokenTransform);
  group.setAttribute('data-construction-token',con.id);
+ const damage=state.catastropheFinale?.simulation.nodes[con.districtId];
+ if(damage&&(damage.burning||damage.quake==='destroyed'))group.classList.add('finale-lost-tile');
  if(whSource)group.setAttribute('data-delivery-warehouse',con.id);
  if(plantSource)group.setAttribute('data-delivery-industry',con.id);
  if(companySource)group.setAttribute('data-delivery-company',con.id);
@@ -5441,7 +5451,7 @@ if(MAP_FIRST_MODE){
 }
 const botUI=setupBotUI({
   getState:()=>state,
-  blocked:()=>$('#annualNewsDialog').open||newsAnnouncementReading||$('#rulesDialog').open,
+  blocked:()=>$('#annualNewsDialog').open||newsAnnouncementReading||$('#rulesDialog').open||$('#catastropheFinaleDialog').open,
   render,
   beforeAction:()=>{
     deliveryDraft=null;fireActionDraft=null;justiceDraft=null;researchSourceDraft=null;

@@ -81,7 +81,7 @@ footer{padding:0 16px 25px;color:var(--sub);font-size:12px}
 <option value="base">Исходные значения без изменений</option>
 </select>
 <p class="tiny">До землетрясения коснитесь района на карте и измените его риски. Полные значения У и П никогда не обрезаются до III.</p>
-<hr><h2>Параметры пожара (эксперимент)</h2><div class="grid"><div><label for="igniteAt">Порог возгорания П</label><input id="igniteAt" type="number" min="1" step="1" inputmode="numeric" value="3"></div><div><label for="spreadBy">Передача от очага +П</label><input id="spreadBy" type="number" min="1" step="1" inputmode="numeric" value="2"></div></div><p class="tiny">Прежний сценарий: П3 / +2. При загрузке OFFICE автоматически выбирается экспериментальный профиль П4 / +1, параметры можно изменить.</p><hr><h2 id="selectedTitle">SoMa</h2><p id="selectionInfo"></p>
+<hr><h2>Параметры пожара (эксперимент)</h2><div class="grid"><div><label for="igniteAt">Порог возгорания П</label><input id="igniteAt" type="number" min="1" step="1" inputmode="numeric" value="3"></div><div><label for="spreadBy">Передача от очага +П</label><input id="spreadBy" type="number" min="1" step="1" inputmode="numeric" value="2"></div></div><p class="tiny">Прежний сценарий: П3 / +2. При загрузке OFFICE автоматически выбирается экспериментальный профиль У2/У3, П5 / +1; дополнительный очаг только если застроенные районы не загорелись. Параметры П можно изменить.</p><hr><h2 id="selectedTitle">SoMa</h2><p id="selectionInfo"></p>
 <div class="grid">
 <div><label for="z">Уязвимость (У)</label><input id="z" type="number" inputmode="numeric" min="0" step="1"></div>
 <div><label for="p">Пожар (П)</label><input id="p" type="number" inputmode="numeric" min="0" step="1"></div>
@@ -99,5 +99,5 @@ footer{padding:0 16px 25px;color:var(--sub);font-size:12px}
 <p class="tiny">Водопровод, военные, гражданские, эвакуация, политические последствия и окончательная потеря VP — будущие слои катастрофы. Пожарные части работают по правилам лаборатории; R08 рассчитывается отдельно по завершённому землетрясению и пожару. Golden Gate Park, Presidio и Twin Peaks сейчас условно исключены из распространения пожара.</p></section>
 </div></main>
 <footer>Ветер влияет только на визуальный порядок обработки (с востока на запад), но не на силу огня. Численные пороги и специальные препятствия пока экспериментальные. Основная партия не изменяется.</footer>
-<script type="module" src="./catastrophe-ui.js?v=recovery44"></script>
+<script type="module" src="./catastrophe-ui.js?v=cat48"></script>
 </body></html>
