@@ -4840,7 +4840,17 @@ function renderMapFirstContext(){
  }
  if(con){
   const pr=projectById(con.projectId,state);
-  // The actual inspector below still displays tile face, progress and effects.
+  // The existing live physical face is the first thing shown on a normal
+  // building tap. Move that exact node, not a second render or a disclosure.
+  // Pending construction/route/special-action branches keep their own flow.
+  const inspector=panel.querySelector('.game-tile-inspector');
+  if(inspector&&!state.pendingWorkerAction){
+   top.classList.add('map-first-building-preview');
+   top.dataset.previewBuilding=con.id;
+   const face=inspector.querySelector(':scope > svg');
+   if(face)inspector.prepend(face);
+   top.append(inspector);
+  }
   const summary=panel.querySelector('.focused-object-detail');
   if(summary)top.append(summary);
   else heading(pr.name);
@@ -4890,6 +4900,19 @@ function renderMapFirstContext(){
    if(pid!=null){
     const sources=[['supplier',pr.supply?.unlimited],['warehouse',isWarehouseConstruction(con)&&con.playerId===pid],['industry',!!INDUSTRIAL_PRODUCTION[con.projectId]],['goods',!!pinkProducerInfo(con.projectId)],['contraband',contrabandSourceCapacity(pr)>0]];
     for(const [kind,yes] of sources)if(yes&&deliverySourceInfo(state,pid,{kind,id:con.id})?.inventory?.length)sourceButton({kind,id:con.id},kind==='goods'?'Забрать розовые товары · доставка':kind==='contraband'?'Забрать контрабанду · доставка':'Забрать груз · доставка');
+   }
+  }
+  if(inspector&&top.classList.contains('map-first-building-preview')){
+   const buttons=[...top.children].filter(el=>el.matches('button'));
+   if(buttons.length){
+    const actions=document.createElement('div');actions.className='map-first-building-actions';
+    actions.dataset.count=String(buttons.length);actions.append(...buttons);
+    // Keep common available actions in the existing fixed footer: the
+    // image fits the remaining scroll viewport and no extra tap is needed.
+    // Long lists and used-main-action views retain the single scrolling panel
+    // and the usual end-activation footer.
+    if(buttons.length<=2&&buttons.some(b=>!b.disabled)&&!state.activationMainActionUsed)mapFirstShell.mountContextFooter(actions);
+    else inspector.after(actions);
    }
   }
   panel.prepend(top);return;
