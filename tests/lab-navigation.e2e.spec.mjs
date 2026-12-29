@@ -3,6 +3,7 @@ if(process.env.SF_CHROMIUM) test.use({launchOptions:{executablePath:process.env.
 const pages=[
  ['Тайлы','physical-tile-lab.html','tiles','#catalog svg'],
  ['Карты целей','physical-goal-lab.html','goals','#compare .sf-goal-face'],
+ ['Партнёры','physical-partnership-lab.html','partners','#cards .partner-card'],
  ['Иконки','physical-icon-lab.html','icons','#candidates svg'],
  ['Редактор карты','physical-map-lab.html','map','#mapSvg'],
  ['Катастрофа','catastrophe.html','catastrophe','#mapWindow svg'],
@@ -17,10 +18,10 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await page.goto('/physical-tile-lab.html?batch=all&v=25');
   const nav=page.locator('.lab-nav');
   for(const [label,path,id,content] of pages){
-   await expect(nav.getByRole('link')).toHaveCount(6);
+   await expect(nav.getByRole('link')).toHaveCount(7);
    if(id!=='tiles'){
     await nav.getByRole('link',{name:label,exact:true}).click();
-    await expect(page).toHaveURL(new RegExp('/'+path.replace('.','\\.')+'\\?nav=1(?:&v=(?:35|recovery44))?$'));
+    await expect(page).toHaveURL(new RegExp('/'+path.replace('.','\\.')+'\\?nav=1(?:&v=(?:1|35|recovery44))?$'));
    }
    await expect(nav).toHaveAttribute('data-current',id);
    await expect(nav.locator('a[aria-current="page"]')).toHaveText(label);
@@ -58,9 +59,13 @@ test('game settings open labs in a separate tab and leave the game save unchange
  const url=page.url();
  await page.locator('#settingsBtn').click();
  await expect(page.locator('#openLabsLink')).toBeVisible();
+ const destination=await page.locator('#openLabsLink').evaluate(a=>a.href);
  const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#openLabsLink').click()]);
- await expect(popup).toHaveURL(/physical-tile-lab\.html\?batch=all&nav=1&v=42$/);
- await expect(popup.locator('.lab-nav a')).toHaveCount(6);
+ await expect(popup).toHaveURL(destination);
+ expect(new URL(destination).pathname).toMatch(/physical-tile-lab\.html$/);
+ expect(new URL(destination).searchParams.get('batch')).toBe('all');
+ expect(new URL(destination).searchParams.get('nav')).toBe('1');
+ await expect(popup.locator('.lab-nav a')).toHaveCount(7);
  expect(page.url()).toBe(url);
  expect(await page.evaluate(()=>localStorage.getItem('sf1906_office_preview_v1'))).toEqual(saved);
  await popup.close();

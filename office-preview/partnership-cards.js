@@ -11,6 +11,7 @@
 export const PARTNERSHIP_CARDS = Object.freeze([
   {
     id: 'T01',
+    route: 'ferry',
     name: 'Саусалито — лесные поставки',
     status: 'approved-for-test',
     type: 'ferry-trip-and-partnership',
@@ -46,6 +47,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
   },
   {
     id: 'T02',
+    route: 'ferry',
     name: 'Вальехо — заказ Mare Island Navy Yard',
     status: 'approved-for-test',
     type: 'ferry-trip-and-partnership',
@@ -77,6 +79,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
   },
   {
     id: 'T03',
+    route: 'rail',
     name: 'Нью-Йорк — Восточный инвестиционный синдикат',
     status: 'approved-for-test',
     type: 'finance-trip-and-partnership',
@@ -108,7 +111,8 @@ export const PARTNERSHIP_CARDS = Object.freeze([
   },
   {
     id: 'T04',
-    name: 'San Francisco Gas & Electric — электроснабжение районов',
+    route: 'ferry',
+    name: 'Окленд — Oakland Gas Light & Heat',
     status: 'approved-for-test',
     type: 'electric-grid-trip-and-partnership',
     sharedRules: {
@@ -146,6 +150,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
   },
   {
     id: 'T05',
+    route: 'rail',
     name: 'American Bridge Company — стальные конструкции',
     status: 'approved-for-test',
     type: 'construction-contract-trip-and-partnership',
@@ -176,6 +181,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
   },
   {
     id: 'T06',
+    route: 'rail',
     name: 'Wells Fargo — экспресс-перевозки',
     status: 'approved-concept-carrier-numbers-provisional',
     type: 'transport-trip-and-partnership',
