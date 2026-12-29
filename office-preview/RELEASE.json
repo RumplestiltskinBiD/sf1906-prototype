@@ -1,8 +1,8 @@
 {
-  "version": "OFFICE 50",
-  "entry": "map-first-game.html?office=50&ui=partners1",
+  "version": "OFFICE 51",
+  "entry": "map-first-game.html?office=51&ui=partners2",
   "base": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
   "storage": "sf1906_office_preview_v1",
   "labNavigation": 1,
-  "uiRevision": "partners1-market-and-terminal-preview"
+  "uiRevision": "partners2-contracts"
 }

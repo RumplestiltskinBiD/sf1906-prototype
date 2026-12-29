@@ -31,6 +31,7 @@ export function mountOfficeTablet(root,{state,pid,planning=false,mobile=false,re
  const activeGoals=(p.goals||[]).filter(g=>g.status==='active').length;
  const sections=planning?[]:[
   {id:'projects',name:'Проекты',icon:'▱',count:p.portfolio.length+'/5',detail:'Карты на руке'},
+  {id:'partners',name:'Партнёры',icon:'◇',count:state.partnershipMarket?.permanentByPlayer?.[pid]?'1/1':'0/1',detail:'Один договор · разовые сделки'},
   {id:'research',name:'Исследования',icon:'⌕',count:researchCount,detail:'Мои · '+activeResearch+' в работе'},
   {id:'goals',name:'Городские цели',icon:'◎',count:activeGoals,detail:'Активные · '+(p.goals||[]).length+' всего'},
   {id:'buildings',name:'Здания и стройки',icon:'▦',count:buildings.length,detail:under+' строятся'},

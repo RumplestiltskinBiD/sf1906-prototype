@@ -1,0 +1,106 @@
+import {test,expect} from '@playwright/test';
+import {initialBotGame,seeded} from '../office-preview/bot.mjs';
+import {projectById} from '../office-preview/game-core.js';
+import {E614_ORDINALS} from '../office-preview/physical-playtest-e614-state.js';
+const KEY='sf1906_office_preview_v1';
+if(process.env.SF_CHROMIUM)test.use({launchOptions:{executablePath:process.env.SF_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}});
+function game(route='ferry'){
+ const s=initialBotGame(seeded(5));
+ Object.assign(s,{phase:'development',view:'city',developmentPlayer:0,developmentComplete:false,activationMainActionUsed:false,developmentSlotsUsed:[0,0,0],newsCurrentIds:['E01'],uiNewsAnnouncementRound:1,newsE01Contracts:null});
+ s.players.forEach(p=>{p.capital=50;p.workersLeft=3;p.workers.forEach(w=>{w.districtId=route==='ferry'?'financial':'soma';w.used=false;w.jailed=false});});
+ s.activeWorkerId=s.players[0].workers[0].id;s.partnershipMarket.rows={ferry:['T02','T04'],rail:['T03','T06']};
+ s.logisticsSupply.broadway=['Steel','Steel','Lumber'];
+ return s;
+}
+async function load(page,width,height,s){
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width,height});
+ await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
+ await page.goto('/office-preview/map-first-game.html?office=51&ui=partners2');
+ if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
+ if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 51');
+ return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
+}
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{
+ const s=game('rail');s.partnershipMarket.permanentByPlayer[0]='T01';
+ // Earlier permanent partner is held, not a simultaneous new agreement.
+ const {errors,saved}=await load(page,width,height,s);
+ await page.locator('[data-partner-terminal=rail]').click();
+ const b=page.locator('[data-partner-claim=T03][data-partner-claim-mode=oneOff]');
+ await expect(b).toBeEnabled();await page.screenshot({path:'/tmp/p52-contract-'+width+'.png'});await b.click();
+ const result=await saved();expect(result.players[0].capital).toBe(58);expect(result.partnershipMarket.permanentByPlayer[0]).toBe('T01');
+ expect(result.partnershipMarket.creditPenalty[0]).toBe(1);expect(result.partnershipMarket.usedTerminals.rail.playerId).toBe(0);
+ expect(result.activationMainActionUsed).toBe(true);
+ await expect(page.locator('[data-worker-terminal=rail]')).toHaveCount(1);
+ await page.reload();expect((await saved()).partnershipMarket).toEqual(result.partnershipMarket);
+ await page.locator('#officeBtn').click();
+ if(width<=640||height<=500)await page.locator('[data-office-sector=partners]').click();
+ await expect(page.locator('#partnerOfficePanel')).toContainText('Саусалито');await page.screenshot({path:'/tmp/p52-office-'+width+'.png'});
+ expect(errors).toEqual([]);
+});
+test('actual export delivery through Marina, not a free cash button',async({page})=>{
+ const s=game();const {errors,saved}=await load(page,390,844,s);
+ await page.locator('[data-partner-terminal=ferry]').click();
+ await page.locator('[data-partner-claim=T02][data-partner-claim-mode=oneOff]').click();
+ await page.locator('#actionDelivery').dispatchEvent('click');
+ await page.locator('[data-delivery-node=broadway]').dispatchEvent('click');
+ await page.locator('[data-load=Steel]').click();await page.locator('[data-load=Steel]').click();
+ await page.locator('#deliveryBeginRoute').click();
+ await page.locator('.district[data-district=marina]').dispatchEvent('click');
+ await expect(page.locator('[data-partner-delivery-target="partner-export:marina"]')).toHaveCount(1);
+ await page.locator('[data-partner-delivery-target="partner-export:marina"]').dispatchEvent('click');
+ for(let i=0;i<2;i++)await page.locator('[data-drop-kind=partner-export][data-drop-type=Steel]').click();
+ await page.locator('#deliveryLockRoute').click();
+ await page.locator('#deliveryConfirm').click();
+ const result=await saved();expect(result.players[0].capital).toBe(60);expect(result.partnershipMarket.gasHouseCove).toBe(false);expect(result.partnershipMarket.pendingDeals.length).toBe(0);
+ expect(result.logisticsSupply.broadway).toEqual(['Lumber']);expect(errors).toEqual([]);
+});
+test('Wells Fargo selects five-place carrier but keeps delivery price',async({page})=>{
+ const s=game('rail');s.logisticsSupply.southernpacific=['Lumber','Lumber','Masonry','Masonry','Steel'];
+ s.constructions=[{id:'W',projectId:'warehouse',playerId:0,districtId:'mission',plotSlot:E614_ORDINALS.mission[0],status:'complete',materialsDelivered:[...projectById('warehouse').materials],warehouseInventory:[],startedRound:1,completedRound:1}];
+ const {errors,saved}=await load(page,390,844,s);
+ await page.locator('[data-partner-terminal=rail]').click();
+ await page.locator('[data-partner-claim=T06][data-partner-claim-mode=permanent]').click();
+ await page.locator('#actionDelivery').dispatchEvent('click');
+ await page.locator('[data-delivery-node=southernpacific]').dispatchEvent('click');
+ const special=page.locator('[data-hauler=partner-wells-annual]');await expect(special).toBeVisible();await special.click();
+ for(const t of ['Lumber','Lumber','Masonry','Masonry','Steel'])await page.locator('[data-load='+t+']').click();
+ await expect(page.locator('#haulerViz')).toHaveAttribute('data-cargo-count','5');await page.screenshot({path:'/tmp/p52-wells.png'});
+ await page.locator('#deliveryBeginRoute').click();await page.locator('.district[data-district=mission]').dispatchEvent('click');
+ await page.locator('[data-construction-token=W]').dispatchEvent('click');
+ for(const t of ['Lumber','Lumber','Masonry','Masonry','Steel'])await page.locator('[data-drop-kind=warehouse][data-drop-type='+t+']').click();
+ await page.locator('#deliveryLockRoute').click();await page.locator('#deliveryConfirm').click();
+ const result=await saved();expect(result.constructions[0].warehouseInventory.length).toBe(5);expect(result.partnershipMarket.annualUses['0:T06']).toBe(1);
+ expect(result.players[0].capital).toBe(41);expect(errors).toEqual([]);
+});
+test('Sausalito one-off fills public maritime slots through a real selection',async({page})=>{
+ const s=game();s.partnershipMarket.rows.ferry=['T01','T02'];s.logisticsSupply.broadway=[];
+ const {errors,saved}=await load(page,390,844,s);
+ await page.locator('[data-partner-terminal=ferry]').click();
+ await expect(page.locator('[data-partner-wood-port=broadway]')).toHaveValue('3');
+ await expect(page.locator('[data-partner-wood-port=southernpacific]')).toHaveCount(0);
+ await page.locator('[data-partner-claim=T01][data-partner-claim-mode=oneOff]').click();
+ const result=await saved();expect(result.players[0].capital).toBe(54);expect(result.logisticsSupply.broadway).toEqual(['Lumber','Lumber','Lumber']);expect(errors).toEqual([]);
+});
+test('Oakland electifies a real district by unloading wood and leaves one shared marker',async({page})=>{
+ const s=game();s.logisticsSupply.pacificmail=['Lumber'];s.constructions=[];
+ for(let i=0;i<3;i++)s.constructions.push({id:'B'+i,projectId:'std_clinic',playerId:i,districtId:'soma',plotSlot:E614_ORDINALS.soma[i],status:'complete',materialsDelivered:[...projectById('std_clinic').materials],startedRound:1,completedRound:1});
+ const {errors,saved}=await load(page,390,844,s);
+ await page.locator('[data-partner-terminal=ferry]').click();await page.locator('[data-partner-claim=T04][data-partner-claim-mode=permanent]').click();
+ await page.locator('#actionDelivery').dispatchEvent('click');await page.locator('[data-delivery-node=pacificmail]').dispatchEvent('click');await page.locator('[data-load=Lumber]').click();await page.locator('#deliveryBeginRoute').click();
+ await page.locator('[data-partner-delivery-target="partner-grid:soma"]').dispatchEvent('click');await page.locator('[data-drop-kind=partner-grid][data-drop-type=Lumber]').click();
+ await page.locator('#deliveryLockRoute').click();await page.locator('#deliveryConfirm').click();
+ const result=await saved();expect(result.players[0].capital).toBe(54);expect(result.partnershipMarket.electrifiedDistricts.soma.playerId).toBe(0);
+ await expect(page.locator('[data-partner-map-marker="partner-grid:soma"]')).toContainText('СЕТЬ');expect(errors).toEqual([]);
+});
+test('American Bridge asks at the actual completion and pays the selected tier',async({page})=>{
+ const s=game('rail');s.partnershipMarket.rows.rail=['T05','T06'];s.logisticsSupply.southernpacific=['Steel'];
+ s.constructions=[{id:'C',projectId:'std_clinic',playerId:0,districtId:'soma',plotSlot:E614_ORDINALS.soma[0],status:'under-construction',materialsDelivered:['Lumber','Masonry'],startedRound:1}];
+ const {errors,saved}=await load(page,390,844,s);
+ await page.locator('[data-partner-terminal=rail]').click();await page.locator('[data-partner-claim=T05][data-partner-claim-mode=oneOff]').click();
+ await page.locator('#actionDelivery').dispatchEvent('click');await page.locator('[data-delivery-node=southernpacific]').dispatchEvent('click');await page.locator('[data-load=Steel]').click();await page.locator('#deliveryBeginRoute').click();
+ await page.locator('[data-construction-token=C]').dispatchEvent('click');await page.locator('[data-drop-kind=construction][data-drop-type=Steel]').click();await page.locator('#deliveryLockRoute').click();await page.locator('#deliveryConfirm').click();
+ await expect(page.locator('#partnerCompletionDialog')).toBeVisible();const before=await saved();
+ await page.locator('[data-partner-completion=claim]').click();const after=await saved();expect(after.players[0].capital).toBe(before.players[0].capital+2);expect(after.partnershipMarket.pendingDeals.length).toBe(0);expect(after.partnershipMarket.completionOffers.length).toBe(0);expect(errors).toEqual([]);
+});

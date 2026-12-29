@@ -5,7 +5,8 @@ import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,off
 import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=production50';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=production50';
+import * as G from './game-core.js?v=partners52';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes10';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -165,31 +166,43 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,plan
   const penalty=criminal?contrabandRisk(s,p,net).cost:0;
   // Cash shortages make extra earnings useful, but a bonus cannot turn an
   // actual cash-loss trip into a profitable one.
-  const cashOnly=kind==='goods'||criminal||kind==='recovery';
+  const cashOnly=kind==='goods'||criminal||kind==='recovery'||kind==='partner';
   const value=(planner&&cashOnly?cashValue(s,p,net):net)+bonus-penalty+(planner?.stockDelta(plan,completion)??0);
   if(value<=0)return;
   const found={plan,value,cost:checked.cost.total,kind};
   if(!best||value>best.value)best=found;
   if(value>(byKind.get(kind)?.value??-Infinity))byKind.set(kind,found);
  }
- function buildPlan(c,need,first,second=null){
-  const a=match(first.info.inventory,need,hauler.capacity);if(!a.length)return;
-  const b=second?match(second.info.inventory,subtract(need,a),hauler.capacity-a.length):[];if(second&&!b.length)return;
-  const cargo=[...a,...b];const mid=second?freightRoute(s,first.info.districtId,second.info.districtId):[first.info.districtId];
+ function buildPlan(c,need,first,second=null,service=hauler){
+  const a=match(first.info.inventory,need,service.capacity);if(!a.length)return;
+  const b=second?match(second.info.inventory,subtract(need,a),service.capacity-a.length):[];if(second&&!b.length)return;
+  const cargo=[...a,...b];if(service.partnerMode&&cargo.length<=3)return;const mid=second?freightRoute(s,first.info.districtId,second.info.districtId):[first.info.districtId];
   const tail=freightRoute(s,mid?.at(-1),c.districtId);if(!mid||!tail)return;
   const path=[...mid,...tail.slice(1)];
-  const plan={playerId:p,haulerId:hauler.id,source:first.source,cargo:a,route:path,drops:[{kind:'construction',id:c.id,routeIndex:path.length-1,materials:cargo}]};
+  const plan={playerId:p,haulerId:service.id,source:first.source,cargo:a,route:path,drops:[{kind:'construction',id:c.id,routeIndex:path.length-1,materials:cargo}]};
   if(second)plan.pickups=[{source:second.source,cargo:b,routeIndex:mid.length-1}];
   const finishes=cargo.length===need.length;
-  consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0),'construction',finishes?(planner?.project(c.projectId,c.districtId).score??0):0,finishes?c:null);
+  const bridge=G.partnerMode(s,p,'T05');const steel=G.projectById(c.projectId).materials.filter(t=>t==='Steel').length;const tier=bridge?partnershipCardById('T05')[bridge].effect.rewardsBySteel.find(t=>t.steel===steel):null;
+  consider(plan,(finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(G.projectById(c.projectId).prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId)+(tier?tier.money*.7+tier.vp*2:0):0)+cargo.length*4+(G.projectById(c.projectId).income??0)*.8-(s.round===6&&!finishes?9:0),'construction',finishes?(planner?.project(c.projectId,c.districtId).score??0):0,finishes?c:null);
  }
  for(const c of own(s,p).filter(c=>c.status==='under-construction'&&(targetId===null||c.id===targetId))){
   if(!G.hasRequiredConstructionWarehouse(s,c))continue;
-  const need=missing(c);for(const a of sources){buildPlan(c,need,a);for(const b of sources){if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;buildPlan(c,need,a,b)}}
+  const need=missing(c),special=need.length>3?G.availableDeliveryHaulers(s,p).find(h=>h.partnerMode):null;for(const a of sources){buildPlan(c,need,a);if(special)buildPlan(c,need,a,null,special);for(const b of sources){if(a.source.kind===b.source.kind&&a.source.id===b.source.id)continue;buildPlan(c,need,a,b);if(special)buildPlan(c,need,a,b,special)}}
  }
  // A targeted construction quote can never select other delivery kinds.
  // Avoid enumerating unrelated goods/aid/bakery routes at every candidate plot.
  if(targetId!==null)return allKinds?[...byKind.values()].sort((a,b)=>b.value-a.value):best;
+ // Actual partner deliveries compete with ordinary freight. Use visible
+ // eligible sources and validated normal routes; no hypothetical extra money.
+ for(const t of G.partnerDeliveryTargets(s,p)){
+  for(const a of sources){
+   if(t.kind==='partner-export'&&!['node','warehouse'].includes(a.source.kind))continue;
+   const n=Math.min(t.max,a.info.inventory.filter(x=>x===t.material).length),path=freightRoute(s,a.info.districtId,t.districtId);
+   if(!n||!path)continue;
+   for(let k=1;k<=n;k++){const cargo=Array(k).fill(t.material);consider({playerId:p,haulerId:hauler.id,source:a.source,cargo,route:path,drops:[{kind:t.kind,id:t.id,routeIndex:path.length-1,materials:cargo}]},t.money*k,'partner');}
+  }
+ }
+
  // Optional recovery freight: real capacity, public stock and actual costs.
  if(planner&&s.round>=G.MAX_ROUNDS-1){
   for(const wh of G.completedWarehouses(s,p)){
@@ -398,6 +411,23 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+influenceGain(s,p,card.sponsorReward.influence??0)+researchSafetyValue(s,p,card,planner);
    consider(worker.id,score,'acquireResearch',[p,card.id,{kind:'civic'}]);
   }
+  for(const card of PARTNERSHIP_CARDS)for(const mode of ['oneOff','permanent']){
+   const available=G.partnerContractPreview(probe,p,card.id,mode);if(!available.ok)continue;
+   const late=s.round===6,years=Math.max(0,6-s.round);
+   const steelPlans=[...player.portfolio,...open.map(c=>c.projectId)].map(id=>G.projectById(id)).filter(c=>c?.materials?.includes('Steel'));
+   const largePlans=steelPlans.some(c=>c.materials.length>=4)||open.some(c=>missing(c).length>=4);
+   const gridDistricts=new Set(completed(s).filter(c=>!s.partnershipMarket?.electrifiedDistricts?.[c.districtId]).map(c=>c.districtId));
+   const gridPossible=[...gridDistricts].some(id=>completed(s).filter(c=>c.districtId===id).length>=3);
+   let score=-Infinity;
+   if(card.id==='T01')score=mode==='oneOff'?(available.wood?.units===3?5:1):2+years*.45;
+   if(card.id==='T02')score=mode==='oneOff'?4.5:3+years*.9;
+   if(card.id==='T03')score=mode==='oneOff'?5.5+Math.max(0,12-player.capital)*.25-years*.45:2+years*1.7;
+   if(card.id==='T04'&&gridPossible)score=mode==='oneOff'?4:4+years*.7;
+   if(card.id==='T05'&&steelPlans.length)score=mode==='oneOff'?4.5:4+years*.9;
+   if(card.id==='T06'&&largePlans)score=mode==='oneOff'?3.5:3+years*.6;
+   if(mode==='permanent'){if(G.permanentPartner(s,p))score-=2;else score+=2;if(late&&card.id==='T03')score=-Infinity;}
+   if(score>0)consider(worker.id,score,'claimPartnerContract',[p,card.id,mode]);
+  }
   for(const event of newspaperMainCandidates(probe,p))consider(worker.id,event.score,event.method,event.args);
   // Move toward affordable materials and buildable cheap land rather than idling.
   for(const d of districts.filter(d=>d!==worker.districtId)){
@@ -474,6 +504,7 @@ function settleKnownDeliveryChoices(d,p,planner){
  for(let i=0;i<8;i++){
   const bakery=G.currentBakeryReward(d);
   if(bakery){if(bakery.playerId!==p||!G.resolveBakeryReward(d,bakery.id,bakeryChoice(d,p)).ok)return;continue;}
+  const bridge=G.currentPartnerCompletion(d);if(bridge){if(bridge.playerId!==p||!G.choosePartnerCompletion(d,p,bridge.constructionId,bridge.steel>=2||d.round===6).ok)return;continue;}
   const rent=G.currentE01PendingContract(d);
   if(rent){if(rent.playerId!==p||!G.chooseE01Contract(d,p,e01Choice(d,p)).ok)return;continue;}
   const rein=G.currentReinforcementChoice(d);
@@ -615,6 +646,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  x=G.currentWorkforceLink(s);if(x)return act(x.playerId,'resolveWorkforceLink',x.id,G.availableWorkforceTargets(s,x.playerId,x.districtId,x.id)[0]?.id);
  x=G.currentPressCampaign(s);if(x)return act(x.playerId,'resolvePressCampaign',x.id,pressChoice(s,x.playerId));
  x=G.currentE01PendingContract(s);if(x)return act(x.playerId,'chooseE01Contract',x.playerId,e01Choice(s,x.playerId));
+ x=G.currentPartnerCompletion(s);if(x){const pp=s.players[x.playerId],better=[...pp.portfolio,...own(s,x.playerId).filter(c=>c.status==='under-construction').map(c=>c.projectId)].some(id=>G.projectById(id)?.materials?.filter(t=>t==='Steel').length> x.steel);return act(x.playerId,'choosePartnerCompletion',x.playerId,x.constructionId,x.steel>=2||s.round===6||!better);}
  if(s.phase==='draft'){
   const p=G.currentDraftPlayer(s);if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};
   if(!s.draftRevealed)return act(p,'revealStarterDraft');
@@ -662,6 +694,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
    if(G.validateDeliveryPlan(s,follow.trip.plan).ok)return act(p,'executeDelivery',follow.trip.plan);
   }
  }
+ if(G.canUseFreeAction(s,p)&&G.partnerMode(s,p,'T01')==='permanent'&&G.partnershipPortOptions(s).reduce((a,t)=>a+t.free,0)>=3)return act(p,'usePartnerWood',p);
  const newsFree=newspaperFreeCandidate(s,p);if(newsFree)return act(p,newsFree.method,...newsFree.args);
  if(office&&G.canUseFreeAction(s,p)){
   const order=style(p)==='builder'?['architecture','dispatch','secretariat','finance']:['dispatch','architecture','finance','secretariat'];

@@ -1,0 +1,167 @@
+import {partnershipCardById} from './partnership-cards.js?v=routes10';
+import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=52';
+const market=s=>s.partnershipMarket;
+const key=(p,id)=>p+':'+id;
+const pending=(s,p,id)=>market(s)?.pendingDeals?.find(d=>d.playerId===p&&d.cardId===id);
+export const permanentPartner=(s,p)=>partnershipCardById(market(s)?.permanentByPlayer?.[p]);
+export const partnerAnnualUsed=(s,p,id)=>market(s)?.annualUses?.[key(p,id)]===s.round;
+export const partnerOneOffs=(s,p)=>(market(s)?.pendingDeals||[]).filter(d=>d.playerId===p);
+export const partnerIncomeBonus=(s,p)=>permanentPartner(s,p)?.id==='T03'?partnershipCardById('T03').permanent.effect.annualIncomeBonus:0;
+export const partnerIncomePenalty=(s,p)=>market(s)?.creditPenalty?.[p]||0;
+export const partnerOccupied=(s,route)=>market(s)?.usedTerminals?.[route]??null;
+export function partnerMode(s,p,id){
+ if(pending(s,p,id))return 'oneOff';
+ if(permanentPartner(s,p)?.id===id&&!partnerAnnualUsed(s,p,id))return 'permanent';
+ return null;
+}
+export function partnerPortSlots(s,nodes,closed=null){
+ return nodes.filter(n=>n.kind.includes('port')&&n.id!==closed).map(n=>({id:n.id,name:n.name,free:Math.max(0,n.throughput-(s.logisticsSupply?.[n.id]||[]).length)})).filter(n=>n.free>0);
+}
+export function defaultPartnerWoodPlan(s,nodes,closed=null){
+ let remaining=partnershipCardById('T01').oneOff.effect.maxUnits;const allocation={};for(const n of partnerPortSlots(s,nodes,closed)){const count=Math.min(remaining,n.free);if(count)allocation[n.id]=count;remaining-=count;if(!remaining)break;}return allocation;
+}
+export function checkWoodPlan(s,nodes,closed,allocation){
+ const allowed=Object.fromEntries(partnerPortSlots(s,nodes,closed).map(n=>[n.id,n.free]));
+ if(!allocation||typeof allocation!=='object'||Array.isArray(allocation))return {ok:false,reason:'port-plan'};
+ const parts=Object.entries(allocation),units=parts.reduce((sum,[,n])=>sum+n,0);
+ if(!Number.isInteger(units)||units<1||units>partnershipCardById('T01').oneOff.effect.maxUnits||parts.some(([id,n])=>!Number.isInteger(n)||n<0||n>(allowed[id]||0)))return {ok:false,reason:'port-plan'};
+ return {ok:true,units,allocation:Object.fromEntries(parts.filter(([,n])=>n>0))};
+}
+export function partnerRequirement(s,p,card,projectById,projectTypes){
+ const req=card.permanent.requirement||{};
+ const own=(s.constructions||[]).filter(c=>c.playerId===p&&c.status==='complete');
+ return (!req.completedOwnedBuildingsAtLeast||own.length>=req.completedOwnedBuildingsAtLeast)&&
+ (!req.completedOwnedIndustrialProjectsAtLeast||own.filter(c=>projectTypes(c.projectId).includes('Промышленное')).length>=req.completedOwnedIndustrialProjectsAtLeast)&&
+ (!req.completedOwnedBuildingsWithSteelAtLeast||own.filter(c=>projectById(c.projectId)?.materials?.includes('Steel')).length>=req.completedOwnedBuildingsWithSteelAtLeast);
+}
+export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,nodes,closed,canAct,reachable,allocation}){
+ const c=partnershipCardById(id);
+ if(!c||!['oneOff','permanent'].includes(mode))return {ok:false,reason:'contract'};
+ if(!openPartnerIds(s,c.route).includes(id))return {ok:false,reason:'not-open'};
+ if(partnerOccupied(s,c.route)!=null)return {ok:false,reason:'terminal-used'};
+ if(!canAct)return {ok:false,reason:'main-action-unavailable'};
+ if(!reachable)return {ok:false,reason:'worker-range'};
+ const m=market(s);
+ if(mode==='permanent'&&m.newPermanentRound[p]===s.round)return {ok:false,reason:'permanent-used'};
+ if(mode==='permanent'&&!partnerRequirement(s,p,c,projectById,projectTypes))return {ok:false,reason:'requirement'};
+ if(id==='T03'&&m.financeUsed[p])return {ok:false,reason:'finance-used'};
+ let wood=null;
+ if(id==='T01'&&mode==='oneOff'){
+  wood=checkWoodPlan(s,nodes,closed,allocation??defaultPartnerWoodPlan(s,nodes,closed));if(!wood.ok)return wood;
+ }
+ return {ok:true,card:c,wood};
+}
+function log(s,p,msg){s.log?.push({msg:s.players[p].name+': '+msg,cls:'good'});}
+function woodEffect(s,p,mode,wood){
+ const c=partnershipCardById('T01'),e=c[mode].effect;
+ for(const [id,n] of Object.entries(wood.allocation)){s.logisticsSupply[id]??=[];s.logisticsSupply[id].push(...Array(n).fill(e.resource));}
+ const money=wood.units===e.rewardRequiresUnits?e.playerReceivesMoney:0;
+ s.players[p].capital+=money;market(s).history.push({kind:'wood',playerId:p,cardId:'T01',mode,round:s.round,units:wood.units,money});
+ log(s,p,'Саусалито · в общие порты добавлено '+wood.units+' дерева'+(money?' · +$'+money:' · без выплаты')+'.');
+ return {money,units:wood.units};
+}
+function useAnnual(s,p,id){market(s).annualUses[key(p,id)]=s.round;}
+function finishOneOff(s,p,id){market(s).pendingDeals=market(s).pendingDeals.filter(d=>!(d.playerId===p&&d.cardId===id));}
+function resolveMode(s,p,id,mode){if(mode==='oneOff')finishOneOff(s,p,id);else useAnnual(s,p,id);}
+// Called only after the engine has validated and consumed a main action.
+export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
+ const {card:c,wood}=check, m=ensurePartnershipMarket(s),id=c.id;
+ m.rows[c.route]=m.rows[c.route].filter(v=>v!==id);
+ m.usedTerminals[c.route]={playerId:p,workerId:worker.id};
+ if(mode==='permanent'){
+  const previous=m.permanentByPlayer[p]||null;
+  m.permanentByPlayer[p]=id;m.newPermanentRound[p]=s.round;
+  grantOfficeCard(s,p,{id:'partner:'+id,types:['partner'],name:c.name});
+  if(id==='T02')m.gasHouseCove=true;
+  if(id==='T03')m.financeUsed[p]=true;
+  log(s,p,'заключён постоянный договор «'+c.name+'»'+(previous?' · заменён '+partnershipCardById(previous)?.name:'')+'.');
+ }else{
+  log(s,p,'разовая сделка «'+c.name+'».');
+  if(id==='T01')woodEffect(s,p,mode,wood);
+  else if(id==='T03'){m.financeUsed[p]=true;m.creditPenalty[p]=c.oneOff.effect.annualIncomeDeduction;s.players[p].capital+=c.oneOff.effect.amount;log(s,p,'кредит +$'+c.oneOff.effect.amount+' · Income −'+m.creditPenalty[p]+' до конца партии.');}
+  else m.pendingDeals.push({cardId:id,playerId:p,round:s.round});
+ }
+ m.history.push({kind:'contract',playerId:p,cardId:id,mode,round:s.round,workerId:worker.id});
+ return {ok:true,cardId:id,mode};
+}
+export function activatePartnerWood(s,p,nodes,closed,allocation){
+ if(partnerMode(s,p,'T01')!=='permanent')return {ok:false,reason:'not-active'};
+ const check=checkWoodPlan(s,nodes,closed,allocation??defaultPartnerWoodPlan(s,nodes,closed));if(!check.ok)return check;
+ useAnnual(s,p,'T01');return {ok:true,...woodEffect(s,p,'permanent',check)};
+}
+export const PARTNER_HAULERS=Object.freeze({
+ oneOff:Object.freeze({id:'partner-wells-one',name:'Wells Fargo · разовая перевозка',capacity:partnershipCardById('T06').oneOff.effect.capacity,baseCost:1,limited:false,partnerMode:'oneOff'}),
+ permanent:Object.freeze({id:'partner-wells-annual',name:'Wells Fargo · ежегодная перевозка',capacity:partnershipCardById('T06').permanent.effect.capacity,baseCost:partnershipCardById('T06').permanent.effect.baseCost,limited:false,partnerMode:'permanent'})
+});
+export function partnerHauler(s,p,id){
+ const mode=partnerMode(s,p,'T06');const h=PARTNER_HAULERS[mode];
+ return h&&h.id===id?h:null;
+}
+export function partnerHaulerOptions(s,p){
+ const mode=partnerMode(s,p,'T06');return PARTNER_HAULERS[mode]?[PARTNER_HAULERS[mode]]:[];
+}
+export function consumePartnerHauler(s,p,h,peakLoad,totalCargo){
+ if(!h?.partnerMode)return;
+ resolveMode(s,p,'T06',h.partnerMode);market(s).history.push({kind:'carriage',playerId:p,cardId:'T06',mode:h.partnerMode,round:s.round,peakLoad,totalCargo});log(s,p,'Wells Fargo · перевозка вместимостью 5 (на борту одновременно до '+peakLoad+').');
+}
+export const isPartnerDrop=kind=>kind==='partner-export'||kind==='partner-grid';
+export function partnerDropDistrict(kind,id){
+ if(kind==='partner-export')return id==='partner-export:marina'?'marina':null;
+ if(kind==='partner-grid'&&typeof id==='string'&&id.startsWith('partner-grid:'))return id.slice('partner-grid:'.length);
+ return null;
+}
+export function partnerDeliveryTargets(s,p){
+ const targets=[],exportMode=partnerMode(s,p,'T02'),gridMode=partnerMode(s,p,'T04');
+ if(exportMode){
+  const effect=partnershipCardById('T02')[exportMode].effect;
+  targets.push({id:'partner-export:marina',kind:'partner-export',districtId:'marina',name:exportMode==='oneOff'?'Экспорт стали · Marina':'Gas House Cove · экспорт стали',material:'Steel',max:effect.maxSteel,money:effect.moneyPerSteel,mode:exportMode,cardId:'T02'});
+ }
+ if(gridMode){
+  const counts={};for(const c of s.constructions||[])if(c.status==='complete')counts[c.districtId]=(counts[c.districtId]||0)+1;
+  const card=partnershipCardById('T04'),effect=card[gridMode].effect;
+  for(const [districtId,n] of Object.entries(counts))if(n>=card.sharedRules.targetMinCompletedBuildings&&!market(s)?.electrifiedDistricts[districtId]){
+   targets.push({id:'partner-grid:'+districtId,kind:'partner-grid',districtId,name:'Электрификация',material:'Lumber',max:1,money:Math.min(effect.maxMoney??Infinity,effect.moneyPerCompletedBuilding*n),mode:gridMode,cardId:'T04'});
+  }
+ }
+ return targets;
+}
+export function validatePartnerDrop(s,p,drop,drops,pickups){
+ const target=partnerDeliveryTargets(s,p).find(t=>t.id===drop.id&&t.kind===drop.kind);
+ if(!target||drop.materials.length<1||drop.materials.length>target.max||drop.materials.some(t=>t!==target.material))return {ok:false,reason:'partner-target'};
+ if(drops.filter(d=>d.kind===drop.kind).length!==1)return {ok:false,reason:'partner-delivery-limit'};
+ // Export is sourced from ordinary public transport nodes or the player's
+ // own completed warehouse, as specified by the approved T02 draft.
+ if(target.cardId==='T02'){
+  const eligible=(pickups||[]).filter(p=>['node','warehouse'].includes(p.source?.kind)&&p.routeIndex<=(drop.routeIndex??Infinity)).flatMap(p=>p.cargo||[]).filter(t=>t==='Steel').length;
+  if(eligible<drop.materials.length)return {ok:false,reason:'partner-export-source'};
+ }
+ return {ok:true,target};
+}
+export function settlePartnerDrop(s,p,drop){
+ const t=partnerDeliveryTargets(s,p).find(a=>a.id===drop.id&&a.kind===drop.kind);
+ if(!t)throw Error('validated partner destination disappeared');
+ const money=t.money*drop.materials.length;s.players[p].capital+=money;
+ if(t.cardId==='T04')market(s).electrifiedDistricts[t.districtId]={playerId:p,round:s.round};
+ resolveMode(s,p,t.cardId,t.mode);market(s).history.push({kind:'delivery',playerId:p,cardId:t.cardId,mode:t.mode,round:s.round,districtId:t.districtId,units:drop.materials.length,money});
+ log(s,p,t.name+' · +$'+money+'.');return {money,target:t};
+}
+export function queuePartnerCompletion(s,construction,project){
+ const p=construction.playerId,mode=partnerMode(s,p,'T05');if(!mode)return;
+ const count=project.materials.filter(t=>t==='Steel').length;
+ const tier=partnershipCardById('T05')[mode].effect.rewardsBySteel.find(t=>t.steel===count);
+ if(!tier)return;
+ ensurePartnershipMarket(s).completionOffers.push({playerId:p,cardId:'T05',mode,constructionId:construction.id,name:project.name,steel:count,money:tier.money,vp:tier.vp,round:s.round});
+}
+export function currentPartnerCompletion(s){return market(s)?.completionOffers?.[0]||null;}
+export function resolvePartnerCompletion(s,p,id,claim){
+ const offer=currentPartnerCompletion(s);if(!offer||offer.playerId!==p||offer.constructionId!==id||typeof claim!=='boolean')return {ok:false,reason:'partner-completion'};
+ const m=market(s);if(claim&&partnerMode(s,p,'T05')!==offer.mode)return {ok:false,reason:'partner-mode'};
+ m.completionOffers.shift();
+ if(!claim){m.history.push({kind:'completion-skip',playerId:p,cardId:'T05',round:s.round,steel:offer.steel,constructionId:id});return {ok:true,claimed:false};}
+ s.players[p].capital+=offer.money;s.players[p].prestige=(s.players[p].prestige||0)+offer.vp;
+ resolveMode(s,p,'T05',offer.mode);
+ m.history.push({kind:'completion',playerId:p,cardId:'T05',round:s.round,mode:offer.mode,steel:offer.steel,money:offer.money,vp:offer.vp,constructionId:id});
+ m.completionOffers=m.completionOffers.filter(o=>!(o.playerId===p&&o.cardId==='T05'&&o.mode===offer.mode));
+ log(s,p,'American Bridge · '+offer.name+' · +$'+offer.money+(offer.vp?' и +'+offer.vp+' VP':'')+'.');
+ return {ok:true,claimed:true,money:offer.money,vp:offer.vp};
+}

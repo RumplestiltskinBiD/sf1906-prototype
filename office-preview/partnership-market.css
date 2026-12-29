@@ -20,3 +20,16 @@
 .partner-terminal-action{cursor:pointer;pointer-events:all}
 .partner-terminal-action:hover rect,.partner-terminal-action:focus rect{stroke:#d69b38;stroke-width:1.25}
 @media(max-width:640px){.partnership-market{padding:8px;margin:8px 0;gap:5px}.partner-offer{font-size:11px;padding:6px;min-height:40px}.partner-route-label{font-size:12px}.partner-route-label small{font-size:10px}}
+.partner-terminal-status{display:block;color:#a06136;font-size:12px;margin:2px 0}
+.partner-contract button,.partner-office-panel button{font:inherit;min-height:40px;padding:7px 10px;border:1px solid #688586;border-radius:6px;background:#d7e5df;color:#28494c;cursor:pointer}
+.partner-contract button:disabled,.partner-office-panel button:disabled{opacity:.55;cursor:not-allowed}
+.partner-wood-allocation{display:grid;gap:6px;padding:8px;background:#e8e1cf;border-radius:6px}
+.partner-wood-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.partner-wood-row input{width:64px;min-height:38px;border:1px solid #9a9b8a;border-radius:4px;padding:3px;color:#243b3d;background:#fff8e9;font:inherit}
+.partner-office-panel{display:grid;gap:8px;background:#f4ead1;border:1px solid #bcae93;border-radius:8px;padding:12px;margin:8px 0;color:#32494a}
+.partner-office-panel p{margin:0;font-size:13px}
+.partner-office-panel h4{margin:0}
+.partner-map-marker{cursor:pointer;pointer-events:all}
+.partner-map-marker text{pointer-events:none}
+.partner-hauler-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.partner-map-marker:not([data-partner-delivery-target]){pointer-events:none}

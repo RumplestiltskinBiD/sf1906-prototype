@@ -1,7 +1,5 @@
-// Canonical market preview: physical cards, one queue per departure route.
-// Effects and representative acquisition will be connected in a separate step;
-// do not spend a worker for a contract whose effect is not implemented.
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes9';
+// Canonical physical partnership market, one queue per departure route.
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes10';
 export const PARTNER_MARKET_LIMIT=2;
 export const PARTNER_ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',districtId:'financial',icon:'port'}),
@@ -32,7 +30,13 @@ export function ensurePartnershipMarket(state,{rng=marketRng(state)}={}){
    m.rows[route]=deck.splice(0,PARTNER_MARKET_LIMIT);m.queues[route]=deck;
   }
  }
+ m.annualUses??={};m.financeUsed??={};m.creditPenalty??={};m.electrifiedDistricts??={};m.gasHouseCove??=false;m.completionOffers??=[];m.history??=[];
  if(state.finished||m.round>=state.round)return m;
+ // Logistics one-offs can be fulfilled during the current year; a signed
+ // construction contract remains in force until its selected completion.
+ for(const d of m.pendingDeals)if(d.cardId!=='T05'&&d.round<state.round)m.history.push({kind:'expired',playerId:d.playerId,cardId:d.cardId,round:d.round});
+ m.pendingDeals=m.pendingDeals.filter(d=>d.cardId==='T05'||d.round>=state.round);
+ m.completionOffers=[];
  const blocked=activeIds(m);
  // New year only. Returned cards and previously held cards that were released
  // may join the back of their own queue, never a different terminal.

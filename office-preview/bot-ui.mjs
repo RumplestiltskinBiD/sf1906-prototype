@@ -1,7 +1,7 @@
-import {stepBot} from './bot.mjs?v=production50';
+import {stepBot} from './bot.mjs?v=partners52';
 import {OFFICE_CATASTROPHE_PROFILE} from './bot-catastrophe-profiles.mjs?v=production50';
 import {catastropheForecast} from './bot-catastrophe.mjs?v=production50';
-import * as G from './game-core.js?v=production50';
+import * as G from './game-core.js?v=partners52';
 
 const CONFIG='sf1906_office_preview_config_v1';
 const DEFAULT=['human','economist','builder'];
@@ -11,7 +11,7 @@ export function decisionOwner(s){
  const bakery=G.currentBakeryReward(s);if(bakery)return bakery.playerId;
  let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return x.playerId;
  x=G.currentReinforcementChoice(s);if(x)return s.constructions.find(c=>c.id===(x.id??x.constructionId))?.playerId;
- for(const fn of ['currentBreadProductionChoice','currentSailorRecruitment','currentWorkforceLink','currentPressCampaign','currentE01PendingContract']){
+ for(const fn of ['currentBreadProductionChoice','currentSailorRecruitment','currentWorkforceLink','currentPressCampaign','currentE01PendingContract','currentPartnerCompletion']){
    x=G[fn](s);if(x)return x.playerId;
  }
  if(s.phase==='draft')return G.currentDraftPlayer(s);

@@ -1,4 +1,8 @@
-import {ensurePartnershipMarket} from './partnership-market.mjs?v=51';
+import {partnershipCardById} from './partnership-cards.js?v=routes10';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=52';
+import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=52';
+export {partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
+
 import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=botcrime43';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
@@ -87,8 +91,9 @@ export const DELIVERY_HAULERS = [
 
 // E6.14 uses one unlimited carrier; the existing shared pool remains authoritative elsewhere.
 export const E614_DELIVERY_HAULER=Object.freeze({id:'standard',name:'Универсальный перевозчик',capacity:3,baseCost:1,limited:false});
-export function deliveryHaulerProfiles(state){return usesE614(state)?[E614_DELIVERY_HAULER]:DELIVERY_HAULERS;}
-export function deliveryHauler(state,id){
+export function deliveryHaulerProfiles(state,playerId=currentDeveloper(state)){return usesE614(state)?[E614_DELIVERY_HAULER,...partnerHaulerOptions(state,playerId)]:DELIVERY_HAULERS;}
+export function deliveryHauler(state,id,playerId=currentDeveloper(state)){
+  const special=usesE614(state)?partnerHauler(state,playerId,id):null;if(special)return special;
   // Existing plan IDs can only refer to the same universal service in E6.14.
   // No legacy ID (including freight5) can restore its old capacity or price.
   if(usesE614(state))return id==null||DELIVERY_HAULERS.some(h=>h.id===id)?E614_DELIVERY_HAULER:null;
@@ -1149,6 +1154,7 @@ export function completedActionSpaces(state,projectId){
   return (state.constructions||[]).filter(c=>c.projectId===projectId&&c.status==='complete');
 }
 export function canTakeMainAction(state,playerId){
+  if(currentPartnerCompletion(state))return false;
   if(currentBakeryReward(state))return false;
   if(f04PendingSelections(state)||currentE01PendingContract(state))return false;
   if((state.pendingReinforcements||[]).length)return false;
@@ -1159,6 +1165,7 @@ export function canTakeMainAction(state,playerId){
     &&developmentSlotsRemaining(state,playerId)>0&&(state.players[playerId]?.workersLeft??0)>0&&!state.activationMainActionUsed&&!!worker;
 }
 export function canUseFreeAction(state,playerId){
+  if(currentPartnerCompletion(state))return false;
   if(currentBakeryReward(state))return false;
   if(f04PendingSelections(state)||currentE01PendingContract(state))return false;
   if((state.pendingReinforcements||[]).length)return false;
@@ -1182,6 +1189,7 @@ export function consumeMainAction(state,playerId,targetDistrictId=null){
 }
 
 export function endActivation(state,playerId,{skipRemainingService=false}={}){
+  if(currentPartnerCompletion(state))return {ok:false,reason:'partner-completion-choice'};
   if(currentBakeryReward(state))return {ok:false,reason:'pending-building-choice'};
   if((state.pendingReinforcements||[]).length)return {ok:false,reason:'reinforcement-choice'};
   // A completed building's mandatory choice must be resolved before handing
@@ -1232,6 +1240,32 @@ export function endActivation(state,playerId,{skipRemainingService=false}={}){
   return {ok:false,reason:'no-next-player'};
 }
 
+
+// Partners use the same validated main-worker movement as research and buildings.
+export function partnershipPortOptions(state){return partnerPortSlots(state,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId);}
+export function partnershipDefaultWood(state){return defaultPartnerWoodPlan(state,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId);}
+export function partnerContractPreview(state,playerId,cardId,mode,allocation=null){
+  ensurePartnershipMarket(state);
+  const card=partnershipCardById(cardId),route=card&&PARTNER_ROUTES[card.route];
+  const worker=activeWorker(state,playerId);
+  return partnershipOfferCheck(state,playerId,cardId,mode,{projectById,projectTypes,nodes:LOGISTICS_NODES,closed:f03CurrentPortIncident(state)?.portId,canAct:canTakeMainAction(state,playerId),reachable:!!(route&&worker&&workerCanReachDistrict(state,playerId,route.districtId,worker.id)),allocation});
+}
+export function claimPartnerContract(state,playerId,cardId,mode,allocation=null){
+  const check=partnerContractPreview(state,playerId,cardId,mode,allocation);
+  if(!check.ok)return check;
+  const consumed=consumeMainAction(state,playerId,PARTNER_ROUTES[check.card.route].districtId);
+  if(!consumed.ok)return consumed;
+  return registerPartnerContract(state,playerId,check,mode,consumed.worker,grantOfficeCard);
+}
+export function usePartnerWood(state,playerId,allocation=null){
+  if(!canUseFreeAction(state,playerId))return {ok:false,reason:'not-active-player'};
+  ensurePartnershipMarket(state);
+  return activatePartnerWood(state,playerId,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId,allocation);
+}
+export function choosePartnerCompletion(state,playerId,constructionId,claim){
+  if(state.phase!=='development'||currentDeveloper(state)!==playerId)return {ok:false,reason:'turn'};
+  return resolvePartnerCompletion(state,playerId,constructionId,claim);
+}
 
 /** Stage 2: reusable main-worker acquisition, no funds/global research effects yet. */
 export function researchAcquisitionSources(state,playerId){
@@ -2822,6 +2856,7 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
     }
   }
   reserveE01ContractOnCompletion(state,construction,project);
+  queuePartnerCompletion(state,construction,project);
   const riskAfter=districtRisk(state,construction.districtId);
   if(riskBefore&&riskAfter&&(riskBefore.earthquake.raw!==riskAfter.earthquake.raw||riskBefore.fire.raw!==riskAfter.fire.raw)){
     logEvent(state,`Риск ${districtById(construction.districtId).name}: У ${riskBefore.earthquake.raw}→${riskAfter.earthquake.raw} · П ${riskBefore.fire.raw}→${riskAfter.fire.raw}.`,'accent');
@@ -2987,9 +3022,9 @@ export function deliverySourceInfo(state,playerId,source){
   return null;
 }
 
-export function availableDeliveryHaulers(state){
+export function availableDeliveryHaulers(state,playerId=currentDeveloper(state)){
   const used=new Set(state.haulersUsed||[]);
-  return deliveryHaulerProfiles(state).map(h=>({...h,available:!h.limited||!used.has(h.id)}));
+  return deliveryHaulerProfiles(state,playerId).map(h=>({...h,available:!h.limited||!used.has(h.id)}));
 }
 
 function hasMaterials(inventory,cargo){
@@ -3098,7 +3133,7 @@ export function freightRouteCost(state,route){
 }
 export function deliveryPlanCost(state,plan){
   if(!plan)return null;
-  const hauler=deliveryHauler(state,plan.haulerId);
+  const hauler=deliveryHauler(state,plan.haulerId,plan.playerId);
   if(!hauler)return null;
   const route=plan.route||[];
   const pickups=deliveryPickups(plan).filter(p=>p?.cargo?.length);
@@ -3125,6 +3160,7 @@ function validateRoute(route,sourceDistrictId){
 }
 
 function targetDistrictId(state,target){
+  if(isPartnerDrop(target.kind))return partnerDropDistrict(target.kind,target.id);
   if(target.kind==='e03-aid')return E03_AID_DISTRICTS.includes(target.id)?target.id:null;
   if(target.kind==='construction'){
     return (state.constructions||[]).find(c=>c.id===target.id)?.districtId||null;
@@ -3167,7 +3203,7 @@ export function validateDeliveryPlan(state,plan){
   if(plan.officeDelivery===true){
     if(!officeLeaderReady(state,plan.playerId,'dispatch',3))return {ok:false,reason:'office-leader-unavailable'};
   }else if(state.lastDeliveryKey===currentDeliveryKey(state,plan.playerId))return {ok:false,reason:'delivery-once-per-activation'};
-  const hauler=deliveryHauler(state,plan.haulerId);
+  const hauler=deliveryHauler(state,plan.haulerId,plan.playerId);
   if(!hauler)return {ok:false,reason:'hauler'};
   if(hauler.limited&&(state.haulersUsed||[]).includes(hauler.id))return {ok:false,reason:'hauler-used'};
   const pickups=deliveryPickups(plan);
@@ -3225,7 +3261,9 @@ export function validateDeliveryPlan(state,plan){
     if(!districtId||!Number.isInteger(idx)||idx<0||idx>=route.length||route[idx]!==districtId)return {ok:false,reason:'target-route'};
     if(!dropsByStop.has(idx))dropsByStop.set(idx,[]);
     dropsByStop.get(idx).push(...drop.materials);
-    if(drop.kind==='e03-aid'){
+    if(isPartnerDrop(drop.kind)){
+      const checked=validatePartnerDrop(state,plan.playerId,{...drop,routeIndex:idx},drops,pickups);if(!checked.ok)return checked;
+    }else if(drop.kind==='e03-aid'){
       if(drop.materials.length<1||drop.materials.length>2)
         return {ok:false,reason:'aid-materials'};
       const check=e03ValidateMaterials(state,plan.playerId,drop.id,drop.materials,
@@ -3273,13 +3311,13 @@ export function validateDeliveryPlan(state,plan){
   }
   // At each stop, unload existing cargo before loading more; this allows a full
   // wagon to replenish in the same district without exceeding its capacity.
-  let onBoard=[];
+  let onBoard=[],peakLoad=0;
   // Preserve producer identity on every pink cube, including multi-source
   // routes and unloading before additional pickups at the same stop.
-  const pickupUnits=p=>p.cargo.map(t=>({type:t,sourceId:PINK_GOODS.includes(t)?p.source.id:null}));
+  const pickupUnits=p=>p.cargo.map(t=>({type:t,sourceId:PINK_GOODS.includes(t)?p.source.id:null,exportable:t==='Steel'&&['node','warehouse'].includes(p.source.kind)}));
   for(let idx=0;idx<route.length;idx++){
     if(idx===0){
-      onBoard.push(...pickupUnits(pickups[0]));
+      onBoard.push(...pickupUnits(pickups[0]));peakLoad=Math.max(peakLoad,onBoard.length);
       if(onBoard.length>hauler.capacity)return {ok:false,reason:'capacity'};
     }
     const remaining=[];
@@ -3287,7 +3325,7 @@ export function validateDeliveryPlan(state,plan){
       for(let k=0;k<drop.materials.length;k++){
         const type=drop.materials[k],sourceId=PINK_GOODS.includes(type)?drop.goodsSourceIds?.[k]:null;
         if(PINK_GOODS.includes(type)&&!sourceId)return {ok:false,reason:'source-goods'};
-        remaining.push({type,sourceId});
+        remaining.push({type,sourceId,exportOnly:drop.kind==='partner-export'});
       }
     }
     // A district can contain multiple separate loading points. Unload the
@@ -3295,15 +3333,17 @@ export function validateDeliveryPlan(state,plan){
     // the district's additional pickups into an impossible single load.
     const unloadAvailable=()=>{
       for(let k=0;k<remaining.length;){
-        const {type,sourceId}=remaining[k];
-        const pos=onBoard.findIndex(unit=>unit.type===type&&(!PINK_GOODS.includes(type)||unit.sourceId===sourceId));
+        const {type,sourceId,exportOnly}=remaining[k];
+        const matches=unit=>unit.type===type&&(!PINK_GOODS.includes(type)||unit.sourceId===sourceId)&&(!exportOnly||unit.exportable);
+        let pos=type==='Steel'&&!exportOnly?onBoard.findIndex(unit=>matches(unit)&&!unit.exportable):-1;
+        if(pos<0)pos=onBoard.findIndex(matches);
         if(pos<0){k++;continue;}
         onBoard.splice(pos,1);remaining.splice(k,1);
       }
     };
     unloadAvailable();
     for(const pickup of pickups.slice(1).filter(p=>p.routeIndex===idx)){
-      onBoard.push(...pickupUnits(pickup));
+      onBoard.push(...pickupUnits(pickup));peakLoad=Math.max(peakLoad,onBoard.length);
       if(onBoard.length>hauler.capacity)return {ok:false,reason:'capacity'};
       unloadAvailable();
     }
@@ -3314,7 +3354,7 @@ export function validateDeliveryPlan(state,plan){
   if(!cost)return {ok:false,reason:'cost'};
   if(player.capital<cost.total)return {ok:false,reason:'capital',cost};
   if(illegalCount&&drops.filter(d=>d.kind==='contraband-sale').length!==1)return {ok:false,reason:'contraband-destination'};
-  return {ok:true,cost,source:firstSource,sources,hauler};
+  return {ok:true,cost,source:firstSource,sources,hauler,peakLoad};
 }
 
 export function executeDelivery(state,plan){
@@ -3368,11 +3408,13 @@ function executeDeliveryCore(state,plan){
     logEvent(state,player.name+' выкупает за $1 и присваивает всю похищенную партию '+
       incident.materials.map(materialNameRu).join(' + ')+'. Подозрение: +1 ★ (с возможным арестом).','bad');
   }
+  consumePartnerHauler(state,plan.playerId,hauler,check.peakLoad,deliveryAllCargo(plan).length);
   if(hauler.limited){state.haulersUsed=state.haulersUsed||[];state.haulersUsed.push(hauler.id);}
   if(cost.procurementUsed)state.procurementRemaining=Math.max(0,(state.procurementRemaining||0)-cost.procurementUsed);
   const constructionIds=[],newWarehouseDrops=[];
   for(const drop of plan.drops||[]){
-    if(drop.kind==='e03-aid'){
+    if(isPartnerDrop(drop.kind)){settlePartnerDrop(state,plan.playerId,drop);}
+    else if(drop.kind==='e03-aid'){
       for(const item of drop.warehouseContributions||[]){
         const wh=state.constructions.find(c=>c.id===item.warehouseId);
         removeMaterials(wh.warehouseInventory,[item.type]);
@@ -3427,8 +3469,8 @@ function executeDeliveryCore(state,plan){
   const pickupText=pickups.map(p=>p.source.kind==='stolen'?('Похищенная партия · '+(LOGISTICS_NODES.find(n=>n.id===p.source.id)?.name||p.source.id)):(deliverySourceInfo(state,plan.playerId,p.source)?.name||p.source.id)).join(' + ');
   const dropText=(plan.drops||[]).map(d=>{
     const con=d.kind==='e03-aid'?null:state.constructions.find(c=>c.id===d.id);
-    const districtName=d.kind==='e03-aid'?districtById(d.id)?.name:districtById(con?.districtId)?.name;
-    const dest=d.kind==='e03-aid'?'Фонд помощи E03':
+    const districtName=isPartnerDrop(d.kind)?districtById(partnerDropDistrict(d.kind,d.id))?.name:d.kind==='e03-aid'?districtById(d.id)?.name:districtById(con?.districtId)?.name;
+    const dest=d.kind==='partner-export'?'Экспорт стали':d.kind==='partner-grid'?'Электрификация':d.kind==='e03-aid'?'Фонд помощи E03':
       d.kind==='warehouse'?'Warehouse':d.kind==='bakery'?'Пекарня':'«'+(projectById(con?.projectId)?.name||'стройка')+'»';
     const count=materialCounts(d.materials);
     return dest+' ('+districtName+'): '+Object.entries(count).map(([t,n])=>materialNameRu(t)+' ×'+n).join(', ');
@@ -3580,11 +3622,11 @@ export function debugIncomeAdjustment(state,playerId){
   return Number.isSafeInteger(n)?n:0;
 }
 export function grossRoundIncome(state,playerId){
-  return BASE_ROUND_INCOME+buildingIncome(state,playerId)+advertisingIncomeBonus(state,playerId)+debugIncomeAdjustment(state,playerId);
+  return BASE_ROUND_INCOME+buildingIncome(state,playerId)+advertisingIncomeBonus(state,playerId)+debugIncomeAdjustment(state,playerId)+partnerIncomeBonus(state,playerId);
 }
 
 export function roundIncome(state,playerId){
-  return Math.max(0,grossRoundIncome(state,playerId)-loanInterest(state,playerId)-Math.max(0,state.players[playerId]?.fireIncomePenalty||0)-Math.max(0,state.players[playerId]?.breadIncomePenalty||0));
+  return Math.max(0,grossRoundIncome(state,playerId)-loanInterest(state,playerId)-partnerIncomePenalty(state,playerId)-Math.max(0,state.players[playerId]?.fireIncomePenalty||0)-Math.max(0,state.players[playerId]?.breadIncomePenalty||0));
 }
 
 /** Standalone main action: move exactly one adjacent district, with no income or reward. */
@@ -4115,6 +4157,7 @@ export function replenishCityProduction(state){
   }
 }
 function finishPhaseOne(state){
+  if(state.partnershipMarket){for(const d of state.partnershipMarket.pendingDeals)state.partnershipMarket.history.push({kind:'expired',playerId:d.playerId,cardId:d.cardId,round:state.round});state.partnershipMarket.pendingDeals=[];}
   state.finished=true;state.phase='finished';state.view='city';
   state.procurementRemaining=0;state.procurementSource=null;
   const score=state.players.map(p=>`${p.name}: ${p.prestige||0} VP`).join(' · ');
@@ -4123,6 +4166,7 @@ function finishPhaseOne(state){
 }
 
 export function cleanupMarket(state,{rng=Math.random}={}){
+  if(currentPartnerCompletion(state))return {ok:false,reason:'partner-completion-choice'};
   if(currentBakeryReward(state))return {ok:false,reason:'pending-building-choice'};
   if((state.pendingReinforcements||[]).length)return {ok:false,reason:'reinforcement-choice'};
   if(currentE01PendingContract(state))return {ok:false,reason:'e01-choice'};
@@ -4198,9 +4242,10 @@ export function cleanupMarket(state,{rng=Math.random}={}){
     const breadText=breadPenalty?` − ${breadPenalty} потери Income от порчи хлеба`:'';
     const advertising=advertisingIncomeBonus(state,p.id);
     const adText=advertising?(' + $'+advertising+' реклама'):'';
+    const partnerText=(partnerIncomeBonus(state,p.id)?' + $'+partnerIncomeBonus(state,p.id)+' партнёр':'')+(partnerIncomePenalty(state,p.id)?' − '+partnerIncomePenalty(state,p.id)+' партнёрский кредит':'');
     const adjustment=debugIncomeAdjustment(state,p.id);
     const adjustmentText=adjustment?(adjustment>0?' + $':' − $')+Math.abs(adjustment)+' тестовая поправка':'';
-    logEvent(state,p.name+' получает доход $'+amount+' ($'+BASE_ROUND_INCOME+' базовый + $'+buildingIncome(state,p.id)+' здания'+adText+adjustmentText+interestText+fireText+breadText+').','good');
+    logEvent(state,p.name+' получает доход $'+amount+' ($'+BASE_ROUND_INCOME+' базовый + $'+buildingIncome(state,p.id)+' здания'+adText+partnerText+adjustmentText+interestText+fireText+breadText+').','good');
   });
 
   state.yearTransition={stage:'upkeep',fromRound:state.round,cursor:0,playerId:null,due:0,playerOrder:turnOrder(state)};

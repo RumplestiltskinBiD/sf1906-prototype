@@ -1,10 +1,10 @@
 {
-  "version": "OFFICE 50",
+  "version": "OFFICE 51",
   "basePublicationCommit": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
-  "entry": "map-first-game.html?office=50&ui=partners1",
+  "entry": "map-first-game.html?office=51&ui=partners2",
   "storageKey": "sf1906_office_preview_v1",
   "botConfigKey": "sf1906_office_preview_config_v1",
   "scope": "Experimental office-preview only. Existing bot-preview, playtest, and main unchanged.",
   "labNavigation": 1,
-  "uiRevision": "partners1-market-and-terminal-preview"
+  "uiRevision": "partners2-contracts"
 }

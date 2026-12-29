@@ -1,5 +1,5 @@
 // Display-only: no engine imports or effects. Card texts are read from the draft registry.
-import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes9';
+import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes10';
 import {renderTileIcon} from './physical-tile-icons.js?v=dist37';
 export const ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',icon:'port'}),
@@ -53,7 +53,7 @@ export function createCard(d,c){
   const wording=quick?c[key].text.replace(/ без рабочего(?=[:;,])/u,''):c[key].text;
   effect.append(el(d,'span','effect-wording',translate(wording)));block.append(effect);card.append(block);
  }
- card.append(el(d,'div','card-foot',c.oneFinancialAgreementPerPlayerPerGame?'1 финансовый договор за партию':'ЭПИЦЕНТР · КАНДИДАТ'));
+ card.append(el(d,'div','card-foot',c.oneFinancialAgreementPerPlayerPerGame?'1 финансовый договор за партию':'ЭПИЦЕНТР · ТЕСТ'));
  return card;
 }
 function mount(d){

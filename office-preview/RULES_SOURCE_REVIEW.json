@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 50 partners1 · 2026-12-29 · market and terminal visual preview only; no partnership acquisition or effects. Existing rules unchanged.",
+  "reviewed": "OFFICE 51 · 2026-12-29 · T01–T06 actual partner contracts, annual market and terminal movement, all six effects, office and freight; no changes to other core mechanics.",
   "sources": {
-    "game-core.js": "48e045edcf2c095ad62f27ab0b34a1e30d65b693cd030113175852edae2ac665",
+    "game-core.js": "a7fb938a88ac4923f29c57ac7ef3f75699ddfaabc06364740fc453d67bbae86b",
     "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
     "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -19,7 +19,8 @@
     "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
     "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47",
-    "partnership-market.mjs": "c5048fd6e1cd8e5c2a1852179719aa9ad3763e4e25e4542987b99103e604a742",
-    "partnership-cards.js": "ff9df5dfce29bc12a000a7532cc1f125c83c921fb33eadeb05a787f71d717ed1"
+    "partnership-market.mjs": "04a1846cc14e49e87ed5c92e4af5ac0783886c354253e61ff9d1ee3c939efd74",
+    "partnership-cards.js": "be646d49509f9c1b7a1a298f4e56eade1bb5caac89cd11187f1b34e575d24feb",
+    "partnership-effects.mjs": "bd7a12c6bfc6c39a921a8b8a423b917c364065089cf8c97e5638d5b08a28ba65"
   }
 }

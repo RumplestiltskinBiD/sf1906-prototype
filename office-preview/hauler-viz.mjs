@@ -71,7 +71,7 @@ export function renderHaulerViz({cargo=[],capacity=3,district='',cost=null,goods
 }
 export function cartMarker(cargo,capacity=3){
  // SVG at the actual current map stop. The HUD stays readable at any zoom.
- let cells='';
- for(let i=0;i<capacity;i++){const t=cargo[i];cells+='<rect x="'+(-23+i*16)+'" y="-10" width="14" height="14" rx="2" fill="'+(COLORS[t]||'#e4d7ba')+'" stroke="#513e2c" stroke-width="1.25"/>';}
- return '<g pointer-events="none" class="hauler-map-marker"><rect x="-27" y="-14" width="53" height="22" rx="4" fill="#c6a575" stroke="#48392c" stroke-width="2"/>'+cells+'<path d="M26 2h10" stroke="#48392c" stroke-width="3"/><circle cx="-16" cy="12" r="5" fill="#48392c" stroke="#f7e6bd"/><circle cx="16" cy="12" r="5" fill="#48392c" stroke="#f7e6bd"/></g>';
+ let cells='';const w=capacity*16+5,left=-w/2;
+ for(let i=0;i<capacity;i++){const t=cargo[i];cells+='<rect x="'+(left+4+i*16)+'" y="-10" width="14" height="14" rx="2" fill="'+(COLORS[t]||'#e4d7ba')+'" stroke="#513e2c" stroke-width="1.25"/>';}
+ return '<g pointer-events="none" class="hauler-map-marker"><rect x="'+left+'" y="-14" width="'+w+'" height="22" rx="4" fill="#c6a575" stroke="#48392c" stroke-width="2"/>'+cells+'<path d="M'+(w/2)+' 2h10" stroke="#48392c" stroke-width="3"/><circle cx="-16" cy="12" r="5" fill="#48392c" stroke="#f7e6bd"/><circle cx="16" cy="12" r="5" fill="#48392c" stroke="#f7e6bd"/></g>';
 }
