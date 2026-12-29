@@ -34,7 +34,7 @@ test('refuse unsafe, full, rival, unfinished or unaffordable storage; no early b
   assert.notEqual(plan(s).first.trip?.kind,'recovery',type);
  }
 });
-test('stock opportunity cost: safe own goods and existing safe materials are not created again by moving or selling',()=>{
+test('stock opportunity cost: warehouse transfers cannot duplicate VP; final producer refill removes sale opportunity cost',()=>{
  const s=fixture();s.constructions=[site('C1','std_warehouse','missionbay',0,0,{warehouseInventory:['Lumber','Masonry']}),site('C2','std_warehouse','mission',0),site('C3','brewery','soma',0,0,{beerStock:2}),site('C4','pub','soma',1,1)];
  const transfer={source:{kind:'warehouse',id:'C1'},cargo:['Lumber','Masonry'],drops:[{kind:'warehouse',id:'C2',materials:['Lumber','Masonry']}]};
  assert.equal(createCatastrophePlanner(s,0).stockDelta(transfer),0);
@@ -42,7 +42,7 @@ test('stock opportunity cost: safe own goods and existing safe materials are not
  assert.ok(createCatastrophePlanner(s,0).stockDelta(transfer)>0);
  const sale={source:{kind:'goods',id:'C3'},cargo:['Beer','Beer'],drops:[{kind:'goods-sale',id:'C4',materials:['Beer','Beer']}]};
  s.districts.missionbay.fireRisk=0;
- assert.ok(createCatastrophePlanner(s,0).stockDelta(sale)<0);
+ assert.equal(createCatastrophePlanner(s,0).stockDelta(sale),0,'goods are replenished before catastrophe');
 });
 test('saving owned stocked warehouse is worth more than a rival warehouse; title guarantee is not counted twice',()=>{
  const s=fixture();s.districts.missionbay.fireRisk=4;

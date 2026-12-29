@@ -1,11 +1,11 @@
 // Optional opponent policy only. The actual catastrophe laboratory owns the
 // cascade algorithm; the adapter reads today's bounded physical risk counters.
 import {begin,run,stats,DISTRICT_IDS} from '../catastrophe-core.js';
-import * as G from './game-core.js?v=service49';
+import * as G from './game-core.js?v=production50';
 import {ownedLegalRecoveryStock,RECOVERY_SCORE_RULES} from '../catastrophe-survival-score.mjs?v=recovery44';
-import {cashValue} from './bot-strategy.mjs?v=service49';
-import {RESEARCH_CARDS} from './research-cards.js?v=service49';
-import {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=service49';
+import {cashValue} from './bot-strategy.mjs?v=production50';
+import {RESEARCH_CARDS} from './research-cards.js?v=production50';
+import {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=production50';
 export {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile};
 export const preparedSeatsFor=(seed,players,mode)=>mode==='all'?Array.from({length:players},(_,i)=>i):mode==='last'?[players-1]:mode==='rotate'?[((seed%players)+players)%players]:[];
 const playable=new Set(DISTRICT_IDS);
@@ -53,9 +53,16 @@ function specialVp(s,c,sim){
   &&G.districtNeighbors(c.districtId).some(id=>e.neighboringEarthquakeStatuses.includes(sim.nodes[id]?.quake)))bonus+=e.pointsPerEligibleBuilding;
  return bonus;
 }
+function projectedStockCount(s,c){
+ if(s.finished)return ownedLegalRecoveryStock(s,c,G).length;
+ if(G.INDUSTRIAL_PRODUCTION[c.projectId])return G.industrialProductionCapacity(s,c);
+ if(c.projectId===G.BREAD_FACTORY_ID)return Math.max(...G.BREAD_FACTORY_OUTPUTS);
+ if(G.pinkProducerInfo(c.projectId))return G.pinkProducerInfo(c.projectId).capacity;
+ return ownedLegalRecoveryStock(s,c,G).length;
+}
 function recoverable(s,c,sim){
  return (c.propertyTitleRegistered?0:RECOVERY_SCORE_RULES.buildingVp)
-   +ownedLegalRecoveryStock(s,c,G).length*RECOVERY_SCORE_RULES.stockVp*(1-.75*future(s))+specialVp(s,c,sim);
+   +projectedStockCount(s,c)*RECOVERY_SCORE_RULES.stockVp*(1-.75*future(s))+specialVp(s,c,sim);
 }
 function expectedOwned(s,sim,p){
  return completed(s).filter(c=>c.playerId===p).reduce((v,c)=>v+recoverable(s,c,sim)*survival(s,sim.nodes[c.districtId],sim.config),0);
@@ -74,7 +81,7 @@ export function createCatastrophePlanner(s,p,profileId='current',context=new Wea
   const sim=simulateInput(projected,[...occupied,d]),n=sim.nodes[d];
   const saved=expectedOwned(s,sim,p)-original;
   const newSite={projectId:id,districtId:d};
-  const ownVp=(RECOVERY_SCORE_RULES.buildingVp+specialVp(s,newSite,sim))*survival(s,n,sim.config);
+  const ownVp=(RECOVERY_SCORE_RULES.buildingVp+projectedStockCount(s,newSite)*RECOVERY_SCORE_RULES.stockVp*(1-.75*future(s))+specialVp(s,newSite,sim))*survival(s,n,sim.config);
   const value={score:vpWeight(s)*(ownVp+saved),safe:!damage(n),saved,ownVp,probability:survival(s,n,sim.config),quake:n.quake,fire:n.burning,after:preview.after};
   cache.set(key,value);projections.set(key,sim);return value;
  }
@@ -93,8 +100,9 @@ export function createCatastrophePlanner(s,p,profileId='current',context=new Wea
    if(!['warehouse','goods','industry'].includes(pickup.source?.kind))continue;
    const c=s.constructions.find(x=>x.id===pickup.source.id&&x.playerId===p&&x.status==='complete');
    if(!c)continue;
-   // Production can refill in later years; warehouse inventory cannot.
-   if(s.round<G.MAX_ROUNDS&&pickup.source.kind!=='warehouse')continue;
+   // Every producer refills before the earthquake, even in 1905. Only stock
+   // taken from non-refilling storage is an actual opportunity cost.
+   if(pickup.source.kind!=='warehouse')continue;
    const stock=[...ownedLegalRecoveryStock(s,c,G)];
    for(const cube of pickup.cargo){const ix=stock.indexOf(cube);if(ix>=0){stock.splice(ix,1);points-=survival(s,sim.nodes[c.districtId],sim.config);}}
   }

@@ -1,4 +1,4 @@
-import * as G from './game-core.js?v=service49';
+import * as G from './game-core.js?v=production50';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
 import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel,OFFICE_INVESTOR_AMOUNT} from './office-state.mjs?v=botcrime43';
 const bad=reason=>({ok:false,reason});

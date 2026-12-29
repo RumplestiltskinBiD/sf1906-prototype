@@ -1,4 +1,4 @@
-import * as G from './game-core.js?v=service49';
+import * as G from './game-core.js?v=production50';
 import {renderGoalCard} from './goal-card-view.js?v=botcrime43';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=botcrime43';

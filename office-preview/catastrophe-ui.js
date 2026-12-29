@@ -1,5 +1,5 @@
-import {OFFICE_CATASTROPHE_PROFILE,catastropheProfile,beginCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=service49';
-import {DISTRICTS,fireServiceProtection} from './game-core.js?v=service49';
+import {OFFICE_CATASTROPHE_PROFILE,catastropheProfile,beginCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=production50';
+import {DISTRICTS,fireServiceProtection} from './game-core.js?v=production50';
 import {DISTRICT_IDS,CENTERS,indicator,riskValue,fromGame,preset,begin,next,stats,formatReport,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp,recoveryResults,awardRecoveryVp} from './catastrophe-core.js?v=recovery44';
 const $=id=>document.getElementById(id);
 const known=new Map(DISTRICTS.map(d=>[d.id,d]));
@@ -18,12 +18,12 @@ async function loadOfficeGame(){
  try{
   const raw=localStorage.getItem(officeKey);if(!raw)throw Error('Нет сохранённой партии OFFICE в этом браузере.');
   const game=JSON.parse(raw);if(!Array.isArray(game?.constructions)||!game.districts||!Array.isArray(game.players))throw Error('Неизвестный формат OFFICE');
-  const [office,forecast]=await Promise.all([import('./catastrophe-core.js?v=recovery44'),import('./bot-catastrophe.mjs?v=service49')]);
+  const [office,forecast]=await Promise.all([import('./catastrophe-core.js?v=recovery44'),import('./bot-catastrophe.mjs?v=production50')]);
   // Use exactly the existing bot forecast candidate, not an approved Phase II contract.
   values=forecast.catastropheInput(game);officeConfig=catastropheProfile(OFFICE_CATASTROPHE_PROFILE).config;officeMode=true;scorer=office;importedGame=game;resetScoringCopy();sim=null;
   $('igniteAt').value=officeConfig.ignition;$('spreadBy').value=officeConfig.spread;$('preset').value='base';$('history').replaceChildren();
   scenarioLabel='OFFICE · B-min · профиль финала'+(game.finished?' · финал 1906':' · незавершённая партия, предварительно');
-  $('message').textContent='Загружена копия партии OFFICE. Профиль B-min, как в финале OFFICE 49. Сохранение не изменено.';draw();
+  $('message').textContent='Загружена копия партии OFFICE. Профиль B-min, как в финале OFFICE 50. Сохранение не изменено.';draw();
  }catch(err){$('message').textContent='Не получилось загрузить OFFICE: '+err.message;}
 }
 // A laboratory copy, never the original Phase I save.
