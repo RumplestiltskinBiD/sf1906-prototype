@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эпицентр · макет командировок E6.14</title>
+<link rel="stylesheet" href="./lab-navigation.css?v=1">
+<script type="module" src="./lab-navigation.js?v=10"></script>
+<style>
+*{box-sizing:border-box}html{background:#19272b;color:#f5efdf;font:15px/1.45 system-ui,sans-serif}
+body{margin:0}main{max-width:1180px;margin:0 auto;padding:12px}
+h1{font-size:clamp(20px,4vw,27px);line-height:1.15;margin:6px 0}
+p{margin:5px 0;color:#d9e3df}
+.badge{display:inline-block;border:1px solid #d5bd85;border-radius:4px;padding:2px 6px;color:#f8dfaa;font-size:12px;font-weight:700}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 8px}
+.toolbar button,.back{border:1px solid #526771;border-radius:6px;background:#26383e;color:#f5efdf;padding:8px 11px;min-height:42px;font:600 13px/1.15 system-ui;cursor:pointer;text-decoration:none}
+.toolbar button[aria-pressed=true]{background:#e8dfc7;color:#233137;border-color:#e8dfc7}
+button:focus-visible,.back:focus-visible{outline:2px solid #86d6e0;outline-offset:2px}
+figure{margin:0;background:#b3cbd1;border:1px solid #627d80;border-radius:8px;overflow:hidden}
+#previewMap{display:block;width:100%;height:auto;max-height:70dvh;min-height:220px}
+figcaption{padding:9px 12px;color:#e3eeee;background:#23363d;font-size:13px}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.notes>div{background:#23363d;border:1px solid #486068;border-radius:6px;padding:8px 10px}
+.notes b{color:#f8dfaa}.notes p{font-size:13px}
+.metric{font-size:12px;color:#c5dcd5;margin:8px 0}
+.back{display:inline-flex;align-items:center;margin-top:8px}
+@media(max-width:600px){main{padding:9px}.toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar button{min-width:0;text-align:center;padding:7px}.notes{grid-template-columns:minmax(0,1fr)}#previewMap{max-height:65dvh}}
+@media print{html{background:white;color:black}.toolbar,.back,.lab-nav,.metric{display:none!important}figure{border:0}#previewMap{max-height:none;min-height:0}figcaption,.notes>div{background:white;color:black}.notes p{color:black}.notes b{color:black}}
+</style>
+</head>
+<body>
+<nav class="lab-nav" data-lab-navigation data-current="map" aria-label="Лаборатории Эпицентра"></nav>
+<main>
+<span class="badge">Визуальный кандидат · не в игре</span>
+<h1>Два пункта командировок</h1>
+<p>Актуальная карта E6.14, поле 900 × 600 мм. Один печатный рабочий слот в каждом пункте; строительные места и границы не переносились.</p>
+<div class="toolbar" aria-label="Просмотр макета">
+<button type="button" data-view="both" aria-pressed="true">Оба пункта</button>
+<button type="button" data-view="ferry" aria-pressed="false">Ferry Building</button>
+<button type="button" data-view="rail" aria-pressed="false">SP Railway</button>
+<button type="button" data-view="full" aria-pressed="false">Вся карта</button>
+<button type="button" id="showOriginal" aria-pressed="false">Исходная карта</button>
+<button type="button" id="showOccupied" aria-pressed="false">Проверить с фишками</button>
+</div>
+<figure>
+<svg id="previewMap" xmlns="http://www.w3.org/2000/svg" viewBox="615 180 215 196" role="img" aria-label="Предлагаемое расположение Ferry Building и рабочего места Third & Townsend">
+<image href="./office-preview/maps/SF1906_E6_14_test1.svg" x="0" y="0" width="900" height="600" preserveAspectRatio="xMidYMid meet"/>
+<g id="terminalOverlay"></g>
+</svg>
+<figcaption id="caption">Новый пассажирский причал у Financial District и место рабочего внутри существующего железнодорожного узла.</figcaption>
+</figure>
+<div class="notes">
+<div><b>Ferry Building</b><p>Печатный причал 44 × 26 мм на воде, соединён с берегом. Якорь и рукопожатие; без ячеек снабжения.</p></div>
+<div><b>SP Railway · Third & Townsend</b><p>Прежний контур 30 × 48 мм. Четыре ячейки ресурсов и отдельное место представителя 14 × 9 мм.</p></div>
+</div>
+<p class="metric" id="geometryCheck"></p>
+<a href="./physical-map-lab.html?nav=1" class="back">← Редактор карты</a>
+</main>
+<script type="module">
+import {renderTerminalDraft,VIEWS,checkTerminalDraft} from './physical-partnership-map-draft.mjs?v=1';
+const svg=document.getElementById('previewMap'),overlay=document.getElementById('terminalOverlay'),original=document.getElementById('showOriginal'),occupied=document.getElementById('showOccupied');
+let mode='both',old=false,pieces=false;
+function refresh(){
+ svg.setAttribute('viewBox',VIEWS[mode].join(' '));
+ overlay.style.display=old?'none':'';
+ renderTerminalDraft(document,overlay,{occupied:pieces});
+ for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===mode));
+ original.setAttribute('aria-pressed',String(old));occupied.setAttribute('aria-pressed',String(pieces));
+ original.textContent=old?'Показать вариант':'Исходная карта';
+ occupied.textContent=pieces?'Убрать фишки':'Проверить с фишками';
+ occupied.disabled=old;
+ document.getElementById('caption').textContent=old?'Исходный E6.14 без дополнительных мест командировок.':'Новый пассажирский причал у Financial District и место рабочего внутри существующего железнодорожного узла.';
+}
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{mode=b.dataset.view;refresh()};
+original.onclick=()=>{old=!old;refresh()};
+occupied.onclick=()=>{pieces=!pieces;refresh()};
+const g=checkTerminalDraft();
+document.getElementById('geometryCheck').textContent=(g.ok?'Проверка геометрии: нет пересечений. ':'Требуется проверка геометрии. ')+g.plots+' строительных мест сохранены; от рабочего места до ближайшего сгиба '+g.foldClearance+' мм; минимальный зазор от подхода к причалу до существующего компонента '+g.approachNearest.gap.toFixed(1)+' мм.';
+refresh();
+</script>
+</body>
+</html>
