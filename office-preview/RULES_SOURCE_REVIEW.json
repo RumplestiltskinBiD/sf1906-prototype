@@ -1,5 +1,5 @@
 {
-  "reviewed": "OFFICE 42 · 2026-12-28 · Коттеджи и Клуб и ресторан 1 VP; доходы, эффекты, рецепты и городские службы сохранены; справочник читает каталог",
+  "reviewed": "OFFICE 48 · 2026-12-29 · B-min final after 1905; U2/U3, P5/+1, minimum occupied ignition; recovery stock and special awards.",
   "sources": {
     "game-core.js": "36b506333671fe958bb2bd99f60355755bd170cb21dd407843b00a09d09c47a6",
     "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
@@ -14,6 +14,10 @@
     "building-type-palette.js": "9f3a3d182ae8c9fe048b66eb79478b7f722509ba26f2269d2d23dca4a85a34c6",
     "physical-playtest-e614-state.js": "cd622f0e60e94be0c3bee7277ac3f0ed4b7fc2a540208b318fcb1d321b915d5b",
     "physical-playtest-e614-data.js": "e9b8e6f56add30c53fac63f39634b18f5c199d87389751bf602fcddac7c120c3",
-    "district-risk-state.js": "ead4959ed023a6fecfd20bfdb8a2027e0775efe7a0bef12ba9cebc495a6cd17e"
+    "district-risk-state.js": "ead4959ed023a6fecfd20bfdb8a2027e0775efe7a0bef12ba9cebc495a6cd17e",
+    "catastrophe-finale.mjs": "75adefd24649923d25635520593bd239cb9e7a11577ccb3b91e1885e5e88b9ba",
+    "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
+    "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
+    "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47"
   }
 }

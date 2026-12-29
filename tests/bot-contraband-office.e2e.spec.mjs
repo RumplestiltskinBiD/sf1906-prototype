@@ -12,16 +12,16 @@ function fixture(){
  s.constructions=[['C1',1,'customs_warehouse',{contrabandStock:2}],['C2',2,'gambling_club',{}]].map(([id,playerId,projectId,extra],i)=>({id,playerId,projectId,districtId:'soma',plotSlot:E614_ORDINALS.soma[i],status:'complete',materialsDelivered:[...projectById(projectId).materials],warehouseInventory:[],startedRound:1,completedRound:1,...extra}));
  return s;
 }
-for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE 43 actual bot delivers contraband on '+width+'×'+height,async({page})=>{
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE 48 actual bot delivers contraband on '+width+'×'+height,async({page})=>{
  await page.setViewportSize({width,height});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['economist','human','human']}));},{key:KEY,state:fixture()});
- await page.goto('/office-preview/map-first-game.html?office=43');await expect(page.locator('.version-badge')).toHaveText('ОФИС 43');
+ await page.goto('/office-preview/map-first-game.html?office=48');await expect(page.locator('.version-badge')).toHaveText('ОФИС 48');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  await page.locator('#botSettingsBtn').click();await page.locator('#botRun').click();
  await expect.poll(async()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).constructions.find(c=>c.id==='C1')?.contrabandStock,KEY)).toBe(1);
  const s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
  expect(s.players.map(p=>p.suspicion)).toEqual([1,0,0]);expect(s.players.map(p=>p.capital)).toEqual([15,11,11]);expect(s.log.some(e=>e.msg.includes('контрабанда продана'))).toBe(true);
- await page.reload();await expect(page.locator('.version-badge')).toHaveText('ОФИС 43');
+ await page.reload();await expect(page.locator('.version-badge')).toHaveText('ОФИС 48');
  const after=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);expect(after.constructions.find(c=>c.id==='C1').contrabandStock).toBe(1);expect(after.players[0].suspicion).toBe(1);
  expect(errors).toEqual([]);
 });

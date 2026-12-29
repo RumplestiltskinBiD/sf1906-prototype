@@ -1,3 +1,4 @@
+import {OFFICE_CATASTROPHE_PROFILE,catastropheProfile,beginCatastropheProfile} from './office-preview/bot-catastrophe-profiles.mjs?v=cat48';
 import {DISTRICTS,fireServiceProtection} from './game-core.js';
 import {DISTRICT_IDS,CENTERS,indicator,riskValue,fromGame,preset,begin,next,stats,formatReport,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp,recoveryResults,awardRecoveryVp} from './catastrophe-core.js?v=recovery44';
 const $=id=>document.getElementById(id);
@@ -17,12 +18,12 @@ async function loadOfficeGame(){
  try{
   const raw=localStorage.getItem(officeKey);if(!raw)throw Error('Нет сохранённой партии OFFICE в этом браузере.');
   const game=JSON.parse(raw);if(!Array.isArray(game?.constructions)||!game.districts||!Array.isArray(game.players))throw Error('Неизвестный формат OFFICE');
-  const [office,forecast]=await Promise.all([import('./office-preview/catastrophe-core.js?v=recovery44'),import('./office-preview/bot-catastrophe.mjs?v=botcrime43')]);
+  const [office,forecast]=await Promise.all([import('./office-preview/catastrophe-core.js?v=recovery44'),import('./office-preview/bot-catastrophe.mjs?v=cat48')]);
   // Use exactly the existing bot forecast candidate, not an approved Phase II contract.
-  values=forecast.catastropheInput(game);officeConfig=forecast.BOT_CATASTROPHE_RULES;officeMode=true;scorer=office;importedGame=game;resetScoringCopy();sim=null;
+  values=forecast.catastropheInput(game);officeConfig=catastropheProfile(OFFICE_CATASTROPHE_PROFILE).config;officeMode=true;scorer=office;importedGame=game;resetScoringCopy();sim=null;
   $('igniteAt').value=officeConfig.ignition;$('spreadBy').value=officeConfig.spread;$('preset').value='base';$('history').replaceChildren();
-  scenarioLabel='OFFICE · экспериментальный прогноз'+(game.finished?' · конец фазы I':' · незавершённая партия, предварительно');
-  $('message').textContent='Загружена копия партии OFFICE. Пороги — экспериментальный вариант подготовки ботов. Сохранение не изменено.';draw();
+  scenarioLabel='OFFICE · B-min · профиль финала'+(game.finished?' · финал 1906':' · незавершённая партия, предварительно');
+  $('message').textContent='Загружена копия партии OFFICE. Профиль B-min, как в финале OFFICE 48. Сохранение не изменено.';draw();
  }catch(err){$('message').textContent='Не получилось загрузить OFFICE: '+err.message;}
 }
 // A laboratory copy, never the original Phase I save.
@@ -107,7 +108,7 @@ function draw(){
   }
   apply.disabled=!medical?.ok||medical.pendingVp<=0;
   const cfg=sim?.config??{damage:officeConfig?.damage??2,collapse:officeConfig?.collapse??3,ignition:Number($('igniteAt').value),spread:Number($('spreadBy').value)};
-  $('profileNote').textContent=(officeMode?'OFFICE · экспериментальный прогноз ботов (не утверждённые правила катастрофы). Исходные счётчики 0–10; распространение моделируется отдельно. ':'Прежний лабораторный сценарий. ')+'У'+cfg.damage+' — повреждение; У'+cfg.collapse+'+ — разрушение, П'+cfg.ignition+'+ — пожар, распространение +'+cfg.spread+' П.';
+  $('profileNote').textContent=(officeMode?'OFFICE · B-min · утверждённый тестовый профиль финала. Исходные счётчики 0–10; распространение моделируется отдельно. ':'Прежний лабораторный сценарий. ')+'У'+cfg.damage+' — повреждение; У'+cfg.collapse+'+ — разрушение, П'+cfg.ignition+'+ — пожар, распространение +'+cfg.spread+' П.';
   const recovery=scoringCopy&&sim?.done?scorer.recoveryResults(scoringCopy,sim):null;
   const panel=$('recoveryResults');panel.replaceChildren();
   $('recoveryPreview').textContent=recovery?.ok?(recovery.alreadyScored?'Базовая часть уже начислена в тестовой копии.':'Всего доступно '+recovery.pendingVp+' VP в тестовой копии.'):(importedGame?'Завершите распространение пожаров.':'Загрузите сохранённую партию для расчёта VP.');
@@ -183,10 +184,11 @@ $('quake').addEventListener('click',()=>{
   resetScoringCopy();
   $('medicalResearchFeedback').textContent='Начисления не выполнялись.';
   $('recoveryFeedback').textContent='Начисления не выполнялись.';
-  sim=begin(values,activeConfig());$('history').replaceChildren();
+  sim=officeMode?beginCatastropheProfile(values,importedGame.constructions.filter(c=>c.status==='complete').map(c=>c.districtId),OFFICE_CATASTROPHE_PROFILE,{configOverride:activeConfig()}):begin(values,activeConfig());$('history').replaceChildren();
   $('message').textContent=sim.starts.length
     ?'Катастрофа началась. Начальные очаги (У'+sim.config.collapse+'+ или П'+sim.config.ignition+'+): '+sim.starts.map(name).join(', ')+'.'
     :'Землетрясение прошло: нет районов У'+sim.config.collapse+'+ и ни один район не достиг порога П'+sim.config.ignition+'.';
+  if(sim.guaranteedSource)$('message').textContent+=' Дополнительный очаг: '+name(sim.guaranteedSource)+'.';
   draw();
 });
 function oneStep(){

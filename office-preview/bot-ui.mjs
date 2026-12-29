@@ -1,6 +1,7 @@
-import {stepBot} from './bot.mjs?v=botcrime43';
-import {catastropheForecast} from './bot-catastrophe.mjs?v=botcrime43';
-import * as G from './game-core.js?v=botcrime43';
+import {stepBot} from './bot.mjs?v=cat48';
+import {OFFICE_CATASTROPHE_PROFILE} from './bot-catastrophe-profiles.mjs?v=cat48';
+import {catastropheForecast} from './bot-catastrophe.mjs?v=cat48';
+import * as G from './game-core.js?v=cat48';
 
 const CONFIG='sf1906_office_preview_config_v1';
 const DEFAULT=['human','economist','builder'];
@@ -45,7 +46,7 @@ export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=
  function paintCatastrophe(){
    const report=$('botCatastropheReport');report.hidden=!$('botCatastropheAware').checked;
    if(report.hidden)return;
-   const s=getState(),f=catastropheForecast(s);
+   const s=getState(),f=catastropheForecast(s,OFFICE_CATASTROPHE_PROFILE);
    report.textContent=(s.finished?'Итоговый прогноз':'Прогноз, если катастрофа сейчас')+': '+f.burning+' из '+f.total+' районов горят; '+f.lost+' из '+f.built+' зданий потеряны. '+f.own.map(p=>s.players[p.playerId].name+': '+(p.built-p.lost)+'/'+p.built+' выживших').join(' · ')+'. Очки не меняются.';
  }
  $('botCatastropheAware').onchange=paintCatastrophe;
@@ -77,7 +78,7 @@ export function setupBotUI({getState,render,beforeAction,afterAction,blocked=()=
    const s=getState();let oldPhase=s.phase,oldRound=s.round;
    busy=true;
    try{
-     const result=stepBot(s,{controlled:controlled(),styles:Object.fromEntries(roles.map((r,i)=>[i,r])),advanceShared:controlled().length===3,catastropheAware});
+     const result=stepBot(s,{controlled:controlled(),styles:Object.fromEntries(roles.map((r,i)=>[i,r])),advanceShared:controlled().length===3,catastropheAware,catastropheProfile:OFFICE_CATASTROPHE_PROFILE});
      if(result.waiting){pause('Ожидание выбора: '+result.waiting);return;}
      // An engine response can signal a newly created mandatory choice.
      const transitional=['pending-press-campaign','upkeep-choice','crime-choice','pending-building-choice','f04-choice','reinforcement-choice','e01-choice','bread-production-choice'];

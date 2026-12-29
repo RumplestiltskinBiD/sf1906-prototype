@@ -5,7 +5,7 @@ const KEY='sf1906_office_preview_v1';
 if(process.env.SF_CHROMIUM)test.use({launchOptions:{executablePath:process.env.SF_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}});
 function game(){
  const s=initialBotGame(seeded(5));s.finished=true;s.phase='finished';s.round=6;s.players.forEach(p=>p.prestige=10);s.log=[];
- for(const d of Object.values(s.districts)){d.earthquakeRisk=0;d.fireRisk=0;}s.districts.mission.earthquakeRisk=4;s.districts.soma.earthquakeRisk=3;
+ for(const d of Object.values(s.districts)){d.earthquakeRisk=0;d.fireRisk=0;}s.districts.mission.earthquakeRisk=4;s.districts.soma.earthquakeRisk=2;
  s.constructions=[
   {id:'W',projectId:'warehouse',playerId:0,districtId:'soma',status:'complete',warehouseInventory:['Lumber','Masonry','Steel']},
   {id:'D',projectId:'distillery',playerId:0,districtId:'soma',status:'complete',spiritsStock:2,contrabandStock:1},
@@ -17,7 +17,7 @@ function game(){
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE recovery lab awards only surviving stock on '+width+'×'+height,async({page})=>{
  await page.setViewportSize({width,height});const errors=[];page.on('pageerror',e=>errors.push(e.message));const serialized=JSON.stringify(game());
  await page.goto('/catastrophe.html');await page.evaluate(([key,save])=>localStorage.setItem(key,save),[KEY,serialized]);await page.reload();
- await page.locator('#loadOfficeSaved').click();await expect(page.locator('#message')).toContainText('Загружена копия партии OFFICE');await expect(page.locator('#profileNote')).toContainText('У4+');
+ await page.locator('#loadOfficeSaved').click();await expect(page.locator('#message')).toContainText('Загружена копия партии OFFICE');await expect(page.locator('#profileNote')).toContainText('У3+');
  await expect(page.locator('#applyRecoveryAward')).toBeDisabled();await page.locator('#quake').click();await page.locator('#all').click();
  await expect(page.locator('#recoveryPreview')).toContainText('Всего доступно 7 VP');
  await expect(page.locator('[data-recovery-player="0"]')).toContainText('2 выживших зданий (+2 VP), 5 запасов (+5 VP)');
