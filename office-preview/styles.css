@@ -2904,11 +2904,15 @@ body.delivery-route-build #deliveryRouteLayer *{
 .fire-target-head b{font-size:13px}
 .fire-target-head button{width:auto;padding:6px 10px}
 .fire-target-options{display:flex;flex-direction:column;gap:7px;min-width:0;max-height:48vh;overflow-y:auto}
-.fire-target-options .action-space-btn{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;min-width:0;width:100%;margin:0;padding:10px;white-space:normal;overflow-wrap:anywhere}
+/* Long inspection/justice choices must not shrink inside a capped list. */
+.fire-target-options .action-space-btn{flex:0 0 auto;min-height:44px;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;min-width:0;width:100%;margin:0;padding:10px;white-space:normal;overflow-wrap:anywhere}
 .fire-target-options .action-space-btn span{font-size:11px;line-height:1.4}
+/* The map-first sidebar already scrolls. Avoid a second vertical scroller
+   inside the district picker, particularly in landscape. */
+body.map-first-city .map-first-special-choice .fire-target-options{max-height:none;overflow:visible}
 @media(max-width:640px),(max-height:500px) and (max-width:960px){
  .firehouse-choice{padding:9px}
- .firehouse-choice-buttons .action-space-btn,.fire-target-options .action-space-btn{min-height:43px}
+ .firehouse-choice-buttons .action-space-btn{min-height:43px}
  .fire-target-options{max-height:42vh}
  .fire-target-panel{padding:9px}
 }
