@@ -1,5 +1,7 @@
 // Newspaper editorials are fictional in-game headlines, not historical quotes.
 // Standalone data module; Phase I, Phase II and UI import it without cycles.
+// A successful newspaper operation via a rival-owned public service.
+export const SERVICE_OPERATION_OWNER_INFLUENCE=1;
 export const NEWS_CARDS=Object.freeze([
   {
     "id": "F01",
@@ -48,6 +50,7 @@ export const NEWS_CARDS=Object.freeze([
   {
     "id": "F02",
     "designV2": {
+      "foreignServiceOwnerInfluence": SERVICE_OPERATION_OWNER_INFLUENCE,
       "status": "implemented-for-playtest",
       "specification": "docs/NEWSPAPER_F02_V2.md",
       "title": "ОН ПРЕДУПРЕДИЛ РЕДАКЦИЮ. ГОРОД В ОГНЕ!",
@@ -187,6 +190,7 @@ export const NEWS_CARDS=Object.freeze([
   {
     "id": "C01",
     "designV2": {
+      "foreignServiceOwnerInfluence": SERVICE_OPERATION_OWNER_INFLUENCE,
       "status": "implemented-for-playtest",
       "specification": "docs/NEWSPAPER_C01_V2.md",
       "originDistrictIdsByD6": ["northbeach","northbeach","chinatown","chinatown","soma","soma"],
@@ -310,6 +314,7 @@ export const NEWS_CARDS=Object.freeze([
   {
     "id": "H01",
     "designV2": {
+      "foreignServiceOwnerInfluence": SERVICE_OPERATION_OWNER_INFLUENCE,
       "status": "implemented-for-playtest",
       "specification": "docs/NEWSPAPER_H01_V2.md",
       "title": "Эпидемия охватывает городские кварталы",
@@ -331,6 +336,7 @@ export const NEWS_CARDS=Object.freeze([
   {
     "id": "H02",
     "designV2": {
+      "foreignServiceOwnerInfluence": SERVICE_OPERATION_OWNER_INFLUENCE,
       "status": "implemented-for-playtest",
       "specification": "docs/NEWSPAPER_H02_V2.md",
       "title": "Зараза в городских конюшнях",

@@ -1,0 +1,46 @@
+import {test,expect} from '@playwright/test';
+import {initialBotGame,seeded} from '../office-preview/bot.mjs';
+import {createH02Incident,projectById} from '../office-preview/game-core.js';
+import {E614_ORDINALS} from '../office-preview/physical-playtest-e614-state.js';
+const KEY='sf1906_office_preview_v1';
+if(process.env.SF_CHROMIUM)test.use({launchOptions:{executablePath:process.env.SF_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}});
+function game(){
+ const s=initialBotGame(seeded(5));
+ Object.assign(s,{phase:'development',view:'city',round:3,developmentPlayer:0,developmentComplete:false,activationMainActionUsed:false,developmentSlotsUsed:[0,0,0],newsCurrentIds:['H02'],newsLastResolvedRound:2,projectMarketRefreshedRound:3,uiNewsAnnouncementRound:3,newsH02Incident:createH02Incident(3,()=>.4),newsH01Incident:null,newsC01Incident:null,newsF02Incident:null});
+ s.players.forEach((p,i)=>{p.capital=20;p.prestige=0;p.influence=[2,3,4][i];p.goals=[];p.workers.forEach(w=>{w.districtId='civic';w.used=false;w.jailed=false});});
+ s.yearTurnOrder=[2,1,0];s.activeWorkerId=s.players[0].workers[0].id;
+ s.constructions=[{id:'MED',playerId:1,projectId:'std_clinic',districtId:'civic',plotSlot:E614_ORDINALS.civic[0],status:'complete',materialsDelivered:[...projectById('std_clinic').materials],warehouseInventory:[],startedRound:1,completedRound:1}];
+ return s;
+}
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE 49 newspaper owner reward and rulebook '+width+'×'+height,async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width,height});
+ await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:game()});
+ await page.goto('/office-preview/map-first-game.html?office=49');await expect(page.locator('.version-badge')).toHaveText('ОФИС 49');
+ if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
+ if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
+ await page.locator('#newsTopBtn').click();
+ await expect(page.locator('.news-h02-panel')).toContainText('Владельцу чужой службы +1 Influence');
+ await expect(page.locator('[data-h02-expedition="MED"]')).toBeEnabled();
+ await page.locator('[data-h02-expedition="MED"]').click();
+ const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
+ const now=await saved();
+ expect(now.players.map(p=>p.influence)).toEqual([5,6,4]);
+ expect(now.players.map(p=>p.prestige)).toEqual([3,0,0]);
+ expect(now.newsH02Incident.operation.ownerInfluenceSteps).toBe(1);
+ await expect(page.locator('.news-h02-panel')).toContainText('Красный: +1 Influence за службу');
+ await page.locator('#newsCloseBtn').click();
+ await page.locator('#helpBtn').click();
+ await page.locator('.rg-topic').filter({hasText:'Газета и городские события'}).click();
+ await expect(page.locator('#rulesBody')).toContainText('Награда владельцу городской службы');
+ await expect(page.locator('#rulesBody')).toContainText('Через свою службу дополнительного влияния нет');
+ await expect(page.locator('#rulesBody')).toContainText('Чужая амбулатория');
+ expect(await page.locator('#rulesBody').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+ await page.locator('#rulesClose').click();
+ await page.reload();
+ const after=await saved();expect(after.players.map(p=>p.influence)).toEqual([5,6,4]);
+ expect(after.newsH02Incident.operation.ownerInfluenceSteps).toBe(1);
+ await page.locator('#newsTopBtn').click();
+ await expect(page.locator('.news-h02-panel')).toContainText('Красный: +1 Influence за службу');
+ expect(errors).toEqual([]);
+});

@@ -15,10 +15,10 @@ function game(){
  ].map(c=>({...c,status:'complete',plotSlot:E614_ORDINALS[c.districtId][0],materialsDelivered:[...projectById(c.projectId).materials],startedRound:1,completedRound:1}));
  return s;
 }
-for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE 48 final round, replay and reload '+width+'×'+height,async({page})=>{
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE 49 final round, replay and reload '+width+'×'+height,async({page})=>{
  await page.setViewportSize({width,height});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:game()});
- await page.goto('/office-preview/map-first-game.html?office=48');await expect(page.locator('.version-badge')).toHaveText('ОФИС 48');
+ await page.goto('/office-preview/map-first-game.html?office=49');await expect(page.locator('.version-badge')).toHaveText('ОФИС 49');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  await expect(page.locator('#catastropheFinaleDialog')).not.toBeVisible();
  await page.locator('#endRoundBtn').click();
