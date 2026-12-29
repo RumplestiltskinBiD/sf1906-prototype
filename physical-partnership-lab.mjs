@@ -1,5 +1,5 @@
 // Display-only: no engine imports or effects. Card texts are read from the draft registry.
-import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes6';
+import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes7';
 import {renderTileIcon} from './physical-tile-icons.js?v=dist37';
 export const ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',icon:'port'}),
@@ -19,6 +19,21 @@ function financeVisual(d,rule){
  container.append(row,el(d,'p','finance-duration',credit?'Снижение дохода до конца партии.':'Пока партнёр в офисе.'));
  return container;
 }
+// Steel tiers are shown directly from the contract data.
+function constructionVisual(d,rule){
+ if(!Array.isArray(rule.effect.rewardsBySteel))return null;
+ const container=el(d,'div','steel-contract');
+ container.append(el(d,'p','steel-caption',rule.effect.frequency==='once-per-game-year'?'Раз в год за 1 своё новое готовое здание:':'За 1 своё новое готовое здание:'));
+ const table=el(d,'div','steel-rewards');
+ for(const tier of rule.effect.rewardsBySteel){
+  const row=el(d,'div','steel-tier'),steel=el(d,'span','steel-count');
+  steel.append(icon(d,'steel','Сталь в рецепте'),el(d,'b','',String(tier.steel)));
+  row.append(steel,el(d,'b','steel-cash','+$'+tier.money));
+  const vp=el(d,'span','steel-vp');if(tier.vp)vp.append(icon(d,'vp','Победные очки'),el(d,'b','','+'+tier.vp));row.append(vp);
+  table.append(row);
+ }
+ container.append(table);return container;
+}
 export function createCard(d,c){
  const r=ROUTES[c.route];if(!r)throw new Error('Unassigned partnership '+c.id);
  const card=el(d,'article','partner-card');card.dataset.card=c.id;card.dataset.route=c.route;
@@ -31,6 +46,7 @@ export function createCard(d,c){
   const h=el(d,'h3');if(key==='permanent')h.append(icon(d,mark,'Партнёрство'));h.append(d.createTextNode(title));block.append(h);
   if(c[key].requirementText)block.append(el(d,'p','requirement',translate(c[key].requirementText)));
   const finance=financeVisual(d,c[key]);if(finance){block.append(finance);card.append(block);continue;}
+  const construction=constructionVisual(d,c[key]);if(construction){block.append(construction);card.append(block);continue;}
   const effect=el(d,'p','effect-text');
   const quick=c[key].effect.requiresWorkerAction===false;
   if(quick)effect.append(icon(d,'quick','Быстрое действие без рабочего'));

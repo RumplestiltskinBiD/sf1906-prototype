@@ -13,3 +13,10 @@
 @media(max-width:600px){.controls select,.controls button{width:100%}}
 .effect-text>.physical-icon{width:5.8cqw;height:5.8cqw;vertical-align:-1.1cqw;margin-right:1.2cqw;display:inline-block}
 .finance-visual{display:flex;flex-direction:column;gap:2cqw;justify-content:center;flex:1}.finance-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5cqw}.finance-stat{display:inline-flex;align-items:center;gap:1.6cqw;font-size:8cqw;line-height:1;font-weight:800}.finance-stat .physical-icon{width:11cqw;height:11cqw}.finance-duration{text-align:center;color:#455755;font-size:4.2cqw}
+.steel-contract{display:flex;flex-direction:column;gap:1.5cqw;flex:1;justify-content:center}.steel-caption{font-size:4.15cqw;line-height:1.2}.steel-rewards{display:flex;flex-direction:column;gap:1cqw}.steel-tier{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.4cqw;align-items:center;text-align:center;border-top:1px solid #c5b495;font-size:5.2cqw;line-height:1;padding:1.1cqw 0}.steel-count,.steel-vp{display:flex;align-items:center;justify-content:center;gap:1cqw}.steel-tier .physical-icon{width:7cqw;height:7cqw}
+/* Fit both three-tier tables on the physical card without hiding content. */
+.steel-contract{gap:.65cqw}
+.steel-caption{font-size:4cqw;line-height:1.15}
+.steel-rewards{gap:0}
+.steel-tier{padding:.45cqw 0;font-size:5cqw}
+.steel-tier .physical-icon{width:5.7cqw;height:5.7cqw}

@@ -157,29 +157,31 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     status: 'approved-for-test',
     type: 'construction-contract-trip-and-partnership',
     oneOff: {
-      text: 'Заключите контракт. После завершения одного НОВОГО здания, требующего минимум 2 Steel, получите $3 и +1 VP.',
+      text: 'После завершения 1 выбранного своего нового здания со сталью получите награду по рецепту.',
       effect: {
         type: 'pending-construction-completion-reward',
-        eligibleProjectMinSteel: 2,
-        money: 3,
-        vp: 1,
+        eligibleProjectMinSteel: 1,
+        rewardsBySteel: [{steel:1,money:2,vp:0},{steel:2,money:3,vp:1},{steel:3,money:4,vp:2}],
         trigger: 'after-new-eligible-building-completion',
+        ownerOnly: true,
+        optionalClaimOnCompletion: true,
         persistsUntilCompleted: true
       }
     },
     permanent: {
-      text: 'Раз в год после завершения нового здания с Steel и суммарно минимум 4 материалами получите $2. Если проект требует минимум 2 Steel, дополнительно +1 VP.',
+      requirementText: '1 своё завершённое здание со сталью.',
+      text: 'Раз в год за 1 выбранное своё новое завершённое здание со сталью получите награду по рецепту.',
       effect: {
         type: 'annual-construction-completion-reward',
         eligibleProjectMinSteel: 1,
-        eligibleProjectMinMaterialsTotal: 4,
-        money: 2,
-        bonusVpIfProjectSteelAtLeast: 2,
-        bonusVp: 1,
+        rewardsBySteel: [{steel:1,money:1,vp:0},{steel:2,money:2,vp:1},{steel:3,money:3,vp:2}],
+        ownerOnly: true,
+        optionalClaimOnCompletion: true,
         frequency: 'once-per-game-year'
-      }
+      },
+      requirement: { completedOwnedBuildingsWithSteelAtLeast: 1 }
     },
-    sharedRule: 'Одно завершение здания не может повторно исполнить один и тот же контракт. Материалы и логистика не меняются.'
+    sharedRule: 'Сталь считают по рецепту нового здания. Награду выбирают при завершении; пропуск сохраняет возможность на следующий подходящий проект. Разовый контракт остаётся до исполнения, постоянный — максимум раз в год. Материалы и логистика не меняются.'
   },
   {
     id: 'T06',

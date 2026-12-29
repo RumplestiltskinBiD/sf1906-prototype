@@ -10,6 +10,9 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await expect(page.locator('[data-card=T01] .permanent .effect-wording')).not.toContainText('без рабочего');
   await expect(page.locator('[data-card=T03] .oneOff .finance-stat [data-icon=credit]')).toHaveCount(1);
   await expect(page.locator('[data-card=T03] .permanent .finance-stat')).toContainText('+3');
+  await expect(page.locator('[data-card=T05] .steel-tier')).toHaveCount(6);
+  await expect(page.locator('[data-card=T05] .oneOff .steel-tier').last()).toContainText('+$4');
+  await expect(page.locator('[data-card=T05] .permanent .steel-tier').last()).toContainText('+$3');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await expect(page.locator('[data-route=ferry] .card-top [data-icon=port]')).toHaveCount(3);
   await expect(page.locator('[data-route=rail] .card-top [data-icon=rail]')).toHaveCount(3);
