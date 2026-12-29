@@ -1,7 +1,9 @@
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=51';
+import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal} from './partnership-market-ui.mjs?v=51';
 import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=production50';
 import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=production50';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=production50';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=production50';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=partners51';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=partners51';
 import {mountGoalCards} from './goal-card-view.js?v=production50';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
 import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=production50';
@@ -32,7 +34,7 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=production50';
+} from './game-core.js?v=partners51';
 import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -666,6 +668,7 @@ parsed.developmentSlotsUsed=parsed.players.map(()=>0);
 if(!['0.22','0.23','0.24','0.25','0.28','0.30a','0.43a','0.43b','0.44'].includes(originalVersion)&&parsed.phase==='draft')parsed.phase='declare';
 ensureResearchState(parsed);
 ensureResearchMarket(parsed);
+ensurePartnershipMarket(parsed);
 ensureNewspaper(parsed);
 ensureProjectMarketPreview(parsed);
 return initializeNewsAnnouncement(parsed);
@@ -3143,9 +3146,10 @@ mapFirstShell?.setCity(state.view==='city');
 const oldPanelScroll=mapFirstShell?.scroll.scrollTop;
 if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
 ensureProjectMarketPreview(state);
+ensurePartnershipMarket(state);
 maybeAnnounceNewspaper();
 saveState();
-renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
+renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderPartnerMarket(document,$('#partnerMarket'),state,{onOpen:openPartnerDrawer});renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
 if(mapFirstShell){renderMapFirstActions();mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft,{busy:!!(state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft||mapFirstSite?.chooseProject||mapFirstSite?.plotSlot&&!mapFirstSite?.source)});}
 if(state.phase==='bids'&&!botUI?.controlsDecision(state)&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
 catastropheFinaleUI.sync(finale);
@@ -3604,6 +3608,14 @@ el.innerHTML='<div class="supply-label"><strong>ГОРОДСКИЕ ПОСТАВ�
  ?'<button type="button" class="secondary-btn research-forecast-shortcut" id="openResearchForecast">R05 · Прогноз и поступления</button>':'');
 $('#openResearchForecast')?.addEventListener('click',()=>openResearchDrawer(null,{focusLogistics:true}));
 }
+function openPartnerDrawer(route=null,cardId=null){
+ if(deliveryDraft)return;
+ ensurePartnershipMarket(state);
+ renderPartnerMarket(document,$('#partnerContent'),state,{focusedRoute:route,details:true});
+ $('#partnerTitle').textContent=route?PARTNER_ROUTES[route].terminal:'Партнёры';
+ openDrawer('partnerDrawer');
+ requestAnimationFrame(()=>{if(cardId)$('#partnerContent [data-partner-card="'+CSS.escape(cardId)+'"]')?.scrollIntoView({block:'start'});else $('#partnerDrawer .close-btn')?.focus();});
+}
 function renderSupplyNodes(){
 const layer=$('#supplyNodeLayer');if(!layer)return;const supply=state.logisticsSupply||{},pid=currentDeveloper(state),selecting=deliveryDraft?.step==='source'&&deliveryDraft.playerId===pid;
 const closedPort=f03CurrentPortIncident(state)?.portId;
@@ -3625,11 +3637,13 @@ if(E614_MODE){
  const extra=MAP_FIRST_MODE&&deliveryDraft?.step==='route'?deliveryPickupSources():[];
  layer.replaceChildren(...LOGISTICS_NODES.map(n=>{
   const preview=projectedSourceStock(supply[n.id]||[],{kind:'node',id:n.id},deliveryDraft);
-  const node=render(document,n,{stock:preview.stock,selecting:selecting&&preview.stock.length>0||extra.some(x=>x.kind==='node'&&x.id===n.id),closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)});
-  if(preview.count){node.dataset.pendingPickup=String(preview.count);node.querySelector('title').textContent+=' · в черновике взято '+preview.count;}
+  const options={stock:preview.stock,selecting:selecting&&preview.stock.length>0||extra.some(x=>x.kind==='node'&&x.id===n.id),closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)};
+  const node=n.id==='southernpacific'?renderRailTerminal(document,n,{...options,onOpen:openPartnerDrawer}):render(document,n,options);
+  const source=n.id==='southernpacific'?node.querySelector('[data-delivery-node]'):node;
+  if(preview.count){source.dataset.pendingPickup=String(preview.count);source.querySelector('title').textContent+=' · в черновике взято '+preview.count;}
   return node;
  }),
- ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>render(document,n,{supplier:true,selecting:selecting||extra.some(x=>x.kind==='supplier'&&x.id===n.id),price:purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource),resourceClass:materialClass(n.resource)})));
+ ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>render(document,n,{supplier:true,selecting:selecting||extra.some(x=>x.kind==='supplier'&&x.id===n.id),price:purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource),resourceClass:materialClass(n.resource)})),renderFerryTerminal(document,openPartnerDrawer));
 }else layer.innerHTML=nodes+suppliers;
 $$('[data-delivery-node]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'node',id:g.dataset.deliveryNode});else if(MAP_FIRST_MODE)mapFirstSourceClick({kind:'node',id:g.dataset.deliveryNode});});
 $$('[data-delivery-supplier]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'supplier',id:g.dataset.deliverySupplier});else if(MAP_FIRST_MODE)mapFirstSourceClick({kind:'supplier',id:g.dataset.deliverySupplier});});
@@ -5417,7 +5431,7 @@ if(callNode){
 }
 document.addEventListener('keydown',event=>{
   if($('#rulesDialog').open)return;
-  if(event.key==='Escape'&&$('#researchDrawer')?.classList.contains('open'))closeDrawers();
+  if(event.key==='Escape'&&($('#researchDrawer')?.classList.contains('open')||$('#partnerDrawer')?.classList.contains('open')))closeDrawers();
    else if(event.key==='Escape'&&newsSheetOpen)closeNewspaper();
   else if(event.key==='Escape'&&newsEmergencyMode){newsEmergencyMode=false;render();}
 });

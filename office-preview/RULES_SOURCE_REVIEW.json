@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 50 · 2026-12-29 · last full production after 1905 goal report; fresh 2/4 bread before catastrophe, no extra income, neutral supplies or warehouse fill.",
+  "reviewed": "OFFICE 50 partners1 · 2026-12-29 · market and terminal visual preview only; no partnership acquisition or effects. Existing rules unchanged.",
   "sources": {
-    "game-core.js": "9dc5cee54b3324450ea85401ab6764b7ed36f32e708338f17e07e5e7c6ec201a",
+    "game-core.js": "48e045edcf2c095ad62f27ab0b34a1e30d65b693cd030113175852edae2ac665",
     "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
     "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -18,6 +18,8 @@
     "catastrophe-finale.mjs": "75adefd24649923d25635520593bd239cb9e7a11577ccb3b91e1885e5e88b9ba",
     "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
-    "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47"
+    "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47",
+    "partnership-market.mjs": "c5048fd6e1cd8e5c2a1852179719aa9ad3763e4e25e4542987b99103e604a742",
+    "partnership-cards.js": "ff9df5dfce29bc12a000a7532cc1f125c83c921fb33eadeb05a787f71d717ed1"
   }
 }

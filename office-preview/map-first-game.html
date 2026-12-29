@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./goal-card.css?v=goals17" />
 <link rel="stylesheet" href="./rules-guide.css?v=production50" />
 <link rel="stylesheet" href="./catastrophe-finale.css?v=production50">
+<link rel="stylesheet" href="./partnership-market.css?v=51">
 </head>
 <body>
 <div class="app-shell">
@@ -76,6 +77,7 @@
 
         <section class="starter-draft" id="starterDraft" aria-label="Стартовый драфт"></section>
         <section class="city-goal-market" id="cityGoalMarket" aria-label="Городские цели City Hall"></section>
+        <section class="partnership-market" id="partnerMarket" aria-label="Партнёры"></section>
         <div class="market-track-head">
           <span>Открытый рынок · обновление после торгов</span>
           <div class="track-arrow">НОВЫЕ&nbsp;&nbsp;→&nbsp;&nbsp;→&nbsp;&nbsp;→&nbsp;&nbsp;ПОСЛЕДНИЙ ШАНС</div>
@@ -177,6 +179,10 @@
   <div class="drawer-head"><button type="button" class="office-tablet-back" id="researchOfficeBack" hidden>‹ Офис</button><div><div class="eyebrow">НАУЧНЫЕ ПРОГРАММЫ · 1900–1905</div><h3 id="researchTitle">Исследования R01–R09</h3></div><button type="button" class="close-btn" data-close-drawer aria-label="Закрыть исследования">×</button></div>
   <div class="drawer-body" id="researchContent" aria-live="polite"></div>
 </aside>
+<aside class="drawer" id="partnerDrawer" role="dialog" aria-modal="true" aria-labelledby="partnerTitle">
+  <div class="drawer-head"><div><div class="eyebrow">ПРЕДЛОЖЕНИЯ · ПАРТНЁРЫ</div><h3 id="partnerTitle">Партнёры</h3></div><button type="button" class="close-btn" data-close-drawer aria-label="Закрыть партнёров">×</button></div>
+  <div class="drawer-body" id="partnerContent"></div>
+</aside>
 <aside class="drawer" id="logDrawer" aria-label="Журнал партии">
   <div class="drawer-head"><div><div class="eyebrow">ЖУРНАЛ ПАРТИИ</div><h3>Журнал партии</h3></div><button class="close-btn" data-close-drawer>×</button></div>
   <div class="drawer-body"><div class="game-log" id="gameLog"></div><button class="secondary-btn full" id="copyLogBtn">Копировать весь лог</button></div>
@@ -242,6 +248,6 @@
 <div class="v051-decision-backdrop reinforcement-backdrop" id="reinforcementBackdrop" hidden></div>
 <section class="v051-decision-sheet reinforcement-sheet" id="reinforcementSheet" role="dialog" aria-modal="true" aria-label="R02 — выбор укрепления здания" hidden></section>
 <div class="toast" id="toast"></div>
-<script type="module" src="./map-first-game-app.js?v=office-preview50-tile2"></script>
+<script type="module" src="./map-first-game-app.js?v=office-preview51-partners1"></script>
 </body>
 </html>

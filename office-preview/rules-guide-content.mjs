@@ -1,7 +1,7 @@
 // Player-facing rules for the executable E6.14 Office prototype.
 // Read-only. Constants and card descriptions come from the same registries as the game.
 // Rule text that explains sequencing is reviewed against the engine in rules-guide.test.mjs.
-import * as G from './game-core.js?v=production50';
+import * as G from './game-core.js?v=partners51';
 import {RESEARCH_CARDS} from './research-cards.js?v=botcrime43';
 import {NEWS_CARDS,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=botcrime43';
@@ -21,6 +21,7 @@ export const GUIDE_SECTIONS=[
   row('influence','Влияние','Более высокое влияние даёт более ранний ход и преимущество при равных ставках. На один шаг переходите к следующей свободной отметке, пропуская занятые; порядок активаций фиксируется на весь текущий год.'),
  ],examples:[example('Последовательность года','Влияние, полученное в ходе развития, меняет порядок следующего года, а не текущую очередь.',[step('newspaper','Газета'),step('goal','Мэрия'),step('worker','Развитие','×'+G.WORKERS_PER_PLAYER),step('income','Итоги года')])]},
  {id:'hall',icon:'project',title:'Мэрия и проекты',description:'Цели, аукцион, закрытые ставки, обновление рынка',rows:[
+  row('partnership','Предложения партнёров (макет)','В начале каждого года в мэрии видно до двух морских и двух железнодорожных предложений. На карте отмечены Ferry Building (Financial District) и Third & Townsend (SoMa). Сейчас это просмотр: договоры, действия представителей и эффекты ещё отключены.','План теста: один постоянный договор в офисе; разовые сделки с другими партнёрами доступны независимо от него. Один представитель на терминал в год.'),
   row('goal','Взять цель и заявить проект','По очереди влияния каждый вправе принять одну открытую городскую цель за год, затем заявить один проект или пасовать. Цель не требует покупки проекта.'),
   row('bid','Тендер','Один претендент покупает проект по открытой цене. Если претендентов несколько — все делают закрытые ставки не ниже стартовой цены и не выше своего капитала. Побеждает высшая ставка; при равенстве — большее влияние, затем более ранняя заявка. Платит только победитель.'),
   row('project','Открытый ряд','До пяти проектов. После мэрии старые непроданные (последний шанс) уходят; до двух свежих сохраняются со скидкой $1 (не ниже $1). Свободные места заполняются новыми. Это рынок для офиса и следующего года.'),

@@ -1,3 +1,4 @@
+import {ensurePartnershipMarket} from './partnership-market.mjs?v=51';
 import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=botcrime43';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
@@ -1848,6 +1849,7 @@ export function createInitialState({rng=Math.random,boundedDistrictRisks=false,p
   if(newsCurrentIds[0]==='C03')state.newsC03Offer=createC03Offer(state);
   // The yearly research row is dealt only after the original setup RNG.
   ensureResearchMarket(state,{rng});
+  ensurePartnershipMarket(state);
   logEvent(state,'Исследования: открыто на год '+researchOpenIds(state).length+'.','accent');
   return state;
 }
@@ -3984,6 +3986,7 @@ function finishYearTransition(state,{rng=Math.random}={}){
     state.market=[...incoming,...Array(Math.max(0,5-incoming.length-survivors.length)).fill(null),...survivors];
   }
   state.round++;
+  ensurePartnershipMarket(state);
   const researchOpened=refreshResearchMarket(state);
   logEvent(state,'Исследования: открыто на новый год '+researchOpened.length+'.','accent');
   // H01 persists alongside subsequent newspaper editions. Its infection
