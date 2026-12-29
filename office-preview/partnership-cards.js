@@ -29,7 +29,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     },
     permanent: {
       requirementText: 'Минимум 1 завершённое промышленное здание.',
-      text: 'Один раз в год без рабочего: заполните до 3 свободных мест Lumber в общих портах и железнодорожных узлах. Получите $1; поверните карту.',
+      text: 'Раз в год без рабочего: заполните до 3 свободных мест Lumber в общих портах и железнодорожных узлах. Получите $1; поверните карту.',
       effect: {
         type: 'annual-public-node-lumber-supply',
         resource: 'Lumber',
@@ -138,7 +138,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
       }
     },
     permanent: {
-      text: 'Не чаще одного раза в год доставьте 1 Lumber в район с минимум 3 завершёнными зданиями. Получите $2 за здание и установите маркер электросети.',
+      text: 'Раз в год доставьте 1 Lumber в район с минимум 3 завершёнными зданиями. Получите $2 за здание и установите маркер электросети.',
       effect: {
         type: 'annual-electrify-new-district',
         moneyPerCompletedBuilding: 2,
