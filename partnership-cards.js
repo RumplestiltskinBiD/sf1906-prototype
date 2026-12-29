@@ -187,7 +187,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     id: 'T06',
     route: 'rail',
     name: 'Wells Fargo — экспресс-перевозки',
-    status: 'approved-concept-carrier-numbers-provisional',
+    status: 'approved-for-test',
     type: 'transport-trip-and-partnership',
     oneOff: {
       text: 'Одна перевозка вместимостью 5 вместо стандартной; остальные правила и стоимость маршрута сохраняются.',
@@ -211,7 +211,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
         bypassesConstructionStaging: false
       }
     },
-    implementationOpenQuestion: 'Параметры должны быть сверены после перехода с разнотипных перевозчиков на одного универсального. Это не действующий в main тип перевозчика.'
+    implementationOpenQuestion: 'Параметры согласованы для первого теста на универсальном перевозчике (3 места, $1). Проверить фактическую ценность увеличенной одновременной вместимости; не менять обычные правила маршрута и строительства. Пока не внедрено в игру.'
   }
 ]);
 
