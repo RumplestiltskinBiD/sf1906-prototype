@@ -753,13 +753,14 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  }
  return act(p,'endActivation',p);
 }
-export function initialBotGame(rng=Math.random){return G.createInitialState({rng,boundedDistrictRisks:true,physicalLayout:E614_LAYOUT_ID})}
+export function initialBotGame(rng=Math.random,{playerCount=3}={}){return G.createInitialState({rng,boundedDistrictRisks:true,physicalLayout:E614_LAYOUT_ID,playerCount})}
 // Simple, repeatable RNG solely for experiments.
 export function seeded(seed){let n=seed>>>0;return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)}
-export function simulate(seed,{maxSteps=1000,capital=null,incomeAdjustment=0,styles={},catastropheAware=false,catastropheProfile='current'}={}){
- const rng=seeded(seed),state=initialBotGame(rng),actions={};let steps=0;
+export function simulate(seed,{maxSteps=1000,capital=null,incomeAdjustment=0,styles={},catastropheAware=false,catastropheProfile='current',playerCount=3,observe=null}={}){
+ const rng=seeded(seed),state=initialBotGame(rng,{playerCount}),controlled=state.players.map(p=>p.id),actions={};let steps=0;
  for(const player of state.players){if(capital!==null)player.capital=capital;player.debugIncomeAdjustment=incomeAdjustment;}
- while(!state.finished&&steps<maxSteps){const r=stepBot(state,{controlled:[0,1,2],advanceShared:true,rng,styles,catastropheAware,catastropheProfile});steps++;actions[r.method??r.reason??'unknown']=(actions[r.method??r.reason??'unknown']??0)+1;
+ observe?.(state,0,null);
+ while(!state.finished&&steps<maxSteps){const r=stepBot(state,{controlled,advanceShared:true,rng,styles,catastropheAware,catastropheProfile});steps++;actions[r.method??r.reason??'unknown']=(actions[r.method??r.reason??'unknown']??0)+1;observe?.(state,steps,r);
   // Several engine calls legitimately signal a mandatory decision while advancing state.
   if(!r.ok&&!['pending-press-campaign','upkeep-choice','crime-choice'].includes(r.reason))return {ok:false,seed,steps,result:r,state,actions};
  }

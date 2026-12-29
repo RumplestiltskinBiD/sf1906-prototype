@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 51 economy205 · 2026-12-29 · new games $20 start, base $5; legacy saves keep base $3 and their own adjustment; other income components unchanged.",
+  "reviewed": "OFFICE 51 economy205 · headless-only 2–5 seat adapter ported from previous multiplayer lab; browser release unchanged and ordinary effects unchanged.",
   "sources": {
-    "game-core.js": "62619232691695646cea3d13fe5228bd7bf8593fd45a4bee1f15de63d38a4127",
+    "game-core.js": "4d1e6b0164d37314826a43ed52849d301e46d2e326d65f7bc555edc019dbb8df",
     "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
     "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
