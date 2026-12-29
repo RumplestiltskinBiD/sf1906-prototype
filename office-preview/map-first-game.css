@@ -582,3 +582,36 @@ body.map-first-city .map-first-building-actions button{
   height:auto!important;line-height:1.2!important;white-space:normal!important;
   overflow-wrap:anywhere;text-align:center;
 }
+
+/* tile2: the owner and occupied action are explicitly labeled, not encoded
+   by the physical rotation/worker covering the formula on the enlarged face. */
+body.map-first-city .game-tile-inspector-meta{
+  display:grid;gap:4px;min-width:0;margin:0 0 4px;
+  font-size:12px;line-height:1.25;color:#453f38;
+}
+body.map-first-city .game-tile-owner,
+body.map-first-city .game-tile-action-status{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0;
+}
+body.map-first-city .game-tile-owner>.player-dot,
+body.map-first-city .game-tile-action-occupant>.player-dot{
+  flex:none;width:10px;height:10px;display:inline-block;margin:0;
+}
+body.map-first-city .game-tile-owner>span:last-child{margin-left:auto;color:#675d50;font-size:11px;overflow-wrap:anywhere}
+body.map-first-city .game-tile-action-status{
+  background:#e9dfca;border-radius:6px;padding:4px 6px;align-items:center;
+}
+body.map-first-city .game-tile-action-status>b{flex:1 1 125px;min-width:0;overflow-wrap:anywhere}
+body.map-first-city .game-tile-action-occupant{
+  display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;padding:2px 5px;
+  border:1px solid #aa967a;border-radius:4px;background:#fff9ed;font-size:11px;line-height:1.25;
+}
+body.map-first-city .game-tile-action-occupant.free{color:#35623f}
+@supports(width:1cqh){
+  body.map-first-city .map-first-building-preview .game-tile-inspector>svg{
+    width:min(100%,290px,max(145px,calc(100cqh - 50px)));
+  }
+  body.map-first-city .map-first-building-preview .game-tile-inspector-has-action>svg{
+    width:min(100%,290px,max(145px,calc(100cqh - 86px)));
+  }
+}

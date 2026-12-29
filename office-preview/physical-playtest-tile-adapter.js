@@ -59,19 +59,26 @@ export function gameTileView(state,construction){
   project,facts:liveTileFacts(state,c,project)});
 }
 export const NOMINAL_TILE_MM=50;
-export function renderGameTile(doc,view,{diameter=DIGITAL_TILE_DIAMETER,namespace='playtest-map',clip=false}={}){
+export function renderGameTile(doc,view,{diameter=DIGITAL_TILE_DIAMETER,namespace='playtest-map',clip=false,inspection=false}={}){
  // Always render the approved physical design at its nominal dimensions;
  // a single uniform transform fits the smaller screen-only footprint.
  const center={x:NOMINAL_TILE_MM/2,y:NOMINAL_TILE_MM/2};
  const geometry={center,hole:shapeVertices('hex',NOMINAL_TILE_MM,center)};
- const g=renderPhysicalTile(doc,{view,geometry,shape:'hex',sizeMm:NOMINAL_TILE_MM,
-   unitsPerMm:1,cut:'corner',cutMm:8,clearanceMm:.5,namespace,reviewed:true});
+ // An enlarged digital inspector is read from one side, regardless of
+ // the owner's physical seating orientation. Rotate the guide back with
+ // the tile, preserving the actual owner mark in its notch. Show the
+ // printed action formula without an overlaid worker; the UI reports the
+ // real occupant separately. Never mutate the immutable live view.
+ const renderView=inspection?{...view,live:{...view.live,occupantId:null}}:view;
+ const g=renderPhysicalTile(doc,{view:renderView,geometry,shape:'hex',sizeMm:NOMINAL_TILE_MM,
+   unitsPerMm:1,rotation:inspection?-view.owner*60:0,cut:'corner',cutMm:8,clearanceMm:.5,namespace,reviewed:true});
  const outer=doc.createElementNS('http://www.w3.org/2000/svg','g');
  outer.setAttribute('class','game-tile-face');
  outer.setAttribute('data-game-tile-layout',tileLayoutKind(view.projectId));
  outer.setAttribute('data-game-tile-side',view.side);
  outer.setAttribute('data-game-tile-owner',String(view.owner));
  outer.setAttribute('data-game-tile-project',view.projectId);
+ if(inspection)outer.setAttribute('data-game-tile-orientation','reader');
  outer.setAttribute('transform','scale('+(diameter/NOMINAL_TILE_MM)+') translate(-25 -25)');
  // At board scale, clip the entire visual surface to its exact hex
  // footprint. Browser getBBox of nested rotated groups is conservative
