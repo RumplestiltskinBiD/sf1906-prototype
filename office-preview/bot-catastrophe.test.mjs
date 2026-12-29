@@ -34,7 +34,7 @@ test('reinforcement actually selected by bot when it prevents collapse, never fo
  assert.equal(s.districts.financial.earthquakeRisk,3);
 });
 test('optional preparation runs all six years within real rules, off switch yields deterministic baseline',()=>{
- const a=simulate(1,{capital:20,incomeAdjustment:2}),b=simulate(1,{capital:20,incomeAdjustment:2,catastropheAware:false}),c=simulate(1,{capital:20,incomeAdjustment:2,catastropheAware:true});
+ const a=simulate(1,{}),b=simulate(1,{catastropheAware:false}),c=simulate(1,{catastropheAware:true});
  assert.ok(a.ok&&b.ok&&c.ok);assert.deepEqual(a.state,b.state);
  // OFFICE 14: the approved new card changes the initial shuffled deck.
  // Seed 1 now has zero losses even without preparation, so strict improvement
@@ -45,7 +45,7 @@ test('optional preparation runs all six years within real rules, off switch yiel
  assert.ok(c.state.constructions.filter(x=>x.status==='complete').length>=10);
  let ordinary=catastropheForecast(a.state).lost,prepared=catastropheForecast(c.state).lost;
  for(const seed of [2,3]){
-  const normal=simulate(seed,{capital:20,incomeAdjustment:2}),cautious=simulate(seed,{capital:20,incomeAdjustment:2,catastropheAware:true});
+  const normal=simulate(seed,{}),cautious=simulate(seed,{catastropheAware:true});
   assert.ok(normal.ok&&cautious.ok);ordinary+=catastropheForecast(normal.state).lost;prepared+=catastropheForecast(cautious.state).lost;
  }
  assert.ok(prepared<ordinary,'preparation should reduce aggregate losses across the deterministic sample');

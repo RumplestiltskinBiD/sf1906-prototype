@@ -2,11 +2,11 @@ import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v
 import {partnershipCardById} from './partnership-cards.js?v=routes10';
 import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
 import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=52';
-import {claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets,isPartnerDrop,partnerDropDistrict,currentPartnerCompletion,choosePartnerCompletion} from './game-core.js?v=partners52';
+import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets,isPartnerDrop,partnerDropDistrict,currentPartnerCompletion,choosePartnerCompletion} from './game-core.js?v=economy205';
 import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=production50';
 import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=production50';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=partners52';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=partners52';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=economy205';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=economy205';
 import {mountGoalCards} from './goal-card-view.js?v=production50';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
 import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=partners52';
@@ -15,7 +15,7 @@ import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.m
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
 import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=production50';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=partners52';
-import {setupBotUI} from './bot-ui.mjs?v=partners52';
+import {setupBotUI} from './bot-ui.mjs?v=economy205';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
@@ -37,7 +37,7 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=partners52';
+} from './game-core.js?v=economy205';
 import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -212,6 +212,7 @@ return freshGameState();
 function migrateState(parsed){
 const originalVersion=parsed.version;
 parsed.version='0.44';
+parsed.baseRoundIncome=baseRoundIncome(parsed);
  if(parsed.pendingWorkerAction?.type==='raiseCapital')parsed.pendingWorkerAction=null;
 parsed.crimeAssessedRound=Number.isInteger(parsed.crimeAssessedRound)&&parsed.crimeAssessedRound>=0&&parsed.crimeAssessedRound<=parsed.round?parsed.crimeAssessedRound:0;
 parsed.finalPrisonPenaltyApplied=!!parsed.finalPrisonPenaltyApplied;

@@ -1,7 +1,7 @@
 // Player-facing rules for the executable E6.14 Office prototype.
 // Read-only. Constants and card descriptions come from the same registries as the game.
 // Rule text that explains sequencing is reviewed against the engine in rules-guide.test.mjs.
-import * as G from './game-core.js?v=partners52';
+import * as G from './game-core.js?v=economy205';
 import {RESEARCH_CARDS} from './research-cards.js?v=botcrime43';
 import {NEWS_CARDS,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS} from './office-state.mjs?v=botcrime43';
@@ -16,7 +16,7 @@ export const GUIDE_VERSION='OFFICE 51';
 export const GUIDE_SECTIONS=[
  {id:'start',icon:'year',title:'Начало и игровой год',description:'Цель игры, подготовка, порядок фаз',rows:[
   row('vp','Цель игры','Наберите больше победных очков (VP). После шести лет развития проходит катастрофа 1906 года. Побеждает компания с наибольшим итогом VP.'),
-  row('project','Подготовка', 'Каждый игрок начинает с '+G.WORKERS_PER_PLAYER+' представителями в Civic Center. Из '+G.STARTER_DRAFT_SIZE+' случайных проектов оставьте '+G.STARTER_KEEP+' бесплатно; остальные сбрасываются. Рынок сразу виден; офис можно изучать уже при драфте.','Лимит неначатых проектов на руках — '+G.HAND_LIMIT+'. Начальные деньги и ежегодные тестовые поправки можно изменить в настройках; базовый доход '+dollars(G.BASE_ROUND_INCOME)+'.'),
+  row('project','Подготовка', 'Каждый игрок начинает с '+G.WORKERS_PER_PLAYER+' представителями в Civic Center. Из '+G.STARTER_DRAFT_SIZE+' случайных проектов оставьте '+G.STARTER_KEEP+' бесплатно; остальные сбрасываются. Рынок сразу виден; офис можно изучать уже при драфте. Стартовый капитал '+dollars(G.START_CAPITAL)+'.','Лимит неначатых проектов на руках — '+G.HAND_LIMIT+'. Базовый доход новых партий '+dollars(G.BASE_ROUND_INCOME)+' за обычный год. Настройки теста позволяют изменить капитал и добавить поправку. Старые сохранения сохраняют прежнюю базу.'),
   row('year','Один год',years+', '+G.MAX_ROUNDS+' раундов. В начале года: новые поставки, исследования, газетное событие, отчёт по готовым целям и определение порядка игроков. Затем мэрия, развитие города и итоги года. В 1900 году вместо отчёта — стартовый драфт.'),
   row('influence','Влияние','Более высокое влияние даёт более ранний ход и преимущество при равных ставках. На один шаг переходите к следующей свободной отметке, пропуская занятые; порядок активаций фиксируется на весь текущий год.'),
  ],examples:[example('Последовательность года','Влияние, полученное в ходе развития, меняет порядок следующего года, а не текущую очередь.',[step('newspaper','Газета'),step('goal','Мэрия'),step('worker','Развитие','×'+G.WORKERS_PER_PLAYER),step('income','Итоги года')])]},

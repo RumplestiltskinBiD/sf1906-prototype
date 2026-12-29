@@ -1,10 +1,10 @@
 {
   "version": "OFFICE 51",
   "basePublicationCommit": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
-  "entry": "map-first-game.html?office=51&ui=partners2",
+  "entry": "map-first-game.html?office=51&ui=economy205",
   "storageKey": "sf1906_office_preview_v1",
   "botConfigKey": "sf1906_office_preview_config_v1",
   "scope": "Experimental office-preview only. Existing bot-preview, playtest, and main unchanged.",
   "labNavigation": 1,
-  "uiRevision": "partners2-contracts"
+  "uiRevision": "partners2-economy205"
 }

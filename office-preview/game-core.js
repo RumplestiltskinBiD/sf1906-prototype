@@ -46,7 +46,12 @@ export const BEER_CARRIER_PAYMENT = 3;
 export const PINK_CARRIER_PAYMENT = BEER_CARRIER_PAYMENT;
 export const CONTRABAND_STOCK_CAPACITY = 2;
 export const CONTRABAND_CARRIER_PAYMENT = 6;
-export const BASE_ROUND_INCOME = 3;
+export const START_CAPITAL = 20;
+export const BASE_ROUND_INCOME = 5;
+const LEGACY_BASE_ROUND_INCOME = 3;
+// An existing game keeps the economy with which it started. In older saves
+// the $3 base was implicit and +2 was sometimes a separate test adjustment.
+export function baseRoundIncome(state){return Number.isSafeInteger(state?.baseRoundIncome)&&state.baseRoundIncome>=0?state.baseRoundIncome:LEGACY_BASE_ROUND_INCOME;}
 export const CONSTRUCTION_UPKEEP_COST = 1;
 export const INFLUENCE_START_POSITIONS = Object.freeze([2,3,4]);
 export const ADVERTISING_CAMPAIGN_COST = 2;
@@ -1755,7 +1760,7 @@ export function createInitialState({rng=Math.random,boundedDistrictRisks=false,p
   const newsDeck=shuffle(NEWS_CARDS.map(c=>c.id),rng);
   const newsCurrentIds=[newsDeck.shift()];
   const influencePositions=shuffle(INFLUENCE_START_POSITIONS,rng);
-  const players=PLAYER_NAMES.map((name,id)=>({id,name,key:PLAYER_KEYS[id],capital:14,influence:influencePositions[id],prestige:0,suspicion:0,caseSettledRound:null,workers:createWorkers(id),workersLeft:WORKERS_PER_PLAYER,portfolio:[],loans:[],bureauContracts:0,goals:[],goalTakenRound:null,fireIncomePenalty:0,breadIncomePenalty:0,advertisingIncomeBonus:0}));
+  const players=PLAYER_NAMES.map((name,id)=>({id,name,key:PLAYER_KEYS[id],capital:START_CAPITAL,influence:influencePositions[id],prestige:0,suspicion:0,caseSettledRound:null,workers:createWorkers(id),workersLeft:WORKERS_PER_PLAYER,portfolio:[],loans:[],bureauContracts:0,goals:[],goalTakenRound:null,fireIncomePenalty:0,breadIncomePenalty:0,advertisingIncomeBonus:0}));
   const yearTurnOrder=players.map(p=>p.id).sort((a,b)=>players[b].influence-players[a].influence);
   const goalSetup=createCityGoalPool({rng});
   const initialF02Incident=newsCurrentIds[0]==='F02'?createF02Incident(1,rng):null;
@@ -1764,6 +1769,7 @@ export function createInitialState({rng=Math.random,boundedDistrictRisks=false,p
   const initialC01Incident=newsCurrentIds[0]==='C01'?createC01Incident(1,rng):null;
   const state={
     version:'0.44',
+    baseRoundIncome:BASE_ROUND_INCOME,
     industrialExpansionV1:true,
     housingSchoolExpansionV1:true,
     monoTradeExpansionV1:true,
@@ -3622,7 +3628,7 @@ export function debugIncomeAdjustment(state,playerId){
   return Number.isSafeInteger(n)?n:0;
 }
 export function grossRoundIncome(state,playerId){
-  return BASE_ROUND_INCOME+buildingIncome(state,playerId)+advertisingIncomeBonus(state,playerId)+debugIncomeAdjustment(state,playerId)+partnerIncomeBonus(state,playerId);
+  return baseRoundIncome(state)+buildingIncome(state,playerId)+advertisingIncomeBonus(state,playerId)+debugIncomeAdjustment(state,playerId)+partnerIncomeBonus(state,playerId);
 }
 
 export function roundIncome(state,playerId){
@@ -4245,7 +4251,7 @@ export function cleanupMarket(state,{rng=Math.random}={}){
     const partnerText=(partnerIncomeBonus(state,p.id)?' + $'+partnerIncomeBonus(state,p.id)+' партнёр':'')+(partnerIncomePenalty(state,p.id)?' − '+partnerIncomePenalty(state,p.id)+' партнёрский кредит':'');
     const adjustment=debugIncomeAdjustment(state,p.id);
     const adjustmentText=adjustment?(adjustment>0?' + $':' − $')+Math.abs(adjustment)+' тестовая поправка':'';
-    logEvent(state,p.name+' получает доход $'+amount+' ($'+BASE_ROUND_INCOME+' базовый + $'+buildingIncome(state,p.id)+' здания'+adText+partnerText+adjustmentText+interestText+fireText+breadText+').','good');
+    logEvent(state,p.name+' получает доход $'+amount+' ($'+baseRoundIncome(state)+' базовый + $'+buildingIncome(state,p.id)+' здания'+adText+partnerText+adjustmentText+interestText+fireText+breadText+').','good');
   });
 
   state.yearTransition={stage:'upkeep',fromRound:state.round,cursor:0,playerId:null,due:0,playerOrder:turnOrder(state)};

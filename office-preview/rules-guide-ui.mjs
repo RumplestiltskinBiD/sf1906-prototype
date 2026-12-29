@@ -1,5 +1,5 @@
-import {GUIDE_VERSION,GUIDE_SECTIONS,GUIDE_CATALOGS,newspaperEffectShort,officeNeedLabel} from './rules-guide-content.mjs?v=partners52';
-import {projectById,RESOURCE_PRICES,STANDARD_PROJECT_FEE,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js?v=partners52';
+import {GUIDE_VERSION,GUIDE_SECTIONS,GUIDE_CATALOGS,newspaperEffectShort,officeNeedLabel} from './rules-guide-content.mjs?v=economy205';
+import {projectById,RESOURCE_PRICES,STANDARD_PROJECT_FEE,LAND_VALUE_COMPLETION_CHANGE} from './game-core.js?v=economy205';
 import {TILE_ICONS,TILE_ICON_GROUPS,renderTileIcon,materialIconId,categoryIconId,RESOURCE_COLORS} from './physical-tile-icons.js?v=production50';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 import {renderGoalCard} from './goal-card-view.js?v=production50';
