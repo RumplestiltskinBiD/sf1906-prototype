@@ -1,5 +1,5 @@
 // Display-only: no engine imports or effects. Card texts are read from the draft registry.
-import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes7';
+import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes8';
 import {renderTileIcon} from './physical-tile-icons.js?v=dist37';
 export const ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',icon:'port'}),
@@ -23,7 +23,7 @@ function financeVisual(d,rule){
 function constructionVisual(d,rule){
  if(!Array.isArray(rule.effect.rewardsBySteel))return null;
  const container=el(d,'div','steel-contract');
- container.append(el(d,'p','steel-caption',rule.effect.frequency==='once-per-game-year'?'Раз в год за 1 своё новое готовое здание:':'За 1 своё новое готовое здание:'));
+ container.append(el(d,'p','steel-caption',rule.text));
  const table=el(d,'div','steel-rewards');
  for(const tier of rule.effect.rewardsBySteel){
   const row=el(d,'div','steel-tier'),steel=el(d,'span','steel-count');

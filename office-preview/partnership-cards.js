@@ -157,7 +157,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     status: 'approved-for-test',
     type: 'construction-contract-trip-and-partnership',
     oneOff: {
-      text: 'После завершения 1 выбранного своего нового здания со сталью получите награду по рецепту.',
+      text: 'Завершите своё здание со сталью и получите:',
       effect: {
         type: 'pending-construction-completion-reward',
         eligibleProjectMinSteel: 1,
@@ -170,7 +170,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     },
     permanent: {
       requirementText: '1 своё завершённое здание со сталью.',
-      text: 'Раз в год за 1 выбранное своё новое завершённое здание со сталью получите награду по рецепту.',
+      text: 'Раз в год завершите своё здание со сталью и получите:',
       effect: {
         type: 'annual-construction-completion-reward',
         eligibleProjectMinSteel: 1,
