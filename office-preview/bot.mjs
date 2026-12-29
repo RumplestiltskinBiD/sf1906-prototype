@@ -610,7 +610,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  const bakery=G.currentBakeryReward(s);if(bakery)return act(bakery.playerId,'resolveBakeryReward',bakery.id,bakeryChoice(s,bakery.playerId));
  let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return act(x.playerId,'chooseF04Notice',x.playerId,chooseF04Target(s,x.playerId,x.candidateIds));
  x=G.currentReinforcementChoice(s);if(x){const c=s.constructions.find(c=>c.id===(x.id??x.constructionId));return act(c?.playerId,'resolveReinforcementChoice',c?.id,!!(prepared(c?.playerId)&&shouldReinforce(s,c.playerId,c,catastropheProfile)))}
- x=G.currentBreadProductionChoice(s);if(x)return act(x.playerId,'chooseBreadProduction',x.id,2);
+ x=G.currentBreadProductionChoice(s);if(x)return act(x.playerId,'chooseBreadProduction',x.id,s.finalProductionPrepared?4:2);
  x=G.currentSailorRecruitment(s);if(x)return act(x.playerId,'resolveSailorRecruitment',x.id,'lawful');
  x=G.currentWorkforceLink(s);if(x)return act(x.playerId,'resolveWorkforceLink',x.id,G.availableWorkforceTargets(s,x.playerId,x.districtId,x.id)[0]?.id);
  x=G.currentPressCampaign(s);if(x)return act(x.playerId,'resolvePressCampaign',x.id,pressChoice(s,x.playerId));

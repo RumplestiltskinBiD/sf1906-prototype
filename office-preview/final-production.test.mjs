@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as G from './game-core.js';
+import {initialBotGame,seeded,stepBot} from './bot.mjs';
+import {simulateCatastropheScenario} from './bot-catastrophe.mjs';
+import {recoveryResults} from './catastrophe-core.js';
+import {E614_ORDINALS} from './physical-playtest-e614-state.js';
+for(const count of [3,4,5])test('final refill and mandatory bread for '+count+' players',()=>{
+ const s=initialBotGame(seeded(5),{playerCount:count});
+ Object.assign(s,{phase:'development',view:'city',round:6,developmentPlayer:0,developmentComplete:true,developmentSlotsUsed:Array(count).fill(3),pressCampaignQueuedRound:6,pendingPressCampaigns:[],newsCurrentIds:['E01'],newsLastResolvedRound:6,projectMarketRefreshedRound:6});
+ s.players.forEach(p=>{p.capital=20;p.prestige=10;p.goals=[];p.suspicion=0;p.workers.forEach(w=>{w.used=true;w.jailed=false});});
+ for(const d of Object.values(s.districts)){d.earthquakeRisk=0;d.fireRisk=0;}s.districts.mission.earthquakeRisk=3;
+ const site=(id,projectId,districtId,playerId,slot,extra={})=>({id,projectId,districtId,playerId,plotSlot:E614_ORDINALS[districtId][slot],status:'complete',materialsDelivered:[...G.projectById(projectId).materials],warehouseInventory:[],startedRound:1,completedRound:6,...extra});
+ s.constructions=[site('B','steam_bakery','outerrichmond',count-1,0,{breadProductionRound:6,breadProductionQuantity:2,breadStock:2}),site('F','fishery','mission',0,0,{fishStock:0,contrabandStock:0})];
+ assert.equal(G.cleanupMarket(s).finalProduction,true);assert.equal(s.finished,false);assert.equal(s.constructions[0].breadStock,0);
+ assert.equal(s.constructions[1].fishStock,2);assert.equal(stepBot(s,{controlled:[0]}).waiting,'human');
+ const r=stepBot(s,{controlled:[count-1]});assert.equal(r.method,'chooseBreadProduction');assert.equal(r.quantity,4);assert.equal(s.finished,true);assert.equal(s.players[count-1].breadIncomePenalty,2);
+ const score=recoveryResults(s,simulateCatastropheScenario(s,'B-min'));
+ assert.equal(score.players[count-1].stockVp,4);assert.equal(score.entries.find(x=>x.constructionId==='F').stockVp,0);
+ assert.equal(s.players[count-1].capital,20);
+});
