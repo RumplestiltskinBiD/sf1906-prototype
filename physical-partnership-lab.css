@@ -12,3 +12,4 @@
 .controls label,.controls select,.controls button{min-width:0}
 @media(max-width:600px){.controls select,.controls button{width:100%}}
 .effect-text>.physical-icon{width:5.8cqw;height:5.8cqw;vertical-align:-1.1cqw;margin-right:1.2cqw;display:inline-block}
+.finance-visual{display:flex;flex-direction:column;gap:2cqw;justify-content:center;flex:1}.finance-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5cqw}.finance-stat{display:inline-flex;align-items:center;gap:1.6cqw;font-size:8cqw;line-height:1;font-weight:800}.finance-stat .physical-icon{width:11cqw;height:11cqw}.finance-duration{text-align:center;color:#455755;font-size:4.2cqw}

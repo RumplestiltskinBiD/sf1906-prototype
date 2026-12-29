@@ -89,10 +89,10 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     agreementEndYearExclusive: 1906,
     oneFinancialAgreementPerPlayerPerGame: true,
     oneOff: {
-      text: 'Получите $8 минус $1 за каждый год после 1900. Ваш ежегодный доход −$1 до 1906 года; основная сумма не возвращается.',
+      text: 'Получите $8. Доход −1 до конца партии.',
       effect: {
         type: 'finance-agreement',
-        amountInYear: { base: 8, subtractPerYearAfter1900: 1 },
+        amount: 8,
         annualIncomeDeduction: 1,
         principalRepaymentRequired: false,
         persistsAfterPartnershipReplacement: true
@@ -100,17 +100,16 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     },
     permanent: {
       requirementText: 'Минимум 2 завершённых собственных здания.',
-      text: 'Получите $10 минус $1 за каждый год после 1900. Ваш ежегодный доход −$1 до 1906 года; основная сумма не возвращается.',
+      text: 'Доход +3, пока партнёр в офисе.',
       effect: {
-        type: 'finance-agreement',
-        amountInYear: { base: 10, subtractPerYearAfter1900: 1 },
-        annualIncomeDeduction: 1,
-        principalRepaymentRequired: false,
-        persistsAfterPartnershipReplacement: true
+        type: 'partner-income-bonus',
+        annualIncomeBonus: 3,
+        activeWhilePartner: true,
+        persistsAfterPartnershipReplacement: false
       },
       requirement: { completedOwnedBuildingsAtLeast: 2 }
     },
-    note: 'Пример 1902: разовая $6, партнёрство $8. Удержание $1 на последующих годовых начислениях 1903, 1904, 1905; в 1905 новый договор разрешён.'
+    note: 'Кредит снижает доход до конца партии, даже после смены партнёра; основной долг не возвращается. Инвестор даёт доход только пока находится в офисе. Один финансовый договор на игрока за партию.'
   },
   {
     id: 'T04',
