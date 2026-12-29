@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=service49';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=service49';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=service49';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=service49';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=service49';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=production50';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=production50';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=production50';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=production50';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=production50';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=service49';
-import {RESEARCH_CARDS} from './research-cards.js?v=service49';
+import * as G from './game-core.js?v=production50';
+import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
 const own=(s,p)=>s.constructions.filter(c=>c.playerId===p);
@@ -610,7 +610,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  const bakery=G.currentBakeryReward(s);if(bakery)return act(bakery.playerId,'resolveBakeryReward',bakery.id,bakeryChoice(s,bakery.playerId));
  let x=G.f04NoticePreview(s)?.notices.find(n=>n.status==='choose');if(x)return act(x.playerId,'chooseF04Notice',x.playerId,chooseF04Target(s,x.playerId,x.candidateIds));
  x=G.currentReinforcementChoice(s);if(x){const c=s.constructions.find(c=>c.id===(x.id??x.constructionId));return act(c?.playerId,'resolveReinforcementChoice',c?.id,!!(prepared(c?.playerId)&&shouldReinforce(s,c.playerId,c,catastropheProfile)))}
- x=G.currentBreadProductionChoice(s);if(x)return act(x.playerId,'chooseBreadProduction',x.id,2);
+ x=G.currentBreadProductionChoice(s);if(x)return act(x.playerId,'chooseBreadProduction',x.id,s.finalProductionPrepared?4:2);
  x=G.currentSailorRecruitment(s);if(x)return act(x.playerId,'resolveSailorRecruitment',x.id,'lawful');
  x=G.currentWorkforceLink(s);if(x)return act(x.playerId,'resolveWorkforceLink',x.id,G.availableWorkforceTargets(s,x.playerId,x.districtId,x.id)[0]?.id);
  x=G.currentPressCampaign(s);if(x)return act(x.playerId,'resolvePressCampaign',x.id,pressChoice(s,x.playerId));

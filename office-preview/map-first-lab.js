@@ -1,6 +1,6 @@
 // Isolated UX lab. Uses the experiment's existing map, tile renderer and core.
 // No localStorage/sessionStorage, no changes to the production app or rules.
-import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant,LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,setLandValue,isStandardProject} from './game-core.js?v=service49';
+import {createInitialState,projectById,playerWorkers,activeWorker,selectWorker,workerReachableDistricts,takeBureauContract,takeBankLoan,useAdvertisingAgency,useSocialClub,roundIncome,actionSpaceOccupant,LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,setLandValue,isStandardProject} from './game-core.js?v=production50';
 import {PLOTS,plotByOrdinal,districtPolygon,panelWorkerPosition,DIGITAL_TILE_DIAMETER,PLAYTEST_DISTRICT_POS} from './physical-playtest-e614-map.js';
 import {E614} from './physical-playtest-e614-data.js';
 import {gameTileView,renderGameTile} from './physical-playtest-tile-adapter.js?v=botcrime43';

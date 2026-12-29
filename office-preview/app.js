@@ -19,8 +19,8 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=service49';
-import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=service49';
+} from './game-core.js?v=production50';
+import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {RESEARCH_CARDS} from './research-cards.js?v=botcrime43';
 // Explicit mode, kept separate from the normal game's browser storage.
 const PLAYTEST_PARAMS=new URLSearchParams(location.search);
@@ -437,9 +437,9 @@ if(!parsed.steamBakeryExpansionV1){
 }
 parsed.breadSpoilageSettledRound=Number.isInteger(parsed.breadSpoilageSettledRound)?parsed.breadSpoilageSettledRound:0;
 parsed.pendingBreadProduction=Array.isArray(parsed.pendingBreadProduction)
-  ?parsed.pendingBreadProduction.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId===BREAD_FACTORY_ID&&c.status==='complete'&&c.breadProductionRound!==parsed.round))
+  ?parsed.pendingBreadProduction.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId===BREAD_FACTORY_ID&&c.status==='complete'&&c.breadProductionRound!==(parsed.finalProductionPrepared?MAX_ROUNDS+1:parsed.round)))
   :[];
-if(parsed.phase==='bread-production'&&!parsed.pendingBreadProduction.length)parsed.phase='declare';
+if(parsed.phase==='bread-production'&&!parsed.pendingBreadProduction.length){if(parsed.finalProductionPrepared){parsed.phase='finished';parsed.finished=true;parsed.view='city';}else parsed.phase='declare';}
 if(!parsed.residentialQuarterExpansionV1){
   const id='residential_quarter';
   // Older games retain their markets, cards, projects, capital, and construction state.
@@ -2799,7 +2799,7 @@ function newsCardByHistory(id){
 
 function applyCrimeChoice(playerId,choice,workerId=null){
   const result=resolveAnnualCrimeAssessment(state,playerId,choice,workerId);
-  if(result.ok){newsEmergencyMode=false;newsArchiveIndex=null;state.view=result.finished?'city':'hall';showToast(result.finished?'Фаза I завершена':'Годовой штраф учтён; начался следующий год');}
+  if(result.ok){newsEmergencyMode=false;newsArchiveIndex=null;state.view=(result.finished||result.finalProduction)?'city':'hall';showToast(result.finished?'Фаза I завершена':result.finalProduction?'1906 · Последнее производство':'Годовой штраф учтён; начался следующий год');}
   else if(result.reason==='crime-choice')showToast('Следующий игрок: обязательная проверка');
   else if(result.reason==='upkeep-choice')showToast('Штраф учтён. Не хватает денег на простой — выберите стройку');
   else showToast('Нельзя подтвердить годовой штраф');
@@ -2835,11 +2835,11 @@ const bread=currentBreadProductionChoice(state);
 if(bread){
   sheet.hidden=false;backdrop.hidden=false;document.body.classList.add('year-transition-open');
   const owner=state.players[bread.playerId];
-  const year=1899+state.round,first=state.phase==='development';
+  const final=!!state.finalProductionPrepared,year=final?1906:1899+state.round,first=state.phase==='development';
   sheet.innerHTML='<div class="year-transition-card bread-production-choice">'
     +'<div class="year-transition-head"><span>'+year+' · ОБЯЗАТЕЛЬНЫЙ ВЫПУСК</span><h2>Паровая пекарня</h2></div>'
-    +'<p>'+owner.name+' · '+districtById(bread.districtId)?.name+'. '+(first?'Завод завершён — выберите первый выпуск сейчас.':'Начало нового года — определите объём выпуска до торговли и заявок в мэрии.')+'</p>'
-    +'<p>Весь непроданный хлеб портится в конце года: <b>−1 к постоянному Income</b> за каждый остаток до выплаты. Потеря не восстанавливается, в том числе в 1905 году.</p>'
+    +'<p>'+owner.name+' · '+districtById(bread.districtId)?.name+'. '+(final?'Последнее производство перед катастрофой. Выберите объём запаса.':first?'Завод завершён — выберите первый выпуск сейчас.':'Начало нового года — определите объём выпуска до торговли и заявок в мэрии.')+'</p>'
+    +(final?'<p>Каждый кубик свежего хлеба принесёт <b>+1 VP</b>, если пекарня выживет. Нового списания и годового дохода нет.</p>':'<p>Весь непроданный хлеб портится в конце года: <b>−1 к постоянному Income</b> за каждый остаток до выплаты. Перед катастрофой 1906 будет новый выпуск хлеба.</p>')
     +'<div class="crime-payment-options"><button class="primary-btn" data-bread-output="2">Произвести 2 хлеба</button><button class="secondary-btn" data-bread-output="4">Произвести 4 хлеба</button></div>'
     +'<small>Пропустить производство нельзя. Кубики поступают на фабрику сразу после выбора.</small></div>';
   document.querySelectorAll('[data-bread-output]').forEach(button=>button.onclick=()=>{
@@ -2992,7 +2992,7 @@ function renderNewProjectDecisions(){
      if(!r.ok){showToast('Недоступная газетная кампания');return;}
      if(!currentPressCampaign(state)){
        const next=cleanupMarket(state);
-       if(next.ok){state.view=next.finished?'city':'hall';newsEmergencyMode=false;newsArchiveIndex=null;showToast(next.finished?'Фаза I завершена':'Год завершён · результаты газеты учтены');}
+       if(next.ok){state.view=(next.finished||next.finalProduction)?'city':'hall';newsEmergencyMode=false;newsArchiveIndex=null;showToast(next.finished?'Фаза I завершена':next.finalProduction?'1906 · Последнее производство':'Год завершён · результаты газеты учтены');}
        else if(next.reason==='crime-choice')showToast('Проверка подозрения: выберите оплату штрафа или сотрудника для ареста');
         else if(next.reason!=='upkeep-choice'&&next.reason!=='pending-building-choice')showToast('Переход года: '+next.reason);
      }
@@ -3010,7 +3010,7 @@ if(state.phase==='bids'&&!$('#privacyModal').classList.contains('open')&&!pendin
 function renderTop(){
 $('#roundStat').textContent=state.finished?`${MAX_ROUNDS} / ${MAX_ROUNDS}`:`${state.round} / ${MAX_ROUNDS}`;
 $('#firstStat').textContent=state.players[state.firstPlayer].name;
-$('#phaseStat').textContent=state.phase==='draft'?'Стартовый драфт':state.phase==='declare'?(c03OfferPlayer(state)!=null?'Мэрия · сомнительные разрешения':'Мэрия · заявки'):state.phase==='bids'?'Мэрия · ставки':state.phase==='ready'?'Мэрия · вскрытие':state.phase==='development'?'Развитие города':state.phase==='upkeep'?'Начало года · простой':state.phase==='bread-production'?'Начало года · выпуск хлеба':state.phase==='crime-assessment'?'Конец года · годовой штраф':'Тест завершён';
+$('#phaseStat').textContent=state.phase==='draft'?'Стартовый драфт':state.phase==='declare'?(c03OfferPlayer(state)!=null?'Мэрия · сомнительные разрешения':'Мэрия · заявки'):state.phase==='bids'?'Мэрия · ставки':state.phase==='ready'?'Мэрия · вскрытие':state.phase==='development'?'Развитие города':state.phase==='upkeep'?'Начало года · простой':state.phase==='bread-production'?(state.finalProductionPrepared?'1906 · Последнее производство':'Начало года · выпуск хлеба'):state.phase==='crime-assessment'?'Конец года · годовой штраф':'Тест завершён';
 }
 // Original handcuff pictogram, independent of the Flaticon visual reference.
 const arrestedWorkerIcon='<svg class="arrested-worker-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="7.5" height="9.5" rx="3.3"/><rect x="14" y="4" width="7.5" height="9.5" rx="3.3"/><path d="M3.4 10.4h5.7M14.9 10.4h5.7M6.25 13.5v2.9l3.4 2.8 2.35-1.8 2.35 1.8 3.4-2.8v-2.9"/><path d="M9.6 19.2h4.8"/></svg>';
@@ -4846,8 +4846,8 @@ else if(r.reason==='upkeep-choice')showToast('Income начислен. Не хв
 else showToast('Переход года сейчас недоступен');
 render();return;
 }
-newsEmergencyMode=false;newsArchiveIndex=null;state.view=r.finished?'city':'hall';render();
-showToast(r.finished?'Итоговый выпуск газеты готов':'Новый год начался · порядок хода пересчитан по Influence');
+newsEmergencyMode=false;newsArchiveIndex=null;state.view=(r.finished||r.finalProduction)?'city':'hall';render();
+showToast(r.finished?'Итоговый выпуск газеты готов':r.finalProduction?'1906 · Последнее производство':'Новый год начался · порядок хода пересчитан по Influence');
 };
 const riskViewBtn=$('#riskViewBtn');if(riskViewBtn)riskViewBtn.onclick=()=>{riskViewActive=!riskViewActive;render();showToast(riskViewActive?'Режим риска: У / П по всем районам':'Обычный вид карты');};
 const mapFit=$('#mapZoomFit');if(mapFit)mapFit.onclick=()=>{mobileMapDetail=false;syncMapZoom();renderDistrictCounters();};

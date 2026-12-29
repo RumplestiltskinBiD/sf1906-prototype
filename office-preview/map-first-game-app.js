@@ -1,25 +1,25 @@
-import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=service49';
-import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=service49';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=service49';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=service49';
-import {mountGoalCards} from './goal-card-view.js?v=service49';
+import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=production50';
+import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=production50';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=production50';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=production50';
+import {mountGoalCards} from './goal-card-view.js?v=production50';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
-import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=service49';
-import {renderCompanyOffice} from './office-ui.mjs?v=service49';
-import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=service49';
+import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=production50';
+import {renderCompanyOffice} from './office-ui.mjs?v=production50';
+import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=production50';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=service49';
-import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=service49';
-import {setupBotUI} from './bot-ui.mjs?v=service49';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=production50';
+import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=production50';
+import {setupBotUI} from './bot-ui.mjs?v=production50';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=service49';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=production50';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
-import {alignReviewedRows} from './physical-tile-layouts.js?v=service49';
+import {alignReviewedRows} from './physical-tile-layouts.js?v=production50';
 import {measureTileBlocks} from './physical-tile-zones.js';
 import {
 PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
@@ -32,9 +32,9 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=service49';
-import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=service49';
-import {RESEARCH_CARDS} from './research-cards.js?v=service49';
+} from './game-core.js?v=production50';
+import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
+import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 // Explicit mode, kept separate from the normal game's browser storage.
 const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=true;
@@ -42,7 +42,7 @@ const E614_MODE=true;
 const MAP_FIRST_MODE=true;
 const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.3'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
-const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=service49'):null;
+const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=production50'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
@@ -69,9 +69,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 49';
+  document.title='Эпицентр · Офис 50';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 49';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 50';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -468,9 +468,9 @@ if(!parsed.steamBakeryExpansionV1){
 }
 parsed.breadSpoilageSettledRound=Number.isInteger(parsed.breadSpoilageSettledRound)?parsed.breadSpoilageSettledRound:0;
 parsed.pendingBreadProduction=Array.isArray(parsed.pendingBreadProduction)
-  ?parsed.pendingBreadProduction.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId===BREAD_FACTORY_ID&&c.status==='complete'&&c.breadProductionRound!==parsed.round))
+  ?parsed.pendingBreadProduction.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId===BREAD_FACTORY_ID&&c.status==='complete'&&c.breadProductionRound!==(parsed.finalProductionPrepared?MAX_ROUNDS+1:parsed.round)))
   :[];
-if(parsed.phase==='bread-production'&&!parsed.pendingBreadProduction.length)parsed.phase='declare';
+if(parsed.phase==='bread-production'&&!parsed.pendingBreadProduction.length){if(parsed.finalProductionPrepared){parsed.phase='finished';parsed.finished=true;parsed.view='city';}else parsed.phase='declare';}
 if(!parsed.residentialQuarterExpansionV1){
   const id='residential_quarter';
   // Older games retain their markets, cards, projects, capital, and construction state.
@@ -2920,7 +2920,7 @@ function newsCardByHistory(id){
 
 function applyCrimeChoice(playerId,choice,workerId=null){
   const result=resolveAnnualCrimeAssessment(state,playerId,choice,workerId);
-  if(result.ok){newsEmergencyMode=false;newsArchiveIndex=null;state.view=result.finished?'city':'hall';showToast(result.finished?'Фаза I завершена':'Годовой штраф учтён; начался следующий год');}
+  if(result.ok){newsEmergencyMode=false;newsArchiveIndex=null;state.view=(result.finished||result.finalProduction)?'city':'hall';showToast(result.finished?'Фаза I завершена':result.finalProduction?'1906 · Последнее производство':'Годовой штраф учтён; начался следующий год');}
   else if(result.reason==='crime-choice')showToast('Следующий игрок: обязательная проверка');
   else if(result.reason==='upkeep-choice')showToast('Штраф учтён. Не хватает денег на простой — выберите стройку');
   else showToast('Нельзя подтвердить годовой штраф');
@@ -2956,11 +2956,11 @@ const bread=currentBreadProductionChoice(state);
 if(bread){
   sheet.hidden=false;backdrop.hidden=false;document.body.classList.add('year-transition-open');
   const owner=state.players[bread.playerId];
-  const year=1899+state.round,first=state.phase==='development';
+  const final=!!state.finalProductionPrepared,year=final?1906:1899+state.round,first=state.phase==='development';
   sheet.innerHTML='<div class="year-transition-card bread-production-choice">'
     +'<div class="year-transition-head"><span>'+year+' · ОБЯЗАТЕЛЬНЫЙ ВЫПУСК</span><h2>Паровая пекарня</h2></div>'
-    +'<p>'+owner.name+' · '+districtById(bread.districtId)?.name+'. '+(first?'Завод завершён — выберите первый выпуск сейчас.':'Начало нового года — определите объём выпуска до торговли и заявок в мэрии.')+'</p>'
-    +'<p>Весь непроданный хлеб портится в конце года: <b>−1 к постоянному Income</b> за каждый остаток до выплаты. Потеря не восстанавливается, в том числе в 1905 году.</p>'
+    +'<p>'+owner.name+' · '+districtById(bread.districtId)?.name+'. '+(final?'Последнее производство перед катастрофой. Выберите объём запаса.':first?'Завод завершён — выберите первый выпуск сейчас.':'Начало нового года — определите объём выпуска до торговли и заявок в мэрии.')+'</p>'
+    +(final?'<p>Каждый кубик свежего хлеба принесёт <b>+1 VP</b>, если пекарня выживет. Нового списания и годового дохода нет.</p>':'<p>Весь непроданный хлеб портится в конце года: <b>−1 к постоянному Income</b> за каждый остаток до выплаты. Перед катастрофой 1906 будет новый выпуск хлеба.</p>')
     +'<div class="crime-payment-options"><button class="primary-btn" data-bread-output="2">Произвести 2 хлеба</button><button class="secondary-btn" data-bread-output="4">Произвести 4 хлеба</button></div>'
     +'<small>Пропустить производство нельзя. Кубики поступают на фабрику сразу после выбора.</small></div>';
   document.querySelectorAll('[data-bread-output]').forEach(button=>button.onclick=()=>{
@@ -3113,7 +3113,7 @@ function renderNewProjectDecisions(){
      if(!r.ok){showToast('Недоступная газетная кампания');return;}
      if(!currentPressCampaign(state)){
        const next=cleanupMarket(state);
-       if(next.ok){state.view=next.finished?'city':'hall';newsEmergencyMode=false;newsArchiveIndex=null;showToast(next.finished?'Фаза I завершена':'Год завершён · результаты газеты учтены');}
+       if(next.ok){state.view=(next.finished||next.finalProduction)?'city':'hall';newsEmergencyMode=false;newsArchiveIndex=null;showToast(next.finished?'Фаза I завершена':next.finalProduction?'1906 · Последнее производство':'Год завершён · результаты газеты учтены');}
        else if(next.reason==='crime-choice')showToast('Проверка подозрения: выберите оплату штрафа или сотрудника для ареста');
         else if(next.reason!=='upkeep-choice'&&next.reason!=='pending-building-choice')showToast('Переход года: '+next.reason);
      }
@@ -3154,7 +3154,7 @@ botUI?.refresh();
 function renderTop(){
 $('#roundStat').textContent=state.finished?`${MAX_ROUNDS} / ${MAX_ROUNDS}`:`${state.round} / ${MAX_ROUNDS}`;
 $('#firstStat').textContent=state.players[state.firstPlayer].name;
-$('#phaseStat').textContent=state.phase==='draft'?'Стартовый драфт':state.phase==='declare'?(c03OfferPlayer(state)!=null?'Мэрия · сомнительные разрешения':'Мэрия · заявки'):state.phase==='bids'?'Мэрия · ставки':state.phase==='ready'?'Мэрия · вскрытие':state.phase==='development'?'Развитие города':state.phase==='upkeep'?'Начало года · простой':state.phase==='bread-production'?'Начало года · выпуск хлеба':state.phase==='crime-assessment'?'Конец года · годовой штраф':state.catastropheFinale?'1906 · Итоги':'Тест завершён';
+$('#phaseStat').textContent=state.phase==='draft'?'Стартовый драфт':state.phase==='declare'?(c03OfferPlayer(state)!=null?'Мэрия · сомнительные разрешения':'Мэрия · заявки'):state.phase==='bids'?'Мэрия · ставки':state.phase==='ready'?'Мэрия · вскрытие':state.phase==='development'?'Развитие города':state.phase==='upkeep'?'Начало года · простой':state.phase==='bread-production'?(state.finalProductionPrepared?'1906 · Последнее производство':'Начало года · выпуск хлеба'):state.phase==='crime-assessment'?'Конец года · годовой штраф':state.catastropheFinale?'1906 · Итоги':'Тест завершён';
 }
 // Original handcuff pictogram, independent of the Flaticon visual reference.
 const arrestedWorkerIcon='<svg class="arrested-worker-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="7.5" height="9.5" rx="3.3"/><rect x="14" y="4" width="7.5" height="9.5" rx="3.3"/><path d="M3.4 10.4h5.7M14.9 10.4h5.7M6.25 13.5v2.9l3.4 2.8 2.35-1.8 2.35 1.8 3.4-2.8v-2.9"/><path d="M9.6 19.2h4.8"/></svg>';
@@ -5398,8 +5398,8 @@ else if(r.reason==='upkeep-choice')showToast('Income начислен. Не хв
 else showToast('Переход года сейчас недоступен');
 render();return;
 }
-newsEmergencyMode=false;newsArchiveIndex=null;state.view=r.finished?'city':'hall';render();
-showToast(r.finished?'Итоговый выпуск газеты готов':'Новый год начался · порядок хода пересчитан по Influence');
+newsEmergencyMode=false;newsArchiveIndex=null;state.view=(r.finished||r.finalProduction)?'city':'hall';render();
+showToast(r.finished?'Итоговый выпуск газеты готов':r.finalProduction?'1906 · Последнее производство':'Новый год начался · порядок хода пересчитан по Influence');
 };
 const riskViewBtn=$('#riskViewBtn');if(riskViewBtn)riskViewBtn.onclick=()=>{riskViewActive=!riskViewActive;render();showToast(riskViewActive?'Режим риска: У / П по всем районам':'Обычный вид карты');};
 const mapFit=$('#mapZoomFit');if(mapFit)mapFit.onclick=()=>{mobileMapDetail=false;syncMapZoom();renderDistrictCounters();};
