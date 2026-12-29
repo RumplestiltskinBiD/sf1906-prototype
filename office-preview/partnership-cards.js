@@ -130,7 +130,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
       changesLandValue: false
     },
     oneOff: {
-      text: 'Доставьте 1 Lumber в район с минимум 3 завершёнными зданиями. Получите $2 за здание, максимум $6. Установите маркер электросети.',
+      text: 'Доставьте 1 кубик дерева в район с 3+ завершёнными зданиями. Получите $6. Установите маркер электросети.',
       effect: {
         type: 'electrify-district-once',
         moneyPerCompletedBuilding: 2,
