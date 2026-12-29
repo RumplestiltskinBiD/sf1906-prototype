@@ -13,5 +13,9 @@ test('all six partnership drafts match across registries and use approved route 
 });
 
 test('annual partner text is concise while the once-per-year limit stays explicit',()=>{
- for(const c of root.filter(c=>c.permanent.effect.frequency==='once-per-game-year'))assert.ok(c.permanent.text.startsWith('Раз в год '));
+ for(const c of root.filter(c=>c.permanent.effect.frequency==='once-per-game-year'))assert.match(c.permanent.text,/(?:^|\. )Раз в год /u);
+});
+
+test('T02 separates one-off Marina delivery from permanent export pier',()=>{
+ const t=root.find(c=>c.id==='T02');assert.equal(t.exportPoint.districtId,'marina');assert.equal(t.exportPoint.tokenPlacedOnPermanentAgreement,true);assert.equal(t.exportPoint.tokenPersistsAfterReplacement,true);assert.equal(t.exportPoint.oneOffRequiresToken,false);assert.equal(t.exportPoint.tokenGrantsExportRights,false);assert.equal(t.oneOff.effect.moneyPerSteel,8);assert.equal(t.permanent.effect.moneyPerSteel,7);assert.equal(t.oneOff.effect.maxSteel,2);assert.equal(t.permanent.effect.maxSteel,2);
 });

@@ -51,14 +51,14 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     name: 'Вальехо — заказ Mare Island Navy Yard',
     status: 'approved-for-test',
     type: 'ferry-trip-and-partnership',
-    exportPoint: { name: 'Gas House Cove', districtId: 'marina', role: 'export-only' },
+    exportPoint: { name: 'Gas House Cove', districtId: 'marina', role: 'export-only', tokenPlacedOnPermanentAgreement: true, tokenPersistsAfterReplacement: true, oneOffRequiresToken: false, tokenGrantsExportRights: false },
     oneOff: {
-      text: 'Доставьте в Gas House Cove до 2 Steel; экспортируйте их по $8 за единицу.',
-      effect: { type: 'steel-export', maxSteel: 2, moneyPerSteel: 8 }
+      text: 'Доставьте 1–2 кубика стали в Marina. Получите $8 за кубик.',
+      effect: { type: 'steel-export', destinationDistrictId: 'marina', requiresExportPointToken: false, maxSteel: 2, moneyPerSteel: 8 }
     },
     permanent: {
       requirementText: 'Минимум 1 завершённое промышленное здание.',
-      text: 'Раз в год без отдельного действия рабочего экспортируйте до 2 Steel через Gas House Cove по $7 за единицу; поверните карту.',
+      text: 'Выложите жетон Gas House Cove в Marina, если его ещё нет. Раз в год доставьте туда 1–2 кубика стали. Получите $7 за кубик; поверните карту. Без доп. действия рабочего.',
       effect: {
         type: 'annual-steel-export',
         maxSteel: 2,
@@ -75,7 +75,8 @@ export const PARTNERSHIP_CARDS = Object.freeze([
       compatibleWithSameRunDeliveriesToOwnConstruction: true,
       steelRemovedFromGameOnExport: true,
       gasHouseCoveIsNotProcurementOrStorageNode: true
-    }
+    },
+    note: 'Жетон причала остаётся до конца партии. Экспортировать можно только по действующему договору; закупка и доставка оплачиваются по общим правилам.'
   },
   {
     id: 'T03',
