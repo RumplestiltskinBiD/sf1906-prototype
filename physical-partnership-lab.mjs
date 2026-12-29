@@ -1,5 +1,5 @@
 // Display-only: no engine imports or effects. Card texts are read from the draft registry.
-import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes4';
+import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes5';
 import {renderTileIcon} from './physical-tile-icons.js?v=dist37';
 export const ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',icon:'port'}),
@@ -19,7 +19,11 @@ export function createCard(d,c){
   const block=el(d,'section','contract '+key);
   const h=el(d,'h3');if(key==='permanent')h.append(icon(d,mark,'Партнёрство'));h.append(d.createTextNode(title));block.append(h);
   if(c[key].requirementText)block.append(el(d,'p','requirement',translate(c[key].requirementText)));
-  block.append(el(d,'p','effect-text',translate(c[key].text)));card.append(block);
+  const effect=el(d,'p','effect-text');
+  const quick=c[key].effect.requiresWorkerAction===false;
+  if(quick)effect.append(icon(d,'quick','Быстрое действие без рабочего'));
+  const wording=quick?c[key].text.replace(/ без рабочего(?=[:;,])/u,''):c[key].text;
+  effect.append(el(d,'span','effect-wording',translate(wording)));block.append(effect);card.append(block);
  }
  card.append(el(d,'div','card-foot',c.id==='T06'?'Параметры предварительные':'ЭПИЦЕНТР · КАНДИДАТ'));
  return card;

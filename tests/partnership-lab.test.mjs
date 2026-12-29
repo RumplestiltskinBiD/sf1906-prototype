@@ -19,3 +19,8 @@ test('annual partner text is concise while the once-per-year limit stays explici
 test('T02 separates one-off Marina delivery from permanent export pier',()=>{
  const t=root.find(c=>c.id==='T02');assert.equal(t.exportPoint.districtId,'marina');assert.equal(t.exportPoint.tokenPlacedOnPermanentAgreement,true);assert.equal(t.exportPoint.tokenPersistsAfterReplacement,true);assert.equal(t.exportPoint.oneOffRequiresToken,false);assert.equal(t.exportPoint.tokenGrantsExportRights,false);assert.equal(t.oneOff.effect.moneyPerSteel,8);assert.equal(t.permanent.effect.moneyPerSteel,7);assert.equal(t.oneOff.effect.maxSteel,2);assert.equal(t.permanent.effect.maxSteel,2);
 });
+
+test('T01 supplies free public maritime port slots; money requires all three units',()=>{
+ const t=root.find(c=>c.id==='T01');for(const mode of [t.oneOff,t.permanent]){assert.equal(mode.effect.destination,'any-city-port-node');assert.equal(mode.effect.maxUnits,3);assert.equal(mode.effect.rewardRequiresUnits,3);assert.equal(mode.effect.onlyFreeSupplySlots,true);assert.match(mode.text,/Если добавили 3 кубика/);}
+ assert.equal(t.oneOff.effect.playerReceivesMoney,4);assert.equal(t.permanent.effect.playerReceivesMoney,1);assert.equal(t.permanent.effect.requiresWorkerAction,false);
+});

@@ -11,3 +11,4 @@
 .requirement{font-size:4cqw}
 .controls label,.controls select,.controls button{min-width:0}
 @media(max-width:600px){.controls select,.controls button{width:100%}}
+.effect-text>.physical-icon{width:5.8cqw;height:5.8cqw;vertical-align:-1.1cqw;margin-right:1.2cqw;display:inline-block}

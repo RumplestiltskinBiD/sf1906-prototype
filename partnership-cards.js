@@ -16,26 +16,28 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     status: 'approved-for-test',
     type: 'ferry-trip-and-partnership',
     oneOff: {
-      text: 'Заполните до 3 свободных мест Lumber в любых общих портах и железнодорожных узлах города. Получите $4.',
+      text: 'Заполните до 3 свободных мест в портах кубиками дерева. Если добавили 3 кубика, получите $4.',
       effect: {
         type: 'add-public-node-supply',
         resource: 'Lumber',
         maxUnits: 3,
         onlyFreeSupplySlots: true,
-        destination: 'any-city-port-or-rail-node',
+        destination: 'any-city-port-node',
+        rewardRequiresUnits: 3,
         playerReceivesMoney: 4,
         goesToPersonalStorage: false
       }
     },
     permanent: {
       requirementText: 'Минимум 1 завершённое промышленное здание.',
-      text: 'Раз в год без рабочего: заполните до 3 свободных мест Lumber в общих портах и железнодорожных узлах. Получите $1; поверните карту.',
+      text: 'Раз в год без рабочего: заполните до 3 свободных мест в портах кубиками дерева. Если добавили 3 кубика, получите $1. Поверните карту.',
       effect: {
         type: 'annual-public-node-lumber-supply',
         resource: 'Lumber',
         maxUnits: 3,
         onlyFreeSupplySlots: true,
-        destination: 'any-city-port-or-rail-node',
+        destination: 'any-city-port-node',
+        rewardRequiresUnits: 3,
         playerReceivesMoney: 1,
         requiresWorkerAction: false,
         frequency: 'once-per-game-year',
@@ -43,7 +45,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
       },
       requirement: { completedOwnedIndustrialProjectsAtLeast: 1 }
     },
-    note: 'Это ПОСТАВКА ДРЕВЕСИНЫ НА ОБЩИЙ РЫНОК с получением денег игроком, а не покупка Lumber за $4/$1.'
+    note: 'Древесина поступает в общий запас портов, не игроку. За 1–2 кубика денежной выплаты нет. Если свободных мест нет, эффект не активируется.'
   },
   {
     id: 'T02',

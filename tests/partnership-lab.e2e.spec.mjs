@@ -6,6 +6,8 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await page.goto('/physical-partnership-lab.html?nav=1&v=1');
   const cards=page.locator('.partner-card');
   await expect(cards).toHaveCount(6);
+  await expect(page.locator('[data-card=T01] .permanent .effect-text [data-icon=quick]')).toHaveCount(1);
+  await expect(page.locator('[data-card=T01] .permanent .effect-wording')).not.toContainText('без рабочего');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await expect(page.locator('[data-route=ferry] .card-top [data-icon=port]')).toHaveCount(3);
   await expect(page.locator('[data-route=rail] .card-top [data-icon=rail]')).toHaveCount(3);
