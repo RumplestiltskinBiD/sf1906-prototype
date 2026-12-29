@@ -2,11 +2,12 @@
 // The same exact resolver is used by planning and final benchmark scoring.
 import {begin,run,eastToWest,DISTRICT_IDS} from '../catastrophe-core.js';
 export const BOT_CATASTROPHE_RULES=Object.freeze({damage:3,collapse:4,ignition:4,spread:1,damageFire:1});
-const profile=(id,config,guaranteed)=>Object.freeze({id,config:Object.freeze(config),guaranteed});
+const profile=(id,config,guaranteed,minimum=false)=>Object.freeze({id,config:Object.freeze(config),guaranteed,minimum});
 export const CATASTROPHE_PROFILES=Object.freeze({
  current:profile('current',BOT_CATASTROPHE_RULES,false),
  A:profile('A',{...BOT_CATASTROPHE_RULES,damage:2,collapse:4,ignition:5},true),
- B:profile('B',{...BOT_CATASTROPHE_RULES,damage:2,collapse:3,ignition:5},true)
+ B:profile('B',{...BOT_CATASTROPHE_RULES,damage:2,collapse:3,ignition:5},true),
+ 'B-min':profile('B-min',{...BOT_CATASTROPHE_RULES,damage:2,collapse:3,ignition:5},true,true)
 });
 export function catastropheProfile(id='current'){
  const selected=CATASTROPHE_PROFILES[typeof id==='string'?id:id?.id];
@@ -17,6 +18,10 @@ export function runCatastropheProfile(input,occupied,profileId='current',{trackN
  const chosen=catastropheProfile(profileId),sim=begin(input,chosen.config);
  if(!chosen.guaranteed)return run(sim);
  const sites=[...new Set(occupied)].filter(id=>DISTRICT_IDS.includes(id));
+ sim.naturalOccupiedStarts=sim.starts.filter(id=>sites.includes(id));
+ // A documented minimum: if any developed district already ignites from
+ // the natural quake/fire conditions, the guaranteed event is fulfilled.
+ if(chosen.minimum&&sim.naturalOccupiedStarts.length){sim.guaranteedSource=null;return run(sim);}
  sites.sort((a,b)=>sim.nodes[b].z-sim.nodes[a].z||sim.nodes[b].initialAfterQuakeP-sim.nodes[a].initialAfterQuakeP||eastToWest(a,b));
  const target=sites[0]??null;
  sim.guaranteedSource=target;

@@ -39,3 +39,19 @@ test('external-only loss uncertainty is available for early planning, same final
  assert.equal(runCatastropheProfile(input(),[],'B').guaranteedSource,null);
  assert.throws(()=>catastropheProfile('bad'));
 });
+test('minimum B: no extra artificial ignition when an occupied district catches fire naturally',()=>{
+ const i=input();i.financial.z=2;i.missionbay.z=2;i.soma.p=5;
+ // Max U elsewhere, but natural occupied source meets the guarantee.
+ const occupied=['missionbay','soma','financial'];
+ const s=runCatastropheProfile(i,occupied,'B-min'),natural=run(begin(i,catastropheProfile('B').config));
+ assert.equal(s.guaranteedSource,null);assert.deepEqual(s.naturalOccupiedStarts,['soma']);
+ assert.deepEqual(s.nodes,natural.nodes);assert.deepEqual(s.events,natural.events);
+});
+test('minimum B: one artificial ignition in max-U occupied district only when none occur naturally',()=>{
+ const i=input();i.financial.z=1;i.missionbay.z=2;i.potrero.p=5;
+ const s=runCatastropheProfile(i,['missionbay','financial'],'B-min');
+ assert.equal(s.guaranteedSource,'missionbay');assert.equal(s.nodes.missionbay.origin,'external-ignition');assert.ok(s.nodes.missionbay.burning);
+ assert.deepEqual(s.naturalOccupiedStarts,[]);assert.ok(s.nodes.potrero.burning);
+ const p=runCatastropheProfile(i,['missionbay','financial','potrero'],'B-min');
+ assert.equal(p.guaranteedSource,null);assert.deepEqual(p.naturalOccupiedStarts,['potrero']);
+});
