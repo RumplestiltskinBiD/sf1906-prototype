@@ -3,7 +3,7 @@
 // Run: node office-preview/bot-fishery-benchmark.mjs [output-json]
 // Comparison seeds 201–210, base $3 + $2 debug income, $20 starting cash.
 import {simulate} from './bot.mjs?v=botcrime43';
-import * as G from './game-core.js?v=botcrime43';
+import * as G from './game-core.js?v=service49';
 import {writeFileSync} from 'node:fs';
 const rows=[];
 for(let seed=201;seed<=210;seed++){

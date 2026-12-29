@@ -1,11 +1,11 @@
 // Optional opponent policy only. The actual catastrophe laboratory owns the
 // cascade algorithm; the adapter reads today's bounded physical risk counters.
 import {begin,run,stats,DISTRICT_IDS} from '../catastrophe-core.js';
-import * as G from './game-core.js?v=cat48';
+import * as G from './game-core.js?v=service49';
 import {ownedLegalRecoveryStock,RECOVERY_SCORE_RULES} from '../catastrophe-survival-score.mjs?v=recovery44';
-import {cashValue} from './bot-strategy.mjs?v=cat48';
-import {RESEARCH_CARDS} from './research-cards.js?v=cat48';
-import {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=cat48';
+import {cashValue} from './bot-strategy.mjs?v=service49';
+import {RESEARCH_CARDS} from './research-cards.js?v=service49';
+import {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=service49';
 export {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile};
 export const preparedSeatsFor=(seed,players,mode)=>mode==='all'?Array.from({length:players},(_,i)=>i):mode==='last'?[players-1]:mode==='rotate'?[((seed%players)+players)%players]:[];
 const playable=new Set(DISTRICT_IDS);

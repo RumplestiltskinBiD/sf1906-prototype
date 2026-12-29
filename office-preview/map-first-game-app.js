@@ -1,25 +1,25 @@
-import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=cat48';
-import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=cat48';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=cat48';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=cat48';
-import {mountGoalCards} from './goal-card-view.js?v=cat48';
+import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=service49';
+import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=service49';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=service49';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=service49';
+import {mountGoalCards} from './goal-card-view.js?v=service49';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
-import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=cat48';
-import {renderCompanyOffice} from './office-ui.mjs?v=cat48';
-import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=cat48';
+import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=service49';
+import {renderCompanyOffice} from './office-ui.mjs?v=service49';
+import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=service49';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=cat48';
-import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=cat48';
-import {setupBotUI} from './bot-ui.mjs?v=cat48';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=service49';
+import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=service49';
+import {setupBotUI} from './bot-ui.mjs?v=service49';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=cat48';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=service49';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
-import {alignReviewedRows} from './physical-tile-layouts.js?v=cat48';
+import {alignReviewedRows} from './physical-tile-layouts.js?v=service49';
 import {measureTileBlocks} from './physical-tile-zones.js';
 import {
 PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
@@ -32,9 +32,9 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=cat48';
-import {NEWS_CARDS,newsCard} from './newspaper-cards.js?v=0590-research-state';
-import {RESEARCH_CARDS} from './research-cards.js?v=cat48';
+} from './game-core.js?v=service49';
+import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=service49';
+import {RESEARCH_CARDS} from './research-cards.js?v=service49';
 // Explicit mode, kept separate from the normal game's browser storage.
 const PLAYTEST_PARAMS=new URLSearchParams(location.search);
 const PHYSICAL_PLAYTEST=true;
@@ -42,7 +42,7 @@ const E614_MODE=true;
 const MAP_FIRST_MODE=true;
 const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.3'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
-const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=cat48'):null;
+const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=service49'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
@@ -69,9 +69,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 48';
+  document.title='Эпицентр · Офис 49';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 48';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 49';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -1905,6 +1905,11 @@ function renderC01MapMarker(incident){
   label.setAttribute('x',x);label.setAttribute('y',y+7);label.setAttribute('text-anchor','middle');
   label.textContent='⚔';marker.append(circle,label);placePlaytestEvent(marker,incident.districtId,'c01',x,y,group);
 }
+function newsServiceOwnerAward(op){
+  return op?.ownerInfluenceSteps>0?' · '+(state.players[op.ownerId]?.name||'Владелец')+
+    ': +'+op.ownerInfluenceSteps+' Influence за службу':'';
+}
+const newsServiceOwnerRule='Владельцу чужой службы +'+SERVICE_OPERATION_OWNER_INFLUENCE+' Influence; через свою — без дополнительного влияния.';
 function renderNewspaper(){
   const card=activeNewspaper(state),forecast=newsPreview(state);
   const persistentH01=h01Preview(state),persistentH02=h02Preview(state),persistentC01=c01Preview(state),persistentC02=c02Preview(state);
@@ -2056,7 +2061,7 @@ function renderNewspaper(){
           '</span><small>'+escapeHtml(explanation)+(blockReason?' · '+escapeHtml(blockReason):'')+'</small></button>';
       }).join(''):'<small>Нет завершённого профильного учреждения. Резервных городских команд нет.</small>';
       return '<section class="news-f02-operation"><strong>'+title+'</strong>'+
-        '<small>1 основное действие; +2 VP и +1 шаг Influence организатору. Выберите завершённую собственную или чужую службу в досягаемости представителя.</small>'+
+        '<small>1 основное действие; +2 VP и +1 шаг Influence организатору. Выберите завершённую собственную или чужую службу в досягаемости представителя. '+newsServiceOwnerRule+'</small>'+
         '<div class="news-f02-services">'+choices+'</div></section>';
     }).join(''):'';
   const f02Panel=issue?.id==='F02'
@@ -2073,7 +2078,7 @@ function renderNewspaper(){
        '; розыск: '+(archived.f02.manhuntUnresolved?'поджигатель не пойман — −1 Influence всем':'поимка состоялась — штрафа нет')+'</li>'+
        (archived.f02.actions||[]).map(a=>'<li>'+escapeHtml(state.players[a.playerId]?.name||'Игрок')+
          ' · '+(a.operation==='fire'?'тушение':'поимка')+
-         ' · выезд $'+a.cost+' · +2 VP, +'+a.influenceSteps+' Influence</li>').join('')
+         ' · выезд $'+a.cost+' · +2 VP, +'+a.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(a))+'</li>').join('')
     :'';
   const f03Incident=issue?.id==='F03'?forecast.f03:null;
   const f03PortName=LOGISTICS_NODES.find(n=>n.id===f03Incident?.portId)?.name||'не определён';
@@ -2416,7 +2421,7 @@ function renderNewspaper(){
          '<p>Районы: '+h01Data.infectedDistrictIds.map(id=>
            escapeHtml(districtById(id)?.name||id)).join(', ')+'</p>'+
          '<strong>Санитарная экспедиция · главное действие · +2 VP и +1 Influence</strong>'+
-         '<small>Выберите собственную или чужую завершённую клинику в досягаемости выбранного представителя. Представитель остаётся на месте; медицинская группа едет к жетону по дорогам за $'+(h01Opts?.tariff||paidRoadEdgeCost(state))+'/переход.</small>'+
+         '<small>Выберите собственную или чужую завершённую клинику в досягаемости выбранного представителя. '+newsServiceOwnerRule+' Представитель остаётся на месте; медицинская группа едет к жетону по дорогам за $'+(h01Opts?.tariff||paidRoadEdgeCost(state))+'/переход.</small>'+
          (h01Opts?.services?.length
            ?'<div class="news-h01-services">'+h01Opts.services.map(service=>{
              const site=state.constructions.find(c=>c.id===service.constructionId);
@@ -2436,7 +2441,7 @@ function renderNewspaper(){
          (!h01Opts?'<small>Экспедиция доступна в городской ход действующего игрока после выбора представителя.</small>':'')
         :'<p>Эпидемия ликвидирована. Штрафы и медицинские награды больше не начисляются.</p>'+
          (h01Data.operation?'<p>Экспедиция: '+escapeHtml(state.players[h01Data.operation.playerId]?.name||'Игрок')+
-           ', выезд $'+h01Data.operation.cost+', +2 VP и +'+h01Data.operation.influenceSteps+' Influence.</p>':''))+
+           ', выезд $'+h01Data.operation.cost+', +2 VP и +'+h01Data.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h01Data.operation))+'.</p>':''))+
       '</div>':'';
   const h01Past=archived?.h01||archived?.ongoingH01||null;
   const h01Archive=h01Past
@@ -2445,7 +2450,7 @@ function renderNewspaper(){
       ' · '+(h01Past.resolved?'ликвидирована':'продолжается')+'</li>'+
       (h01Past.operation?'<li>Санитарная экспедиция: '+
         escapeHtml(state.players[h01Past.operation.playerId]?.name||'Игрок')+
-        ' · выезд $'+h01Past.operation.cost+' · +2 VP и +'+h01Past.operation.influenceSteps+' Influence</li>':'')+
+        ' · выезд $'+h01Past.operation.cost+' · +2 VP и +'+h01Past.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h01Past.operation))+'</li>':'')+
       (h01Past.entries||[]).map(e=>'<li>'+escapeHtml(state.players[e.playerId]?.name||'Игрок')+
         ' · '+escapeHtml(districtById(e.districtIds[0])?.name||e.districtIds[0])+
         ': '+(e.defended?'защищено':'уплачено $'+(-e.actual))+'</li>').join('')+
@@ -2463,7 +2468,7 @@ function renderNewspaper(){
         ?'<p>По всему городу: <b>$2 за каждый платный дорожный переход</b> в доставках и выездах служб. Локальное движение представителей не дорожает.</p>'+
          '<small>Кризис остаётся и при следующем выпуске газеты. Клиники не устраняют его автоматически. Никаких дополнительных годовых штрафов.</small>'+
          '<strong>Санитарная операция · 1 основное действие · +3 VP и +1 Influence</strong>'+
-         '<small>Выберите свою или чужую завершённую клинику в досягаемости представителя. Медицинская группа едет по дорогам за $2/переход; рабочий остаётся на месте.</small>'+
+         '<small>Выберите свою или чужую завершённую клинику в досягаемости представителя. '+newsServiceOwnerRule+' Медицинская группа едет по дорогам за $2/переход; рабочий остаётся на месте.</small>'+
          (h02Opts?.services?.length
            ?'<div class="news-h02-services">'+h02Opts.services.map(service=>{
              const site=state.constructions.find(c=>c.id===service.constructionId);
@@ -2483,7 +2488,7 @@ function renderNewspaper(){
          (!h02Opts?'<small>Операция доступна в городской ход действующего игрока после выбора представителя.</small>':'')
         :'<p>Зараза ликвидирована. Дорожный тариф вновь $1/переход.</p>'+
          (h02Data.operation?'<p>Операция: '+escapeHtml(state.players[h02Data.operation.playerId]?.name||'Игрок')+
-           ' · дорога $'+h02Data.operation.cost+' · +3 VP и +'+h02Data.operation.influenceSteps+' Influence.</p>':''))+
+           ' · дорога $'+h02Data.operation.cost+' · +3 VP и +'+h02Data.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h02Data.operation))+'.</p>':''))+
       '</div>':'';
   const h02Past=archived?.h02||archived?.ongoingH02||null;
   const h02Archive=h02Past
@@ -2491,7 +2496,7 @@ function renderNewspaper(){
       ' · D6 '+h02Past.roll+' · '+(h02Past.resolved?'ликвидирована':'продолжается, тариф $2/переход')+'</li>'+
       (h02Past.operation?'<li>Санитарная операция: '+
         escapeHtml(state.players[h02Past.operation.playerId]?.name||'Игрок')+
-        ' · дорога $'+h02Past.operation.cost+' · +3 VP, +'+h02Past.operation.influenceSteps+' Influence</li>':'')
+        ' · дорога $'+h02Past.operation.cost+' · +3 VP, +'+h02Past.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h02Past.operation))+'</li>':'')
     :'';
   const c03Offer=issue?.id==='C03'?c03CurrentOffer(state):null;
   const c03Pending=c03Offer&&!c03Offer.completed;
@@ -2571,7 +2576,7 @@ function renderNewspaper(){
          '<p>Зона: '+c01Data.threatenedDistrictIds.map(id=>escapeHtml(districtById(id)?.name||id)).join(', ')+'</p>'+
          '<small>Ежегодно −$2 за каждый незащищённый район, где есть готовое неполицейское здание игрока. Стандартная полиция прикрывает свой район, рыночная также соседние. За каждый район с предотвращённым штрафом владельцу защищающей полиции +1 Influence в конце года; местная имеет приоритет.</small>'+
          '<strong>Полицейский рейд · 1 основное действие · +2 VP и +1 Influence</strong>'+
-         '<small>Выберите свою или чужую завершённую полицию в досягаемости представителя. Полиция выезжает по дорогам за $'+(c01Opts?.tariff||paidRoadEdgeCost(state))+'/переход; представитель остаётся на месте. Рейд снимает все угрозы и ежегодные последствия.</small>'+
+         '<small>Выберите свою или чужую завершённую полицию в досягаемости представителя. '+newsServiceOwnerRule+' Полиция выезжает по дорогам за $'+(c01Opts?.tariff||paidRoadEdgeCost(state))+'/переход; представитель остаётся на месте. Рейд снимает все угрозы и ежегодные последствия.</small>'+
          (c01Opts?.services?.length
            ?'<div class="news-c01-services">'+c01Opts.services.map(service=>{
              const site=state.constructions.find(c=>c.id===service.constructionId);
@@ -2591,14 +2596,14 @@ function renderNewspaper(){
          (!c01Opts?'<small>Рейд доступен в городской ход действующего игрока после выбора представителя.</small>':'')
         :'<p>Банды ликвидированы. Штрафы и Influence за защиту больше не начисляются.</p>'+
          (c01Data.operation?'<p>Рейд: '+escapeHtml(state.players[c01Data.operation.playerId]?.name||'Игрок')+
-           ' · маршрут $'+c01Data.operation.cost+' · +2 VP и +'+c01Data.operation.influenceSteps+' Influence.</p>':''))+
+           ' · маршрут $'+c01Data.operation.cost+' · +2 VP и +'+c01Data.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(c01Data.operation))+'.</p>':''))+
       '</div>':'';
   const c01Past=archived?.c01||archived?.ongoingC01||null;
   const c01Archive=c01Past
     ?'<li>Банды · '+escapeHtml(districtById(c01Past.districtId)?.name||c01Past.districtId)+
       ' · D6 '+c01Past.roll+' · '+(c01Past.resolved?'ликвидированы':'продолжают налёты')+'</li>'+
       (c01Past.operation?'<li>Рейд: '+escapeHtml(state.players[c01Past.operation.playerId]?.name||'Игрок')+
-        ' · $'+c01Past.operation.cost+' · +2 VP и +'+c01Past.operation.influenceSteps+' Influence</li>':'')+
+        ' · $'+c01Past.operation.cost+' · +2 VP и +'+c01Past.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(c01Past.operation))+'</li>':'')+
       (c01Past.entries||[]).map(e=>'<li>'+escapeHtml(state.players[e.playerId]?.name||'Игрок')+
         ' · '+escapeHtml(districtById(e.districtIds[0])?.name||e.districtIds[0])+
         ': '+(e.defended?'защищено':'уплачено $'+(-e.actual))+'</li>').join('')+
@@ -2825,7 +2830,7 @@ function renderNewspaper(){
       showToast('Сначала завершите или отмените текущую операцию');return;
     }
     const result=completeC01Raid(state,currentDeveloper(state),button.dataset.c01Raid);
-    showToast(result.ok?'Банды ликвидированы · +2 VP и +1 Influence':
+    showToast(result.ok?'Банды ликвидированы · +2 VP и +1 Influence'+newsServiceOwnerAward(result.operation):
       result.reason==='capital'?'Недостаточно денег на маршрут рейда':
       result.reason==='worker-range'?'Представитель должен быть рядом с полицейским учреждением':
       result.reason==='already-completed'?'Рейд уже проведён':
@@ -2837,7 +2842,7 @@ function renderNewspaper(){
       showToast('Сначала завершите или отмените текущую операцию');return;
     }
     const result=completeH02Expedition(state,currentDeveloper(state),button.dataset.h02Expedition);
-    showToast(result.ok?'Зараза устранена · +3 VP и +1 Influence · дороги вновь $1/переход':
+    showToast(result.ok?'Зараза устранена · +3 VP и +1 Influence · дороги вновь $1/переход'+newsServiceOwnerAward(result.operation):
       result.reason==='capital'?'Не хватает средств на санитарный маршрут':
       result.reason==='worker-range'?'Представитель должен находиться рядом с медицинским учреждением':
       result.reason==='already-completed'?'Зараза уже устранена':
@@ -2849,7 +2854,7 @@ function renderNewspaper(){
       showToast('Сначала завершите или отмените текущую операцию');return;
     }
     const result=completeH01Expedition(state,currentDeveloper(state),button.dataset.h01Expedition);
-    showToast(result.ok?'Эпидемия ликвидирована · +2 VP и +1 Influence':
+    showToast(result.ok?'Эпидемия ликвидирована · +2 VP и +1 Influence'+newsServiceOwnerAward(result.operation):
       result.reason==='capital'?'Не хватает средств на санитарный маршрут':
       result.reason==='worker-range'?'Представитель должен находиться рядом с медицинским учреждением':
       result.reason==='already-completed'?'Эпидемия уже устранена':
@@ -2866,8 +2871,8 @@ function renderNewspaper(){
       result.reason==='worker-range'?'Представитель слишком далеко от выбранной службы':
       result.reason==='capital'?'Не хватает денег на выезд':
       'Операция сейчас недоступна');render();return;}
-    showToast(button.dataset.f02Kind==='fire'?'Пожар потушен · +2 VP и +1 Influence':
-      'Поджигатель пойман · +2 VP и +1 Influence');
+    showToast((button.dataset.f02Kind==='fire'?'Пожар потушен · +2 VP и +1 Influence':
+      'Поджигатель пойман · +2 VP и +1 Influence')+newsServiceOwnerAward(result.operationRecord));
     render();
   });
   document.querySelectorAll('#newsSheetContent [data-f04-choose]').forEach(button=>button.onclick=()=>{

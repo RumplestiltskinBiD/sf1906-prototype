@@ -1,5 +1,5 @@
 import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=botcrime43';
-import {NEWS_CARDS,newsCard,newsYear} from './newspaper-cards.js?v=0590-research-state';
+import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=service49';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
 import {E614_LAYOUT_ID,initializeE614Layout,usesE614} from './physical-playtest-e614-state.js';
@@ -4707,6 +4707,19 @@ const F02_OPERATION_SERVICES=Object.freeze({
   fire:['std_fire','firehouse'],
   manhunt:['std_police','police']
 });
+// OFFICE 49: a real, successful newspaper operation recognizes the rival
+// investor who provided the completed service. Ordinary actions, own
+// services and passive protection are separate rules. Persist the actual
+// award in the operation record; old saves are never paid retroactively.
+function rewardNewspaperServiceOwner(state,playerId,source){
+  if(source.ownerId===playerId||!state.players[source.ownerId])return 0;
+  const owner=state.players[source.ownerId];
+  const result=moveInfluence(state,source.ownerId,SERVICE_OPERATION_OWNER_INFLUENCE);
+  if(result.steps)logEvent(state,owner.name+' получает +'+result.steps+
+    ' Influence за использование «'+(projectById(source.projectId)?.name||source.projectId)+
+    '» в газетной операции другого игрока.','good');
+  return result.steps;
+}
 export function f02OperationOptions(state,playerId,operation){
   if(activeNewspaper(state)?.id!=='F02')return {ok:false,reason:'not-f02',services:[]};
   const incident=f02ActiveIncident(state);
@@ -4748,11 +4761,12 @@ export function completeF02Operation(state,playerId,operation,constructionId){
   if(!action.ok)return action;
   const p=state.players[playerId];p.capital-=source.cost;p.prestige+=2;
   const influence=moveInfluence(state,playerId,1);
+  const ownerInfluenceSteps=rewardNewspaperServiceOwner(state,playerId,source);
   if(operation==='fire')options.incident.firePending=false;
   else options.incident.manhuntPending=false;
   const operationRecord={operation,playerId,serviceId:source.constructionId,
     ownerId:source.ownerId,districtId:source.districtId,route:[...source.route],
-    cost:source.cost,prestige:2,influenceSteps:influence.steps,round:state.round};
+    cost:source.cost,prestige:2,influenceSteps:influence.steps,ownerInfluenceSteps,round:state.round};
   options.incident.actions.push(operationRecord);
   // This newspaper action physically visits the source institution but does
   // not occupy its ordinary action space.
@@ -5435,15 +5449,16 @@ function resolveH04Newspaper(state,card){
    if(!service.reachable)return {ok:false,reason:'worker-range'};
    if(!service.affordable)return {ok:false,reason:'capital'};
    // The worker stays in place: the medical team travels over real roads.
-   // The foreign clinic owner gets no commission, and no cargo is moved.
+   // No cargo is moved; the foreign clinic owner earns recognition, not cash.
    const action=consumeMainAction(state,playerId);
    if(!action.ok)return action;
    const p=state.players[playerId];
    p.capital-=service.cost;p.prestige=(Number(p.prestige)||0)+3;
    const influence=moveInfluence(state,playerId,1);
+   const ownerInfluenceSteps=rewardNewspaperServiceOwner(state,playerId,service);
    const operation={playerId,serviceId:service.constructionId,ownerId:service.ownerId,
      sourceDistrictId:service.districtId,route:[...service.route],cost:service.cost,
-     tariff:opts.tariff,prestige:3,influenceSteps:influence.steps,round:state.round};
+     tariff:opts.tariff,prestige:3,influenceSteps:influence.steps,ownerInfluenceSteps,round:state.round};
    opts.incident.resolvedRound=state.round;
    opts.incident.operation=operation;
    logEvent(state,p.name+' организует санитарную операцию против болезни лошадей через '+
@@ -5600,9 +5615,10 @@ export function completeC01Raid(state,playerId,constructionId){
   const p=state.players[playerId];
   p.capital-=source.cost;p.prestige=(Number(p.prestige)||0)+2;
   const influence=moveInfluence(state,playerId,1);
+  const ownerInfluenceSteps=rewardNewspaperServiceOwner(state,playerId,source);
   const operation={playerId,serviceId:source.constructionId,ownerId:source.ownerId,
     sourceDistrictId:source.districtId,route:[...source.route],cost:source.cost,
-    tariff:opts.tariff,prestige:2,influenceSteps:influence.steps,round:state.round};
+    tariff:opts.tariff,prestige:2,influenceSteps:influence.steps,ownerInfluenceSteps,round:state.round};
   opts.incident.resolvedRound=state.round;
   opts.incident.operation=operation;
   logEvent(state,p.name+' проводит полицейский рейд из '+
@@ -5790,9 +5806,10 @@ export function completeH01Expedition(state,playerId,constructionId){
   const p=state.players[playerId];
   p.capital-=service.cost;p.prestige=(Number(p.prestige)||0)+2;
   const influence=moveInfluence(state,playerId,1);
+  const ownerInfluenceSteps=rewardNewspaperServiceOwner(state,playerId,service);
   const op={playerId,serviceId:service.constructionId,ownerId:service.ownerId,
     sourceDistrictId:service.districtId,route:[...service.route],cost:service.cost,
-    tariff:opts.tariff,prestige:2,influenceSteps:influence.steps,round:state.round};
+    tariff:opts.tariff,prestige:2,influenceSteps:influence.steps,ownerInfluenceSteps,round:state.round};
   opts.incident.resolvedRound=state.round;
   opts.incident.operation=op;
   logEvent(state,p.name+' организует санитарную экспедицию через '+
