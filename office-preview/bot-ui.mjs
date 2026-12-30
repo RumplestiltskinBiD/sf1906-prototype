@@ -1,4 +1,4 @@
-import {stepBot} from './bot.mjs?v=economy205';
+import {stepBot} from './bot.mjs?v=partnerbot1';
 import {OFFICE_CATASTROPHE_PROFILE} from './bot-catastrophe-profiles.mjs?v=production50';
 import {catastropheForecast} from './bot-catastrophe.mjs?v=production50';
 import * as G from './game-core.js?v=economy205';

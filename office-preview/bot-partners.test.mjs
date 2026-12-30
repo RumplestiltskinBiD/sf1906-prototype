@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as G from './game-core.js';
+import {initialBotGame,seeded,planBotActivation,stepBot,quotePartnerFreight,futurePartnerValue} from './bot.mjs';
+import {E614_ORDINALS} from './physical-playtest-e614-state.js';
+function fixture(card='T02',capital=25){
+ const s=initialBotGame(seeded(5));Object.assign(s,{phase:'development',view:'city',developmentPlayer:0,developmentComplete:false,activationMainActionUsed:false,round:6,developmentSlotsUsed:[2,0,0],newsCurrentIds:[],researchMarket:[],researchMarketRound:6,constructions:[]});
+ s.players.forEach(p=>{p.capital=capital;p.portfolio=[];p.goals=[];p.workersLeft=3;p.workers.forEach(w=>{w.districtId=card==='T06'?'soma':'financial';w.used=false;w.jailed=false;});});
+ s.activeWorkerId=s.players[0].workers[0].id;s.partnershipMarket.rows={ferry:card==='T02'||card==='T04'?[card]:[],rail:card==='T06'?[card]:[]};
+ s.partnershipMarket.round=s.round;for(const n of G.LOGISTICS_NODES)s.logisticsSupply[n.id]=[];return s;
+}
+function site(id,type,d,owner=0,slot=0,status='complete',delivered=G.projectById(type).materials){return {id,projectId:type,districtId:d,playerId:owner,plotSlot:E614_ORDINALS[d][slot],status,materialsDelivered:[...delivered],completedRound:status==='complete'?1:null};}
+function claim(s,id,mode='oneOff'){assert.ok(G.claimPartnerContract(s,0,id,mode).ok);}
+function next(s){return stepBot(s,{controlled:[0],rng:seeded(10)});}
+test('export with no visible steel, no money or already-spent delivery is not picked',()=>{
+ for(const kind of ['empty','poor','spent']){
+  const s=fixture('T02',kind==='poor'?0:25);if(kind!=='empty')s.logisticsSupply.broadway=['Steel','Steel'];if(kind==='spent')s.lastDeliveryKey=G.currentDeliveryKey(s,0);
+  const before=JSON.stringify(s),p=planBotActivation(s,0);assert.notEqual(p.first.candidate?.method,'claimPartnerContract');assert.equal(JSON.stringify(s),before);
+ }
+});
+test('profitable same-window export is claimed and executed, without invented steel or duplicate shipment',()=>{
+ const s=fixture();s.logisticsSupply.broadway=['Steel','Steel'];
+ const p=planBotActivation(s,0);assert.equal(p.first.candidate?.method,'claimPartnerContract');assert.equal(p.followTrip.kind,'partner');
+ let r=next(s);if(r.method==='selectWorker')r=next(s);assert.equal(r.method,'claimPartnerContract');assert.ok(r.ok);
+ r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);assert.equal(s.partnershipMarket.history.filter(e=>e.kind==='delivery'&&e.cardId==='T02').length,1);assert.deepEqual(s.logisticsSupply.broadway,[]);assert.equal(quotePartnerFreight(s,0,'T02'),null);
+});
+test('export can combine distinct real steel sources, but not factories',()=>{
+ const s=fixture();s.logisticsSupply.broadway=['Steel'];s.logisticsSupply.pacificmail=['Steel'];claim(s,'T02');const p=quotePartnerFreight(s,0,'T02');assert.ok(p);assert.equal(p.plan.drops[0].materials.length,2);assert.equal(p.plan.pickups.length,1);assert.ok(G.validateDeliveryPlan(s,p.plan).ok);
+ const a=fixture();a.constructions=[{...site('factory','foundry','soma'),industryStock:1}];claim(a,'T02');assert.equal(quotePartnerFreight(a,0,'T02'),null);
+});
+test('Wells cannot be claimed for a hypothetical portfolio project without a real delivery',()=>{
+ const s=fixture('T06');s.players[0].portfolio=['distillery'];const p=planBotActivation(s,0);assert.notEqual(p.first.candidate?.method,'claimPartnerContract');
+});
+test('Wells accepts a real five-cube material+pink delivery, preserving provenance and consuming the contract once',()=>{
+ const s=fixture('T06');s.constructions=[site('c','tenement','soma',0,0,'under-construction',[]),{...site('beer','brewery','soma',1,1),beerStock:2},site('buyer','pub','missionbay',0)];s.logisticsSupply.pacificmail=['Lumber','Lumber','Masonry'];
+ claim(s,'T06');const q=quotePartnerFreight(s,0,'T06');assert.ok(q);assert.ok(q.peakLoad>3);assert.ok(q.plan.drops.some(d=>d.kind==='goods-sale'));assert.ok(q.plan.drops.some(d=>d.kind==='construction'));assert.equal(G.validateDeliveryPlan(s,{...q.plan,haulerId:'standard'}).ok,false);
+ const r=G.executeDelivery(s,q.plan);assert.ok(r.ok,JSON.stringify(r));assert.equal(s.constructions[0].status,'complete');assert.equal(s.constructions[1].beerStock,0);assert.equal(s.partnershipMarket.history.find(h=>h.kind==='carriage').peakLoad,q.peakLoad);assert.equal(quotePartnerFreight(s,0,'T06'),null);
+});
+
+test('electrification contract is rejected if no profitable, supplied district exists',()=>{
+ const s=fixture('T04');s.constructions=[site('a','cottages','soma',0,0),site('b','cottages','soma',1,1),site('c','cottages','soma',2,2)];
+ assert.notEqual(planBotActivation(s,0).first.candidate?.method,'claimPartnerContract');
+ s.logisticsSupply.pacificmail=['Lumber'];const p=planBotActivation(s,0);assert.equal(p.first.candidate?.method,'claimPartnerContract');assert.equal(p.followTrip.plan.drops[0].kind,'partner-grid');
+});
+test('later Wells quote requires another activation, legal project, visible stock and actual advantage, without mutating state',()=>{
+ const s=fixture('T06');s.developmentSlotsUsed[0]=1;s.players[0].portfolio=['distillery'];s.logisticsSupply.southernpacific=['Lumber','Lumber','Masonry','Steel'];s.logisticsSupply.pacificmail=['Steel'];claim(s,'T06');
+ const before=JSON.stringify(s);assert.ok(futurePartnerValue(s,0,'T06',null)>0);assert.equal(JSON.stringify(s),before);
+ const t=structuredClone(s);t.developmentSlotsUsed[0]=2;assert.equal(futurePartnerValue(t,0,'T06',null),0);
+ const empty=structuredClone(s);for(const n of G.LOGISTICS_NODES)empty.logisticsSupply[n.id]=[];assert.equal(futurePartnerValue(empty,0,'T06',null),0);
+});

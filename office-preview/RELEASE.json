@@ -1,8 +1,8 @@
 {
   "version": "OFFICE 51",
-  "entry": "map-first-game.html?office=51&ui=economy205",
+  "entry": "map-first-game.html?office=51&ui=partnerbot1",
   "base": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
   "storage": "sf1906_office_preview_v1",
   "labNavigation": 1,
-  "uiRevision": "partners2-economy205"
+  "uiRevision": "partners2-economy205-partnerbot1"
 }

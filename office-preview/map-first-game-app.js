@@ -1,5629 +1,4078 @@
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=52';
-import {partnershipCardById} from './partnership-cards.js?v=routes10';
-import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
-import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=52';
-import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets,isPartnerDrop,partnerDropDistrict,currentPartnerCompletion,choosePartnerCompletion} from './game-core.js?v=economy205';
-import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=production50';
-import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=production50';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=economy205';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=economy205';
-import {mountGoalCards} from './goal-card-view.js?v=production50';
-import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
-import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=partners52';
-import {renderCompanyOffice} from './office-ui.mjs?v=partners52';
-import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=production50';
-import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=production50';
-import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=partners52';
-import {setupBotUI} from './bot-ui.mjs?v=economy205';
-import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
-import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
-import * as legacyPhysicalMap from './physical-playtest-map.js';
-import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
-import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=production50-tile2';
-import * as legacyComposition from './physical-playtest-composition.js';
-const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
-import {alignReviewedRows} from './physical-tile-layouts.js?v=production50';
-import {measureTileBlocks} from './physical-tile-zones.js';
-import {
-PROJECTS,STANDARD_PROJECTS,STANDARD_PROJECT_FEE,isStandardProject,isWarehouseConstruction,warehouseStorageCapacity,PROJECT_COPIES,DISTRICTS,CITY_GOALS,MAX_ROUNDS,RESOURCE_PRICES,BASE_ROUND_INCOME,CONSTRUCTION_UPKEEP_COST,ADVERTISING_CAMPAIGN_COST,ADVERTISING_CAMPAIGN_INCOME,BANK_LOAN_CASH,MAX_ACTIVE_LOANS,BUREAU_LAND_DISCOUNT,HAND_LIMIT,STARTER_KEEP,WORKERS_PER_PLAYER,
-LOGISTICS_NODES,NEUTRAL_MATERIAL_SUPPLIERS,materialSuppliers,LOGISTICS_RESOURCE_WEIGHTS,CONSTRUCTION_STAGING_CAPACITY,WAREHOUSE_STORAGE_CAPACITY,DELIVERY_EDGE_COST,generateLogisticsSupply,f03CurrentPortIncident,h04DonationOptions,donateH04,e01ContractPreview,currentE01PendingContract,chooseE01Contract,e02TradeWeekPreview,e02TradeOptions,organizeE02TradeEvent,e04StrikePreview,e04SettlementOptions,settleE04Strike,e06ReliefPreview,e06ReliefOptions,chooseE06Relief,e03AidPreview,e03WarehouseAidOptions,claimE03WarehouseAid,E03_AID_DISTRICTS,E03_AID_MATERIALS,
-isE05CivicSubsidy,projectById,projectTypes,cityGoalById,cityGoalEvaluation,cityGoalTarget,createCityGoalPool,districtById,districtAccess,districtNeighbors,districtHasMarketStreet,districtSoilClass,projectRisk,riskLevel,districtRisk,districtRiskPreview,fireServiceProtection,turnOrder,normalizeInfluenceTrack,moveInfluence,normalizeSuspicion,legalCaseOptions,settleLegalCase,changeSuspicion,arrestSanctionPreview,paidReplacementOptions,hireReplacementWorker,workerRosterPreview,annualCrimeOptions,currentAnnualCrimeAssessment,resolveAnnualCrimeAssessment,currentDeclarer,currentDeveloper,openingPrice,
-createWorkers,playerWorkers,activeWorker,jailWorker,ensureDevelopmentSlots,developmentSlotsRemaining,workerCanReachDistrict,workerReachableDistricts,selectWorker,
-createInitialState,enableBoundedDistrictRisks,ensureResearchState,ensureResearchMarket,researchOpenIds,researchClosedCount,researchMarketLimit,researchCardState,researchAcquisitionSources,acquireResearch,researchFundingPreview,fundResearch,researchLogisticsForecast,researchLogisticsArrivalReport,cityGoalAdvanceOptions,claimProject,claimCityGoal,passDeclaration,beginBidding,currentBidTask,submitBid,
-resolveTenders,ensureProjectMarketPreview,cleanupMarket,closeConstructionForUpkeep,ensureNewspaper,activeNewspaper,newsPreview,takeNewspaperEmergency,c03CurrentOffer,c03OfferPlayer,c03OfferOptions,acceptC03Offer,declineC03Offer,f01NoticeOptions,fileF01Notice,f02OperationOptions,completeF02Operation,h02Preview,h02ExpeditionOptions,completeH02Expedition,paidRoadEdgeCost,freightRoadEdgeCost,c01Preview,c01RaidOptions,completeC01Raid,c02Preview,c02ReturnOptions,returnC02Lot,h01Preview,h01ActiveIncident,h01ExpeditionOptions,completeH01Expedition,f04NoticeOptions,chooseF04Notice,resolveF04Notice,districtConstructionCount,unfinishedConstructions,constructionUpkeepDue,standardProjectFee,constructionEligibility,beginConstruction,setLandValue,
-constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,warehouseInventory,bakeryInventory,bakeryDisplayInventory,currentBakeryReward,resolveBakeryReward,bakeryFuelSources,activateBakery,completedIndustrialProducers,industrialInventory,INDUSTRIAL_PRODUCTION,industrialProductionCapacity,canneryIncomeBonus,migrateRetiredFreightYard,canCompleteConstruction,completeConstructionFromStorage,constructionReinforcementOption,currentReinforcementChoice,resolveReinforcementChoice,
-availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
-roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
-activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=economy205';
-import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
-import {RESEARCH_CARDS} from './research-cards.js?v=production50';
-// Explicit mode, kept separate from the normal game's browser storage.
-const PLAYTEST_PARAMS=new URLSearchParams(location.search);
-const PHYSICAL_PLAYTEST=true;
-const E614_MODE=true;
-const MAP_FIRST_MODE=true;
-const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.3'):null;
-const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
-const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=production50'):null;
-const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
-const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
-const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
-const STABLE_STORAGE_KEY='sf1906_phase1_ui_v030a';
-const E614_STORAGE_KEY='sf1906_physical_playtest_e614_v1';
-const STORAGE_KEY='sf1906_office_preview_v1';
-const STABLE_LEGACY_STORAGE_KEYS=['sf1906_phase1_ui_v028','sf1906_phase1_ui_v027','sf1906_phase1_ui_v026','sf1906_phase1_ui_v025','sf1906_phase1_ui_v024','sf1906_phase1_ui_v023','sf1906_phase1_ui_v022','sf1906_phase1_ui_v021','sf1906_phase1_ui_v020','sf1906_phase1_ui_v0192','sf1906_phase1_ui_v0191','sf1906_phase1_ui_v019','sf1906_phase1_ui_v018','sf1906_phase1_ui_v017','sf1906_phase1_ui_v0166','sf1906_phase1_ui_v0165'];
-const LEGACY_STORAGE_KEYS=PHYSICAL_PLAYTEST?[]:STABLE_LEGACY_STORAGE_KEYS;
-if(PHYSICAL_PLAYTEST){
-  document.body.classList.add('physical-playtest');
-  if(E614_MODE){document.body.classList.add('physical-e614');}
-  document.title='San Francisco 1906 â€” Physical playtest';
-  const badge=document.querySelector('.version-badge');
-  if(badge){
-    badge.textContent=E614_MODE?'PLAYTEST Â· E6.14-test.1':'PLAYTEST Â· 6';
-    if(E614_MODE){
-      badge.title=badge.textContent;
-      const full=document.createElement('span'),short=document.createElement('span');
-      full.className='version-full';full.textContent=badge.textContent;
-      short.className='version-short';short.textContent='E6.14-test.1';
-      badge.replaceChildren(full,short);
-    }
-  }
-}
-if(MAP_FIRST_MODE){
-  document.body.classList.add('map-first-game');
-  document.title='Ğ­Ğ¿Ğ¸Ñ†ĞµĞ½Ñ‚Ñ€ Â· ĞÑ„Ğ¸Ñ 51';
-  const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ĞĞ¤Ğ˜Ğ¡ 51';badge.title='Ğ˜Ğ·Ğ¾Ğ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ¾Ñ„Ğ¸ÑĞ½Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾Ñ‚Ğ¾Ñ‚Ğ¸Ğ¿; Ğ¾Ñ€Ğ¸Ğ³Ğ¸Ğ½Ğ°Ğ»ÑŒĞ½Ñ‹Ğµ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ñ Ğ½Ğµ Ñ‡Ğ¸Ñ‚Ğ°ÑÑ‚ÑÑ Ğ¸ Ğ½Ğµ Ğ¼ĞµĞ½ÑÑÑ‚ÑÑ';}
-}
-let mapFirstShell=null;
-// Presentation-only selection of an empty plot or a redevelopment site.
-let mapFirstSite=null;
-let state=loadState();
-const catastropheFinaleUI=mountCatastropheFinale({dialog:document.querySelector('#catastropheFinaleDialog'),button:document.querySelector('#catastropheFinaleBtn')});
-let inspectedOffice=0;
-let pendingBidReveal=false;
-let mobileContextOpen=false;
-let mobileMapDetail=false;
-let deliveryDraft=null;
-let fireActionDraft=null;
-let justiceDraft=null;
-let researchSourceDraft=null;
-let overviewPlayerId=null;
-let focusedConstructionId=null;
-let riskViewActive=false;
-let newsSheetOpen=false;
-let newsAnnouncementReading=false;
-let newsArchiveIndex=null;
-let newsMapVisible=false;
-let newsEmergencyMode=false;
-let upkeepSelectedConstructionId=null;
-let undoHistory=[];
-let undoApplying=false;
-let lastSavedSnapshot=JSON.stringify(state);
-let lastSavedFingerprint=gameplayFingerprint(state);
-const $=s=>document.querySelector(s);
-const $$=s=>[...document.querySelectorAll(s)];
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×½ü÷´èµ©hºÚn¶X§zÍZ[\ÜÙ[œİ\™T\™\œÚ\X\šÙ]T•‘T—Ô“ÕUTßHœ›ÛH	Ë‹Ü\™\œÚ\[X\šÙ]›ZœÏİML‰ÎÂš[\ÜÜ\™\œÚ\Ø\™RYHœ›ÛH	Ë‹Ü\™\œÚ\XØ\™ËšœÏİ\›İ]\ÌL	ÎÂš[\ÜÕT“RSSÑQ•Hœ›ÛH	Ë‹‹Ü\ÚXØ[\\™\œÚ\[X\Y˜Y›ZœÏİLIÎÂš[\ÜÜ™[™\”\™\“X\šÙ]™[™\‘™\œU\›Z[˜[™[™\”˜Z[\›Z[˜[™[™\•ÛÛÙ[ØØ][ÛŸHœ›ÛH	Ë‹Ü\™\œÚ\[X\šÙ]]ZK›ZœÏİML‰ÎÂš[\ÜØ˜\ÙT›İ[™[˜ÛÛYKÛZ[T\™\ÛÛ˜Xİ\™\ÛÛ˜Xİ™]šY]Ë\™\œÚ\ÜÜ[ÛœË\™\œÚ\Y˜][ÛÛÙ\ÙT\™\•ÛÛÙ\›X[™[\™\‹\™\“Û™SÙ™œË\™\[›X[\ÙY\™\“[ÙK\™\“ØØİ\YY\™\’[˜ÛÛYT[˜[K\™\‘[]™\U\™Ù]Ë\Ô\™\‘›Ü\™\‘›Ü\İšXİİ\œ™[\™\ÛÛ\][Û‹ÚÛÜÙT\™\ÛÛ\][ÛŸHœ›ÛH	Ë‹ÙØ[YKXÛÜ™KšœÏİYXÛÛ›Û^LŒIÎÂš[\ÜÜÙ]PØ]\İ›ÜQš[˜[_Hœ›ÛH	Ë‹ØØ]\İ›ÜKYš[˜[K›ZœÏİ\›ÙXİ[ÛL	ÎÂš[\ÜÛ[İ[Ø]\İ›ÜQš[˜[_Hœ›ÛH	Ë‹ØØ]\İ›ÜKYš[˜[K]ZK›ZœÏİ\›ÙXİ[ÛL	ÎÂš[\ÜÛ[İ[[\ÑİZY_Hœ›ÛH	Ë‹Ü[\ËYİZYK]ZK›ZœÏİYXÛÛ›Û^LŒIÎÂš[\ÜÛ™]ÜÜ\\‘Y™™XİÚÜHœ›ÛH	Ë‹Ü[\ËYİZYKXÛÛ[›ZœÏİYXÛÛ›Û^LŒIÎÂš[\ÜÛ[İ[ÛØ[Ø\™ßHœ›ÛH	Ë‹ÙÛØ[XØ\™]šY]ËšœÏİ\›ÙXİ[ÛL	ÎÂš[\ÜÚ[š]X[^™S™]ÜĞ[››İ[˜Ù[Y[[›X[™]ÜÑY_Hœ›ÛH	Ë‹Û™]ÜËX[››İ[˜Ù[Y[›ZœÏİLIÎÂš[\ÜÛ[İ[Ù™šXÙUX›]™\Ù]Ù™šXÙUX›]Ù[XİÙ™šXÙUX›]ÙXİÜŸHœ›ÛH	Ë‹ÛÙ™šXÙK]X›]›ZœÏİ\\™\œÍL‰ÎÂš[\ÜÜ™[™\ÛÛ\[SÙ™šXÙ_Hœ›ÛH	Ë‹ÛÙ™šXÙK]ZK›ZœÏİ\\™\œÍL‰ÎÂš[\ÜÙ[œİ\™SÙ™šXÙKÜ˜[XYÔ\™\‹Ù™šXÙSXY\”™XY_Hœ›ÛH	Ë‹ÛÙ™šXÙK\İ]K›ZœÏİ\›ÙXİ[ÛL	ÎÂš[\Üİ\™Ù]\ÜÚYÛ›Y[›Ü›Ü•š\Ú]Hœ›ÛH	Ë‹Ù[]™\K]š\Ú]Ë›ZœÏİLIÎÂš[\ÜÜ›Ú™XİY[]™\U\™Ù]›YÔ›Ú™XİYYXÙ\Ë\[™[™[™Ñ^˜K›Ú™XİYÛİ\˜ÙTİØÚË›Ú™XİYXÚİ\ÛÛœİXİ[ÛŸHœ›ÛH	Ë‹Ù[]™\KY˜Y\™]šY]Ë›ZœÏİ\›ÙXİ[ÛL	ÎÂš[\ÜÜ™[™\’][\•š^‹[š[X]U˜[œÙ™\‹X\Ú[Ø\™ÛÔÚ[Ø\X\šÙ\‹X\›ÜÚ[Hœ›ÛH	Ë‹Ú][\‹]š^‹›ZœÏİ\\™\œÍL‰ÎÂš[\ÜÜÙ]\›İR_Hœ›ÛH	Ë‹Ø›İ]ZK›ZœÏİ\\™\˜›İIÎÂš[\ÜØØ]YÛÜPÛÛÜœËØ]YÛÜTİš\KS’Ó“ÕÓ—ĞĞUQÓÔ–WĞÓÓÔŸHœ›ÛH	Ë‹ØZ[[™Ë]\K\[]KšœÉÎÂš[\ÜÙ\İšXİÛİ[\•˜[Y\Ë^[İ]\İšXİÛİ[\œË™[™\‘\İšXİÛİ[\‘Ü›İ\Hœ›ÛH	Ë‹Ù\İšXİXÛİ[\‹]šY]ËšœÏİ\\ÚXØ[\^]\İM‰ÎÂš[\Ü
+ˆ\ÈYØXŞT\ÚXØ[X\œ›ÛH	Ë‹Ü\ÚXØ[\^]\İ[X\šœÉÎÂš[\ÜÑMŒMÓVSÕUÒQMŒMÓÔ‘SSË˜[Y]QMŒM^[İ]Hœ›ÛH	Ë‹Ü\ÚXØ[\^]\İYMŒM\İ]KšœÉÎÂš[\ÜÙ[œİ\™Tİ\ÜÚYÛ›Y[ßHœ›ÛH	Ë‹Ü\ÚXØ[\İ\İ]KšœÉÎÂš[\ÜÙØ[YU[UšY]Ë™[™\‘Ø[YU[K[Q]Z[^[S^[İ]Ú[™Hœ›ÛH	Ë‹Ü\ÚXØ[\^]\İ][KXY\\‹šœÏİ\›ÙXİ[ÛL][L‰ÎÂš[\Ü
+ˆ\ÈYØXŞPÛÛ\ÜÚ][Ûˆœ›ÛH	Ë‹Ü\ÚXØ[\^]\İXÛÛ\ÜÚ][Û‹šœÉÎÂ˜ÛÛœİÔS‘SËS‘SÓS’ÔË“ÑWÓS’ÔË[™[›Ş›ÙP›Ş[šÔİ\[™[Ûİ[\”XÙ[Y[O[YØXŞPÛÛ\ÜÚ][ÛÂš[\ÜØ[YÛ”™]šY]ÙY›İÜßHœ›ÛH	Ë‹Ü\ÚXØ[][K[^[İ]ËšœÏİ\›ÙXİ[ÛL	ÎÂš[\ÜÛYX\İ\™U[P›ØÚÜßHœ›ÛH	Ë‹Ü\ÚXØ[][K^›Û™\ËšœÉÎÂš[\ÜÂ”“Ò‘PÕËÕS‘T‘Ô“Ò‘PÕËÕS‘T‘Ô“Ò‘PÕÑ‘QK\Ôİ[™\™›Ú™Xİ\ÕØ\™Zİ\ÙPÛÛœİXİ[Û‹Ø\™Zİ\ÙTİÜ˜YÙPØ\XÚ]K“Ò‘PÕĞÓÔQTËTÕ’PÕËÒUWÑÓĞSËPVÔ“ÕS‘Ë‘TÓÕTÑWÔ’PÑTËTÑWÔ“ÕS‘ÒSÓÓQKÓÓ”Õ•PÕSÓ—ÕTÑQTĞÓÔÕQ‘T•TÒS‘×ĞĞSTRQÓ—ĞÓÔÕQ‘T•TÒS‘×ĞĞSTRQÓ—ÒSÓÓQKS’×ÓĞS—ĞĞTÒPVĞPÕU‘WÓĞS”Ë•T‘PUWÓS‘ÑTĞÓÕS•S‘ÓSRUÕT•T—ÒÑQTÓÔ’ÑT”×ÔT—ÔVQT‹“ÑÒTÕPÔ×Ó“ÑTË‘UUSÓPUT’PSÔÕTQT”ËX]\šX[İ\Y\œËÑÒTÕPÔ×Ô‘TÓÕTÑWÕÑRQÒËÓÓ”Õ•PÕSÓ—ÔÕQÒS‘×ĞĞTPÒUKĞT‘RÕTÑWÔÕÔQÑWĞĞTPÒUKSU‘T–WÑQÑWĞÓÔÕÙ[™\˜]SÙÚ\İXÜÔİ\KŒĞİ\œ™[Ü[˜ÚY[Û˜][Û“Ü[ÛœËÛ˜]RLPÛÛ˜Xİ™]šY]Ëİ\œ™[LT[™[™ĞÛÛ˜XİÚÛÜÙQLPÛÛ˜XİL•˜YUÙYZÔ™]šY]ËL•˜YSÜ[ÛœËÜ™Ø[š^™QL•˜YQ]™[LİšZÙT™]šY]ËLÙ][Y[Ü[ÛœËÙ]QLİšZÙKL”™[YY”™]šY]ËL”™[YY“Ü[ÛœËÚÛÜÙQL”™[YY‹LĞZY™]šY]ËLÕØ\™Zİ\ÙPZYÜ[ÛœËÛZ[QLÕØ\™Zİ\ÙPZYL×ĞRQÑTÕ’PÕËL×ĞRQÓPUT’PSËš\ÑLPÚ]šXÔİXœÚYK›Ú™XİRY›Ú™Xİ\\ËÚ]QÛØ[RYÚ]QÛØ[]˜[X][Û‹Ú]QÛØ[\™Ù]Ü™X]PÚ]QÛØ[ÛÛ\İšXİRY\İšXİXØÙ\ÜË\İšXİ™ZYÚ›ÜœË\İšXİ\ÓX\šÙ]İ™Y]\İšXİÛÚ[Û\ÜË›Ú™Xİš\ÚËš\ÚÓ]™[\İšXİš\ÚË\İšXİš\ÚÔ™]šY]Ëš\™TÙ\šXÙT›İXİ[Û‹\›“Ü™\‹›Ü›X[^™R[™›Y[˜ÙU˜XÚË[İ™R[™›Y[˜ÙK›Ü›X[^™Tİ\ÜXÚ[Û‹YØ[Ø\ÙSÜ[ÛœËÙ]SYØ[Ø\ÙKÚ[™ÙTİ\ÜXÚ[Û‹\œ™\İØ[˜İ[Û”™]šY]ËZY™\XÙ[Y[Ü[ÛœË\™T™\XÙ[Y[ÛÜšÙ\‹ÛÜšÙ\”›Üİ\”™]šY]Ë[›X[Üš[YSÜ[ÛœËİ\œ™[[›X[Üš[YP\ÜÙ\ÜÛY[™\ÛÛ™P[›X[Üš[YP\ÜÙ\ÜÛY[İ\œ™[XÛ\™\‹İ\œ™[]™[Ü\‹Ü[š[™ÔšXÙK˜Ü™X]UÛÜšÙ\œË^Y\•ÛÜšÙ\œËXİ]™UÛÜšÙ\‹˜Z[ÛÜšÙ\‹[œİ\™Q]™[ÜY[ÛİË]™[ÜY[ÛİÔ™[XZ[š[™ËÛÜšÙ\Ø[”™XXÚ\İšXİÛÜšÙ\”™XXÚX›Q\İšXİËÙ[XİÛÜšÙ\‹˜Ü™X]R[š]X[İ]K[˜X›P›İ[™Y\İšXİš\ÚÜË[œİ\™T™\ÙX\˜Úİ]K[œİ\™T™\ÙX\˜ÚX\šÙ]™\ÙX\˜ÚÜ[’YË™\ÙX\˜ÚÛÜÙYÛİ[™\ÙX\˜ÚX\šÙ][Z]™\ÙX\˜ÚØ\™İ]K™\ÙX\˜ÚXÜ]Z\Ú][Û”Ûİ\˜Ù\ËXÜ]Z\™T™\ÙX\˜Ú™\ÙX\˜Ú[™[™Ô™]šY]Ë[™™\ÙX\˜Ú™\ÙX\˜ÚÙÚ\İXÜÑ›Ü™XØ\İ™\ÙX\˜ÚÙÚ\İXÜĞ\œš]˜[™\ÜÚ]QÛØ[Y˜[˜ÙSÜ[ÛœËÛZ[T›Ú™XİÛZ[PÚ]QÛØ[\ÜÑXÛ\˜][Û‹™YÚ[šY[™Ëİ\œ™[šY\ÚËİX›Z]šYœ™\ÛÛ™U[™\œË[œİ\™T›Ú™XİX\šÙ]™]šY]ËÛX[\X\šÙ]ÛÜÙPÛÛœİXİ[Û‘›Ü•\ÙY\[œİ\™S™]ÜÜ\\‹Xİ]™S™]ÜÜ\\‹™]ÜÔ™]šY]ËZÙS™]ÜÜ\\‘[Y\™Ù[˜ŞKÌĞİ\œ™[Ù™™\‹ÌÓÙ™™\”^Y\‹ÌÓÙ™™\“Ü[ÛœËXØÙ\ÌÓÙ™™\‹XÛ[™PÌÓÙ™™\‹ŒS›İXÙSÜ[ÛœËš[QŒS›İXÙKŒ“Ü\˜][Û“Ü[ÛœËÛÛ\]QŒ“Ü\˜][Û‹”™]šY]Ë‘^Y][Û“Ü[ÛœËÛÛ\]R‘^Y][Û‹ZY›ØYYÙPÛÜİœ™ZYÚ›ØYYÙPÛÜİÌT™]šY]ËÌT˜ZYÜ[ÛœËÛÛ\]PÌT˜ZYÌ”™]šY]ËÌ”™]\›“Ü[ÛœË™]\›Ì“İT™]šY]ËPXİ]™R[˜ÚY[Q^Y][Û“Ü[ÛœËÛÛ\]RQ^Y][Û‹Œ›İXÙSÜ[ÛœËÚÛÜÙQŒ›İXÙK™\ÛÛ™QŒ›İXÙK\İšXİÛÛœİXİ[ÛÛİ[[™š[š\ÚYÛÛœİXİ[ÛœËÛÛœİXİ[Û•\ÙY\YKİ[™\™›Ú™Xİ™YKÛÛœİXİ[Û‘[YÚXš[]K™YÚ[ÛÛœİXİ[Û‹Ù][™˜[YK˜ÛÛœİXİ[Û”›ÙÜ™\ÜË\Ô™\]Z\™YÛÛœİXİ[Û•Ø\™Zİ\ÙKÛÛ\]YØ\™Zİ\Ù\ËØ\™Zİ\ÙR[™[ÜK˜ZÙ\R[™[ÜK˜ZÙ\Q\Ü^R[™[ÜKİ\œ™[˜ZÙ\T™]Ø\™™\ÛÛ™P˜ZÙ\T™]Ø\™˜ZÙ\QY[Ûİ\˜Ù\ËXİ]˜]P˜ZÙ\KÛÛ\]Y[™\İšX[›ÙXÙ\œË[™\İšX[[™[ÜKS‘TÕ’PSÔ“ÑPÕSÓ‹[™\İšX[›ÙXİ[ÛØ\XÚ]KØ[›™\R[˜ÛÛYP›Û\ËZYÜ˜]T™]\™Yœ™ZYÚX\™Ø[ÛÛ\]PÛÛœİXİ[Û‹ÛÛ\]PÛÛœİXİ[Û‘œ›ÛTİÜ˜YÙKÛÛœİXİ[Û”™Z[™›Ü˜Ù[Y[Ü[Û‹İ\œ™[™Z[™›Ü˜Ù[Y[ÚÚXÙK™\ÛÛ™T™Z[™›Ü˜Ù[Y[ÚÚXÙK˜]˜Z[X›Q[]™\R][\œË[]™\R][\‹[]™\S™ZYÚ›ÜœË[]™\TÛİ\˜ÙR[™›Ë\˜Ú\ÙSX]\šX[[š]šXÙK[]™\SX]\šX[ÛÜİ[]™\T[ÛÜİ[]™\P[Ø\™ÛË[]™\UØ\™Zİ\ÙT™XYK˜[Y]Q[]™\T[‹^Xİ]Q[]™\KÛÛ\]YÛÛ˜X˜[™Ûİ\˜Ù\ËÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]KXØÙ\ĞÛÛ˜X˜[™ÛÛ˜X˜[™[™[ÜKÓÓ•PS‘ĞĞT‘ÓËÛÛ\]Yœ™]Ù\šY\Ë™Y\’[™[ÜK‘QT—ĞĞT‘ÓË”‘PQĞĞT‘ÓË”‘PQÑPÕÔ–WÒQS’×ÑÓÓÑËT“WÔ“Ò‘PÕÒQT“WĞĞT‘ÓËT“WÔÕĞÒ×ĞĞTPÒUK’TÒT–WÔ“Ò‘PÕÒQ’TÒĞĞT‘ÓË’TÒT–WÔÕĞÒ×ĞĞTPÒUKTÕST–WÔ“Ò‘PÕÒQTÕST–WÔÕĞÒ×ĞĞTPÒUK[šÒ[™[ÜK[šÔ›ÙXÙ\’[™›Ë[šÔ›ÙXÙ\Ø\XÚ]K[šĞØ\™ÛÓX™[ÛÛ\]Y[šÔ›ÙXÙ\œËÛÛ\]Yœ™XY˜XİÜšY\Ëœ™XY[™[ÜKİ\œ™[œ™XY›ÙXİ[ÛÚÚXÙKÚÛÜÙPœ™XY›ÙXİ[Û‹ÛÛÙĞ^Y\Ø\XÚ]KÛÛÙĞ^Y\•\ÙYÛÛÙĞ^Y\”™[XZ[š[™Ëİ\œ™[[]™\RÙ^Kœ›İ[™[˜ÛÛYKÜ›ÜÜÔ›İ[™[˜ÛÛYKXYÒ[˜ÛÛYPY\İY[Z[[™Ò[˜ÛÛYK\˜˜[\›XXŞR[˜ÛÛYP›Û\Ë™\ÙX\˜ÚÛ[šXÒ[˜ÛÛYP›Û\ËZYÜ˜]R\˜˜[š]˜]T˜XİXÙTÛ˜\Úİ[Ù’\İXÙSÜ[ÛœË\ÙR[Ù’\İXÙK˜Xİ]™SØ[œËØ[’[\™\İÛÛ\]YXİ[Û”ÜXÙ\ËØ[•ZÙSXZ[Xİ[Û‹Ø[•\ÙQœ™YPXİ[Û‹[™Xİ]˜][Û‹Xİ[Û”ÜXÙSØØİ\[[İ™UÛÜšÙ\‹\ÙPY™\\Ú[™ĞYÙ[˜ŞKZÙP˜[šÓØ[‹ZÙP\™X]PÛÛ˜XİÚÜ[™Ñ[]™\P]˜Z[X›K\ÙTÚÜ[™Ô›Øİ\™[Y[\ÙTÛØÚX[ÛX‹\ÙPÛÛ[Z\ÜÚ[Û’İ\ÙKš\™Zİ\ÙR\ÕÛÜšÜÚÜš\™Zİ\ÙR[œÜXİ[Û‘\İšXİËš\™Zİ\ÙU\Ü˜YPØ[™Y]\Ëš\™Zİ\ÙR[œÜXİ[Û•\™Ù]Ë\ÙQš\™Zİ\ÙPXİ[Û‹ÛÛœİXİ[Û‘š\™Tš\ÚË\Ü˜YUØYÛÛ›Ø\™[™Ëİ\œ™[ØZ[Ü”™XÜZ]Y[™\ÛÛ™TØZ[Ü”™XÜZ]Y[]˜Z[X›UÛÜšÙ›Ü˜ÙU\™Ù]Ëİ\œ™[ÛÜšÙ›Ü˜ÙS[šË™\ÛÛ™UÛÜšÙ›Ü˜ÙS[šËÛÜšÙ›Ü˜ÙR[˜ÛÛYP›Û\Ëİ\œ™[™\ÜĞØ[\ZYÛ‹™\ÛÛ™T™\ÜĞØ[\ZYÛ‹İ\œ™[˜Y^Y\‹ÙÙÛTİ\\‘˜YØ\™™]™X[İ\\‘˜YÛÛ™š\›Tİ\\‘˜YŸHœ›ÛH	Ë‹ÙØ[YKXÛÜ™KšœÏİYXÛÛ›Û^LŒIÎÂš[\ÜÓ‘UÔ×ĞĞT‘Ë™]ÜĞØ\™ÑT•’PÑWÓÔTUSÓ—ÓÕÓ‘T—ÒS‘“QSÑ_Hœ›ÛH	Ë‹Û™]ÜÜ\\‹XØ\™ËšœÏİ\›ÙXİ[ÛL	ÎÂš[\ÜÔ‘TÑPTÒĞĞT‘ßHœ›ÛH	Ë‹Ü™\ÙX\˜ÚXØ\™ËšœÏİ\›ÙXİ[ÛL	ÎÂ‹ËÈ^XÚ][ÙKÙ\Ù\\˜]Hœ›ÛHH›Ü›X[Ø[YIÜÈœ›İÜÙ\ˆİÜ˜YÙK‚˜ÛÛœİVUTÕÔTSTÏ[™]ÈT“ÙX\˜Ú\˜[\ÊØØ][Û‹œÙX\˜Ú
+NÂ˜ÛÛœİTÒPĞSÔVUTÕ]YNÂ˜ÛÛœİMŒMÓSÑO]YNÂ˜ÛÛœİPTÑ’T”ÕÓSÑO]YNÂ˜ÛÛœİX\š\œİ[Ù[OSPTÑ’T”ÕÓSÑOØ]ØZ][\Ü
+	Ë‹ÛX\Yš\œİYØ[YK\Ú[šœÏİL‹ŒÉÊN›[Â˜ÛÛœİXİ]™T\ÚXØ[X\QMŒMÓSÑOØ]ØZ][\Ü
+	Ë‹Ü\ÚXØ[\^]\İYMŒM[X\šœÉÊN›YØXŞT\ÚXØ[X\Â˜ÛÛœİMŒMÛÛ\Û™[ÏQMŒMÓSÑOØ]ØZ][\Ü
+	Ë‹Ü\ÚXØ[\^]\İYMŒMXÛÛ\Û™[ËšœÏİ\›ÙXİ[ÛL	ÊN›[Â˜ÛÛœİMŒMÛÜšÙ\œÏQMŒMÓSÑOØ]ØZ][\Ü
+	Ë‹Ü\ÚXØ[\^]\İYMŒM]ÛÜšÙ\œËšœÏİ\\ÚXØ[\^]\İYMŒM\‰ÊN›[Â˜ÛÛœİÔÕËİSÜ™[˜[İÚ[Ë\İšXİ]VUTÕÑTÕ’PÕÔÔËVUTÕÓ“ÑWÔÔËQÒUSÕSWÑPSQUTŸOXXİ]™T\ÚXØ[X\Â˜ÛÛœİÜ[™[İ]\ÔÜÚ][Û‹[™[ÛÜšÙ\”ÜÚ][Û‹[™[]™[ÜÚ][Û‹S‘SÕÓÔ’ÑT—ÔĞĞSKS‘SÑU‘S•ÔĞĞS_OQMŒMÓSÑOØXİ]™T\ÚXØ[X\›YØXŞPÛÛ\ÜÚ][ÛÂ˜ÛÛœİÕP“WÔÕÔQÑWÒÑVOIÜÙŒNL—Ü\ÙLWİZWİŒÌIÎÂ˜ÛÛœİMŒMÔÕÔQÑWÒÑVOIÜÙŒNL—Ü\ÚXØ[Ü^]\İÙMŒMİŒIÎÂ˜ÛÛœİÕÔQÑWÒÑVOIÜÙŒNL—ÛÙ™šXÙWÜ™]šY]×İŒIÎÂ˜ÛÛœİÕP“WÓQĞPÖWÔÕÔQÑWÒÑVTÏVÉÜÙŒNL—Ü\ÙLWİZWİŒ	Ë	ÜÙŒNL—Ü\ÙLWİZWİŒÉË	ÜÙŒNL—Ü\ÙLWİZWİŒ‰Ë	ÜÙŒNL—Ü\ÙLWİZWİŒIË	ÜÙŒNL—Ü\ÙLWİZWİŒ	Ë	ÜÙŒNL—Ü\ÙLWİZWİŒŒÉË	ÜÙŒNL—Ü\ÙLWİZWİŒŒ‰Ë	ÜÙŒNL—Ü\ÙLWİZWİŒŒIË	ÜÙŒNL—Ü\ÙLWİZWİŒŒ	Ë	ÜÙŒNL—Ü\ÙLWİZWİŒNL‰Ë	ÜÙŒNL—Ü\ÙLWİZWİŒNLIË	ÜÙŒNL—Ü\ÙLWİZWİŒNIË	ÜÙŒNL—Ü\ÙLWİZWİŒN	Ë	ÜÙŒNL—Ü\ÙLWİZWİŒMÉË	ÜÙŒNL—Ü\ÙLWİZWİŒM‰Ë	ÜÙŒNL—Ü\ÙLWİZWİŒMI×NÂ˜ÛÛœİQĞPÖWÔÕÔQÑWÒÑVTÏTTÒPĞSÔVUTÕÖ×N”ÕP“WÓQĞPÖWÔÕÔQÑWÒÑVTÎÂšYŠTÒPĞSÔVUTÕ
+^ÂˆØİ[Y[˜›ÙK˜Û\ÜÓ\İ˜Y
+	Ü\ÚXØ[\^]\İ	ÊNÂˆYŠMŒMÓSÑJ^ÙØİ[Y[˜›ÙK˜Û\ÜÓ\İ˜Y
+	Ü\ÚXØ[YMŒM	ÊNßBˆØİ[Y[]OIÔØ[ˆœ˜[˜Ú\ØÛÈNLˆ8 %\ÚXØ[^]\İ	ÎÂˆÛÛœİ˜YÙOYØİ[Y[œ]Y\TÙ[XİÜŠ	Ë™\œÚ[Û‹X˜YÙIÊNÂˆYŠ˜YÙJ^Âˆ˜YÙK^ÛÛ[QMŒMÓSÑOÉÔVUTÕ0­ÈM‹ŒM]\İŒIÎ‰ÔVUTÕ0­È‰ÎÂˆYŠMŒMÓSÑJ^Âˆ˜YÙK]OX˜YÙK^ÛÛ[ÂˆÛÛœİ[YØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊKÚÜYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÂˆ[˜Û\ÜÓ˜[YOIİ™\œÚ[Û‹Y[	ÎÙ[^ÛÛ[X˜YÙK^ÛÛ[ÂˆÚÜ˜Û\ÜÓ˜[YOIİ™\œÚ[Û‹\ÚÜ	ÎÜÚÜ^ÛÛ[IÑM‹ŒM]\İŒIÎÂˆ˜YÙKœ™\XÙPÚ[™[Š[ÚÜ
+NÂˆBˆBŸBšYŠPTÑ’T”ÕÓSÑJ^ÂˆØİ[Y[˜›ÙK˜Û\ÜÓ\İ˜Y
+	ÛX\Yš\œİYØ[YIÊNÂˆØİ[Y[]OIô+t/ô.4a´-t/t`´`0­È4'´a4.4`HLIÎÂˆÛÛœİ˜YÙOYØİ[Y[œ]Y\TÙ[XİÜŠ	Ë™\œÚ[Û‹X˜YÙIÊNÂˆYŠ˜YÙJ^Ø˜YÙK^ÛÛ[Iô'´)4&4(HLIÎØ˜YÙK]OIô&4-ô/´.ô.4`4/´,´,4/t/tbô.H4/´a4.4`t/tbô.H4/ô`4/´`´/´`´.4/ÎÈ4/´`4.4,ô.4/t,4.ôc4/tbô-H4`t/´at`4,4/t-t/t.4cÈ4/t-H4aô.4`´,4c´`´`tcÈ4.4/t-H4/4-t/tcôc´`´`tcÉÎßBŸB›]X\š\œİÚ[[[Â‹ËÈ™\Ù[][Û‹[Û›HÙ[Xİ[ÛˆÙˆ[ˆ[\HİÜˆH™Y]™[ÜY[Ú]K‚›]X\š\œİÚ]O[[Â›]İ]O[ØYİ]J
+NÂ˜ÛÛœİØ]\İ›ÜQš[˜[URO[[İ[Ø]\İ›ÜQš[˜[JÙX[ÙÎ™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈØØ]\İ›ÜQš[˜[QX[ÙÉÊK]Û™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈØØ]\İ›ÜQš[˜[P‰Ê_JNÂ›][œÜXİYÙ™šXÙOLÂ›][™[™ĞšY™]™X[Y˜[ÙNÂ›][Øš[PÛÛ^Ü[Y˜[ÙNÂ›][Øš[SX\]Z[Y˜[ÙNÂ›][]™\Q˜Y[[Â›]š\™PXİ[Û‘˜Y[[Â›]\İXÙQ˜Y[[Â›]™\ÙX\˜ÚÛİ\˜ÙQ˜Y[[Â›]İ™\šY]Ô^Y\’Y[[Â›]›Øİ\ÙYÛÛœİXİ[Û’Y[[Â›]š\ÚÕšY]ĞXİ]™OY˜[ÙNÂ›]™]ÜÔÚY]Ü[Y˜[ÙNÂ›]™]ÜĞ[››İ[˜Ù[Y[™XY[™ÏY˜[ÙNÂ›]™]ÜĞ\˜Ú]™R[™^[[Â›]™]ÜÓX\š\ÚX›OY˜[ÙNÂ›]™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÂ›]\ÙY\Ù[XİYÛÛœİXİ[Û’Y[[Â›][™Ò\İÜOV×NÂ›][™Ğ\Z[™ÏY˜[ÙNÂ›]\İØ]™YÛ˜\ÚİR”ÓÓ‹œİš[™ÚYJİ]JNÂ›]\İØ]™Yš[™Ù\œš[YØ[Y\^Qš[™Ù\œš[
+İ]JNÂ˜ÛÛœİ	\ÏO™Øİ[Y[œ]Y\TÙ[XİÜŠÊNÂ˜ÛÛœİ		\ÏO–Ë‹‹™Øİ[Y[œ]Y\TÙ[XİÜ[
+ÊWNÂ‚‹ÊŠˆ™[[İ™HØœÛÛ]H[˜Z[İ™Y]Ø\ˆØ\™ÈÚ]İ]\İ›ŞZ[™È\˜Ú\ÙYZ[[™ÜË‚ˆ
+ˆ™\XÙ[Y[ÈÛÛYHœ›ÛHH[™XYHÚY™›YXÚÎˆ›ÈY][Û˜[Ø\™ÈZ[Y‚ˆ
+ˆÛÛ\]YÚ[‹\›ÙÜ™\ÜÈYØXŞHÚ]\È™[XZ[ˆ[ˆØ]™\ÈšXH‘UT‘QÔ“Ò‘PÕË‚ˆ
+‹Â™[˜İ[Ûˆ™]\™Tİ™Y]Ø\Ø\™Ò[”Ø]™J\œÙY
+^ÂˆÛÛœİØœÛÛ]OZYOšYOOIÜİ™Y]Ø\‰ÎÂˆ\œÙY™XÚÏJ\œÙY™XÚß×JK™š[\ŠÏOˆ[ØœÛÛ]JÏËšY
+JNÂˆÛÛœİ™^Ø\™J
+OOœ\œÙY™XÚË›[™İÜ\œÙY™XÚËœÚY
 
-/** Remove obsolete unbuilt streetcar cards without destroying purchased buildings.
- * Replacements come from the already shuffled deck: no additional cards minted.
- * Completed/in-progress legacy sites remain in saves via RETIRED_PROJECTS.
- */
-function retireStreetcarCardsInSave(parsed){
-  const obsolete=id=>id==='streetcar';
-  parsed.deck=(parsed.deck||[]).filter(c=>!obsolete(c?.id));
-  const nextCard=()=>parsed.deck.length?parsed.deck.shift():null;
-  const newMarketSlots=new Set();
-  parsed.market=(parsed.market||[]).map((m,i)=>{
-    if(!m||!obsolete(m.id))return m;
-    newMarketSlots.add(i);
-    const next=nextCard();
-    return next?{...next,age:0,discount:0,claims:[],bids:{},result:null,sold:false}:null;
-  });
-  parsed.starterDraftHands=(parsed.starterDraftHands||[]).map(hand=>{
-    const out=(hand||[]).filter(c=>!obsolete(c?.id));
-    while(out.length<(hand||[]).length&&parsed.deck.length)out.push(nextCard());
-    return out;
-  });
-  const allDraftIds=new Set(parsed.starterDraftHands.flatMap(h=>h.map(c=>c.uid)));
-  parsed.draftSelection=(parsed.draftSelection||[]).filter(uid=>allDraftIds.has(uid));
-  parsed.players.forEach(p=>{
-    p.portfolio=(p.portfolio||[]).flatMap(id=>{
-      if(!obsolete(id))return [id];
-      const substitute=nextCard();
-      return substitute?[substitute.id]:[];
-    });
-  });
-  if(newMarketSlots.size){
-    const oldQueue=parsed.bidQueue||[],cursor=parsed.bidCursor||0;
-    parsed.bidCursor=oldQueue.slice(0,cursor).filter(q=>!newMarketSlots.has(q.slot)).length;
-    parsed.bidQueue=oldQueue.filter(q=>!newMarketSlots.has(q.slot));
-    if(parsed.phase==='bids'&&parsed.bidCursor>=parsed.bidQueue.length)parsed.phase='ready';
-    if(!parsed.market.some(m=>m?.uid===parsed.selectedMarketUid)){
-      const first=parsed.market.find(Boolean);
-      parsed.selectedMarketUid=first?.uid||null;
-      parsed.selectedProjectId=first?.id||null;
-    }
-  }
-  return newMarketSlots.size;
-}
-function freshGameState(){const s=createInitialState({boundedDistrictRisks:PHYSICAL_PLAYTEST,physicalLayout:E614_MODE?E614_LAYOUT_ID:null});s.uiNewsAnnouncementRound=0;return s;}
-function validateBoundedSave(parsed){
-  if(parsed.districtRiskModel!=='bounded-v1')throw new Error('Unsupported playtest save model');
-  const ids=Object.keys(parsed.districts||{});
-  if(ids.length!==DISTRICTS.length||DISTRICTS.some(d=>!Object.hasOwn(parsed.districts,d.id)))
-    throw new Error('Incomplete playtest district data');
-  if(E614_MODE)validateE614Layout(parsed);
-  else if(parsed.physicalLayout!=null)throw new Error('Ğ¡Ğ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ Ğ¾Ñ‚Ğ½Ğ¾ÑĞ¸Ñ‚ÑÑ Ğº Ğ´Ñ€ÑƒĞ³Ğ¾Ğ¹ Ñ€Ğ°ÑĞºĞ»Ğ°Ğ´ĞºĞµ.');
-  enableBoundedDistrictRisks(parsed); // validates, never resets existing counters
-}
-function showPlaytestLoadError(error){
-  // Fail closed rather than silently overwrite the only experimental save.
-  const panel=document.createElement('main');
-  panel.style.cssText='max-width:640px;margin:40px auto;padding:24px;';
-  const h=document.createElement('h1');h.textContent='ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ¾Ñ‚ĞºÑ€Ñ‹Ñ‚ÑŒ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ ÑĞºÑĞ¿ĞµÑ€Ğ¸Ğ¼ĞµĞ½Ñ‚Ğ°';
-  const p=document.createElement('p');p.textContent='Ğ¡Ğ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ Ğ½Ğµ Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¾. '+String(error.message||error);
-  const a=document.createElement('a');a.href=location.pathname;a.textContent='ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ¾Ğ±Ñ‹Ñ‡Ğ½ÑƒÑ Ğ¸Ğ³Ñ€Ñƒ';
-  panel.append(h,p,a);document.body.replaceChildren(panel);
-}
-function loadState(){
-try{
-let raw=localStorage.getItem(STORAGE_KEY);
-// The independent real-game UX starts with a read-only copy of an existing
-// E6.14 save, if present. All migration/writes below use STORAGE_KEY only.
-// Never import a real game save.
-let importingLegacy=false;
-if(PHYSICAL_PLAYTEST?raw===null:!raw){
-  if(false){
-    if(E614_MODE)throw new Error('ĞŸĞµÑ€ĞµĞ½Ğ¾Ñ ÑÑ‚Ğ°Ñ€Ğ¾Ğ¹ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ğ¸ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ñƒ Ñ 70 ÑƒÑ‡Ğ°ÑÑ‚ĞºĞ°Ğ¼Ğ¸ Ğ½Ğµ Ğ¿Ğ¾Ğ´Ğ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµÑ‚ÑÑ. ĞÑ‚ĞºÑ€Ğ¾Ğ¹Ñ‚Ğµ E6.14 Ğ±ĞµĞ· import=legacy.');
-    for(const key of [STABLE_STORAGE_KEY,...STABLE_LEGACY_STORAGE_KEYS]){
-      raw=localStorage.getItem(key);if(raw){importingLegacy=true;break;}
-    }
-  }else{
-    for(const key of LEGACY_STORAGE_KEYS){raw=localStorage.getItem(key);if(raw)break;}
-  }
-}
-if(PHYSICAL_PLAYTEST?raw!==null:!!raw){
-const parsed=JSON.parse(raw);
-if(PHYSICAL_PLAYTEST&&!importingLegacy)validateBoundedSave(parsed);
-if(PHYSICAL_PLAYTEST&&importingLegacy&&parsed.districtRiskModel!=null)
-  throw new Error('ĞĞ¶Ğ¸Ğ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğµ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ Ğ±ĞµĞ· ÑĞºÑĞ¿ĞµÑ€Ğ¸Ğ¼ĞµĞ½Ñ‚Ğ°Ğ»ÑŒĞ½Ñ‹Ñ… Ñ€Ğ¸ÑĞºĞ¾Ğ².');
-if(['0.16.5','0.16.6','0.17','0.18','0.19','0.19.1','0.19.2','0.20','0.21','0.22','0.23','0.24','0.25','0.26','0.27','0.28','0.30a','0.43a','0.43b','0.44'].includes(parsed?.version)){
-  const hadRetiredYard=Object.prototype.hasOwnProperty.call(parsed,'freightYardInventories');
-  const migrated=migrateState(parsed);
-  if(PHYSICAL_PLAYTEST){
-    if(importingLegacy)enableBoundedDistrictRisks(migrated);
-    validateBoundedSave(migrated);
-    ensurePlotAssignments(migrated);
-    // Write only to the isolated key; a second reload cannot replay migration.
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
-  }else if(hadRetiredYard)localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
-  return migrated;
-}
-if(PHYSICAL_PLAYTEST)throw new Error('ĞĞµĞ¿Ğ¾Ğ´Ğ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµĞ¼Ğ°Ñ Ğ²ĞµÑ€ÑĞ¸Ñ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ñ');
-}
-}catch(e){
-  if(PHYSICAL_PLAYTEST){showPlaytestLoadError(e);throw e;}
-}
-return freshGameState();
-}
-function migrateState(parsed){
-const originalVersion=parsed.version;
-parsed.version='0.44';
-parsed.baseRoundIncome=baseRoundIncome(parsed);
- if(parsed.pendingWorkerAction?.type==='raiseCapital')parsed.pendingWorkerAction=null;
-parsed.crimeAssessedRound=Number.isInteger(parsed.crimeAssessedRound)&&parsed.crimeAssessedRound>=0&&parsed.crimeAssessedRound<=parsed.round?parsed.crimeAssessedRound:0;
-parsed.finalPrisonPenaltyApplied=!!parsed.finalPrisonPenaltyApplied;
-parsed.crimeAssessment=parsed.phase==='crime-assessment'&&parsed.crimeAssessment?.round===parsed.round&&Array.isArray(parsed.crimeAssessment.order)&&Number.isInteger(parsed.crimeAssessment.cursor)?parsed.crimeAssessment:null;
-if(parsed.phase==='crime-assessment'&&!parsed.crimeAssessment){parsed.phase='development';parsed.crimeAssessedRound=0;}
-parsed.players=(parsed.players||[]).map(p=>{
-let workers=Array.isArray(p.workers)&&p.workers.length?p.workers.map((w,i)=>({
-id:w.id||`P${p.id+1}W${i+1}`,
-number:w.number||i+1,
-districtId:w.districtId||'civic',
-used:!!w.used,
-jailed:!!w.jailed,
-arrestedRound:w.jailed?(Number.isInteger(w.arrestedRound)?w.arrestedRound:parsed.round):null,
-replacementKind:['paid','free'].includes(w.replacementKind)&&Number.isInteger(w.replacementRound)&&w.replacementRound>=1&&w.replacementRound<=parsed.round?w.replacementKind:null,
-replacementRound:['paid','free'].includes(w.replacementKind)&&Number.isInteger(w.replacementRound)&&w.replacementRound>=1&&w.replacementRound<=parsed.round?w.replacementRound:null
-})):createWorkers(p.id);
-if(originalVersion!=='0.24'&&(!Array.isArray(p.workers)||!p.workers.length)){
-const legacyLeft=Math.max(0,Math.min(WORKERS_PER_PLAYER,p.workersLeft??WORKERS_PER_PLAYER));
-const usedCount=WORKERS_PER_PLAYER-legacyLeft;
-workers=workers.map((w,i)=>({...w,used:i<usedCount}));
-}
-return {
-...p,
-suspicion:normalizeSuspicion(p.suspicion),
-caseSettledRound:Number.isInteger(p.caseSettledRound)&&p.caseSettledRound>=1&&p.caseSettledRound<=parsed.round?p.caseSettledRound:null,
-workers,
-workersLeft:workers.filter(w=>!w.used&&!w.jailed).length,
-portfolio:p.portfolio||[],
-loans:p.loans||[],
-bureauContracts:p.bureauContracts||0,
-fireIncomePenalty:Math.max(0,Number(p.fireIncomePenalty)||0),
-breadIncomePenalty:Math.max(0,Number.isInteger(p.breadIncomePenalty)?p.breadIncomePenalty:0),
-advertisingIncomeBonus:Math.max(0,Number.isInteger(p.advertisingIncomeBonus)?p.advertisingIncomeBonus:0),
-debugIncomeAdjustment:Number.isSafeInteger(p.debugIncomeAdjustment)?p.debugIncomeAdjustment:0,
-goals:Array.isArray(p.goals)?p.goals:[],
-goalTakenRound:p.goalTakenRound??null,
-prestige:p.prestige??(parsed.constructions||[]).filter(x=>x.playerId===p.id&&x.status==='complete').reduce((sum,x)=>sum+(projectById(x.projectId)?.prestige||0),0)
-};
-});
-// A final Delivery may legally stage all 4â€“5 materials when that exact
-// shipment finishes the recipe. R02 pauses completion AFTER delivery, so
-// migration must not discard the last cube while awaiting the owner's choice.
-// Incomplete/invalid oversized staging still follows the old 3-cube limit.
-function migratedConstructionMaterials(construction){
- const delivered=Array.isArray(construction.materialsDelivered)?construction.materialsDelivered:[];
- if(construction.status!=='under-construction'||delivered.length<=CONSTRUCTION_STAGING_CAPACITY)
-   return delivered;
- const recipe=projectById(construction.projectId)?.materials||[];
- const counts=items=>items.reduce((map,type)=>{map[type]=(map[type]||0)+1;return map;},{});
- const have=counts(delivered),required=counts(recipe);
- const exact=delivered.length===recipe.length&&Object.keys(have).length===Object.keys(required).length
-   &&Object.entries(required).every(([type,n])=>have[type]===n);
- return exact?delivered:delivered.slice(0,CONSTRUCTION_STAGING_CAPACITY);
-}
-parsed.constructions=(parsed.constructions||[]).map(x=>({...x,
-materialsDelivered:migratedConstructionMaterials(x),
-warehouseInventory:Array.isArray(x.warehouseInventory)?x.warehouseInventory:[],
- bakeryInventory:x.projectId==='bakery'&&x.status==='complete'&&Array.isArray(x.bakeryInventory)?x.bakeryInventory.filter(t=>t==='Lumber').slice(0,1):[],
- bakeryUsedRound:Number.isInteger(x.bakeryUsedRound)?x.bakeryUsedRound:null,
- orphanageSurvivalVpAwarded:!!x.orphanageSurvivalVpAwarded,
- propertyTitleRegistered:!!x.propertyTitleRegistered,
- propertyTitleVpAwarded:!!x.propertyTitleVpAwarded,
- justiceReorganized:!!x.justiceReorganized,
-completedRound:x.completedRound??null,
-fireSafetyModernized:!!x.fireSafetyModernized,
- wagonLevel:x.projectId==='wagonboarding'?Math.max(1,Math.min(3,Number(x.wagonLevel)||1)):x.wagonLevel,
-contrabandStock:contrabandSourceCapacity(x.projectId)>0&&x.status==='complete'?Math.max(0,Math.min(contrabandSourceCapacity(x.projectId),Number.isInteger(x.contrabandStock)?x.contrabandStock:pinkProducerInfo(x.projectId)?0:contrabandSourceCapacity(x.projectId))):0,
-beerStock:x.projectId==='brewery'&&x.status==='complete'?Math.max(0,Math.min(2,Number.isInteger(x.beerStock)?x.beerStock:2)):0,
-farmStock:x.projectId===FARM_PROJECT_ID&&x.status==='complete'?Math.max(0,Math.min(FARM_STOCK_CAPACITY,Number.isInteger(x.farmStock)?x.farmStock:0)):0,
-...(x.projectId===FISHERY_PROJECT_ID?{fishStock:x.status==='complete'?Math.max(0,Math.min(FISHERY_STOCK_CAPACITY,Number.isInteger(x.fishStock)?x.fishStock:0)):0}:{}),
-...(x.projectId===DISTILLERY_PROJECT_ID?{spiritsStock:x.status==='complete'?Math.max(0,Math.min(DISTILLERY_STOCK_CAPACITY,Number.isInteger(x.spiritsStock)?x.spiritsStock:0)):0}:{}),
-breadStock:x.projectId===BREAD_FACTORY_ID&&x.status==='complete'?Math.max(0,Math.min(4,Number.isInteger(x.breadStock)?x.breadStock:0)):0,
-breadProductionRound:x.projectId===BREAD_FACTORY_ID&&x.status==='complete'&&Number.isInteger(x.breadProductionRound)?x.breadProductionRound:null,
-breadProductionQuantity:x.projectId===BREAD_FACTORY_ID&&[2,4].includes(x.breadProductionQuantity)?x.breadProductionQuantity:null,
-goodsIntakeRound:Number.isInteger(x.goodsIntakeRound)?x.goodsIntakeRound:0,
-goodsIntakeCount:Math.max(0,Math.min(goodsBuyerCapacity(x.projectId),Number.isInteger(x.goodsIntakeCount)?x.goodsIntakeCount:0)),
-fixedIncome:projectById(x.projectId)?.completionIncomeByCategory&&x.status==='complete'?(Number.isInteger(x.fixedIncome)?x.fixedIncome:1):x.fixedIncome,
-lostMaterials:Array.isArray(x.lostMaterials)?x.lostMaterials:[]
-}));
-parsed.market=(parsed.market||[]).map((m,i)=>m?({...m,uid:m.uid||`MIG-M-${i}-${m.id}`}):null);
-parsed.deck=(parsed.deck||[]).map((card,i)=>typeof card==='string'?{uid:`MIG-D-${i}-${card}`,id:card}:card);
-if(!parsed.marketExtendedForSixYears){
-  // Saved three-year games originally had two copies of each project.
-  // Add one to the available deck once, retaining all acquired projects.
-  for(const p of PROJECTS.filter(p=>!['brickworks','woodworks','foundry','cannery','cottages','brickapartments','school'].includes(p.id))){
-    parsed.deck.push({uid:'V042-'+p.id,id:p.id});
-  }
-  parsed.marketExtendedForSixYears=true;
-}
-// Add the industrial expansion to old saves exactly once, without changing
-// existing market, hands, bids or building ownership. Distribute remaining
-// project cards through the unseen deck so they can appear before 1905.
-if(!parsed.industrialExpansionV1){
-  const ids=['brickworks','woodworks','foundry','cannery'];
-  const held=[
-    ...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.market||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.constructions||[]).map(c=>c.projectId)
-  ];
-  const additions=[];
-  for(const id of ids){
-    const already=held.filter(x=>x===id).length;
-    for(let i=already;i<3;i++)additions.push({uid:'IND-V1-'+id+'-'+(i+1),id});
-  }
-  const deck=parsed.deck||[];
-  const spacing=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  for(let i=0;i<additions.length;i++)deck.splice(Math.min((i+1)*spacing,deck.length),0,additions[i]);
-  parsed.deck=deck;
-  parsed.industrialExpansionV1=true;
-}
-// The three new projects must also appear in existing, already-started saves.
-// Add exactly three copies per type to the future deck without moving
-// current market cards, starter draft, player portfolios or built sites.
-if(!parsed.housingSchoolExpansionV1){
-  const ids=['cottages','brickapartments','school'];
-  const held=[
-    ...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.market||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),
-    ...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)
-  ];
-  const additions=[];
-  for(const id of ids){
-    const already=held.filter(x=>x===id).length;
-    for(let i=already;i<PROJECT_COPIES;i++)additions.push({uid:'BUILD-V2-'+id+'-'+(i+1),id});
-  }
-  const deck=parsed.deck||[];
-  const spacing=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  for(let i=0;i<additions.length;i++)deck.splice(Math.min((i+1)*spacing,deck.length),0,additions[i]);
-  parsed.deck=deck;
-  parsed.housingSchoolExpansionV1=true;
-}
+N›[ÂˆÛÛœİ™]ÓX\šÙ]ÛİÏ[™]ÈÙ]
 
-if(!parsed.monoTradeExpansionV1){
-  // Existing saves may have three copies. Keep every existing market, held,
-  // drafted, constructed or discarded card intact, but trim ONLY the future
-  // deck to at most two total per type. Add two of each new single-type card.
-  const additionsIds=['wholesale_market','commission_house','pub','skyscraper'];
-  const lockedIds=[
-    ...(parsed.market||[]).map(x=>x?.id),
-    ...(parsed.players||[]).flatMap(x=>x.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(x=>x?.id)),
-    ...(parsed.starterDiscards||[]).map(x=>x?.id),
-    ...(parsed.expired||[]).map(x=>x?.id),
-    ...(parsed.constructions||[]).map(x=>x.projectId)
-  ];
-  const counts=new Map();
-  for(const id of lockedIds)if(id)counts.set(id,(counts.get(id)||0)+1);
-  const trimmed=[];
-  for(const card of parsed.deck||[]){
-    if(!card||!projectById(card.id))continue;
-    const count=counts.get(card.id)||0;
-    if(count>=PROJECT_COPIES)continue;
-    trimmed.push(card);
-    counts.set(card.id,count+1);
-  }
-  const additions=[];
-  for(const id of additionsIds){
-    const already=counts.get(id)||0;
-    for(let i=already;i<PROJECT_COPIES;i++)additions.push({uid:'MONO-V1-'+id+'-'+(i+1),id});
-  }
-  const spacing=Math.max(1,Math.floor((trimmed.length+additions.length)/(additions.length+1)));
-  for(let i=0;i<additions.length;i++)trimmed.splice(Math.min((i+1)*spacing,trimmed.length),0,additions[i]);
-  parsed.deck=trimmed;
-  parsed.monoTradeExpansionV1=true;
-}
+NÂˆ\œÙY›X\šÙ]J\œÙY›X\šÙ]×JK›X\
 
-if(!parsed.fireSafetyExpansionV1){
-  const id='fireworkshop';
-  const held=[
-    ...(parsed.market||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),
-    ...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId),
-    ...(parsed.deck||[]).map(c=>c?.id)
-  ];
-  const already=held.filter(x=>x===id).length;
-  const additions=Array.from({length:Math.max(0,PROJECT_COPIES-already)},(_,i)=>({uid:'FIRE-V1-'+(i+1),id}));
-  const deck=parsed.deck||[];
-  const step=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  additions.forEach((card,i)=>deck.splice(Math.min((i+1)*step,deck.length),0,card));
-  parsed.deck=deck;
-  parsed.fireSafetyExpansionV1=true;
-}
-// v0.50: add only unseen cards to existing saves, never disturb market/portfolio.
-if(!parsed.boardingExpansionV1){
-  const locked=[...(parsed.market||[]).map(c=>c?.id),...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId),...(parsed.deck||[]).map(c=>c?.id)];
-  const additions=[];
-  for(const id of ['wagonboarding','sailorlodging'])for(let i=locked.filter(x=>x===id).length;i<PROJECT_COPIES;i++)additions.push({uid:'BOARD-V1-'+id+'-'+(i+1),id});
-  const deck=parsed.deck||[];
-  const step=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  additions.forEach((card,i)=>deck.splice(Math.min((i+1)*step,deck.length),0,card));
-  parsed.deck=deck;
-  parsed.boardingExpansionV1=true;
-}
-if(!parsed.pressAndWorkersExpansionV1){
- const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-  ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-  ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-  ...(parsed.constructions||[]).map(c=>c.projectId),...(parsed.deck||[]).map(c=>c?.id)];
- const cards=[];
- for(const id of ['press_tower','workers_complex'])for(let i=held.filter(x=>x===id).length;i<PROJECT_COPIES;i++)cards.push({uid:'V051-'+id+'-'+(i+1),id});
- const deck=parsed.deck||[];
- const step=Math.max(1,Math.floor((deck.length+cards.length)/(cards.length+1)));
- cards.forEach((card,i)=>deck.splice(Math.min((i+1)*step,deck.length),0,card));
- parsed.deck=deck;parsed.pressAndWorkersExpansionV1=true;
-}
-if(!parsed.breweryTradeV1){
-  const id='brewery';
-  const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const additions=Array.from({length:Math.max(0,PROJECT_COPIES-held.filter(x=>x===id).length)},(_,i)=>({uid:'BEER-GOODS-'+(i+1),id}));
-  parsed.deck=parsed.deck||[];
-  const spacing=Math.max(1,Math.floor((parsed.deck.length+additions.length)/(additions.length+1)));
-  additions.forEach((card,i)=>parsed.deck.splice(Math.min((i+1)*spacing,parsed.deck.length),0,card));
-  parsed.breweryTradeV1=true;
-}
-if(!parsed.criminalTradeV1){
-  const ids=['customs_warehouse','rare_goods_shop'];
-  const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const additions=[];
-  for(const id of ids)for(let i=held.filter(x=>x===id).length;i<PROJECT_COPIES;i++)additions.push({uid:'CRIME-GOODS-'+id+'-'+(i+1),id});
-  parsed.deck=parsed.deck||[];
-  parsed.deck.unshift(...additions);
-  parsed.criminalTradeV1=true;
-}
-// One-time insertion of the new industrial bread factory into older saved decks.
-if(!parsed.steamBakeryExpansionV1){
-  const id=BREAD_FACTORY_ID;
-  const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const additions=Array.from({length:Math.max(0,PROJECT_COPIES-held.filter(x=>x===id).length)},
-    (_,i)=>({uid:'STEAM-BAKERY-'+(i+1),id}));
-  const deck=parsed.deck||[];
-  const step=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  additions.forEach((card,i)=>deck.splice(Math.min((i+1)*step,deck.length),0,card));
-  parsed.deck=deck;
-  parsed.steamBakeryExpansionV1=true;
-}
-parsed.breadSpoilageSettledRound=Number.isInteger(parsed.breadSpoilageSettledRound)?parsed.breadSpoilageSettledRound:0;
-parsed.pendingBreadProduction=Array.isArray(parsed.pendingBreadProduction)
-  ?parsed.pendingBreadProduction.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId===BREAD_FACTORY_ID&&c.status==='complete'&&c.breadProductionRound!==(parsed.finalProductionPrepared?MAX_ROUNDS+1:parsed.round)))
-  :[];
-if(parsed.phase==='bread-production'&&!parsed.pendingBreadProduction.length){if(parsed.finalProductionPrepared){parsed.phase='finished';parsed.finished=true;parsed.view='city';}else parsed.phase='declare';}
-if(!parsed.residentialQuarterExpansionV1){
-  const id='residential_quarter';
-  // Older games retain their markets, cards, projects, capital, and construction state.
-  const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const additions=Array.from({length:Math.max(0,PROJECT_COPIES-held.filter(x=>x===id).length)},
-    (_,i)=>({uid:'RESIDENTIAL-QUARTER-'+(i+1),id}));
-  const deck=parsed.deck||[];
-  const step=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  additions.forEach((card,i)=>deck.splice(Math.min((i+1)*step,deck.length),0,card));
-  parsed.deck=deck;
-  parsed.residentialQuarterExpansionV1=true;
-}
-if(!parsed.grandCitySquareExpansionV1){
-  const id='grand_city_square';
-  const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const copies=Array.from({length:Math.max(0,PROJECT_COPIES-held.filter(x=>x===id).length)},
-    (_,i)=>({uid:'GRAND-SQUARE-'+(i+1),id}));
-  const deck=parsed.deck||[];
-  const step=Math.max(1,Math.floor((deck.length+copies.length)/(copies.length+1)));
-  copies.forEach((c,i)=>deck.splice(Math.min((i+1)*step,deck.length),0,c));
-  parsed.deck=deck;
-  parsed.grandCitySquareExpansionV1=true;
-}
-if(!parsed.hallOfJusticeExpansionV1){
-  const id='hall_of_justice';
-  const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const additions=Array.from({length:Math.max(0,PROJECT_COPIES-held.filter(x=>x===id).length)},
-    (_,i)=>({uid:'HALL-JUSTICE-'+(i+1),id}));
-  const deck=parsed.deck||[];
-  const step=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  additions.forEach((card,i)=>deck.splice(Math.min((i+1)*step,deck.length),0,card));
-  parsed.deck=deck;
-  parsed.hallOfJusticeExpansionV1=true;
-}
-// Insert agency cards into existing saves without disturbing owned projects.
-if(!parsed.advertisingAgencyExpansionV1){
-  const id='ad_agency';
-  const held=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const additions=Array.from({length:Math.max(0,PROJECT_COPIES-held.filter(x=>x===id).length)},
-    (_,i)=>({uid:'AD-AGENCY-'+(i+1),id}));
-  const deck=parsed.deck||[];
-  const spacing=Math.max(1,Math.floor((deck.length+additions.length)/(additions.length+1)));
-  additions.forEach((card,i)=>deck.splice(Math.min((i+1)*spacing,deck.length),0,card));
-  parsed.deck=deck;
-  parsed.advertisingAgencyExpansionV1=true;
-}
-if(!parsed.residentialMixedV1){
- const ids=['bakery','orphanage'];
- const locked=[...(parsed.market||[]).map(c=>c?.id),...(parsed.deck||[]).map(c=>c?.id),
-  ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-  ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-  ...(parsed.starterDiscards||[]).map(c=>c?.id),...(parsed.expired||[]).map(c=>c?.id),
-  ...(parsed.constructions||[]).map(c=>c.projectId)];
- const cards=[];
- for(const id of ids)for(let i=locked.filter(x=>x===id).length;i<PROJECT_COPIES;i++)cards.push({uid:'MIXED-2026-'+id+'-'+(i+1),id});
- const deck=parsed.deck||[];
- const spacing=Math.max(1,Math.floor((deck.length+cards.length)/(cards.length+1)));
- cards.forEach((card,i)=>deck.splice(Math.min((i+1)*spacing,deck.length),0,card));
- parsed.deck=deck;parsed.residentialMixedV1=true;
-}
-// Issue #207: introduce missing campus copies once into the hidden deck
-// of existing games without touching the live market, drafts or existing cards.
-if(!parsed.polytechnicCampusExpansionV1){
-  const id='polytechnic_campus';
-  const seen=[...(parsed.market||[]).map(c=>c?.id),
-    ...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),
-    ...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const missing=Math.max(0,PROJECT_COPIES-seen.filter(x=>x===id).length);
-  const deck=parsed.deck||[];
-  for(let i=0;i<missing;i++){
-    const pos=Math.min(deck.length,Math.floor((deck.length+1)*(i+1)/(missing+1)));
-    deck.splice(pos,0,{uid:'CAMPUS-V1-'+(i+1),id});
-  }
-  parsed.deck=deck;
-  parsed.polytechnicCampusExpansionV1=true;
-}
-// Legacy saves gain only the missing herbal pharmacy copies, without rewriting
-// markets, hands, existing constructions or legitimately exhausted new decks.
-if(!parsed.chineseHerbalPharmacyExpansionV1){
-  const id='chinese_herbal_pharmacy';
-  const seen=[...(parsed.market||[]).map(c=>c?.id),
-    ...(parsed.deck||[]).map(c=>c?.id),
-    ...(parsed.players||[]).flatMap(p=>p.portfolio||[]),
-    ...(parsed.starterDraftHands||[]).flatMap(h=>(h||[]).map(c=>c?.id)),
-    ...(parsed.starterDiscards||[]).map(c=>c?.id),
-    ...(parsed.expired||[]).map(c=>c?.id),
-    ...(parsed.constructions||[]).map(c=>c.projectId)];
-  const missing=Math.max(0,PROJECT_COPIES-seen.filter(x=>x===id).length);
-  const deck=parsed.deck||[];
-  for(let i=0;i<missing;i++){
-    const pos=Math.min(deck.length,Math.floor((deck.length+1)*(i+1)/(missing+1)));
-    deck.splice(pos,0,{uid:'HERBAL-V1-'+(i+1),id});
-  }
-  parsed.deck=deck;
-  parsed.chineseHerbalPharmacyExpansionV1=true;
-}
-// Freeze income of already-finished old-version pharmacies exactly once.
-migrateHerbalPrivatePracticeSnapshot(parsed);
-parsed.pendingWorkforceLinks=Array.isArray(parsed.pendingWorkforceLinks)?parsed.pendingWorkforceLinks.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='workers_complex'&&c.status==='complete'&&!c.linkedIndustryId)):[];
-parsed.pendingPressCampaigns=Array.isArray(parsed.pendingPressCampaigns)?parsed.pendingPressCampaigns.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='press_tower'&&c.status==='complete'&&c.pressCampaignRound!==parsed.round)):[];
-parsed.pressCampaignQueuedRound=Number(parsed.pressCampaignQueuedRound)||0;
-parsed.pendingBakeryRewards=[...new Set((Array.isArray(parsed.pendingBakeryRewards)?parsed.pendingBakeryRewards:[]).filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='bakery'&&c.status==='complete'&&c.bakeryUsedRound!==parsed.round&&c.bakeryInventory.includes('Lumber'))))];
-parsed.pendingSailorRecruitments=Array.isArray(parsed.pendingSailorRecruitments)?parsed.pendingSailorRecruitments.filter(id=>parsed.constructions.some(c=>c.id===id&&c.projectId==='sailorlodging'&&c.status==='complete')):[];
-// Pending R02 choices are part of the real game state, not a transient modal.
-parsed.pendingReinforcements=Array.isArray(parsed.pendingReinforcements)
- ?[...new Set(parsed.pendingReinforcements.filter(id=>parsed.constructions.some(c=>
-   c.id===id&&c.status==='under-construction'&&constructionReinforcementOption(parsed,id).ok)))]
- :[];
-parsed.expired=parsed.expired||[];
-parsed.nextConstructionId=parsed.nextConstructionId||(parsed.constructions.reduce((m,x)=>Math.max(m,Number(String(x.id||'').replace(/\D/g,''))||0),0)+1);
-parsed.nextLoanId=parsed.nextLoanId||(parsed.players.flatMap(p=>p.loans||[]).reduce((m,x)=>Math.max(m,Number(String(x.id||'').replace(/\D/g,''))||0),0)+1);
-parsed.districts=parsed.districts||Object.fromEntries(DISTRICTS.map(d=>[d.id,{landValue:d.landValue,sites:d.sites,roadAccess:d.buildable!==false}]));
-DISTRICTS.forEach(d=>{
-parsed.districts[d.id]=parsed.districts[d.id]||{landValue:d.landValue,sites:d.sites,roadAccess:d.buildable!==false};
-if(parsed.districts[d.id].landValue==null)parsed.districts[d.id].landValue=d.landValue;
-parsed.districts[d.id].sites=E614_MODE?E614_ORDINALS[d.id].length:d.sites;
-// v0.43A: ordinary streets are background city infrastructure, not a gameplay gate.
-parsed.districts[d.id].roadAccess=d.buildable!==false;
-});
-parsed.logisticsSupply=parsed.logisticsSupply||generateLogisticsSupply();
-migrateRetiredFreightYard(parsed);
-parsed.haulersUsed=Array.isArray(parsed.haulersUsed)?parsed.haulersUsed:[];
-parsed.bureauOwnerRewarded=parsed.bureauOwnerRewarded||{};
-parsed.actionSpaceOccupancy=parsed.actionSpaceOccupancy||{};
-parsed.activationMainActionUsed=parsed.activationMainActionUsed||false;
-parsed.activeWorkerId=parsed.activeWorkerId||null;
-parsed.pendingWorkerAction=parsed.pendingWorkerAction||null;
-parsed.procurementRemaining=parsed.procurementRemaining||0;
-parsed.procurementSource=parsed.procurementSource||null;
-parsed.starterDraftHands=parsed.starterDraftHands||[[],[],[]];
-parsed.starterDiscards=parsed.starterDiscards||[];
-parsed.starterDraftPlayer=parsed.phase==='draft'?(parsed.starterDraftPlayer??0):null;
-parsed.draftSelection=parsed.draftSelection||[];
-parsed.draftRevealed=parsed.phase==='draft'?!!parsed.draftRevealed:false;
-retireStreetcarCardsInSave(parsed);
-parsed.selectedMarketUid=parsed.selectedMarketUid||parsed.market.find(m=>m&&m.id===parsed.selectedProjectId)?.uid||parsed.market.find(Boolean)?.uid||null;
-parsed.pendingConstruction=null;
-parsed.yearTransition=parsed.yearTransition||null;
-if(!Array.isArray(parsed.goalMarket)||!Array.isArray(parsed.goalDeck)){
-const goalSetup=createCityGoalPool();
-parsed.goalMarket=goalSetup.market;parsed.goalDeck=goalSetup.deck;parsed.goalDiscard=goalSetup.discard;
-}
-parsed.goalMarket=Array.from({length:5},(_,i)=>parsed.goalMarket?.[i]||null);
-parsed.goalDiscard=Array.isArray(parsed.goalDiscard)?parsed.goalDiscard:[];
-parsed.goalSessionClaims=Array.isArray(parsed.goalSessionClaims)?parsed.goalSessionClaims:[];
-parsed.lastGoalReports=Array.isArray(parsed.lastGoalReports)?parsed.lastGoalReports:[];
+KJOOÂˆYŠ[_[ØœÛÛ]JKšY
+J\™]\›ˆNÂˆ™]ÓX\šÙ]ÛİË˜Y
+JNÂˆÛÛœİ™^[™^Ø\™
 
-if(!['0.43b','0.44'].includes(originalVersion)||!Array.isArray(parsed.yearTurnOrder)||parsed.yearTurnOrder.length!==parsed.players.length){
-normalizeInfluenceTrack(parsed);
-}
-if(parsed.phase==='development'){
-// Older saves and focused E2E fixtures did not have independent activation slots.
-if(parsed.developmentComplete){
-  parsed.developmentSlotsUsed=parsed.players.map(()=>WORKERS_PER_PLAYER);
-}else if(!Array.isArray(parsed.developmentSlotsUsed)||parsed.developmentSlotsUsed.length!==parsed.players.length||parsed.developmentSlotsUsed.every(x=>x===0)){
-  parsed.developmentSlotsUsed=parsed.players.map(p=>Math.max(0,(p.workers||[]).filter(w=>w.used).length-(parsed.developmentPlayer===p.id&&parsed.activationMainActionUsed?1:0)));
-}
-ensureDevelopmentSlots(parsed);
-const order=turnOrder(parsed);
-const candidate=order.find(pid=>developmentSlotsRemaining(parsed,pid)>0);
-parsed.developmentComplete=candidate==null;
-parsed.developmentPlayer=parsed.developmentComplete?null:(parsed.developmentPlayer!=null&&developmentSlotsRemaining(parsed,parsed.developmentPlayer)>0?parsed.developmentPlayer:candidate);
-}else if(parsed.phase==='crime-assessment'){
-  // Already completed development: preserve it while awaiting a mandatory annual fine.
-  parsed.developmentPlayer=null;
-  parsed.developmentComplete=true;
-  parsed.developmentSlotsUsed=parsed.players.map(()=>WORKERS_PER_PLAYER);
-}else{
-parsed.developmentPlayer=null;
-parsed.developmentComplete=false;
-parsed.developmentSlotsUsed=parsed.players.map(()=>0);
-}
-if(!['0.22','0.23','0.24','0.25','0.28','0.30a','0.43a','0.43b','0.44'].includes(originalVersion)&&parsed.phase==='draft')parsed.phase='declare';
-ensureResearchState(parsed);
-ensureResearchMarket(parsed);
-ensurePartnershipMarket(parsed);
-ensureNewspaper(parsed);
-ensureProjectMarketPreview(parsed);
-return initializeNewsAnnouncement(parsed);
-}
-function isMobile(){return window.matchMedia('(max-width:640px), (max-height:500px) and (max-width:960px)').matches;}
-function closeMobileContext(){mobileContextOpen=false;syncMobileContext();}
-function syncMobileContext(){
-const open=(!mapFirstShell||state.view!=='city')&&isMobile()&&mobileContextOpen;
-$('#contextPanel')?.classList.toggle('mobile-open',open);
-document.body.classList.toggle('context-open',open);
-}
-function gameplayFingerprint(source){
-const {
-view,selectedDistrictId,selectedProjectId,selectedMarketUid,
-pendingConstruction,pendingWorkerAction,activeWorkerId,e614WorkerPositions,uiNewsAnnouncementRound,
-...gameplay
-}=source||{};
-return JSON.stringify(gameplay);
-}
-function syncUndoButton(){
-const btn=$('#undoBtn');if(!btn)return;
-btn.disabled=undoHistory.length===0;
-btn.title=undoHistory.length?'ĞÑ‚Ğ¼ĞµĞ½Ğ¸Ñ‚ÑŒ Ğ¿Ğ¾ÑĞ»ĞµĞ´Ğ½ĞµĞµ Ğ¸Ğ³Ñ€Ğ¾Ğ²Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ':'ĞĞµÑ‚ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğ¹ Ğ´Ğ»Ñ Ğ¾Ñ‚Ğ¼ĞµĞ½Ñ‹';
-}
-function pruneE614WorkerPositions(){
- if(!E614_MODE||!state.e614WorkerPositions)return;
- const positions=state.e614WorkerPositions;
- if(typeof positions!=='object'||Array.isArray(positions)){delete state.e614WorkerPositions;return;}
- const workers=new Map(state.players.flatMap(p=>p.workers.filter(w=>!w.jailed).map(w=>[w.id,w])));
- const occupied=new Set(state.constructions.map(c=>e614Workers.occupyingWorker(state,c)?.id).filter(Boolean));
- for(const id of Object.keys(positions)){
-  const w=workers.get(id);
-  if(!w||occupied.has(id)||!e614Workers.savedWorkerPoint(positions,w))delete positions[id];
- }
-}
-function saveState(){
-if(PHYSICAL_PLAYTEST)ensurePlotAssignments(state);
-state.players.forEach(p=>ensureOffice(state,p.id));
-pruneE614WorkerPositions();
-const serialized=JSON.stringify(state);
-const fingerprint=gameplayFingerprint(state);
-if(!undoApplying&&fingerprint!==lastSavedFingerprint){
-const undoState=JSON.parse(lastSavedSnapshot);
-undoState.pendingConstruction=null;
-undoState.pendingWorkerAction=null;
-undoHistory.push(JSON.stringify(undoState));
-if(undoHistory.length>30)undoHistory.shift();
-}
-localStorage.setItem(STORAGE_KEY,serialized);
-lastSavedSnapshot=serialized;
-lastSavedFingerprint=fingerprint;
-syncUndoButton();
-}
-function undoLastGameAction(){
-botUI?.pause('ĞÑ‚Ğ¼ĞµĞ½Ğ°: Ğ°Ğ²Ñ‚Ğ¾Ğ¼Ğ°Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ñ…Ğ¾Ğ´Ñ‹ Ğ¿Ñ€Ğ¸Ğ¾ÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ñ‹');
-if(!undoHistory.length){showToast('ĞĞµÑ‚ Ğ¸Ğ³Ñ€Ğ¾Ğ²Ñ‹Ñ… Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğ¹ Ğ´Ğ»Ñ Ğ¾Ñ‚Ğ¼ĞµĞ½Ñ‹');return;}
-const snapshot=undoHistory.pop();
-undoApplying=true;
-const restored=JSON.parse(snapshot);
-if(PHYSICAL_PLAYTEST)validateBoundedSave(restored);
-// An announcement already presented this year is UI metadata, not an undoable move.
-if(restored.round===state.round)restored.uiNewsAnnouncementRound=Math.max(restored.uiNewsAnnouncementRound||0,state.uiNewsAnnouncementRound||0);
-state=restored;
-deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;
-mobileContextOpen=false;pendingBidReveal=false;
-lastSavedSnapshot=snapshot;
-lastSavedFingerprint=gameplayFingerprint(state);
-localStorage.setItem(STORAGE_KEY,snapshot);
-closeDrawers();closeMobileContext();
-$('#privacyModal')?.classList.remove('open');
-$('#modalBackdrop')?.classList.remove('open');
-render();
-undoApplying=false;
-syncUndoButton();
-showToast('ĞŸĞ¾ÑĞ»ĞµĞ´Ğ½ĞµĞµ Ğ¸Ğ³Ñ€Ğ¾Ğ²Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¾Ñ‚Ğ¼ĞµĞ½ĞµĞ½Ğ¾');
-}
-function playerColor(pid){return state.players[pid].key;}
-function preferredOfficePlayer(){
-if(state.phase==='development'&&currentDeveloper(state)!=null)return currentDeveloper(state);
-if(state.phase==='declare'&&currentDeclarer(state)!=null)return currentDeclarer(state);
-return state.firstPlayer;
-}
-function projectTypeLabel(project){const types=projectTypes(project).join(' Â· ')||project?.type||'ĞŸÑ€Ğ¾ĞµĞºÑ‚';return types+(project?.largeBuilding?' Â· ĞšĞ Ğ£ĞŸĞĞĞ• Ğ—Ğ”ĞĞĞ˜Ğ•':'');}
-function projectTypeColors(project){return categoryColors(projectTypes(project));}
-function projectTypeStripe(project){return categoryStripe(projectTypes(project));}
-function projectTypeStyle(project){return 'style="--type-stripe:'+projectTypeStripe(project)+';--type-primary:'+(projectTypeColors(project)[0]||UNKNOWN_CATEGORY_COLOR)+'"';}
-function projectSvgTypeStripe(project,{x,y,width,height=5}){
-const colors=projectTypeColors(project);
-if(!colors.length)return '';
-const part=width/colors.length;
-return colors.map((c,i)=>'<rect class="construction-type-cap" x="'+(x+i*part)+'" y="'+y+'" width="'+part+'" height="'+height+'" fill="'+c+'"/>').join('');
-}
-function typeClass(projectOrType){
-const types=typeof projectOrType==='string'?[projectOrType]:projectTypes(projectOrType);
-const type=types[0]||projectOrType?.type||'';
-return type==='Ğ–Ğ¸Ğ»Ğ¾Ğµ'||type==='Ğ–Ğ¸Ğ»ÑŒÑ‘'?'type-housing':
-type==='Ğ‘Ğ¸Ğ·Ğ½ĞµÑ'||type==='ĞšĞ¾Ğ¼Ğ¼ĞµÑ€Ñ†Ğ¸Ñ'?'type-commerce':
-type==='ĞŸÑ€Ğ¾Ğ¼Ñ‹ÑˆĞ»ĞµĞ½Ğ½Ğ¾Ğµ'||type==='ĞŸÑ€Ğ¾Ğ¼Ñ‹ÑˆĞ»ĞµĞ½Ğ½Ğ¾ÑÑ‚ÑŒ'?'type-industry':
-type==='Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ¾Ğµ'||type==='Ğ›Ğ¾Ğ³Ğ¸ÑÑ‚Ğ¸ĞºĞ°'?'type-logistics':
-type==='ĞĞ±Ñ‰ĞµÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾Ğµ'||type==='Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ°Ñ ÑĞ»ÑƒĞ¶Ğ±Ğ°'?'type-civic':'type-infra';
-}
-const RESOURCE_ORDER=['Lumber','Masonry','Steel'];
-const CARGO_ORDER=[...RESOURCE_ORDER,...PINK_GOODS,CONTRABAND_CARGO];
-function materialLabel(x){return {Lumber:'Ğ”ĞµÑ€ĞµĞ²Ğ¾',Masonry:'ĞšĞ°Ğ¼ĞµĞ½ÑŒ',Steel:'Ğ¡Ñ‚Ğ°Ğ»ÑŒ',Beer:'ĞŸĞ¸Ğ²Ğ¾',Bread:'Ğ¥Ğ»ĞµĞ±',FarmProduce:'Ğ¤ĞµÑ€Ğ¼ĞµÑ€ÑĞºĞ¸Ğµ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ñ‹',FishProduce:'Ğ Ñ‹Ğ±Ğ½Ñ‹Ğµ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ñ‹',SpiritsProduce:'Ğ¡Ğ¿Ğ¸Ñ€Ñ‚Ğ½Ñ‹Ğµ Ğ½Ğ°Ğ¿Ğ¸Ñ‚ĞºĞ¸',Contraband:'ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°Ğ±Ğ°Ğ½Ğ´Ğ°'}[x]||x;}
-function materialShort(x){return {Lumber:'Ğ”',Masonry:'Ğš',Steel:'Ğ¡',Beer:'Ğ ',Bread:'Ğ¥',FarmProduce:'Ğ',FishProduce:'Ğ Ñ‹',SpiritsProduce:'Ğ¡Ğ¿',Contraband:'ĞšĞ½'}[x]||'?';}
-function materialClass(x){return {Lumber:'lumber',Masonry:'masonry',Steel:'steel',Beer:'goods',Bread:'goods',FarmProduce:'goods',FishProduce:'goods',SpiritsProduce:'goods',Contraband:'contraband'}[x]||'';}
-function logisticsKindLabel(kind){
-return {port:'ĞŸĞ¾Ñ€Ñ‚',rail:'Ğ–/Ğ´ ÑÑ‚Ğ°Ğ½Ñ†Ğ¸Ñ','rail-port':'ĞŸĞ¾Ñ€Ñ‚ + Ğ¶/Ğ´','industrial-rail-port':'ĞŸĞ¾Ñ€Ñ‚ + Ğ¶/Ğ´ Â· Ğ¿Ñ€Ğ¾Ğ¼Ñ‹ÑˆĞ»ĞµĞ½Ğ½Ñ‹Ğ¹'}[kind]||kind;
-}
-function logisticsKindCode(kind){
-return {port:'ĞŸ',rail:'Ğ–Ğ”','rail-port':'ĞŸ+Ğ–','industrial-rail-port':'ĞŸ+Ğ–'}[kind]||'?';
-}
-function logisticsProfileText(node){
-const w=node?.weights||LOGISTICS_RESOURCE_WEIGHTS;
-return 'Ğ” '+Math.round((w.Lumber||0)*100)+'% Â· Ğš '+Math.round((w.Masonry||0)*100)+'% Â· Ğ¡ '+Math.round((w.Steel||0)*100)+'%';
-}
-function currentOverviewPlayerId(){
-const active=currentDeveloper(state);
-if(overviewPlayerId==null)return active??state.firstPlayer??0;
-return overviewPlayerId;
-}
-function materialCountText(items=[]){
-const counts=deliveryCounts(items);
-return RESOURCE_ORDER.map(type=>materialShort(type)+(counts[type]||0)).join(' Â· ');
-}
-function missingConstructionMaterials(con){
-const pr=projectById(con?.projectId);
-const need=deliveryCounts(pr?.materials||[]);
-const have=deliveryCounts(con?.materialsDelivered||[]);
-const missing=[];
-for(const type of RESOURCE_ORDER){
-const count=Math.max(0,(need[type]||0)-(have[type]||0));
-if(count)missing.push(materialLabel(type)+' Ã—'+count);
-}
-return missing;
-}
-function constructionNeedCounts(con){
-const pr=projectById(con?.projectId);
-const need=deliveryCounts(pr?.materials||[]);
-const have=deliveryCounts(con?.materialsDelivered||[]);
-return Object.fromEntries(RESOURCE_ORDER.map(type=>[type,Math.max(0,(need[type]||0)-(have[type]||0))]));
-}
-function compactConstructionNeed(con,{prefix=false}={}){
-const counts=constructionNeedCounts(con);
-const parts=RESOURCE_ORDER.filter(type=>counts[type]>0).map(type=>materialShort(type)+counts[type]);
-const value=parts.join(' Â· ')||'ĞšĞĞœĞŸĞ›Ğ•ĞšĞ¢';
-return prefix?'ĞĞ¡Ğ¢: '+value:value;
-}
-function playerConstructionNeeds(playerId){
-return (state.constructions||[]).filter(con=>con.playerId===playerId&&con.status==='under-construction');
-}
-function aggregateConstructionNeeds(playerId){
-const total={Lumber:0,Masonry:0,Steel:0};
-for(const con of playerConstructionNeeds(playerId)){
-const counts=constructionNeedCounts(con);
-for(const type of RESOURCE_ORDER)total[type]+=counts[type]||0;
-}
-return total;
-}
-function deliveryConstructionNeedsHtml(playerId){
-const builds=playerConstructionNeeds(playerId);
-if(!builds.length)return '<div class="delivery-needs-panel empty"><div class="delivery-needs-head"><b>ĞĞ£Ğ–ĞĞ ĞĞ Ğ¡Ğ¢Ğ ĞĞ™ĞšĞĞ¥</b></div><span>ĞĞºÑ‚Ğ¸Ğ²Ğ½Ñ‹Ñ… ÑÑ‚Ñ€Ğ¾ĞµĞº Ğ½ĞµÑ‚.</span></div>';
-const rows=builds.map(con=>{
-const pr=projectById(con.projectId),d=districtById(con.districtId),prog=constructionProgress(state,con.id);
-return '<div class="delivery-need-row"><span><b>'+pr.name+'</b><small>'+d.name+' Â· '+prog.delivered+'/'+prog.required+'</small></span><strong>'+compactConstructionNeed(con)+'</strong></div>';
-}).join('');
-return '<div class="delivery-needs-panel"><div class="delivery-needs-head"><b>ĞĞ£Ğ–ĞĞ ĞĞ Ğ¡Ğ¢Ğ ĞĞ™ĞšĞĞ¥</b><span>Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ğº Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ²</span></div><div class="delivery-needs-list">'+rows+'</div></div>';
-}
-function requirementParts(project){
-return String(project?.requires||'ĞĞµÑ‚ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ñ‚Ñ€ĞµĞ±Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¹').split('Â·').map(x=>x.trim()).filter(Boolean);
-}
-function requirementChips(project){
-return requirementParts(project).map(x=>'<span class="requirement-chip">'+x+'</span>').join('');
-}
-function riskRoman(level){return ['0','I','II','III'][Math.max(0,Math.min(3,level||0))];}
-function riskDisplay(raw,{compact=false}={}){
-const value=Math.max(0,Math.floor(Number(raw)||0)),level=riskLevel(value),overflow=Math.max(0,value-3);
-if(PHYSICAL_PLAYTEST)return compact?String(value):value+' / 10';
-if(compact)return level===0?'0':riskRoman(level)+(overflow?`+${overflow}`:'');
-return level===0?'0 Â· SAFE':`${value} Â· LEVEL ${riskRoman(level)}${overflow?` +${overflow} OVERFLOW`:''}`;
-}
-function signedRisk(value){const n=Number(value)||0;return n>0?`+${n}`:String(n);}
-function shownProjectRisk(projectOrId){
-const id=typeof projectOrId==='string'?projectOrId:projectOrId?.id;
-const base=projectRisk(id),protection=fireServiceProtection(state,id);
-return {...base,fire:protection?-protection:base.fire};
-}
-function projectRiskChips(projectOrId){
-const r=shownProjectRisk(projectOrId);
-const chips=[];
-if(r.earthquake)chips.push(`<span class="risk-change quake ${r.earthquake<0?'good':'bad'}">Ğ£ ${signedRisk(r.earthquake)}</span>`);
-if(r.fire)chips.push(`<span class="risk-change fire ${r.fire<0?'good':'bad'}">ĞŸ ${signedRisk(r.fire)}</span>`);
-return `<div class="card-risk-row ${chips.length?'':'neutral'}">${chips.length?chips.join(''):'<span class="risk-neutral">Ğ£ 0 Â· ĞŸ 0</span>'}</div>`;
-}
-function riskSourceRows(risk){
-const rows=(risk?.sources||[]).filter(x=>x.earthquake||x.fire);
-if(!rows.length)return '<div class="risk-source-empty">ĞĞµÑ‚ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ñ‹Ñ… Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¾Ğ² Ñ€Ğ¸ÑĞºĞ°.</div>';
-return rows.map(src=>{
-const owner=src.ownerId!=null?state.players[src.ownerId]?.name:null;
-const parts=[];
-if(src.earthquake)parts.push(`Ğ£ ${signedRisk(src.earthquake)}`);
-if(src.fire)parts.push(`ĞŸ ${signedRisk(src.fire)}`);
-return `<div class="risk-source-row"><span>${owner?owner+' Â· ':''}${src.label}</span><b>${parts.join(' Â· ')}</b></div>`;
-}).join('');
-}
-function districtRiskPanelHtml(districtId){
-const r=districtRisk(state,districtId);if(!r)return '';
-const reserve=[];
-if((r.earthquake.net??r.earthquake.raw)<0)reserve.push(`Ğ£ Ğ·Ğ°Ğ¿Ğ°Ñ ${Math.abs(r.earthquake.net)}`);
-if((r.fire.net??r.fire.raw)<0)reserve.push(`ĞŸ Ğ·Ğ°Ğ¿Ğ°Ñ ${Math.abs(r.fire.net)}`);
-return `<div class="district-risk-panel">
-<div class="district-risk-head"><b>Ğ£Ğ¯Ğ—Ğ’Ğ˜ĞœĞĞ¡Ğ¢Ğ¬ Ğ˜ ĞŸĞĞ–ĞĞ ĞĞĞŸĞĞ¡ĞĞĞ¡Ğ¢Ğ¬</b><span>${PHYSICAL_PLAYTEST?'0â€“10 Â· Ğ±ĞµĞ· Ğ·Ğ°Ğ¿Ğ°ÑĞ°':reserve.length?reserve.join(' Â· '):'Ğ±ĞµĞ· Ğ²ĞµÑ€Ñ…Ğ½ĞµĞ³Ğ¾ Ğ»Ğ¸Ğ¼Ğ¸Ñ‚Ğ°'}</span></div>
-<div class="district-risk-values">
-<div class="quake"><span>Ğ£Ğ¯Ğ—Ğ’Ğ˜ĞœĞĞ¡Ğ¢Ğ¬</span><strong>Ğ£ ${riskDisplay(r.earthquake.raw)}</strong></div>
-<div class="fire"><span>ĞŸĞĞ–ĞĞ ĞĞĞŸĞĞ¡ĞĞĞ¡Ğ¢Ğ¬</span><strong>ĞŸ ${riskDisplay(r.fire.raw)}</strong></div>
-</div>
-<details class="risk-sources"><summary>${PHYSICAL_PLAYTEST?'ĞĞ¾Ğ¼Ğ¸Ğ½Ğ°Ğ»ÑŒĞ½Ñ‹Ğµ Ğ²ĞºĞ»Ğ°Ğ´Ñ‹ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğ¹':'ĞŸĞ¾Ñ‡ĞµĞ¼Ñƒ Ñ‚Ğ°ĞºĞ¸Ğµ Ğ·Ğ½Ğ°Ñ‡ĞµĞ½Ğ¸Ñ'}</summary>${PHYSICAL_PLAYTEST?'<div class="risk-source-empty">Ğ’ĞºĞ»Ğ°Ğ´Ñ‹ Ğ½Ğµ ÑÑƒĞ¼Ğ¼Ğ¸Ñ€ÑƒÑÑ‚ÑÑ Ğ·Ğ°Ğ½Ğ¾Ğ²Ğ¾: Ğ¿Ğ¾Ñ€ÑĞ´Ğ¾Ğº Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğ¹ Ğ¸ Ğ³Ñ€Ğ°Ğ½Ğ¸Ñ†Ñ‹ 0â€“10 Ğ¼ĞµĞ½ÑÑÑ‚ Ğ¸Ñ‚Ğ¾Ğ³.</div>':''}${riskSourceRows(r)}</details>
-</div>`;
-}
-function constructionRiskPreviewHtml(districtId,projectId,redevelopId=null){
-const p=districtRiskPreview(state,districtId,projectId,{redevelopId});if(!p)return '';
-const qCross=p.before.earthquake.level!==p.after.earthquake.level,fCross=p.before.fire.level!==p.after.fire.level;
-const overflow=p.after.earthquake.raw>3||p.after.fire.raw>3;
-const clipped=PHYSICAL_PLAYTEST&&p.clipped;
-const reinforced=PHYSICAL_PLAYTEST?districtRiskPreview(state,districtId,projectId,{reinforce:true,redevelopId}):null;
-const alternative=reinforced&&reinforced.delta.earthquake!==p.delta.earthquake
-  ?'<div class="risk-preview-warning">ĞŸÑ€Ğ¸ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğµ R02 (ĞµÑĞ»Ğ¸ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾): Ğ£ '+reinforced.after.earthquake.raw+' Â· ĞŸ '+reinforced.after.fire.raw+' Ğ¿Ğ¾ÑĞ»Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ.</div>':'';
-const warning=PHYSICAL_PLAYTEST?(clipped?'<div class="risk-preview-warning">Ğ§Ğ°ÑÑ‚ÑŒ Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ñ Ñ‚ĞµÑ€ÑĞµÑ‚ÑÑ Ğ½Ğ° Ğ³Ñ€Ğ°Ğ½Ğ¸Ñ†Ğµ 0â€“10.</div>':'')+alternative:qCross||fCross
-?'<div class="risk-preview-warning">âš  ĞŸĞ¾ÑĞ»Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ´Ğ¸Ñ‚ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ½Ğ° Ğ´Ñ€ÑƒĞ³Ğ¾Ğ¹ ÑƒÑ€Ğ¾Ğ²ĞµĞ½ÑŒ Ñ€Ğ¸ÑĞºĞ°.</div>'
-:overflow?'<div class="risk-preview-warning">Ğ Ğ¸ÑĞº Ğ¿Ñ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ°ĞµÑ‚ Ğ½Ğ°ĞºĞ°Ğ¿Ğ»Ğ¸Ğ²Ğ°Ñ‚ÑŒÑÑ Ğ²Ñ‹ÑˆĞµ Level III: Ğ¿Ğ¾ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğµ ÑƒĞ»ÑƒÑ‡ÑˆĞµĞ½Ğ¸Ñ ÑĞ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ´Ğ¾Ğ»Ğ¶Ğ½Ñ‹ ÑƒĞ±Ñ€Ğ°Ñ‚ÑŒ overflow.</div>':'';
-return `<div class="risk-preview-box ${qCross||fCross?'crosses-level':''}">
-<div class="risk-preview-title">${p.afterRemoval?'ĞŸĞ ĞĞ“ĞĞĞ— ĞŸĞĞ¡Ğ›Ğ• ĞŸĞ•Ğ Ğ•Ğ¡Ğ¢Ğ ĞĞ™ĞšĞ˜ Ğ˜ Ğ—ĞĞ’Ğ•Ğ Ğ¨Ğ•ĞĞ˜Ğ¯':'ĞŸĞ ĞĞ“ĞĞĞ— ĞŸĞĞ¡Ğ›Ğ• Ğ—ĞĞ’Ğ•Ğ Ğ¨Ğ•ĞĞ˜Ğ¯'}</div>
-${p.afterRemoval?'<div class="risk-source-empty">Ğ¡Ñ€Ğ°Ğ·Ñƒ Ğ¿Ğ¾ÑĞ»Ğµ ÑĞ½ÑÑ‚Ğ¸Ñ Ğ¿Ğ°Ğ½ÑĞ¸Ğ¾Ğ½Ğ°: Ğ£ '+p.afterRemoval.earthquake+' Â· ĞŸ '+p.afterRemoval.fire+'</div>':''}
-<div class="risk-preview-grid">
-<span>Ğ£ <b>${p.before.earthquake.raw}</b> <em>â†’</em> <b>${p.after.earthquake.raw}</b> ${PHYSICAL_PLAYTEST?'':'<small>'+riskRoman(p.before.earthquake.level)+' â†’ '+riskRoman(p.after.earthquake.level)+'</small>'}</span>
-<span>ĞŸ <b>${p.before.fire.raw}</b> <em>â†’</em> <b>${p.after.fire.raw}</b> ${PHYSICAL_PLAYTEST?'':'<small>'+riskRoman(p.before.fire.level)+' â†’ '+riskRoman(p.after.fire.level)+'</small>'}</span>
-</div>${warning}
-</div>`;
-}
-function syncStickyLayout(){
-const top=$('.topbar'),players=$('#playersBar'),news=$('#newsStrip'),mobileActions=$('#mobileActionDock');
-if(!top||!players)return;
-const topH=Math.ceil(top.getBoundingClientRect().height);
-const playersH=Math.ceil(players.getBoundingClientRect().height);
-const newsH=Math.ceil(news?.getBoundingClientRect().height||0);
-const actionsH=isMobile()?Math.ceil(mobileActions?.getBoundingClientRect().height||0):0;
-const hudH=document.body.classList.contains('map-first-city')?Math.ceil($('.map-first-hud')?.getBoundingClientRect().height||topH+playersH):topH+playersH;
-document.documentElement.style.setProperty('--topbar-h',topH+'px');
-document.documentElement.style.setProperty('--news-top-h',hudH+'px');
-document.documentElement.style.setProperty('--hud-stack-h',(hudH+newsH+actionsH)+'px');
-}
-function showObjectsOnMap(playerId){
-overviewPlayerId=playerId===currentDeveloper(state)?null:playerId;
-focusedConstructionId=null;
-state.view='city';
-closeDrawers();closeMobileContext();
-render();
-if(!mapFirstShell)requestAnimationFrame(()=>$('#cityBoardScroll')?.scrollIntoView({behavior:'smooth',block:'center'}));
-}
-function focusDeliveryMap({detail=false,districtId=null}={}){
-if(mapFirstShell){if(districtId)mapFirstShell.focus('district',districtId);return;}
-if(!isMobile())return;
-mobileMapDetail=!!detail;
-syncMapZoom();
-requestAnimationFrame(()=>{
-if(districtId){focusMapOnDistrict(districtId);return;}
-$('#cityBoardScroll')?.scrollIntoView({behavior:'smooth',block:'center'});
-});
-}
-function focusMapOnDistrict(districtId){
-if(mapFirstShell){mapFirstShell.focus('district',districtId);return;}
-const scroll=$('#cityBoardScroll'),svg=$('.city-board');
-if(!scroll||!svg)return;
-if(isMobile()){mobileMapDetail=true;syncMapZoom();}
-requestAnimationFrame(()=>{
-const pos=DISTRICT_POS[districtId];if(!pos)return;
-const rect=svg.getBoundingClientRect();
-const scale=rect.width/1536;
-const landscapeMobile=isMobile()&&window.innerWidth>640&&window.innerHeight<=500;
-const usableWidth=Math.max(220,scroll.clientWidth);
-const left=Math.max(0,pos[0]*scale-usableWidth/2);
-scroll.scrollTo({left,behavior:'smooth'});
-const sticky=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-stack-h'))||0;
-const deliveryPanel=isMobile()&&['route','unload'].includes(deliveryDraft?.step)?$('#deliveryPanel'):null;
-const routeReserve=deliveryPanel?.getBoundingClientRect().height||0;
-const bottomReserve=isMobile()?(landscapeMobile?58:72)+Math.min(routeReserve+8,deliveryDraft?.panelExpanded?210:130):0;
-const viewportCenter=sticky+Math.max(95,(window.innerHeight-sticky-bottomReserve)/2);
-const targetDocumentY=window.scrollY+rect.top+pos[1]*scale;
-window.scrollTo({top:Math.max(0,targetDocumentY-viewportCenter),behavior:'smooth'});
-});
-}
-function focusConstruction(constructionId,{fromList=true}={}){
-if(MAP_FIRST_MODE)mapFirstSite=null;
-const con=(state.constructions||[]).find(x=>x.id===constructionId);if(!con)return;
-overviewPlayerId=con.playerId===currentDeveloper(state)?null:con.playerId;
-focusedConstructionId=constructionId;
-state.view='city';
-state.selectedDistrictId=con.districtId;
-if(isMobile())mobileContextOpen=true;
-render();
-if(mapFirstShell){mapFirstShell.show('details',{reset:true});renderContext();if(fromList)mapFirstShell.focus('building',constructionId);}
-else requestAnimationFrame(()=>focusMapOnDistrict(con.districtId));
-setTimeout(()=>document.querySelector('[data-construction-token="'+constructionId+'"]')?.classList.remove('focus-pulse'),1700);
-}
-function resourcePills(materials,delivered=[]){
-const seen={};
-const have=delivered.reduce((a,x)=>{a[x]=(a[x]||0)+1;return a;},{});
-return materials.map(type=>{
-const idx=seen[type]||0;seen[type]=idx+1;
-return '<span class="resource-pip '+materialClass(type)+' '+(idx<(have[type]||0)?'filled':'')+'" title="'+materialLabel(type)+'">'+materialShort(type)+'</span>';
-}).join('');
-}
-function accessChip(label,on){
-return '<span class="access-chip '+(on?'on':'off')+'">'+label+' '+(on?'âœ“':'â€”')+'</span>';
-}
-function serviceSourceText(sources){
-if(!sources?.length)return '';
-return [...new Set(sources.map(x=>districtById(x.districtId)?.name).filter(Boolean))].join(', ');
-}
-function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),1800);}
-function deliveryCounts(items=[]){
-return items.reduce((a,t)=>{a[t]=(a[t]||0)+1;return a;},{});
-}
-function deliveryAssigned(){
-return (deliveryDraft?.drops||[]).flatMap(d=>d.materials||[]);
-}
-function deliveryRemaining(){
-const c=deliveryCounts(deliveryDraft?deliveryAllCargo(deliveryDraft):[]);
-for(const t of deliveryAssigned())c[t]=Math.max(0,(c[t]||0)-1);
-return c;
-}
-function startDeliveryFlow(playerId,initialSource=null,officeDelivery=false){
-if(!canUseFreeAction(state,playerId)){showToast('Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ²Ğ¾ Ğ²Ñ€ĞµĞ¼Ñ Ğ²Ğ°ÑˆĞµĞ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸');return;}
-if(officeDelivery&&!officeLeaderReady(state,playerId,'dispatch',3)){showToast('Ğ ÑƒĞºĞ¾Ğ²Ğ¾Ğ´Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}
-if(!officeDelivery&&state.lastDeliveryKey===currentDeliveryKey(state,playerId)){showToast('Ğ’ ÑÑ‚Ğ¾Ğ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° ÑƒĞ¶Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ°');return;}
-deliveryDraft={playerId,officeDelivery,step:'source',source:null,haulerId:null,cargo:[],pickups:[],pickupSource:null,pickupOpen:false,routeDropOpen:false,route:[],drops:[],listOpen:false,panelExpanded:false,menuOpen:false,focusTargetId:null};
-state.pendingConstruction=null;state.pendingWorkerAction=null;state.view='city';
-if(MAP_FIRST_MODE){mapFirstSite=null;fireActionDraft=null;justiceDraft=null;}
-closeDrawers();closeMobileContext();render();
-if(MAP_FIRST_MODE&&initialSource)chooseDeliverySource(initialSource);
-focusDeliveryMap({detail:false});
-}
-function cancelDeliveryFlow(){deliveryDraft=null;if(MAP_FIRST_MODE)mapFirstSite=null;document.body.classList.remove('delivery-active');render();}
-function chooseDeliverySource(source,{fromList=false}={}){
-if(deliveryDraft?.step!=='source')return;
-const info=deliverySourceInfo(state,deliveryDraft.playerId,source);
-if(!info?.inventory?.length){showToast('Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞµ Ğ½ĞµÑ‚ Ñ€ĞµÑÑƒÑ€ÑĞ¾Ğ²');return;}
-deliveryDraft.sourceChoiceId=null;deliveryDraft.source={kind:source.kind,id:source.id};deliveryDraft.step='load';deliveryDraft.haulerId=E614_MODE?availableDeliveryHaulers(state)[0].id:null;
-deliveryDraft.cargo=source.kind==='stolen'?[...info.inventory]:[];deliveryDraft.pickups=[];deliveryDraft.pickupSource=null;deliveryDraft.pickupOpen=false;deliveryDraft.route=[];deliveryDraft.drops=[];deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();
-if(mapFirstShell&&fromList)mapFirstShell.focus(source.kind==='node'||source.kind==='stolen'?'node':source.kind==='supplier'&&!info.building?'supplier':'building',source.id);
-}
-function chooseDeliveryHauler(id){
-if(deliveryDraft?.step!=='load')return;
-const h=availableDeliveryHaulers(state).find(x=>x.id===id);
-if(!h?.available){showToast('ĞŸĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸Ğº ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½');return;}
-deliveryDraft.haulerId=id;if(deliveryDraft.cargo.length>h.capacity)deliveryDraft.cargo=[];render();
-}
-function addDeliveryCargo(type){
-if(deliveryDraft?.step!=='load'||!deliveryDraft.haulerId||deliveryDraft.source?.kind==='stolen')return;
-const h=availableDeliveryHaulers(state).find(x=>x.id===deliveryDraft.haulerId);
-const src=deliverySourceInfo(state,deliveryDraft.playerId,deliveryDraft.source);
-if(!h||!src)return;
-if(deliveryDraft.cargo.length>=h.capacity){showToast('ĞŸĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸Ğº Ğ·Ğ°Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½');return;}
-const have=deliveryCounts(src.inventory),used=deliveryCounts(deliveryDraft.cargo);
-if((used[type]||0)>=(have[type]||0)){showToast('Ğ‘Ğ¾Ğ»ÑŒÑˆĞµ Ñ‚Ğ°ĞºĞ¾Ğ³Ğ¾ Ñ€ĞµÑÑƒÑ€ÑĞ° Ğ½ĞµÑ‚');return;}
-if(type===CONTRABAND_CARGO&&deliveryAllCargo(deliveryDraft).includes(CONTRABAND_CARGO)){showToast('Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¾Ğ´Ğ½Ğ° ÑĞºÑ€Ñ‹Ñ‚Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Ğ·Ğ° Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ');return;}
-const from=mapPoint(deliveryDraft.source,document.querySelector('[data-load="'+type+'"]')),slot=deliveryDraft.cargo.length;
-deliveryDraft.cargo.push(type);render();
-requestAnimationFrame(()=>animateTransfer(type,from,cargoPoint(slot)));
-}
-function clearDeliveryCargo(){if(deliveryDraft?.step==='load'&&deliveryDraft.source?.kind!=='stolen'){deliveryDraft.cargo=[];render();}}
-function beginDeliveryRoute(){
-if(!deliveryDraft?.haulerId||!deliveryDraft.cargo.length){showToast(E614_MODE?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ³Ñ€ÑƒĞ·':'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸ĞºĞ° Ğ¸ Ğ³Ñ€ÑƒĞ·');return;}
-const src=deliverySourceInfo(state,deliveryDraft.playerId,deliveryDraft.source);if(!src)return;
-deliveryDraft.step='route';deliveryDraft.route=[src.districtId];deliveryDraft.drops=[];deliveryDraft.listOpen=false;deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();
-if(!mapFirstShell&&isMobile())focusMapOnDistrict(src.districtId);
-}
+NÂˆ™]\›ˆ™^ŞË‹‹›™^YÙNŒ\ØÛİ[ŒÛZ[\Î–×KšYÎßK™\İ[›[ÛÛ™˜[Ù_N›[ÂˆJNÂˆ\œÙYœİ\\‘˜Y[™ÏJ\œÙYœİ\\‘˜Y[™ß×JK›X\
+[™OÂˆÛÛœİİ]J[™×JK™š[\ŠÏOˆ[ØœÛÛ]JÏËšY
+JNÂˆÚ[Jİ]›[™İ
+[™×JK›[™İ	‰œ\œÙY™XÚË›[™İ
+[İ]œ\Ú
+™^Ø\™
 
-function deliveryTargetDistrict(drop){
-  if(isPartnerDrop(drop.kind))return partnerDropDistrict(drop.kind,drop.id);
-  if(drop.kind==='e03-aid')return E03_AID_DISTRICTS.includes(drop.id)?drop.id:null;
-  return (state.constructions||[]).find(c=>c.id===drop.id)?.districtId||null;
-}
-function deliveryPickupSources(){
-  const d=deliveryDraft;if(d?.step!=='route')return [];
-  const visit=d.route.length-1,district=d.route[visit];
-  const sources=[...completedPinkProducers(state).filter(c=>pinkInventory(c).length).map(c=>({kind:'goods',id:c.id})),...completedContrabandSources(state).filter(c=>contrabandInventory(c).length).map(c=>({kind:'contraband',id:c.id})),...LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),
-    ...materialSuppliers(state).map(n=>({kind:'supplier',id:n.id})),
-    ...completedWarehouses(state,d.playerId).map(w=>({kind:'warehouse',id:w.id})),
-    ...completedIndustrialProducers(state).map(p=>({kind:'industry',id:p.id}))];
-  return sources.filter(src=>{
-    const info=deliverySourceInfo(state,d.playerId,src);
-    // The initial pickup cannot be repeated until the wagon leaves the district
-    // and physically returns on a later route index.
-    if(visit===0&&d.source.kind===src.kind&&d.source.id===src.id)return false;
-    if(!info||info.districtId!==district||!info.inventory?.length)return false;
-    const previous=[{source:d.source,cargo:d.cargo},...(d.pickups||[])]
-      .filter(p=>p.source?.kind===src.kind&&p.source?.id===src.id)
-      .flatMap(p=>p.cargo||[]);
-    if(info.unlimited)return true;
-    const used=deliveryCounts(previous),stock=deliveryCounts(info.inventory);
-    return CARGO_ORDER.some(t=>(used[t]||0)<(stock[t]||0));
-  });
-}
-function deliveryOnboardAt(stop){
-  const d=deliveryDraft,loaded=[],pickups=[{routeIndex:0,cargo:d.cargo},...(d.pickups||[])];
-  for(let i=0;i<=stop;i++){
-    if(i===0)loaded.push(...d.cargo);
-    const waiting=[];
-    for(const drop of d.drops||[]){
-      const at=drop.routeIndex??d.route.indexOf(deliveryTargetDistrict(drop));
-      if(at!==i)continue;
-      for(const type of drop.materials){const j=loaded.indexOf(type);if(j>=0)loaded.splice(j,1);else waiting.push(type);}
-    }
-    for(const p of (d.pickups||[]).filter(x=>x.routeIndex===i))loaded.push(...p.cargo);
-    for(const t of waiting){const j=loaded.indexOf(t);if(j>=0)loaded.splice(j,1);}
-  }
-  return loaded;
-}
-function chooseExtraPickup(kind,id){
-  const src=deliveryPickupSources().find(x=>x.kind===kind&&x.id===id);
-  if(!src){showToast('Ğ­Ñ‚Ğ¾Ñ‚ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}
-  deliveryDraft.pickupSource=src;deliveryDraft.pickupOpen=true;render();
-}
-function addExtraPickupCargo(type){
-  const d=deliveryDraft;if(d?.step!=='route'||!d.pickupSource)return;
-  const info=deliverySourceInfo(state,d.playerId,d.pickupSource);
-  const hauler=deliveryHauler(state,d.haulerId),at=d.route.length-1;
-  if(!info||!hauler||!info.inventory.includes(type))return;
-if(type===CONTRABAND_CARGO&&deliveryAllCargo(d).includes(CONTRABAND_CARGO)){showToast('Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¾Ğ´Ğ½Ğ° ÑĞºÑ€Ñ‹Ñ‚Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Ğ·Ğ° Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ');return;}
-  if(deliveryOnboardAt(at).length>=hauler.capacity){showToast('ĞŸĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸Ğº Ğ·Ğ°Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½: ÑĞ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚Ğµ Ğ³Ñ€ÑƒĞ·');return;}
-  const total=[{source:d.source,cargo:d.cargo},...(d.pickups||[])]
-     .filter(p=>p.source?.kind===d.pickupSource.kind&&p.source?.id===d.pickupSource.id)
-     .flatMap(p=>p.cargo||[]);
-  if(!info.unlimited&&(deliveryCounts(total)[type]||0)>=(deliveryCounts(info.inventory)[type]||0)){
-    showToast('ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ° Ğ±Ğ¾Ğ»ÑŒÑˆĞµ Ğ½ĞµÑ‚ Ğ½Ğ° ÑĞºĞ»Ğ°Ğ´Ğµ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ°');return;
-  }
-  const slot=deliveryOnboardAt(at).length,from=mapPoint(d.pickupSource,document.querySelector('[data-extra-cargo="'+type+'"]'));
-  const p=d.pickups.find(p=>p.routeIndex===at&&p.source.kind===d.pickupSource.kind&&p.source.id===d.pickupSource.id);
-  if(p)p.cargo.push(type);else d.pickups.push({source:{...d.pickupSource},routeIndex:at,cargo:[type]});
-  // Stay at the same source so multiple cubes share this pickup fee.
-  d.pickupOpen=true;render();
-  requestAnimationFrame(()=>animateTransfer(type,from,cargoPoint(slot)));
-}
-function pickupSelectorHtml(){
-  const d=deliveryDraft;if(d?.step!=='route'||d.routeDropOpen||d.focusTargetId)return '';
-  const sources=deliveryPickupSources();
-  if(!sources.length&&!d.pickupSource)return '';
-  const hauler=deliveryHauler(state,d.haulerId);
-  const free=Math.max(0,(hauler?.capacity||0)-deliveryOnboardAt(d.route.length-1).length);
-  let html='<div class="delivery-extra-loading '+(d.pickupOpen?'expanded':'collapsed')+'">';
-  if(!d.pickupOpen)html+='<button id="deliveryShowPickups" class="delivery-extra-trigger">+ Ğ”Ğ¾Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚ÑŒ Ğ·Ğ´ĞµÑÑŒ Â· $1</button>';
-  else{
-    html+='<div class="delivery-extra-head"><b>Ğ”ĞĞŸĞĞ“Ğ Ğ£Ğ—ĞšĞ</b><span>Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾ '+free+'/'+hauler.capacity+'</span></div><button id="deliveryHidePickups" class="ghost-btn">Ã— Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ</button>';
-    if(d.pickupSource){
-      const src=d.pickupSource,info=deliverySourceInfo(state,d.playerId,src),used=deliveryCounts([{source:d.source,cargo:d.cargo},...d.pickups].filter(p=>p.source.kind===src.kind&&p.source.id===src.id).flatMap(p=>p.cargo));
-      const stock=deliveryCounts(info.inventory);
-      const paidHere=d.pickups.some(p=>p.routeIndex===d.route.length-1&&p.source.kind===src.kind&&p.source.id===src.id);
-      html+='<b>'+info.name+'</b><small>'+(paidHere?'ĞŸĞ¾Ğ³Ñ€ÑƒĞ·ĞºĞ° ÑƒĞ¶Ğµ ÑƒÑ‡Ñ‚ĞµĞ½Ğ° ($1 Ğ·Ğ° Ğ²ÑĞµ ĞºÑƒĞ±Ğ¸ĞºĞ¸)':'ĞŸĞ¾Ğ³Ñ€ÑƒĞ·ĞºĞ° $1 Ğ·Ğ° Ğ²ÑĞµ ĞºÑƒĞ±Ğ¸ĞºĞ¸')+'</small><div class="delivery-extra-load-buttons">';
-      for(const t of CARGO_ORDER){
-        if(info.unlimited&&t!==info.resource)continue;
-        const n=info.unlimited?'âˆ':Math.max(0,(stock[t]||0)-(used[t]||0));
-        const loadHere=d.pickups.find(p=>p.routeIndex===d.route.length-1&&p.source.kind===src.kind&&p.source.id===src.id)?.cargo||[];
-        const price=src.kind==='industry'?deliveryMaterialCost({...state,procurementRemaining:0},src,[...loadHere,t],d.playerId).cost-deliveryMaterialCost({...state,procurementRemaining:0},src,loadHere,d.playerId).cost:
-          ['node','supplier'].includes(src.kind)?purchaseMaterialUnitPrice(state,src,t):0;
-        html+='<button data-extra-cargo="'+t+'" '+((n===0||free<=0||(t===CONTRABAND_CARGO&&deliveryAllCargo(d).includes(CONTRABAND_CARGO)))?'disabled':'')+'>'+materialLabel(t)+' Â· '+n+' Â· $'+price+'</button>';
-      }
-      html+='</div><button id="deliveryFinishPickup" class="ghost-btn">Ğ“Ğ¾Ñ‚Ğ¾Ğ²Ğ¾</button>';
-    }else for(const src of sources){
-      const info=deliverySourceInfo(state,d.playerId,src);
-      html+='<button data-extra-source-kind="'+src.kind+'" data-extra-source-id="'+src.id+'">'+info.name+(src.kind==='contraband'?' Â· ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°Ğ±Ğ°Ğ½Ğ´Ğ°':src.kind==='goods'?' Â· Ğ Ğ¾Ğ·Ğ¾Ğ²Ñ‹Ğµ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ñ‹':'')+'</button>';
-    }
-  }
-  return html+'</div>';
-}
-function routeEarlyUnloadHtml(){
-  const d=deliveryDraft;if(d?.step!=='route'||(!isMobile()&&!MAP_FIRST_MODE)||d.pickupOpen)return '';
-  const localTargets=deliveryRouteTargets().filter(x=>x.districtId===d.route.at(-1));
-  const targets=localTargets.filter(deliveryRouteTargetCanAcceptAny);
-  const focus=d.focusTargetId?localTargets.find(x=>x.id===d.focusTargetId):null;
-  if(!targets.length&&!focus)return '';
-  let html='<div class="delivery-route-quickdrop '+(d.routeDropOpen||focus?'expanded':'collapsed')+'">';
-  if(!d.routeDropOpen&&!focus)html+='<button id="deliveryShowRouteDrops">â†“ Ğ Ğ°Ğ·Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚ÑŒ Ğ·Ğ´ĞµÑÑŒ</button>';
-  else if(!focus){
-    html+='<button id="deliveryHideRouteDrops" class="ghost-btn">Ã— Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ</button>';
-    for(const t of targets)html+='<button data-early-drop-target="'+t.id+'">'+(isPartnerDrop(t.kind)?t.name:t.kind==='e03-aid'?'Ğ¤Ğ¾Ğ½Ğ´ Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰Ğ¸ Â· ':isWarehouseConstruction(t)?'Ğ¡ĞºĞ»Ğ°Ğ´':'Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ°')+' Â· '+districtById(t.districtId)?.name+'</button>';
-  }else{
-    const kind=deliveryRouteTargetKind(focus);
-    html+='<strong>Ğ Ğ°Ğ·Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚ÑŒ: '+districtById(focus.districtId)?.name+(kind==='warehouse'&&focus.status!=='complete'?' Â· Ğ½Ğ° Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ Ğ¿Ğ¾ÑĞ»Ğµ Ğ´Ğ¾ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸':'')+'</strong><div class="drop-buttons">';
-    for(const type of CARGO_ORDER)html+='<button data-drop-kind="'+kind+'" data-drop-id="'+focus.id+'" data-drop-type="'+type+'" '+(deliveryCanDrop(kind,focus.id,type)?'':'disabled')+'>+'+materialShort(type)+'</button>';
-    html+='</div>'+(kind==='e03-aid'?e03WarehouseContributionButtons(focus.id):'')+
-      '<button id="deliveryCloseTarget" class="ghost-btn">Ğ“Ğ¾Ñ‚Ğ¾Ğ²Ğ¾</button>';
-  }
-  return html+'</div>';
-}
-function addDeliveryRouteDistrict(id,{fromList=false}={}){
-if(deliveryDraft?.step!=='route')return false;
-const last=deliveryDraft.route[deliveryDraft.route.length-1];
-if(id===last){showToast('Ğ’Ñ‹ ÑƒĞ¶Ğµ Ğ² ÑÑ‚Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ â€” Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ‚Ğ¾Ñ‡ĞºÑƒ Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸ Ğ² Ğ¿Ğ°Ğ½ĞµĞ»Ğ¸ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸');return true;}
-if(!deliveryNeighbors(last).includes(id)){showToast(id==='park'?'Ğ§ĞµÑ€ĞµĞ· Golden Gate Park Ğ³Ñ€ÑƒĞ· Ğ½Ğµ ĞµĞ´ĞµÑ‚':'Ğ§Ñ‚Ğ¾Ğ±Ñ‹ ĞµÑ…Ğ°Ñ‚ÑŒ Ğ´Ğ°Ğ»ÑŒÑˆĞµ, Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½');return true;}
-deliveryDraft.route.push(id);if(MAP_FIRST_MODE)deliveryDraft.routeListOpen=false;deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;deliveryDraft.routeDropOpen=false;deliveryDraft.listOpen=false;deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();if(mapFirstShell){if(fromList)mapFirstShell.focus('district',id);}else if(isMobile())focusMapOnDistrict(id);return true;
-}
-function undoDeliveryRoute(){
-if(deliveryDraft?.step!=='route'||deliveryDraft.route.length<=1)return;
-deliveryDraft.route.pop();
-deliveryDraft.pickups=(deliveryDraft.pickups||[]).filter(p=>p.routeIndex<deliveryDraft.route.length);
-deliveryDraft.pickupSource=null;deliveryDraft.pickupOpen=false;deliveryDraft.routeDropOpen=false;
-const routeSet=new Set(deliveryDraft.route);
-deliveryDraft.drops=(deliveryDraft.drops||[]).filter(d=>{
-return (d.routeIndex??deliveryDraft.route.indexOf(deliveryTargetDistrict(d)))<deliveryDraft.route.length&&routeSet.has(deliveryTargetDistrict(d));
-});
-deliveryDraft.focusTargetId=null;
-deliveryDraft.panelExpanded=false;
-deliveryDraft.menuOpen=false;
-render();
-}
-function deliveryTarget(kind,id){
-return targetAssignment(deliveryDraft?.drops,kind,id);
-}
-function deliveryDropPhase(){
-return deliveryDraft?.step==='unload'||deliveryDraft?.step==='route';
-}
-function deliveryCanDrop(kind,id,type){
-if(!deliveryDropPhase()||(deliveryRemaining()[type]||0)<=0)return false;
-const assigned=deliveryTarget(kind,id)?.materials||[];
-const visit=deliveryDraft.route.lastIndexOf(deliveryTargetDistrict({kind,id}));
-if(visit<0||!deliveryOnboardAt(visit).includes(type))return false;
-if(isPartnerDrop(kind)){
-  const t=partnerDeliveryTargets(state,deliveryDraft.playerId).find(t=>t.id===id&&t.kind===kind);
-  return !!t&&type===t.material&&assigned.length<t.max&&!(deliveryDraft.drops||[]).some(d=>d.kind===kind&&(d.id!==id||d.routeIndex!==visit));
-}
-if(kind==='e03-aid'){
-  const preview=e03AidPreview(state);
-  const drop=deliveryTarget(kind,id),fromStorage=(drop?.warehouseContributions||[]).map(x=>x.type);
-  return (!drop||drop.routeIndex===visit)&&preview.active&&E03_AID_DISTRICTS.includes(id)&&deliveryDraft.route.includes(id)&&
-    !preview.claims.some(x=>x.playerId===deliveryDraft.playerId||x.districtId===id)&&
-    E03_AID_MATERIALS.includes(type)&&assigned.length+fromStorage.length<2&&
-    ![...assigned,...fromStorage].includes(type);
-}
-const con=(state.constructions||[]).find(x=>x.id===id);
-if(!con||!deliveryDraft.route.includes(con.districtId))return false;
-if(kind==='goods-sale')return con.status==='complete'&&goodsBuyerCapacity(con.projectId)>0&&PINK_GOODS.includes(type)&&goodsBuyerRemaining(state,con)>assigned.length&&!!deliveryPinkOriginForDrop(con.id,type);
-if(kind==='contraband-sale')return acceptsContraband(con.projectId)&&con.status==='complete'&&type===CONTRABAND_CARGO&&!(deliveryDraft.drops||[]).some(d=>d.kind==='contraband-sale'&&d.materials?.includes(CONTRABAND_CARGO));
-if(con.playerId!==deliveryDraft.playerId||type===CONTRABAND_CARGO||PINK_GOODS.includes(type))return false;
-if(kind==='bakery')return con.projectId==='bakery'&&con.status==='complete'&&con.bakeryUsedRound!==state.round&&type==='Lumber'&&bakeryInventory(con).length+assigned.length<1;
-if(kind==='warehouse')return deliveryWarehouseReadyHere(con)&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===id)&&warehouseInventory(con).length+assigned.length<warehouseStorageCapacity(con);
-if(kind!=='construction'||con.status!=='under-construction')return false;
-const req=deliveryCounts(projectById(con.projectId)?.materials||[]),staged=[...(con.materialsDelivered||[]),...assigned],have=deliveryCounts(staged);
-if((have[type]||0)>=(req[type]||0))return false;
-const candidate=[...staged,type];if(candidate.length<=CONSTRUCTION_STAGING_CAPACITY)return true;
-if(!hasRequiredConstructionWarehouse(state,con))return false;
-const cc=deliveryCounts(candidate),left={...deliveryRemaining()};left[type]=Math.max(0,(left[type]||0)-1);
-return RESOURCE_ORDER.every(t=>Math.max(0,(req[t]||0)-(cc[t]||0))<=(left[t]||0));
-}
-function deliveryWarehouseReadyHere(con){
- const at=deliveryDraft.route.lastIndexOf(con.districtId);
- return deliveryWarehouseReady(state,con,deliveryDraft.route,deliveryDraft.drops,at);
-}
-function deliveryRouteTargetKind(con){
-if(!con||!deliveryDraft||!deliveryDraft.route.includes(con.districtId))return null;
-if(isPartnerDrop(con.kind))return con.kind;
-if(con.kind==='e03-aid')return e03AidPreview(state).active?'e03-aid':null;
-if(con.status==='complete'&&goodsBuyerCapacity(con.projectId)>0)return 'goods-sale';
-if(con.status==='complete'&&acceptsContraband(con.projectId))return 'contraband-sale';
-if(con.playerId!==deliveryDraft.playerId)return null;
-if(deliveryWarehouseReadyHere(con)&&!(deliveryDraft.source?.kind==='warehouse'&&deliveryDraft.source.id===con.id))return 'warehouse';
-return con.status==='under-construction'?'construction':con.projectId==='bakery'&&con.status==='complete'&&con.bakeryUsedRound!==state.round?'bakery':null;
-}
-function deliveryTargetKind(con){return deliveryDropPhase()?deliveryRouteTargetKind(con):null;}
-function deliveryRouteTargets(){const a=(state.constructions||[]).filter(x=>deliveryRouteTargetKind(x));
-if(deliveryDraft)for(const t of partnerDeliveryTargets(state,deliveryDraft.playerId))if(deliveryDraft.route.includes(t.districtId))a.push(t);
-if(e03AidPreview(state).active){const preview=e03AidPreview(state);for(const districtId of E03_AID_DISTRICTS){if(deliveryDraft?.route?.includes(districtId)&&!preview.claims.some(x=>x.districtId===districtId||x.playerId===deliveryDraft.playerId))a.push({id:districtId,districtId,kind:'e03-aid'});}}
-return a;}
-function deliveryRouteTargetCanAcceptAny(con){
-const kind=deliveryRouteTargetKind(con);if(!kind)return false;
-if(isPartnerDrop(kind))return deliveryCanDrop(kind,con.id,con.material);
-if(kind==='e03-aid')return E03_AID_MATERIALS.some(type=>deliveryCanDrop(kind,con.id,type));
-if(kind==='goods-sale')return PINK_GOODS.some(type=>deliveryCanDrop(kind,con.id,type));
-if(kind==='contraband-sale')return deliveryCanDrop(kind,con.id,CONTRABAND_CARGO);
-if(kind==='bakery')return con.bakeryUsedRound!==state.round&&bakeryInventory(con).length<1;
-if(kind==='warehouse')return warehouseInventory(con).length<warehouseStorageCapacity(con);
-const req=deliveryCounts(projectById(con.projectId)?.materials||[]),have=deliveryCounts(con.materialsDelivered||[]),cargo=deliveryCounts(deliveryAllCargo(deliveryDraft));
-const missing=Object.fromEntries(RESOURCE_ORDER.map(t=>[t,Math.max(0,(req[t]||0)-(have[t]||0))]));
-if(!RESOURCE_ORDER.some(t=>(cargo[t]||0)>0&&(missing[t]||0)>0))return false;
-return (con.materialsDelivered||[]).length<3||RESOURCE_ORDER.every(t=>(cargo[t]||0)>=(missing[t]||0));
-}
-function deliveryTargetAcceptsAny(con){const k=deliveryTargetKind(con);return !!k&&CARGO_ORDER.some(t=>deliveryCanDrop(k,con.id,t));}
-function openDeliveryTargetFromMap(id){
-if((!isMobile()&&!MAP_FIRST_MODE)||!['unload','route'].includes(deliveryDraft?.step))return;
-const con=deliveryRouteTargets().find(x=>x.id===id);
-if(!deliveryTargetAcceptsAny(con)||(MAP_FIRST_MODE&&deliveryDraft.step==='route'&&con.districtId!==deliveryDraft.route.at(-1))){showToast('Ğ¡ÑĞ´Ğ° ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµÑ‡ĞµĞ³Ğ¾ Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ¶Ğ°Ñ‚ÑŒ');return;}
-if(MAP_FIRST_MODE){deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;deliveryDraft.routeDropOpen=true;deliveryDraft.targetListOpen=false;}
-deliveryDraft.focusTargetId=id;render();
-}
-// One physical source and product type per pink cube; works across multi-source routes.
-function deliveryPinkOriginForDrop(targetId,type){
-  const d=deliveryDraft,con=(state.constructions||[]).find(c=>c.id===targetId);
-  if(!d||!con||!d.route?.includes(con.districtId)||!PINK_GOODS.includes(type))return null;
-  const stop=d.route.lastIndexOf(con.districtId);
-  const loads=[{source:d.source,routeIndex:0,cargo:d.cargo},...(d.pickups||[])];
-  const bySource=new Map();
-  for(const load of loads){
-    if(load.source?.kind!=='goods'||load.routeIndex>stop)continue;
-    bySource.set(load.source.id,(bySource.get(load.source.id)||0)+(load.cargo||[]).filter(t=>t===type).length);
-  }
-  for(const [id,loaded] of bySource){
-    const assigned=(d.drops||[]).reduce((sum,drop)=>sum+(drop.materials||[]).filter((t,j)=>t===type&&drop.goodsSourceIds?.[j]===id).length,0);
-    if(assigned<loaded)return id;
-  }
-  return null;
-}
+JNÂˆ™]\›ˆİ]ÂˆJNÂˆÛÛœİ[˜YYÏ[™]ÈÙ]
+\œÙYœİ\\‘˜Y[™Ë™›]X\
+Oš›X\
+ÏO˜ËZY
+JJNÂˆ\œÙY™˜YÙ[Xİ[ÛJ\œÙY™˜YÙ[Xİ[ÛŸ×JK™š[\ŠZYO˜[˜YYËš\ÊZY
+JNÂˆ\œÙYœ^Y\œË™›Ü‘XXÚ
+OÂˆœÜ›Û[ÏJœÜ›Û[ß×JK™›]X\
+YOÂˆYŠ[ØœÛÛ]JY
+J\™]\›ˆÚYNÂˆÛÛœİİXœİ]]O[™^Ø\™
 
-function addDeliveryDrop(kind,id,type){
- if(!deliveryCanDrop(kind,id,type)){showToast('Ğ­Ñ‚Ğ¾Ñ‚ Ğ¾Ğ±ÑŠĞµĞºÑ‚ Ğ½Ğµ Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚ÑŒ Ñ€ĞµÑÑƒÑ€Ñ');return;}
- const district=deliveryTargetDistrict({kind,id});
- const at=deliveryDraft.route.lastIndexOf(district);
- const before=deliveryOnboardAt(at),idx=before.indexOf(type),from=cargoPoint(idx<0?0:idx);
- const dest={kind:kind==='e03-aid'||isPartnerDrop(kind)?'e03-aid':'building',id:isPartnerDrop(kind)?district:id};
- const btn=document.querySelector('[data-drop-id="'+CSS.escape(id)+'"][data-drop-type="'+type+'"]');
- const to=mapPoint(dest,btn);
- const origin=kind==='goods-sale'?deliveryPinkOriginForDrop(id,type):null;
- // Aid remains a single claim; all other recipients have separate drops per visit.
- const d=kind==='e03-aid'?(deliveryTarget(kind,id)||dropForVisit(deliveryDraft.drops,kind,id,at)):dropForVisit(deliveryDraft.drops,kind,id,at);
- d.materials.push(type);
- if(kind==='goods-sale'){d.goodsSourceIds=d.goodsSourceIds||[];d.goodsSourceIds.push(origin);}
- render();
- requestAnimationFrame(()=>animateTransfer(type,from,mapDropPoint(dest,type)||mapPoint(dest)||to));
-}
+NÂˆ™]\›ˆİXœİ]]OÖÜİXœİ]]KšYN–×NÂˆJNÂˆJNÂˆYŠ™]ÓX\šÙ]ÛİËœÚ^™J^ÂˆÛÛœİÛ]Y]YO\\œÙY˜šY]Y]Y_×Kİ\œÛÜ\\œÙY˜šYİ\œÛÜŸÂˆ\œÙY˜šYİ\œÛÜ[Û]Y]YKœÛXÙJİ\œÛÜŠK™š[\ŠOOˆ[™]ÓX\šÙ]ÛİËš\ÊKœÛİ
+JK›[™İÂˆ\œÙY˜šY]Y]YO[Û]Y]YK™š[\ŠOOˆ[™]ÓX\šÙ]ÛİËš\ÊKœÛİ
+JNÂˆYŠ\œÙYœ\ÙOOOIØšYÉÉ‰œ\œÙY˜šYİ\œÛÜ\\œÙY˜šY]Y]YK›[™İ
+\\œÙYœ\ÙOIÜ™XYIÎÂˆYŠ\\œÙY›X\šÙ]œÛÛYJOO›OËZYOO\\œÙYœÙ[XİYX\šÙ]ZY
+J^ÂˆÛÛœİš\œİ\\œÙY›X\šÙ]™š[™
+›ÛÛX[ŠNÂˆ\œÙYœÙ[XİYX\šÙ]ZYYš\œİËZY[Âˆ\œÙYœÙ[XİY›Ú™XİYYš\œİËšY[ÂˆBˆBˆ™]\›ˆ™]ÓX\šÙ]ÛİËœÚ^™NÂŸB™[˜İ[Ûˆœ™\ÚØ[YTİ]J
+^ØÛÛœİÏXÜ™X]R[š]X[İ]JØ›İ[™Y\İšXİš\ÚÜÎ”TÒPĞSÔVUTÕ\ÚXØ[^[İ]‘MŒMÓSÑOÑMŒMÓVSÕUÒQ›[JNÜËZS™]ÜĞ[››İ[˜Ù[Y[›İ[™LÜ™]\›ˆÎßB™[˜İ[Ûˆ˜[Y]P›İ[™YØ]™J\œÙY
+^ÂˆYŠ\œÙY™\İšXİš\ÚÓ[Ù[OOIØ›İ[™Y]ŒIÊ]›İÈ™]È\œ›ÜŠ	Õ[œİ\ÜY^]\İØ]™H[Ù[	ÊNÂˆÛÛœİYÏSØš™XİšÙ^\Ê\œÙY™\İšXİßßJNÂˆYŠYË›[™İOOQTÕ’PÕË›[™İTÕ’PÕËœÛÛYJOˆSØš™Xİš\ÓİÛŠ\œÙY™\İšXİËšY
+JJBˆ›İÈ™]È\œ›ÜŠ	Ò[˜ÛÛ\]H^]\İ\İšXİ]IÊNÂˆYŠMŒMÓSÑJ]˜[Y]QMŒM^[İ]
+\œÙY
+NÂˆ[ÙHYŠ\œÙYœ\ÚXØ[^[İ]O[[
+]›İÈ™]È\œ›ÜŠ	ô(t/´at`4,4/t-t/t.4-H4/´`´/t/´`t.4`´`tcÈ4.ˆ4-4`4`ô,ô/´.H4`4,4`t.´.ô,4-4.´-K‰ÊNÂˆ[˜X›P›İ[™Y\İšXİš\ÚÜÊ\œÙY
+NÈËÈ˜[Y]\Ë™]™\ˆ™\Ù]È^\İ[™ÈÛİ[\œÂŸB™[˜İ[ÛˆÚİÔ^]\İØY\œ›ÜŠ\œ›ÜŠ^ÂˆËÈ˜Z[ÛÜÙY˜]\ˆ[ˆÚ[[Hİ™\Üš]HHÛ›H^\š[Y[[Ø]™K‚ˆÛÛœİ[™[YØİ[Y[˜Ü™X]Q[[Y[
+	ÛXZ[‰ÊNÂˆ[™[œİ[K˜ÜÜÕ^IÛX^]ÚYÛX\™Ú[]]ÎÜY[™ÎŒÉÎÂˆÛÛœİYØİ[Y[˜Ü™X]Q[[Y[
+	ÚIÊNÚ^ÛÛ[Iô't-H4`ô-4,4.ô/´`tc4/´`´.´`4bô`´c4`t/´at`4,4/t-t/t.4-H4ct.´`t/ô-t`4.4/4-t/t`´,	ÎÂˆÛÛœİYØİ[Y[˜Ü™X]Q[[Y[
+	Ü	ÊNÜ^ÛÛ[Iô(t/´at`4,4/t-t/t.4-H4/t-H4.4-ô/4-t/t-t/t/‹ˆ	ÊÔİš[™Ê\œ›Ü‹›Y\ÜØYÙ_\œ›ÜŠNÂˆÛÛœİOYØİ[Y[˜Ü™X]Q[[Y[
+	ØIÊNØKš™Y[ØØ][Û‹œ]˜[YNØK^ÛÛ[Iô'´`´.´`4bô`´c4/´,tbôaô/t`ôcˆ4.4,ô`4`ÉÎÂˆ[™[˜\[™
+JNÙØİ[Y[˜›ÙKœ™\XÙPÚ[™[Š[™[
+NÂŸB™[˜İ[ÛˆØYİ]J
+^Â^Â›]˜]Ï[ØØ[İÜ˜YÙK™Ù]][JÕÔQÑWÒÑVJNÂ‹ËÈH[™\[™[™X[YØ[YHVİ\ÈÚ]H™XY[Û›HÛÜHÙˆ[ˆ^\İ[™Â‹ËÈM‹ŒMØ]™KYˆ™\Ù[ˆ[ZYÜ˜][Û‹İÜš]\È™[İÈ\ÙHÕÔQÑWÒÑVHÛ›K‚‹ËÈ™]™\ˆ[\ÜH™X[Ø[YHØ]™K‚›][\Ü[™ÓYØXŞOY˜[ÙNÂšYŠTÒPĞSÔVUTÕÜ˜]ÏOO[[ˆ\˜]Ê^ÂˆYŠ˜[ÙJ^ÂˆYŠMŒMÓSÑJ]›İÈ™]È\œ›ÜŠ	ô'ô-t`4-t/t/´`H4`t`´,4`4/´.H4/ô,4`4`´.4.4/t,4.´,4`4`´`È4`HÌ4`ôaô,4`t`´.´,4/4.4/t-H4/ô/´-4-4-t`4-´.4,´,4-t`´`tcËˆ4'´`´.´`4/´.t`´-HM‹ŒM4,t-t-È[\Ü[YØXŞK‰ÊNÂˆ›ÜŠÛÛœİÙ^HÙˆÔÕP“WÔÕÔQÑWÒÑVK‹‹”ÕP“WÓQĞPÖWÔÕÔQÑWÒÑVT×J^Âˆ˜]Ï[ØØ[İÜ˜YÙK™Ù]][JÙ^JNÚYŠ˜]Ê^Ú[\Ü[™ÓYØXŞO]YNØœ™XZÎßBˆBˆY[Ù^Âˆ›ÜŠÛÛœİÙ^HÙˆQĞPÖWÔÕÔQÑWÒÑVTÊ^Ü˜]Ï[ØØ[İÜ˜YÙK™Ù]][JÙ^JNÚYŠ˜]ÊXœ™XZÎßBˆBŸBšYŠTÒPĞSÔVUTÕÜ˜]ÈOO[[ˆH\˜]Ê^Â˜ÛÛœİ\œÙYR”ÓÓ‹œ\œÙJ˜]ÊNÂšYŠTÒPĞSÔVUTÕ	‰ˆZ[\Ü[™ÓYØXŞJ]˜[Y]P›İ[™YØ]™J\œÙY
+NÂšYŠTÒPĞSÔVUTÕ	‰š[\Ü[™ÓYØXŞI‰œ\œÙY™\İšXİš\ÚÓ[Ù[O[[
+Bˆ›İÈ™]È\œ›ÜŠ	ô'´-´.4-4,4.ô/´`tc4/´,tbôaô/t/´-H4`t/´at`4,4/t-t/t.4-H4,t-t-È4ct.´`t/ô-t`4.4/4-t/t`´,4.ôc4/tbôaH4`4.4`t.´/´,‹‰ÊNÂšYŠÉÌŒM‹IË	ÌŒM‹‰Ë	ÌŒMÉË	ÌŒN	Ë	ÌŒNIË	ÌŒNKŒIË	ÌŒNKŒ‰Ë	ÌŒŒ	Ë	ÌŒŒIË	ÌŒŒ‰Ë	ÌŒŒÉË	ÌŒ	Ë	ÌŒIË	ÌŒ‰Ë	ÌŒÉË	ÌŒ	Ë	ÌŒÌIË	ÌØIË	ÌØ‰Ë	Ì	×Kš[˜ÛY\Ê\œÙYË™\œÚ[ÛŠJ^ÂˆÛÛœİY™]\™YX\™SØš™Xİœ›İİ\Kš\ÓİÛ”›Ü\K˜Ø[
+\œÙY	Ùœ™ZYÚX\™[™[ÜšY\ÉÊNÂˆÛÛœİZYÜ˜]Y[ZYÜ˜]Tİ]J\œÙY
+NÂˆYŠTÒPĞSÔVUTÕ
+^ÂˆYŠ[\Ü[™ÓYØXŞJY[˜X›P›İ[™Y\İšXİš\ÚÜÊZYÜ˜]Y
+NÂˆ˜[Y]P›İ[™YØ]™JZYÜ˜]Y
+NÂˆ[œİ\™Tİ\ÜÚYÛ›Y[ÊZYÜ˜]Y
+NÂˆËÈÜš]HÛ›HÈH\ÛÛ]YÙ^NÈHÙXÛÛ™™[ØYØ[››İ™\^HZYÜ˜][Û‹‚ˆØØ[İÜ˜YÙKœÙ]][JÕÔQÑWÒÑVK”ÓÓ‹œİš[™ÚYJZYÜ˜]Y
+JNÂˆY[ÙHYŠY™]\™YX\™
+[ØØ[İÜ˜YÙKœÙ]][JÕÔQÑWÒÑVK”ÓÓ‹œİš[™ÚYJZYÜ˜]Y
+JNÂˆ™]\›ˆZYÜ˜]YÂŸBšYŠTÒPĞSÔVUTÕ
+]›İÈ™]È\œ›ÜŠ	ô't-t/ô/´-4-4-t`4-´.4,´,4-t/4,4cÈ4,´-t`4`t.4cÈ4`t/´at`4,4/t-t/t.4cÉÊNÂŸBŸXØ]Ú
+J^ÂˆYŠTÒPĞSÔVUTÕ
+^ÜÚİÔ^]\İØY\œ›ÜŠJNİ›İÈNßBŸBœ™]\›ˆœ™\ÚØ[YTİ]J
+NÂŸB™[˜İ[ÛˆZYÜ˜]Tİ]J\œÙY
+^Â˜ÛÛœİÜšYÚ[˜[™\œÚ[Û\\œÙY™\œÚ[ÛÂœ\œÙY™\œÚ[ÛIÌ	ÎÂœ\œÙY˜˜\ÙT›İ[™[˜ÛÛYOX˜\ÙT›İ[™[˜ÛÛYJ\œÙY
+NÂˆYŠ\œÙYœ[™[™ÕÛÜšÙ\Xİ[ÛË\OOOIÜ˜Z\ÙPØ\][	Ê\\œÙYœ[™[™ÕÛÜšÙ\Xİ[Û[[Âœ\œÙY˜Üš[YP\ÜÙ\ÜÙY›İ[™S[X™\‹š\Ò[YÙ\Š\œÙY˜Üš[YP\ÜÙ\ÜÙY›İ[™
+I‰œ\œÙY˜Üš[YP\ÜÙ\ÜÙY›İ[™L	‰œ\œÙY˜Üš[YP\ÜÙ\ÜÙY›İ[™\\œÙYœ›İ[™Ü\œÙY˜Üš[YP\ÜÙ\ÜÙY›İ[™ŒÂœ\œÙY™š[˜[š\ÛÛ”[˜[P\YYHH\\œÙY™š[˜[š\ÛÛ”[˜[P\YYÂœ\œÙY˜Üš[YP\ÜÙ\ÜÛY[\\œÙYœ\ÙOOOIØÜš[YKX\ÜÙ\ÜÛY[	É‰œ\œÙY˜Üš[YP\ÜÙ\ÜÛY[Ëœ›İ[™OO\\œÙYœ›İ[™	‰\œ˜^Kš\Ğ\œ˜^J\œÙY˜Üš[YP\ÜÙ\ÜÛY[›Ü™\ŠI‰“[X™\‹š\Ò[YÙ\Š\œÙY˜Üš[YP\ÜÙ\ÜÛY[˜İ\œÛÜŠOÜ\œÙY˜Üš[YP\ÜÙ\ÜÛY[›[ÂšYŠ\œÙYœ\ÙOOOIØÜš[YKX\ÜÙ\ÜÛY[	É‰ˆ\\œÙY˜Üš[YP\ÜÙ\ÜÛY[
+^Ü\œÙYœ\ÙOIÙ]™[ÜY[	ÎÜ\œÙY˜Üš[YP\ÜÙ\ÜÙY›İ[™LßBœ\œÙYœ^Y\œÏJ\œÙYœ^Y\œß×JK›X\
+OÂ›]ÛÜšÙ\œÏP\œ˜^Kš\Ğ\œ˜^JÛÜšÙ\œÊI‰œÛÜšÙ\œË›[™İÜÛÜšÙ\œË›X\
 
-function e03WarehouseContributionButtons(id){
-  if(!deliveryDraft||!E03_AID_DISTRICTS.includes(id))return '';
-  const drop=deliveryTarget('e03-aid',id);
-  const stored=drop?.warehouseContributions||[],fresh=drop?.materials||[];
-  if(stored.length+fresh.length>=2)return '';
-  const collected=[...fresh,...stored.map(x=>x.type)];
-  const sources=completedWarehouses(state,deliveryDraft.playerId,id);
-  const buttons=[];
-  for(const wh of sources){
-    const inv=[...(wh.warehouseInventory||[])];
-    const loaded=[{source:deliveryDraft.source,cargo:deliveryDraft.cargo},...(deliveryDraft.pickups||[])]
-      .filter(p=>p.source?.kind==='warehouse'&&p.source.id===wh.id).flatMap(p=>p.cargo||[]);
-    for(const type of E03_AID_MATERIALS){
-      const already=(stored.filter(c=>c.warehouseId===wh.id&&c.type===type).length)+
-        loaded.filter(t=>t===type).length;
-      if(inv.filter(t=>t===type).length<=already||collected.includes(type))continue;
-      buttons.push('<button type="button" data-e03-warehouse="'+escapeHtml(String(wh.id))+
-        '" data-e03-warehouse-district="'+id+'" data-e03-warehouse-type="'+type+'">'+
-        escapeHtml(projectById(wh.projectId)?.name||'Ğ¡ĞºĞ»Ğ°Ğ´')+' Â· '+materialLabel(type)+'</button>');
-    }
-  }
-  return buttons.length?'<div class="delivery-e03-stock"><small>Ğ”Ğ¾Ğ±Ğ°Ğ²Ğ¸Ñ‚ÑŒ Ğ¾Ğ´Ğ¸Ğ½ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ» Ğ¸Ğ· ÑĞ²Ğ¾ĞµĞ³Ğ¾ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾Ğ³Ğ¾ ÑĞºĞ»Ğ°Ğ´Ğ° Ğ² ÑÑ‚Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ (Ğ±ĞµĞ· Ğ½Ğ¾Ğ²Ğ¾Ğ¹ Ğ¿Ğ¾ĞµĞ·Ğ´ĞºĞ¸)</small>'+
-    buttons.join('')+'</div>':'';
-}
-function addE03DeliveryStock(id,warehouseId,type){
-  if(!deliveryDropPhase()||!E03_AID_DISTRICTS.includes(id)||!deliveryDraft.route.includes(id))return;
-  const wh=completedWarehouses(state,deliveryDraft.playerId,id).find(w=>String(w.id)===String(warehouseId));
-  const allowed=E03_AID_MATERIALS.includes(type);
-  if(!wh||!allowed)return;
-  let drop=deliveryTarget('e03-aid',id);
-  if(!drop){drop={kind:'e03-aid',id,routeIndex:deliveryDraft.route.lastIndexOf(id),materials:[],warehouseContributions:[]};deliveryDraft.drops.push(drop);}
-  const stored=drop.warehouseContributions||[],used=[...drop.materials,...stored.map(x=>x.type)];
-  const pickupUsed=[{source:deliveryDraft.source,cargo:deliveryDraft.cargo},...(deliveryDraft.pickups||[])]
-    .filter(p=>p.source?.kind==='warehouse'&&String(p.source.id)===String(wh.id))
-    .flatMap(p=>p.cargo||[]);
-  const requested=stored.filter(c=>String(c.warehouseId)===String(wh.id)).map(c=>c.type);
-  if(used.length>=2||used.includes(type)||
-     (wh.warehouseInventory||[]).filter(x=>x===type).length<=
-     [...requested,...pickupUsed].filter(x=>x===type).length)return;
-  drop.warehouseContributions=stored.concat({warehouseId:wh.id,type});
-  render();
-}
-function clearDeliveryDrops(){
-if(deliveryDraft&&['route','unload'].includes(deliveryDraft.step)){deliveryDraft.drops=[];deliveryDraft.focusTargetId=null;render();}
-}
-function deliveryPlan(){
-return {playerId:deliveryDraft.playerId,officeDelivery:deliveryDraft.officeDelivery===true,arrestWorkerId:deliveryDraft.arrestWorkerId||null,source:{...deliveryDraft.source},haulerId:deliveryDraft.haulerId,cargo:[...deliveryDraft.cargo],pickups:(deliveryDraft.pickups||[]).map(p=>({source:{...p.source},routeIndex:p.routeIndex,cargo:[...p.cargo]})),route:[...deliveryDraft.route],drops:(deliveryDraft.drops||[]).filter(d=>d.materials.length).map(d=>({kind:d.kind,id:d.id,routeIndex:d.routeIndex,materials:[...d.materials],...(d.goodsSourceIds?{goodsSourceIds:[...d.goodsSourceIds]}:{}),...(d.warehouseContributions?{warehouseContributions:d.warehouseContributions.map(c=>({...c}))}:{})}))};
-}
-function confirmDeliveryRoute(){
-if((!isMobile()&&!MAP_FIRST_MODE)||deliveryDraft?.step!=='route')return;
-const targets=deliveryRouteTargets().filter(deliveryRouteTargetCanAcceptAny);
-if(!targets.length&&!deliveryDraft.drops.length){showToast('ĞœĞ°Ñ€ÑˆÑ€ÑƒÑ‚ Ğ´Ğ¾Ğ»Ğ¶ĞµĞ½ Ğ¿Ñ€Ğ¾Ñ…Ğ¾Ğ´Ğ¸Ñ‚ÑŒ Ñ‡ĞµÑ€ĞµĞ· Ğ¼ĞµÑÑ‚Ğ¾ Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸');return;}
-const cost=deliveryPlanCost(state,deliveryDraft);
-if(!cost){showToast('ĞœĞ°Ñ€ÑˆÑ€ÑƒÑ‚ Ğ½ĞµĞ´Ğ¾Ğ¿ÑƒÑÑ‚Ğ¸Ğ¼');return;}
-if(state.players[deliveryDraft.playerId].capital<cost.total){showToast('ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ ĞšĞ°Ğ¿Ğ¸Ñ‚Ğ°Ğ» Ğ´Ğ»Ñ ÑÑ‚Ğ¾Ğ¹ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸');return;}
-deliveryDraft.step='unload';
-deliveryDraft.focusTargetId=null;
-deliveryDraft.listOpen=false;
-deliveryDraft.panelExpanded=false;
-deliveryDraft.menuOpen=false;
-render();
-focusDeliveryMap({detail:false});
-}
-function backToDeliveryRoute(){
-if(deliveryDraft?.step!=='unload')return;
-deliveryDraft.step='route';deliveryDraft.focusTargetId=null;render();
-if(deliveryDraft.route?.length)focusMapOnDistrict(deliveryDraft.route.at(-1));
-}
-function deliveryValidationMessage(reason){
-return ({'stolen-lot':'Ğ’Ñ‹ĞºÑƒĞ¿ Ğ²Ğ¾Ğ·Ğ¼Ğ¾Ğ¶ĞµĞ½ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ²ÑĞµĞ¹ Ğ¿Ğ°Ñ€Ñ‚Ğ¸ĞµĞ¹','illegal-mix':'ĞĞµĞ»ÑŒĞ·Ñ Ğ¾Ğ±ÑŠĞµĞ´Ğ¸Ğ½Ğ¸Ñ‚ÑŒ Ğ²Ñ‹ĞºÑƒĞ¿ Ğ¸ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°Ğ±Ğ°Ğ½Ğ´Ñƒ','arrest-worker':'ĞŸÑ€Ğ¸ â˜…â˜…â˜… Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°',unassigned:'Ğ Ğ°Ğ·Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚Ğµ Ğ²ĞµÑÑŒ Ğ³Ñ€ÑƒĞ·',capital:'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³',capacity:'ĞŸÑ€ĞµĞ²Ñ‹ÑˆĞµĞ½Ğ° Ğ²Ğ¼ĞµÑÑ‚Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ: Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚Ğµ Ğ³Ñ€ÑƒĞ· Ğ´Ğ¾ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¹ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¸','goods-buyer-capacity':'Ğ£ Ğ¿Ğ¾ĞºÑƒĞ¿Ğ°Ñ‚ĞµĞ»Ñ Ğ·Ğ°Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ñ‹ Ğ¼ĞµÑÑ‚Ğ° Ğ´Ğ»Ñ Ñ€Ğ¾Ğ·Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ğ°','source-stock':'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ñ€ĞµÑÑƒÑ€ÑĞ¾Ğ²','unload-before-pickup':'Ğ“Ñ€ÑƒĞ· Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ¶ĞµĞ½ Ñ€Ğ°Ğ½ÑŒÑˆĞµ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¸','duplicate-pickup':'ĞŸĞ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ°Ñ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ° Ğ¸Ğ· Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ° Ğ½Ğ° Ñ‚Ğ¾Ğ¹ Ğ¶Ğµ Ğ¾ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞµ','bakery-used':'ĞÑ€Ñ‚ĞµĞ»ÑŒ ÑƒĞ¶Ğµ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ğ»Ğ° Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñƒ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ','local-warehouse-required':'Ğ”Ğ»Ñ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ Ğ½ĞµĞ±Ğ¾ÑĞºÑ€Ñ‘Ğ±Ğ° Ğ½ÑƒĞ¶ĞµĞ½ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ñ‹Ğ¹ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ñ‹Ğ¹ ÑĞºĞ»Ğ°Ğ´ Ğ² ÑÑ‚Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ','target-capacity':'Ğ£ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ°Ñ‚ĞµĞ»Ñ Ğ½ĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¼ĞµÑÑ‚Ğ°','target-material':'ĞŸĞ¾Ğ»ÑƒÑ‡Ğ°Ñ‚ĞµĞ»Ñ Ğ½Ğµ Ğ½ÑƒĞ¶ĞµĞ½ ÑÑ‚Ğ¾Ñ‚ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»','target-route':'Ğ¢Ğ¾Ñ‡ĞºĞ° Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸ Ğ²Ğ½Ğµ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚Ğ°','pickup-route':'Ğ˜ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¸ Ğ²Ğ½Ğµ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚Ğ°','target':'ĞĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°Ñ Ñ‚Ğ¾Ñ‡ĞºĞ° Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸','source-goods':'ĞÑˆĞ¸Ğ±ĞºĞ° Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ° Ñ€Ğ¾Ğ·Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ğ°','partner-export-source':'Ğ­ĞºÑĞ¿Ğ¾Ñ€Ñ‚Ğ½Ğ°Ñ ÑÑ‚Ğ°Ğ»ÑŒ Ğ´Ğ¾Ğ»Ğ¶Ğ½Ğ° Ğ±Ñ‹Ñ‚ÑŒ Ğ¸Ğ· Ğ¾Ğ±Ñ‰ĞµĞ³Ğ¾ Ğ¿Ğ¾Ñ€Ñ‚Ğ°, ÑÑ‚Ğ°Ğ½Ñ†Ğ¸Ğ¸ Ğ¸Ğ»Ğ¸ ÑĞ²Ğ¾ĞµĞ³Ğ¾ ÑĞºĞ»Ğ°Ğ´Ğ°','partner-target':'ĞĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€ÑĞºĞ°Ñ Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°','partner-delivery-limit':'ĞĞ´Ğ¸Ğ½ Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€ÑĞºĞ¸Ğ¹ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ·Ğ° Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ Ğ´Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ñ‚Ğ¸Ğ¿Ğ°'}[reason])||'ĞœĞ°Ñ€ÑˆÑ€ÑƒÑ‚ Ğ½ĞµĞ´Ğ¾Ğ¿ÑƒÑÑ‚Ğ¸Ğ¼: '+reason;
-}
-function confirmDelivery(){
-if(!deliveryDraft)return;const plan=deliveryPlan(),check=validateDeliveryPlan(state,plan);
-if(!check.ok){showToast(deliveryValidationMessage(check.reason));return;}
-const r=executeDelivery(state,plan);if(!r.ok){showToast('Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ğ½Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ°: '+r.reason);return;}
-const wasOffice=deliveryDraft.officeDelivery;
-deliveryDraft=null;document.body.classList.remove('delivery-active','delivery-route-build','delivery-unload-mode');showToast((wasOffice?'Ğ”Ğ¸ÑĞ¿ĞµÑ‚Ñ‡ĞµÑ€ÑĞºĞ°Ñ âˆ’$':'Delivery âˆ’$')+r.cost.total+(r.completed.length?' Â· ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ°':''));
-render();
-}
-function renderDeliveryPanel(){
-const el=$('#deliveryPanel');if(!el)return;
-const valid=!!deliveryDraft&&deliveryDraft.playerId===currentDeveloper(state)&&canUseFreeAction(state,deliveryDraft.playerId);
- document.body.classList.toggle('office-delivery',valid&&deliveryDraft.officeDelivery===true);
-const visible=valid&&state.view==='city';
-const mobile=visible&&(isMobile()||MAP_FIRST_MODE),step=deliveryDraft?.step;
-mapFirstShell?.clearDeliveryFooter();mapFirstShell?.clearDeliveryHeader();
-const mapSourceShortcut=$('#deliverySourceToolbarBtn');
-if(mapSourceShortcut){
-  const available=!MAP_FIRST_MODE&&mobile&&step==='source'&&!deliveryDraft.listOpen&&!e03AidPreview(state).active;
-  mapSourceShortcut.hidden=!available;
-  mapSourceShortcut.onclick=available?()=>{
-    deliveryDraft.listOpen=true;renderDeliveryPanel();
-  }:null;
-}
-document.body.classList.toggle('delivery-active',visible);
-document.body.classList.toggle('delivery-route-build',!!(!MAP_FIRST_MODE&&mobile&&step==='route'));
-document.body.classList.toggle('delivery-unload-mode',!!(!MAP_FIRST_MODE&&mobile&&step==='unload'));
-document.body.classList.remove('delivery-route-compact','delivery-route-expanded');
-if(!valid){
-document.body.classList.remove('delivery-route-build','delivery-unload-mode');
-if(deliveryDraft)deliveryDraft=null;
-el.className='delivery-panel';el.innerHTML='';return;
-}
-if(!visible){
-document.body.classList.remove('delivery-route-build','delivery-unload-mode');
-el.className='delivery-panel';el.innerHTML='';return;
-}
-el.className='delivery-panel active'
-+(mobile&&step==='source'?' mobile-map-source':'')
-+(mobile&&step==='route'?' mobile-route-build':'')
-+(mobile&&step==='unload'?' mobile-unload':'')
-+(mobile&&step==='unload'&&deliveryDraft.focusTargetId?' unload-target-open':'')
-+(mobile&&deliveryDraft.listOpen?' list-open':'');
-if(mobile&&step==='source'&&!deliveryDraft.listOpen&&!MAP_FIRST_MODE){
-  // Regular mobile logistics is map-first and must not cover factory/source tokens.
-  // A separate map-toolbar button opens the same real source list on demand.
-  const aid=e03AidPreview(state).active;
-  if(!aid){el.className='delivery-panel';el.innerHTML='';return;}
-  el.className='delivery-panel active mobile-map-source';
-  el.innerHTML='<div class="delivery-head"><div><small>Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞĞ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ•</small><strong>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¸Ğ· ÑĞ¿Ğ¸ÑĞºĞ°</strong></div>'+
-    '<button id="cancelDelivery" class="delivery-close delivery-cancel-text">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button></div>'+
-    '<div class="delivery-map-prompt"><b>'+(aid?'ĞŸĞ¾Ğ¼Ğ¾Ñ‰ÑŒ E03 Â· Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ” / Ğš / Ğ¡':'Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Â· Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ°')+'</b>'+
-    '<button id="deliveryShowSourceList" type="button" class="ghost-btn">Ğ¡Ğ¿Ğ¸ÑĞ¾Ğº Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¾Ğ²</button></div>';
-  $('#cancelDelivery')?.addEventListener('click',cancelDeliveryFlow);
-  $('#deliveryShowSourceList')?.addEventListener('click',()=>{
-    deliveryDraft.listOpen=true;renderDeliveryPanel();
-  });
-  return;
-}
-const pid=deliveryDraft.playerId,p=state.players[pid];
-let html=(mobile&&(step==='route'||step==='unload'))?'':'<div class="delivery-head"><div><small>Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞĞ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Â· Ğ”ĞĞ¡Ğ¢ĞĞ’ĞšĞ</small><strong>'+p.name+'</strong></div><button id="cancelDelivery" class="delivery-close delivery-cancel-text">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button></div>';
-if(step==='source'){
-if(deliveryDraft.sourceChoiceId){
- const id=deliveryDraft.sourceChoiceId,c=state.constructions.find(x=>x.id===id);
- html+='<div class="delivery-instruction">'+escapeHtml(projectById(c.projectId).name)+' Â· Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ‚Ğ¾Ğ²Ğ°Ñ€:</div><div class="delivery-source-grid"><button class="delivery-source-card" data-ds-goods="'+id+'"><b>Ğ Ñ‹Ğ±Ğ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ´ÑƒĞºÑ†Ğ¸Ñ</b><small>'+pinkInventory(c).length+' Ñ€Ğ¾Ğ·Ğ¾Ğ²Ñ‹Ñ… ĞºÑƒĞ±Ğ¸ĞºĞ°</small></button><button class="delivery-source-card" data-ds-contraband="'+id+'"><b>ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°Ğ±Ğ°Ğ½Ğ´Ğ°</b><small>'+contrabandInventory(c).length+' Ğ±Ğ¸Ñ€ÑĞ·Ğ¾Ğ²Ñ‹Ğ¹ ĞºÑƒĞ±Ğ¸Ğº Â· +1 â˜…</small></button></div><button id="deliverySourceChoiceBack" class="ghost-btn">â† Ğ’ÑĞµ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¸</button>';
-}else if(mobile&&!deliveryDraft.listOpen){
-const availableNodes=LOGISTICS_NODES.filter(n=>(state.logisticsSupply?.[n.id]||[]).length).length;
-const availableWarehouses=completedWarehouses(state,pid).filter(w=>warehouseInventory(w).length).length,
-      availablePlants=completedIndustrialProducers(state).filter(p=>industrialInventory(p).length).length;
-html+='<div class="delivery-map-prompt"><div><b>1. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ</b><span>ĞŸĞ¾Ñ€Ñ‚, Ğ¶/Ğ´, Ğ¸ÑÑ‚Ğ¾Ñ€Ğ¸Ñ‡ĞµÑĞºĞ¸Ğ¹ Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²Ñ‰Ğ¸Ğº, ÑĞ²Ğ¾Ğ¹ ÑĞºĞ»Ğ°Ğ´ Ğ¸Ğ»Ğ¸ Ğ·Ğ°Ğ²Ğ¾Ğ´.</span><small>'+availableNodes+' Ğ´ĞµÑˆÑ‘Ğ²Ñ‹Ñ… ÑƒĞ·Ğ»Ğ¾Ğ² Â· '+materialSuppliers(state).length+' Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²Ñ‰Ğ¸ĞºĞ° Â· '+availableWarehouses+' ÑĞºĞ»Ğ°Ğ´Ğ¾Ğ² Â· '+availablePlants+' Ğ·Ğ°Ğ²Ğ¾Ğ´Ğ¾Ğ² Ñ Ğ·Ğ°Ğ¿Ğ°ÑĞ¾Ğ¼</small></div><button id="deliveryShowSourceList" class="ghost-btn">Ğ¡Ğ¿Ğ¸ÑĞ¾Ğº</button></div>';
-}else{
-html+='<div class="delivery-instruction">'+(mobile?'ĞĞ°Ğ¶Ğ¼Ğ¸Ñ‚Ğµ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº Ğ·Ğ´ĞµÑÑŒ Ğ¸Ğ»Ğ¸ Ğ²ĞµÑ€Ğ½Ğ¸Ñ‚ĞµÑÑŒ Ğº ĞºĞ°Ñ€Ñ‚Ğµ.':'1. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ğ¾Ñ€Ñ‚, Ğ¶/Ğ´ ÑÑ‚Ğ°Ğ½Ñ†Ğ¸Ñ Ğ¸Ğ»Ğ¸ ÑĞ²Ğ¾Ğ¹ ÑĞºĞ»Ğ°Ğ´.')+'</div>';
-if(mobile)html+='<button id="deliveryHideSourceList" class="ghost-btn delivery-map-return">â† Ğ’Ñ‹Ğ±Ğ¸Ñ€Ğ°Ñ‚ÑŒ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ</button>';
-html+='<div class="delivery-source-grid">';
-const stolen=c02Preview(state);
-if(stolen?.active){
- html+='<button class="delivery-source-card" data-ds-stolen="'+escapeHtml(stolen.portId)+'"><b>ĞŸĞ¾Ñ…Ğ¸Ñ‰ĞµĞ½Ğ½Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Â· $1 Ğ·Ğ° Ğ¾Ğ±Ğµ</b><span>'+escapeHtml(LOGISTICS_NODES.find(n=>n.id===stolen.portId)?.name||stolen.portId)+'</span><small>'+stolen.materials.map(materialLabel).join(' + ')+' Â· +1 â˜… Â· Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ°Ñ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°</small></button>';
-}
-for(const n of LOGISTICS_NODES){
-const inv=state.logisticsSupply?.[n.id]||[],cnt=deliveryCounts(inv);
-html+='<button class="delivery-source-card" data-ds-node="'+n.id+'" '+(inv.length?'':'disabled')+'><b>'+n.shortName+'</b><span>'+districtById(n.districtId)?.name+' Â· '+logisticsKindLabel(n.kind)+'</span><small>Ğ” '+(cnt.Lumber||0)+' Â· Ğš '+(cnt.Masonry||0)+' Â· Ğ¡ '+(cnt.Steel||0)+' Â· Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ»ÑŒ: '+logisticsProfileText(n)+'</small></button>';
-}
-for(const supplier of materialSuppliers(state)){
-html+='<button class="delivery-source-card neutral-supplier-source" data-ds-supplier="'+supplier.id+'"><b>'+supplier.shortName+'</b><span>'+districtById(supplier.districtId)?.name+' Â· '+supplier.historical+'</span><small>'+materialLabel(supplier.resource)+' Ğ²ÑĞµĞ³Ğ´Ğ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Â· $'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:supplier.id},supplier.resource)+' / ĞµĞ´.</small></button>';
-}
-for(const w of completedWarehouses(state,pid)){const inv=warehouseInventory(w),cnt=deliveryCounts(inv);html+='<button class="delivery-source-card warehouse-source" data-ds-wh="'+w.id+'" '+(inv.length?'':'disabled')+'><b>Ğ¡ĞºĞ»Ğ°Ğ´</b><span>'+districtById(w.districtId)?.name+' Â· '+inv.length+'/'+warehouseStorageCapacity(w)+'</span><small>Ğ” '+(cnt.Lumber||0)+' Â· Ğš '+(cnt.Masonry||0)+' Â· Ğ¡ '+(cnt.Steel||0)+'</small></button>';}
-for(const plant of completedIndustrialProducers(state)){const inv=industrialInventory(plant),cnt=deliveryCounts(inv),capacity=industrialProductionCapacity(state,plant);
-const resource=INDUSTRIAL_PRODUCTION[plant.projectId].resource;
-const offer='$'+RESOURCE_PRICES[resource]+'/'+resource+' Â· Ñ†ĞµĞ½Ğ° Ğ´Ğ»Ñ Ğ²ÑĞµÑ…';
-html+='<button class="delivery-source-card warehouse-source" data-ds-plant="'+plant.id+'" '+(inv.length?'':'disabled')+'><b>'+projectById(plant.projectId).name+'</b><span>'+districtById(plant.districtId)?.name+' Â· '+inv.length+'/'+capacity+' Â· '+state.players[plant.playerId].name+'</span><small>'+offer+' Â· Ğ” '+(cnt.Lumber||0)+' Â· Ğš '+(cnt.Masonry||0)+' Â· Ğ¡ '+(cnt.Steel||0)+'</small></button>';}
-for(const producer of completedPinkProducers(state)){
-  const stock=pinkInventory(producer).length,cap=pinkProducerCapacity(producer);
-  const label=pinkCargoLabel(pinkProducerInfo(producer.projectId).cargo);
-  html+='<button class="delivery-source-card warehouse-source" data-ds-goods="'+producer.id+'" '+(stock?'':'disabled')+'><b>'+projectById(producer.projectId).name+'</b><span>'+districtById(producer.districtId)?.name+' Â· Ğ²Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ† '+state.players[producer.playerId].name+'</span><small>'+label+': '+stock+'/'+cap+' Ñ€Ğ¾Ğ·Ğ¾Ğ²Ñ‹Ñ… ĞºÑƒĞ±Ğ¸ĞºĞ¾Ğ² Â· Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° +$3/ĞºÑƒĞ±Ğ¸Ğº</small></button>';
-}
-for(const wh of completedContrabandSources(state)){const stock=contrabandInventory(wh).length;html+='<button class="delivery-source-card" data-ds-contraband="'+wh.id+'" '+(stock?'':'disabled')+'><b>'+projectById(wh.projectId).name+'</b><span>'+districtById(wh.districtId)?.name+' Â· Ğ²Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ† '+state.players[wh.playerId].name+'</span><small>Ğ‘Ğ¸Ñ€ÑĞ·Ğ¾Ğ²Ñ‹Ñ… ĞºÑƒĞ±Ğ¸ĞºĞ¾Ğ²: '+stock+'/'+contrabandSourceCapacity(wh.projectId)+' Â· Ğ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ğ° +$6 Ğ¸ +1 â˜…</small></button>';}
-html+='</div>';
-}
-}else if(step==='load'){
-const src=deliverySourceInfo(state,pid,deliveryDraft.source),haulers=availableDeliveryHaulers(state),sel=haulers.find(h=>h.id===deliveryDraft.haulerId),have=deliveryCounts(src.inventory),used=deliveryCounts(deliveryDraft.cargo);
-const totalNeeds=aggregateConstructionNeeds(pid);
-html+='<div class="delivery-instruction">2. '+(E614_MODE?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ³Ñ€ÑƒĞ· Ğ¸Ğ· ':'ĞŸĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸Ğº + Ğ³Ñ€ÑƒĞ· Ğ¸Ğ· ')+'<b>'+src.name+'</b>.</div>';
-if(!E614_MODE||haulers.length>1){
-html+='<div class="hauler-grid '+(E614_MODE?'partner-hauler-grid':'')+'">';
-for(const h of haulers)html+='<button class="hauler-card '+(deliveryDraft.haulerId===h.id?'selected ':'')+(h.available?'':'used')+'" data-hauler="'+h.id+'" '+(h.available?'':'disabled')+'><b>'+h.capacity+'</b><span>Ğ¼ĞµÑÑ‚</span><strong>$'+h.baseCost+'</strong><small>'+(h.partnerMode?'Wells Fargo':h.limited?(h.available?'Ñ€Ğ°Ğ·Ğ¾Ğ²Ñ‹Ğ¹':'Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞ'):'âˆ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğ¹')+'</small></button>';
-html+='</div>';
-}
-html+=(MAP_FIRST_MODE?'':deliveryConstructionNeedsHtml(pid))+'<div class="load-resource-grid">';
-for(const t of CARGO_ORDER){
-const left=(have[t]||0)-(used[t]||0);
-if(MAP_FIRST_MODE&&!(have[t]>0))continue;
-const disabled=deliveryDraft.source.kind==='stolen'||!sel||left<=0||deliveryDraft.cargo.length>=sel.capacity||(t===CONTRABAND_CARGO&&deliveryAllCargo(deliveryDraft).includes(CONTRABAND_CARGO));
-const srcKind=deliveryDraft.source.kind;
-const sourcePrice=srcKind==='industry'?'$'+(deliveryMaterialCost({...state,procurementRemaining:0},deliveryDraft.source,[...deliveryDraft.cargo,t],pid).cost-deliveryMaterialCost({...state,procurementRemaining:0},deliveryDraft.source,deliveryDraft.cargo,pid).cost):
-  ['node','supplier'].includes(srcKind)?'$'+purchaseMaterialUnitPrice(state,deliveryDraft.source,t):['contraband','goods','stolen'].includes(srcKind)?'$0':'ĞĞŸĞ›ĞĞ§Ğ•ĞĞ';
-const stockText=deliveryDraft.source.kind==='supplier'?'âˆ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾':left+' Ğ¾ÑÑ‚.';
-html+='<button class="load-resource '+materialClass(t)+'" data-load="'+t+'" '+(disabled?'disabled':'')+'><span>'+materialShort(t)+'</span><b>'+materialLabel(t)+'</b><strong>'+sourcePrice+'</strong><small>'+stockText+' Â· Ğ½ÑƒĞ¶Ğ½Ğ¾ '+(totalNeeds[t]||0)+'</small></button>';
-}
-html+='</div><div class="cargo-box"><b>Ğ“Ñ€ÑƒĞ· '+deliveryDraft.cargo.length+'/'+(sel?.capacity||'â€”')+'</b><span>'+((deliveryDraft.cargo||[]).map(materialShort).join(' Â· ')||'Ğ¿ÑƒÑÑ‚Ğ¾')+'</span><button id="clearCargo" class="ghost-btn" '+(deliveryDraft.source.kind==='stolen'?'disabled':'')+'>ĞÑ‡Ğ¸ÑÑ‚Ğ¸Ñ‚ÑŒ</button></div>';
-if(deliveryDraft.source.kind==='stolen')html+='<small class="delivery-stolen-note">Ğ”Ğ²Ğ° ĞºÑƒĞ±Ğ¸ĞºĞ° â€” Ğ½ĞµĞ´ĞµĞ»Ğ¸Ğ¼Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Â· Ğ²Ñ‹ĞºÑƒĞ¿ $1 Â· +1 â˜… Ğ¿Ğ¾ÑĞ»Ğµ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸</small>';
-const cost=deliveryDraft.haulerId?deliveryPlanCost(state,{...deliveryDraft,route:[src.districtId]}):null;
-html+='<div class="delivery-cost-preview">'+(cost?'ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ $'+cost.materialCost+(E614_MODE?' Â· ĞĞ°Ğ¹Ğ¼ $'+cost.haulerCost+' Ğ·Ğ° Ñ€ĞµĞ¹Ñ Â· '+sel.capacity+' Ğ¼ĞµÑÑ‚Ğ°':' Â· Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸Ğº $'+cost.haulerCost)+(cost.stolenLotCost?' Â· Ğ²Ñ‹ĞºÑƒĞ¿ $'+cost.stolenLotCost:''):'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸ĞºĞ°')+'</div>'+(MAP_FIRST_MODE?deliveryConstructionNeedsHtml(pid):'')+'<div class="delivery-footer">'+(MAP_FIRST_MODE&&cost?'<div class="map-first-price-lines">Ğ“Ñ€ÑƒĞ· '+deliveryDraft.cargo.length+'/'+sel.capacity+' Â· ĞĞ°Ğ¹Ğ¼ $'+cost.haulerCost+' Â· ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ $'+cost.materialCost+'</div>':'')+'<button id="deliveryBackSource" class="ghost-btn">â† Ğ˜ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº</button><button id="deliveryBeginRoute" class="primary-btn" '+(deliveryDraft.haulerId&&deliveryDraft.cargo.length?'':'disabled')+'>Ğš Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚Ñƒ â†’</button></div>';
-}else if(step==='route'&&mobile){
-const cost=deliveryPlanCost(state,deliveryDraft),routeText=deliveryDraft.route.map(shortDistrictName).join(' â†’ ');
-const targets=deliveryRouteTargets().filter(deliveryRouteTargetCanAcceptAny);
-const canLock=!!cost&&(targets.length>0||(MAP_FIRST_MODE&&deliveryDraft.drops.length>0))&&p.capital>=cost.total;
-html+='<div class="ux3-route-dock">'
-+'<div class="ux3-route-copy"><small>ğŸšš ĞœĞĞ Ğ¨Ğ Ğ£Ğ¢</small><strong>'+routeText+'</strong><span>Ğ¢Ğ°Ğ¿Ğ°Ğ¹Ñ‚Ğµ Ğ·ĞµĞ»Ñ‘Ğ½Ñ‹Ğµ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ñ‹ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ</span></div>'
-+'<button id="deliveryUndoRoute" class="ux3-route-undo" '+(deliveryDraft.route.length>1?'':'disabled')+'>â†¶</button>'
-+'<div class="ux3-route-price"><small>Ğ˜Ğ¢ĞĞ“Ğ</small><strong>$'+(cost?.total||0)+'</strong>'+(E614_MODE?'<small>ĞĞ°Ğ¹Ğ¼ $'+cost.haulerCost+' Â· '+deliveryHauler(state,deliveryDraft.haulerId).capacity+' Ğ¼ĞµÑÑ‚Ğ°</small>':'')+'</div>'
-+(MAP_FIRST_MODE?'':'<button id="deliveryLockRoute" class="primary-btn ux3-route-confirm" '+(canLock?'':'disabled')+'>ĞŸĞ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚</button><button id="cancelDelivery" class="ux3-route-cancel">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button>')
-+'</div>'+pickupSelectorHtml()+routeEarlyUnloadHtml();
-if(MAP_FIRST_MODE){
- html+='<div class="map-first-route-options"><button id="deliveryRouteList" class="ghost-btn">'+(deliveryDraft.routeListOpen?'Ğ¡ĞºÑ€Ñ‹Ñ‚ÑŒ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ñ‹':'Ğ¡Ğ¿Ğ¸ÑĞ¾Ğº ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ñ… Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ¾Ğ²')+'</button>';
- if(deliveryDraft.routeListOpen)html+='<div class="route-next-list">'+deliveryNeighbors(deliveryDraft.route.at(-1)).map(id=>'<button data-route-next="'+id+'" class="route-next-btn">'+shortDistrictName(id)+' <small>+$'+freightRoadEdgeCost(state,deliveryDraft.route.at(-1),id)+'</small></button>').join('')+'</div>';
- html+='</div><div class="map-first-delivery-footer"><button id="deliveryBackLoad" class="ghost-btn">â† Ğ“Ñ€ÑƒĞ·</button><button id="deliveryLockRoute" class="primary-btn" '+(canLock?'':'disabled')+'>Ğš Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞµ Â· $'+(cost?.total||0)+'</button><button id="cancelDelivery" class="ghost-btn">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button></div>';
-}
-}else if(step==='unload'&&mobile){
-const cost=deliveryPlanCost(state,deliveryDraft),left=deliveryRemaining(),leftTotal=Object.values(left).reduce((a,b)=>a+b,0);
-const routeTargets=deliveryRouteTargets(),focus=deliveryDraft.focusTargetId?routeTargets.find(x=>x.id===deliveryDraft.focusTargetId):null;
-const validation=leftTotal===0?validateDeliveryPlan(state,deliveryPlan()):null;
-const canConfirm=validation?.ok===true;
-html+='<div class="ux3-unload-dock '+(focus?'target-open':'')+'">';
-if(!focus){
-html+='<div class="ux3-unload-copy"><small>Ğ ĞĞ—Ğ“Ğ Ğ£Ğ—ĞšĞ Â· ĞœĞĞ Ğ¨Ğ Ğ£Ğ¢ Ğ—ĞĞ¤Ğ˜ĞšĞ¡Ğ˜Ğ ĞĞ’ĞĞ</small><strong>ĞÑÑ‚Ğ°Ğ»Ğ¾ÑÑŒ: Ğ” '+(left.Lumber||0)+' Â· Ğš '+(left.Masonry||0)+' Â· Ğ¡ '+(left.Steel||0)+' Â· Ğ  '+(left.Beer||0)+' Â· Ğ¥ '+(left.Bread||0)+' Â· Ğ '+(left.FarmProduce||0)+' Â· Ğ Ñ‹ '+(left.FishProduce||0)+' Â· Ğ¡Ğ¿ '+(left.SpiritsProduce||0)+' Â· ĞšĞ½ '+(left.Contraband||0)+'</strong><span>Ğ¢Ğ°Ğ¿Ğ½Ğ¸Ñ‚Ğµ Ğ¿Ğ¾Ğ´ÑĞ²ĞµÑ‡ĞµĞ½Ğ½ÑƒÑ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºÑƒ, Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ¾Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ, Ğ¿ĞµĞºĞ°Ñ€Ğ½Ñ, ÑĞºĞ»Ğ°Ğ´ Ğ¸Ğ»Ğ¸ Ğ³Ñ€ÑƒĞ·Ğ¾Ğ²Ğ¾Ğ¹ Ğ´Ğ²Ğ¾Ñ€ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ.</span></div>'
-+'<button id="deliveryBackRoute" class="ghost-btn ux3-unload-back">â† ĞœĞ°Ñ€ÑˆÑ€ÑƒÑ‚</button>';
-const aidOptions=deliveryRouteTargets().filter(t=>t.kind==='e03-aid'&&
-  E03_AID_MATERIALS.some(type=>deliveryCanDrop('e03-aid',t.id,type)));
-if(aidOptions.length)html+='<div class="delivery-e03-choose">'+
-  aidOptions.map(t=>'<button type="button" data-e03-unload-target="'+t.id+'">'+
-    'â–£ Ğ¡Ğ´Ğ°Ñ‚ÑŒ Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰ÑŒ Â· '+districtById(t.id).name+'</button>').join('')+'</div>';
-const otherTargets=deliveryRouteTargets().filter(t=>t.kind!=='e03-aid'&&deliveryTargetAcceptsAny(t));
-if(otherTargets.length){
-  html+='<div class="delivery-mobile-target-picker"><button id="deliveryToggleTargetList" type="button" class="ghost-btn">'+
-    (deliveryDraft.targetListOpen?'Ğ¡ĞºÑ€Ñ‹Ñ‚ÑŒ Ñ‚Ğ¾Ñ‡ĞºĞ¸ Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸':'Ğ¡Ğ¿Ğ¸ÑĞ¾Ğº Ñ‚Ğ¾Ñ‡ĞµĞº Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸ ('+otherTargets.length+')')+'</button>';
-  if(deliveryDraft.targetListOpen){
-    html+='<div class="delivery-mobile-target-list">'+otherTargets.map(t=>{
-      const kind=deliveryRouteTargetKind(t),district=districtById(t.districtId)?.name||t.districtId;
-      const localIndex=(state.constructions||[]).filter(c=>c.districtId===t.districtId)
-        .findIndex(c=>c.id===t.id);
-      const number=localIndex>=0?' â„–'+(localIndex+1):'';
-      const label=isPartnerDrop(kind)?t.name:kind==='warehouse'?'Ğ¡ĞºĞ»Ğ°Ğ´'+number+' Â· '+warehouseInventory(t).map(materialShort).join(', '):
-        kind==='construction'?(projectById(t.projectId)?.name||'Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ°')+number:
-        kind==='bakery'?'ĞŸĞµĞºĞ°Ñ€Ğ½Ñ'+number:
-        kind==='goods-sale'?(projectById(t.projectId)?.name||'Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ»Ñ')+number:
-        kind==='contraband-sale'?(projectById(t.projectId)?.name||'Ğ¢Ğ°Ğ¹Ğ½Ñ‹Ğ¹ ÑĞ±Ñ‹Ñ‚')+number:'Ğ¢Ğ¾Ñ‡ĞºĞ° Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸'+number;
-      return '<button type="button" data-delivery-unload-target="'+escapeHtml(t.id)+'">'+
-        escapeHtml(label+' Â· '+district)+'</button>';
-    }).join('')+'</div>';
-  }
-  html+='</div>';
-}
-}else{
-let kind=deliveryRouteTargetKind(focus),label='',cap='';
-if(kind==='construction'){const pr=projectById(focus.projectId);label=pr.name;cap='Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ° '+((focus.materialsDelivered||[]).length+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/'+pr.materials.length;}
-else if(kind==='warehouse'){label=focus.status==='complete'?'Ğ¡ĞºĞ»Ğ°Ğ´':projectById(focus.projectId).name;cap=(focus.status==='complete'?'ĞĞ° ÑĞºĞ»Ğ°Ğ´Ğµ ':'Ğ‘ÑƒĞ´ĞµÑ‚ Ğ´Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½ Â· Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ ')+(warehouseInventory(focus).length+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/'+warehouseStorageCapacity(focus);}
-else if(kind==='bakery'){label='ĞŸĞµĞºĞ°Ñ€Ğ½Ñ';cap='Ğ”ĞµÑ€ĞµĞ²Ğ¾ '+(bakeryInventory(focus).length+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/1';}
-else if(isPartnerDrop(kind)){label=focus.name;cap=focus.max+' '+materialLabel(focus.material)+' Â· +$'+focus.money+' Ğ·Ğ° ĞºÑƒĞ±Ğ¸Ğº';}
-else if(kind==='e03-aid'){label='Ğ¤Ğ¾Ğ½Ğ´ Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰Ğ¸ Â· '+districtById(focus.id).name;cap='2 Ñ€Ğ°Ğ·Ğ½Ñ‹Ñ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ° Â· +$13, +2 VP, +1 Influence';}
-else if(kind==='goods-sale'){label=projectById(focus.projectId).name;cap='Ğ Ğ¾Ğ·Ğ¾Ğ²Ñ‹Ğµ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ñ‹ '+(goodsBuyerUsed(state,focus)+(deliveryTarget(kind,focus.id)?.materials.length||0))+'/'+goodsBuyerCapacity(focus.projectId)+' Ğ·Ğ° Ğ³Ğ¾Ğ´ Â· +$3 Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸ĞºÑƒ';}
-else if(kind==='contraband-sale'){label=projectById(focus.projectId).name;cap='ĞĞµĞ»ĞµĞ³Ğ°Ğ»ÑŒĞ½Ñ‹Ğ¹ ÑĞ±Ñ‹Ñ‚ Â· +$6 Ğ¸ +1 â˜…';}
+ËJOOŠÂšYËšY	ÜšY
+Ì_UÉÚJÌ_X›[X™\Ë›[X™\ŸJÌK™\İšXİYË™\İšXİY	ØÚ]šXÉË\ÙYˆH]Ë\ÙYš˜Z[YˆH]Ëš˜Z[Y˜\œ™\İY›İ[™Ëš˜Z[YÊ[X™\‹š\Ò[YÙ\ŠË˜\œ™\İY›İ[™
+OİË˜\œ™\İY›İ[™œ\œÙYœ›İ[™
+N›[œ™\XÙ[Y[Ú[™–ÉÜZY	Ë	Ùœ™YI×Kš[˜ÛY\ÊËœ™\XÙ[Y[Ú[™
+I‰“[X™\‹š\Ò[YÙ\ŠËœ™\XÙ[Y[›İ[™
+I‰Ëœ™\XÙ[Y[›İ[™LI‰Ëœ™\XÙ[Y[›İ[™\\œÙYœ›İ[™İËœ™\XÙ[Y[Ú[™›[œ™\XÙ[Y[›İ[™–ÉÜZY	Ë	Ùœ™YI×Kš[˜ÛY\ÊËœ™\XÙ[Y[Ú[™
+I‰“[X™\‹š\Ò[YÙ\ŠËœ™\XÙ[Y[›İ[™
+I‰Ëœ™\XÙ[Y[›İ[™LI‰Ëœ™\XÙ[Y[›İ[™\\œÙYœ›İ[™İËœ™\XÙ[Y[›İ[™›[ŸJJN˜Ü™X]UÛÜšÙ\œÊšY
+NÂšYŠÜšYÚ[˜[™\œÚ[ÛˆOOIÌŒ	É‰ŠP\œ˜^Kš\Ğ\œ˜^JÛÜšÙ\œÊ_\ÛÜšÙ\œË›[™İ
+J^Â˜ÛÛœİYØXŞSYSX]›X^
+X]›Z[ŠÓÔ’ÑT”×ÔT—ÔVQT‹ÛÜšÙ\œÓYÏÕÓÔ’ÑT”×ÔT—ÔVQTŠJNÂ˜ÛÛœİ\ÙYÛİ[UÓÔ’ÑT”×ÔT—ÔVQT‹[YØXŞSYÂÛÜšÙ\œÏ]ÛÜšÙ\œË›X\
 
-const assigned=deliveryTarget(kind,focus.id)?.materials||[];
-html+='<div class="ux3-unload-target"><div><small>Ğ ĞĞ—Ğ“Ğ Ğ£Ğ—ĞšĞ</small><strong>'+label+'</strong><span>'+districtById(focus.districtId)?.name+' Â· '+cap+'</span><em>ĞĞ°Ğ·Ğ½Ğ°Ñ‡ĞµĞ½Ğ¾: '+(assigned.map(materialShort).join(' Â· ')||'â€”')+'</em></div><div class="drop-buttons">';
-for(const t of CARGO_ORDER)html+='<button data-drop-kind="'+kind+'" data-drop-id="'+focus.id+'" data-drop-type="'+t+'" '+(deliveryCanDrop(kind,focus.id,t)?'':'disabled')+'>+'+materialShort(t)+'</button>';
-html+='</div>'+(kind==='e03-aid'?e03WarehouseContributionButtons(focus.id):'')+
-  '<button id="deliveryCloseTarget" class="ghost-btn">Ğ“Ğ¾Ñ‚Ğ¾Ğ²Ğ¾</button></div>';
-}
-if(validation&&!validation.ok)html+='<p role="alert" style="color:#9e3026;padding:6px 12px;font-weight:600">'+escapeHtml(deliveryValidationMessage(validation.reason))+'</p>';
-html+='<div class="ux3-unload-footer"><span>Ğ˜Ñ‚Ğ¾Ğ³Ğ¾ <b>$'+(cost?.total||0)+'</b>'+(E614_MODE?'<small>ĞĞ°Ğ¹Ğ¼ $'+cost.haulerCost+' Â· '+deliveryHauler(state,deliveryDraft.haulerId).capacity+' Ğ¼ĞµÑÑ‚Ğ°</small>':'')+(cost?.marineSurcharge?'<small> Â· E04 +$'+cost.marineSurcharge+'</small>':'')+'</span><button id="deliveryConfirm" class="primary-btn" '+(canConfirm?'':'disabled')+'>ĞŸĞ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ Â· $'+(cost?.total||0)+'</button><button id="cancelDelivery" class="ux3-route-cancel">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button></div></div>';
-}else{
-const cost=deliveryPlanCost(state,deliveryDraft),left=deliveryRemaining(),leftTotal=Object.values(left).reduce((a,b)=>a+b,0),last=deliveryDraft.route.at(-1),next=deliveryNeighbors(last);
-const routeTargets=deliveryRouteTargets();
-const actionableTargets=routeTargets.filter(deliveryTargetAcceptsAny);
-const hasCurrentTarget=actionableTargets.some(con=>con.districtId===last);
-const validation=leftTotal===0?validateDeliveryPlan(state,deliveryPlan()):null;
-const canConfirm=validation?.ok===true;
-html+='<div class="delivery-instruction">'+(hasCurrentTarget?'3. Ğ’ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ ĞµÑÑ‚ÑŒ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰Ğ°Ñ Ñ‚Ğ¾Ñ‡ĞºĞ° Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸.':'3. Ğ”Ğ¾Ğ±Ğ°Ğ²ÑŒÑ‚Ğµ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ (ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ ÑƒĞºĞ°Ğ·Ğ°Ğ½Ğ° Ñƒ Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´Ğ°).')+'</div><div class="delivery-route-strip">';
-deliveryDraft.route.forEach((id,i)=>{html+='<span class="route-chip '+(i===deliveryDraft.route.length-1?'current':'')+'"><b>'+i+'</b>'+shortDistrictName(id)+'</span>'+(i<deliveryDraft.route.length-1?'<span>â†’</span>':'');});
-html+='</div><div class="delivery-cargo-status"><b>ĞĞµ Ñ€Ğ°ÑĞ¿Ñ€ĞµĞ´ĞµĞ»ĞµĞ½Ğ¾:</b> Ğ” '+(left.Lumber||0)+' Â· Ğš '+(left.Masonry||0)+' Â· Ğ¡ '+(left.Steel||0)+' Â· Ğ  '+(left.Beer||0)+' Â· Ğ¥ '+(left.Bread||0)+' Â· Ğ '+(left.FarmProduce||0)+' Â· Ğ Ñ‹ '+(left.FishProduce||0)+' Â· Ğ¡Ğ¿ '+(left.SpiritsProduce||0)+' Â· ĞšĞ½ '+(left.Contraband||0)+'</div><div class="delivery-targets" id="deliveryTargets">';
-for(const con of routeTargets){
-let kind=deliveryRouteTargetKind(con),label='',cap='';
-if(kind==='construction'){const pr=projectById(con.projectId);label=pr.name;cap='Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ° '+((con.materialsDelivered||[]).length+(deliveryTarget(kind,con.id)?.materials.length||0))+'/'+pr.materials.length;}
-else if(kind==='warehouse'){label=con.status==='complete'?'Ğ¡ĞºĞ»Ğ°Ğ´':projectById(con.projectId).name;cap=(con.status==='complete'?'ĞĞ° ÑĞºĞ»Ğ°Ğ´Ğµ ':'Ğ‘ÑƒĞ´ĞµÑ‚ Ğ´Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½ Â· Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ ')+(warehouseInventory(con).length+(deliveryTarget(kind,con.id)?.materials.length||0))+'/'+warehouseStorageCapacity(con);}
-else if(kind==='bakery'){label='ĞŸĞµĞºĞ°Ñ€Ğ½Ñ';cap='Ğ”ĞµÑ€ĞµĞ²Ğ¾ '+(bakeryInventory(con).length+(deliveryTarget(kind,con.id)?.materials.length||0))+'/1';}
-else if(isPartnerDrop(kind)){label=con.name;cap=con.max+' '+materialLabel(con.material)+' Â· +$'+con.money+' Ğ·Ğ° ĞºÑƒĞ±Ğ¸Ğº';}
-else if(kind==='e03-aid'){label='Ğ¤Ğ¾Ğ½Ğ´ Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰Ğ¸ Â· '+districtById(con.id).name;cap='2 Ñ€Ğ°Ğ·Ğ½Ñ‹Ñ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ° Â· +$13, +2 VP, +1 Influence';}
-else if(kind==='goods-sale'){label=projectById(con.projectId).name;cap='Ğ Ğ¾Ğ·Ğ¾Ğ²Ñ‹Ğµ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ñ‹ '+(goodsBuyerUsed(state,con)+(deliveryTarget(kind,con.id)?.materials.length||0))+'/'+goodsBuyerCapacity(con.projectId)+' Ğ·Ğ° Ğ³Ğ¾Ğ´ Â· +$3 Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸ĞºÑƒ';}
-else if(kind==='contraband-sale'){label=projectById(con.projectId).name;cap='ĞĞµĞ»ĞµĞ³Ğ°Ğ»ÑŒĞ½Ñ‹Ğ¹ ÑĞ±Ñ‹Ñ‚ Â· +$6 Ğ¸ +1 â˜…';}
+ËJOOŠË‹‹Ë\ÙYšO\ÙYÛİ[JJNÂŸBœ™]\›ˆÂ‹‹‹œœİ\ÜXÚ[Û››Ü›X[^™Tİ\ÜXÚ[ÛŠœİ\ÜXÚ[ÛŠK˜Ø\ÙTÙ]Y›İ[™“[X™\‹š\Ò[YÙ\Š˜Ø\ÙTÙ]Y›İ[™
+I‰œ˜Ø\ÙTÙ]Y›İ[™LI‰œ˜Ø\ÙTÙ]Y›İ[™\\œÙYœ›İ[™Ü˜Ø\ÙTÙ]Y›İ[™›[ÛÜšÙ\œËÛÜšÙ\œÓYÛÜšÙ\œË™š[\ŠÏOˆ]Ë\ÙY	‰ˆ]Ëš˜Z[Y
+K›[™İœÜ›Û[ÎœœÜ›Û[ß×K›Ø[œÎœ›Ø[œß×K˜\™X]PÛÛ˜XİÎœ˜\™X]PÛÛ˜Xİß™š\™R[˜ÛÛYT[˜[N“X]›X^
+[X™\Š™š\™R[˜ÛÛYT[˜[J_
+K˜œ™XY[˜ÛÛYT[˜[N“X]›X^
+[X™\‹š\Ò[YÙ\Š˜œ™XY[˜ÛÛYT[˜[JOÜ˜œ™XY[˜ÛÛYT[˜[NŒ
+K˜Y™\\Ú[™Ò[˜ÛÛYP›Û\Î“X]›X^
+[X™\‹š\Ò[YÙ\Š˜Y™\\Ú[™Ò[˜ÛÛYP›Û\ÊOÜ˜Y™\\Ú[™Ò[˜ÛÛYP›Û\ÎŒ
+K™XYÒ[˜ÛÛYPY\İY[“[X™\‹š\ÔØY™R[YÙ\Š™XYÒ[˜ÛÛYPY\İY[
+OÜ™XYÒ[˜ÛÛYPY\İY[Œ™ÛØ[Î\œ˜^Kš\Ğ\œ˜^J™ÛØ[ÊOÜ™ÛØ[Î–×K™ÛØ[ZÙ[”›İ[™œ™ÛØ[ZÙ[”›İ[™ÏÛ[œ™\İYÙNœœ™\İYÙOÏÊ\œÙY˜ÛÛœİXİ[Ûœß×JK™š[\ŠOœ^Y\’YOO\šY	‰œİ]\ÏOOIØÛÛ\]IÊKœ™YXÙJ
+İ[K
+OOœİ[JÊ›Ú™XİRY
+œ›Ú™XİY
+OËœ™\İYÙ_
+K
+BŸNÂŸJNÂ‹ËÈHš[˜[[]™\HX^HYØ[HİYÙH[8 $ÍHX]\šX[ÈÚ[ˆ]^Xİ‹ËÈÚ\Y[š[š\Ú\ÈH™XÚ\KˆŒˆ]\Ù\ÈÛÛ\][ÛˆQ•Tˆ[]™\KÛÂ‹ËÈZYÜ˜][Ûˆ]\İ›İ\ØØ\™H\İİX™HÚ[H]ØZ][™ÈHİÛ™\‰ÜÈÚÚXÙK‚‹ËÈ[˜ÛÛ\]KÚ[˜[Yİ™\œÚ^™YİYÚ[™Èİ[›ÛİÜÈHÛËXİX™H[Z]‚™[˜İ[ÛˆZYÜ˜]YÛÛœİXİ[Û“X]\šX[ÊÛÛœİXİ[ÛŠ^ÂˆÛÛœİ[]™\™YP\œ˜^Kš\Ğ\œ˜^JÛÛœİXİ[Û‹›X]\šX[Ñ[]™\™Y
+OØÛÛœİXİ[Û‹›X]\šX[Ñ[]™\™Y–×NÂˆYŠÛÛœİXİ[Û‹œİ]\ÈOOIİ[™\‹XÛÛœİXİ[Û‰ß[]™\™Y›[™İPÓÓ”Õ•PÕSÓ—ÔÕQÒS‘×ĞĞTPÒUJBˆ™]\›ˆ[]™\™YÂˆÛÛœİ™XÚ\O\›Ú™XİRY
+ÛÛœİXİ[Û‹œ›Ú™XİY
+OË›X]\šX[ß×NÂˆÛÛœİÛİ[ÏZ][\ÏOš][\Ëœ™YXÙJ
+X\\JOOÛX\İ\WOJX\İ\W_
+JÌNÜ™]\›ˆX\ßKßJNÂˆÛÛœİ]™OXÛİ[Ê[]™\™Y
+K™\]Z\™YXÛİ[Ê™XÚ\JNÂˆÛÛœİ^XİY[]™\™Y›[™İOO\™XÚ\K›[™İ	‰“Øš™XİšÙ^\Ê]™JK›[™İOOSØš™XİšÙ^\Ê™\]Z\™Y
+K›[™İˆ	‰“Øš™Xİ™[šY\Ê™\]Z\™Y
+K™]™\J
+İ\K—JOOš]™Vİ\WOOO[ŠNÂˆ™]\›ˆ^XİÙ[]™\™Y™[]™\™YœÛXÙJÓÓ”Õ•PÕSÓ—ÔÕQÒS‘×ĞĞTPÒUJNÂŸBœ\œÙY˜ÛÛœİXİ[ÛœÏJ\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+OŠË‹‹›X]\šX[Ñ[]™\™Y›ZYÜ˜]YÛÛœİXİ[Û“X]\šX[Ê
+KØ\™Zİ\ÙR[™[ÜN\œ˜^Kš\Ğ\œ˜^JØ\™Zİ\ÙR[™[ÜJOŞØ\™Zİ\ÙR[™[ÜN–×Kˆ˜ZÙ\R[™[ÜNœ›Ú™XİYOOIØ˜ZÙ\IÉ‰œİ]\ÏOOIØÛÛ\]IÉ‰\œ˜^Kš\Ğ\œ˜^J˜˜ZÙ\R[™[ÜJOŞ˜˜ZÙ\R[™[ÜK™š[\ŠOOOIÓ[X™\‰ÊKœÛXÙJJN–×Kˆ˜ZÙ\U\ÙY›İ[™“[X™\‹š\Ò[YÙ\Š˜˜ZÙ\U\ÙY›İ[™
+OŞ˜˜ZÙ\U\ÙY›İ[™›[ˆÜœ[˜YÙTİ\š]˜[œ]Ø\™YˆH^›Üœ[˜YÙTİ\š]˜[œ]Ø\™Yˆ›Ü\U]T™YÚ\İ\™YˆH^œ›Ü\U]T™YÚ\İ\™Yˆ›Ü\U]Uœ]Ø\™YˆH^œ›Ü\U]Uœ]Ø\™Yˆ\İXÙT™[Ü™Ø[š^™YˆH^š\İXÙT™[Ü™Ø[š^™Y˜ÛÛ\]Y›İ[™˜ÛÛ\]Y›İ[™ÏÛ[™š\™TØY™]S[Ù\›š^™YˆH^™š\™TØY™]S[Ù\›š^™YˆØYÛÛ“]™[œ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÏÓX]›X^
+KX]›Z[ŠË[X™\ŠØYÛÛ“]™[
+_JJNØYÛÛ“]™[˜ÛÛ˜X˜[™İØÚÎ˜ÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]Jœ›Ú™XİY
+OŒ	‰œİ]\ÏOOIØÛÛ\]IÏÓX]›X^
+X]›Z[ŠÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]Jœ›Ú™XİY
+K[X™\‹š\Ò[YÙ\Š˜ÛÛ˜X˜[™İØÚÊOŞ˜ÛÛ˜X˜[™İØÚÎœ[šÔ›ÙXÙ\’[™›Êœ›Ú™XİY
+OÌ˜ÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]Jœ›Ú™XİY
+JJNŒ˜™Y\”İØÚÎœ›Ú™XİYOOIØœ™]Ù\IÉ‰œİ]\ÏOOIØÛÛ\]IÏÓX]›X^
+X]›Z[Š‹[X™\‹š\Ò[YÙ\Š˜™Y\”İØÚÊOŞ˜™Y\”İØÚÎŒŠJNŒ™˜\›TİØÚÎœ›Ú™XİYOOQT“WÔ“Ò‘PÕÒQ	‰œİ]\ÏOOIØÛÛ\]IÏÓX]›X^
+X]›Z[ŠT“WÔÕĞÒ×ĞĞTPÒUK[X™\‹š\Ò[YÙ\Š™˜\›TİØÚÊOŞ™˜\›TİØÚÎŒ
+JNŒ‹‹‹Šœ›Ú™XİYOOQ’TÒT–WÔ“Ò‘PÕÒQŞÙš\ÚİØÚÎœİ]\ÏOOIØÛÛ\]IÏÓX]›X^
+X]›Z[Š’TÒT–WÔÕĞÒ×ĞĞTPÒUK[X™\‹š\Ò[YÙ\Š™š\ÚİØÚÊOŞ™š\ÚİØÚÎŒ
+JNŒNßJK‹‹‹Šœ›Ú™XİYOOQTÕST–WÔ“Ò‘PÕÒQŞÜÜ\š]ÔİØÚÎœİ]\ÏOOIØÛÛ\]IÏÓX]›X^
+X]›Z[ŠTÕST–WÔÕĞÒ×ĞĞTPÒUK[X™\‹š\Ò[YÙ\ŠœÜ\š]ÔİØÚÊOŞœÜ\š]ÔİØÚÎŒ
+JNŒNßJK˜œ™XYİØÚÎœ›Ú™XİYOOP”‘PQÑPÕÔ–WÒQ	‰œİ]\ÏOOIØÛÛ\]IÏÓX]›X^
+X]›Z[Š[X™\‹š\Ò[YÙ\Š˜œ™XYİØÚÊOŞ˜œ™XYİØÚÎŒ
+JNŒ˜œ™XY›ÙXİ[Û”›İ[™œ›Ú™XİYOOP”‘PQÑPÕÔ–WÒQ	‰œİ]\ÏOOIØÛÛ\]IÉ‰“[X™\‹š\Ò[YÙ\Š˜œ™XY›ÙXİ[Û”›İ[™
+OŞ˜œ™XY›ÙXİ[Û”›İ[™›[˜œ™XY›ÙXİ[Û”]X[]Nœ›Ú™XİYOOP”‘PQÑPÕÔ–WÒQ	‰–Ì‹Kš[˜ÛY\Ê˜œ™XY›ÙXİ[Û”]X[]JOŞ˜œ™XY›ÙXİ[Û”]X[]N›[™ÛÛÙÒ[ZÙT›İ[™“[X™\‹š\Ò[YÙ\Š™ÛÛÙÒ[ZÙT›İ[™
+OŞ™ÛÛÙÒ[ZÙT›İ[™Œ™ÛÛÙÒ[ZÙPÛİ[“X]›X^
+X]›Z[ŠÛÛÙĞ^Y\Ø\XÚ]Jœ›Ú™XİY
+K[X™\‹š\Ò[YÙ\Š™ÛÛÙÒ[ZÙPÛİ[
+OŞ™ÛÛÙÒ[ZÙPÛİ[Œ
+JK™š^Y[˜ÛÛYNœ›Ú™XİRY
+œ›Ú™XİY
+OË˜ÛÛ\][Û’[˜ÛÛYPPØ]YÛÜI‰œİ]\ÏOOIØÛÛ\]IÏÊ[X™\‹š\Ò[YÙ\Š™š^Y[˜ÛÛYJOŞ™š^Y[˜ÛÛYNŒJN™š^Y[˜ÛÛYK›ÜİX]\šX[Î\œ˜^Kš\Ğ\œ˜^J›ÜİX]\šX[ÊOŞ›ÜİX]\šX[Î–×BŸJJNÂœ\œÙY›X\šÙ]J\œÙY›X\šÙ]×JK›X\
 
-const assigned=deliveryTarget(kind,con.id)?.materials||[];
-html+='<div class="delivery-target-card"><b>'+label+'</b><span>'+districtById(con.districtId)?.name+' Â· '+cap+'</span><small>ĞĞ°Ğ·Ğ½Ğ°Ñ‡ĞµĞ½Ğ¾: '+(assigned.map(materialShort).join(' Â· ')||'â€”')+'</small><div class="drop-buttons">';
-for(const t of CARGO_ORDER)html+='<button data-drop-kind="'+kind+'" data-drop-id="'+con.id+'" data-drop-type="'+t+'" '+(deliveryCanDrop(kind,con.id,t)?'':'disabled')+'>+'+materialShort(t)+'</button>';
-html+='</div>'+(kind==='e03-aid'?e03WarehouseContributionButtons(con.id):'')+'</div>';
-}
-if(!routeTargets.length)html+='<div class="delivery-target-empty">ĞĞ° Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚Ğµ Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰ĞµĞ¹ Ñ‚Ğ¾Ñ‡ĞºĞ¸ Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸.</div>';
-html+='</div>'+pickupSelectorHtml()+'<div class="route-continue-label"><b>Ğ•Ğ¥ĞĞ¢Ğ¬ Ğ”ĞĞ›Ğ¬Ğ¨Ğ•</b><span>'+(hasCurrentTarget?'ĞĞµĞ¾Ğ±ÑĞ·Ğ°Ñ‚ĞµĞ»ÑŒĞ½Ğ¾ â€” Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ ĞµÑĞ»Ğ¸ Ñ‡Ğ°ÑÑ‚ÑŒ Ğ³Ñ€ÑƒĞ·Ğ° Ğ½ÑƒĞ¶Ğ½Ğ¾ Ğ¾Ñ‚Ğ²ĞµĞ·Ñ‚Ğ¸ Ğ´Ğ°Ğ»ÑŒÑˆĞµ.':'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½.')+'</span></div><div class="route-next-list">';
-next.forEach(id=>html+='<button data-route-next="'+id+'" class="route-next-btn">+'+shortDistrictName(id)+' <small>+$'+freightRoadEdgeCost(state,last,id)+'</small></button>');
-html+='</div><div class="delivery-route-tools"><button id="deliveryUndoRoute" class="ghost-btn" '+(deliveryDraft.route.length>1?'':'disabled')+'>â† Ñ€Ğ°Ğ¹Ğ¾Ğ½</button><button id="clearDrops" class="ghost-btn">Ğ¡Ğ±Ñ€Ğ¾ÑĞ¸Ñ‚ÑŒ Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºÑƒ</button></div>';
-if(validation&&!validation.ok)html+='<p role="alert" style="color:#9e3026;padding:6px 12px;font-weight:600">'+escapeHtml(deliveryValidationMessage(validation.reason))+'</p>';
-html+='<div class="delivery-total"><span>ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ <b>$'+(cost?.materialCost||0)+'</b></span><span>'+(E614_MODE?'ĞĞ°Ğ¹Ğ¼':'ĞŸĞµÑ€ĞµĞ²Ğ¾Ğ·Ñ‡Ğ¸Ğº')+' <b>$'+(cost?.haulerCost||0)+'</b>'+(E614_MODE?' Â· '+deliveryHauler(state,deliveryDraft.haulerId).capacity+' Ğ¼ĞµÑÑ‚Ğ°':'')+'</span><span>Ğ“Ñ€Ğ°Ğ½Ğ¸Ñ†Ñ‹ <b>$'+(cost?.routeCost||0)+'</b></span><span>Ğ”Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¸ <b>$'+(cost?.loadingCost||0)+'</b></span>'+(cost?.stolenLotCost?'<span>Ğ’Ñ‹ĞºÑƒĞ¿ <b>$'+cost.stolenLotCost+'</b></span>':'')+(cost?.marineSurcharge?'<span>Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° E04 <b>$'+cost.marineSurcharge+'</b></span>':'')+'<strong>Ğ˜Ğ¢ĞĞ“Ğ $'+(cost?.total||0)+'</strong></div><div class="delivery-footer"><button id="deliveryBackLoad" class="ghost-btn">â† Ğ“Ñ€ÑƒĞ·</button><button id="deliveryConfirm" class="primary-btn" '+(canConfirm?'':'disabled')+'>ĞŸĞ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Â· $'+(cost?.total||0)+'</button></div>';
-}
-if((deliveryAllCargo(deliveryDraft).includes(CONTRABAND_CARGO)||deliveryDraft.source?.kind==='stolen')&&state.players[pid].suspicion===3&&step==='unload'){
- const available=playerWorkers(state,pid).filter(w=>!w.jailed);
- html+='<label class="delivery-instruction"><b>â˜…â˜…â˜… Â· Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ° Ğ¿Ğ¾ÑĞ»Ğµ Ğ½ĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ¾Ğ¹ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸</b><select id="contrabandArrestChoice"><option value="">Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ°</option>'+
-   available.map(w=>'<option value="'+w.id+'" '+(deliveryDraft.arrestWorkerId===w.id?'selected':'')+'>Ğ Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸Ğº #'+w.number+'</option>').join('')+'</select></label>';
-}
-el.innerHTML=html;
-if(MAP_FIRST_MODE){
- const head=el.querySelector('.delivery-head');
- if(head){mapFirstShell.mountDeliveryHeader(head.querySelector('#cancelDelivery'));head.remove();}
- mapFirstShell.mountDeliveryFooter(el.querySelector('.map-first-delivery-footer, .ux3-unload-footer, .delivery-footer'));
-}
-$('#contrabandArrestChoice')?.addEventListener('change',e=>{deliveryDraft.arrestWorkerId=e.target.value||null;render();});
-$('#cancelDelivery')?.addEventListener('click',cancelDeliveryFlow);
-$('#deliverySourceChoiceBack')?.addEventListener('click',()=>{deliveryDraft.sourceChoiceId=null;deliveryDraft.listOpen=true;render();});
-$('#deliveryShowSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=true;MAP_FIRST_MODE?render():renderDeliveryPanel();});
-$('#deliveryHideSourceList')?.addEventListener('click',()=>{deliveryDraft.listOpen=false;MAP_FIRST_MODE?render():renderDeliveryPanel();focusDeliveryMap({detail:false});});
-$$('[data-ds-stolen]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'stolen',id:b.dataset.dsStolen},{fromList:true}));
-$$('[data-ds-node]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'node',id:b.dataset.dsNode},{fromList:true}));
-$$('[data-ds-supplier]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'supplier',id:b.dataset.dsSupplier},{fromList:true}));
-$$('[data-ds-wh]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'warehouse',id:b.dataset.dsWh},{fromList:true}));
-$$('[data-ds-plant]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'industry',id:b.dataset.dsPlant},{fromList:true}));
-$$('[data-ds-goods]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'goods',id:b.dataset.dsGoods},{fromList:true}));
-$$('[data-ds-contraband]').forEach(b=>b.onclick=()=>chooseDeliverySource({kind:'contraband',id:b.dataset.dsContraband},{fromList:true}));
-$$('[data-hauler]').forEach(b=>b.onclick=()=>chooseDeliveryHauler(b.dataset.hauler));
-$$('[data-load]').forEach(b=>b.onclick=()=>addDeliveryCargo(b.dataset.load));
-$('#clearCargo')?.addEventListener('click',clearDeliveryCargo);
-$('#deliveryBackSource')?.addEventListener('click',()=>{deliveryDraft.step='source';deliveryDraft.source=null;deliveryDraft.haulerId=null;deliveryDraft.cargo=[];deliveryDraft.listOpen=false;deliveryDraft.focusTargetId=null;render();focusDeliveryMap({detail:false});});
-$('#deliveryBeginRoute')?.addEventListener('click',beginDeliveryRoute);
-$$('[data-route-next]').forEach(b=>b.onclick=()=>addDeliveryRouteDistrict(b.dataset.routeNext,{fromList:true}));
-$('#deliveryUndoRoute')?.addEventListener('click',()=>{undoDeliveryRoute();if(isMobile()&&deliveryDraft?.route?.length)focusMapOnDistrict(deliveryDraft.route.at(-1));});
-$('#deliveryRouteList')?.addEventListener('click',()=>{deliveryDraft.routeListOpen=!deliveryDraft.routeListOpen;render();});
-$('#deliveryLockRoute')?.addEventListener('click',confirmDeliveryRoute);
-$('#deliveryBackRoute')?.addEventListener('click',backToDeliveryRoute);
-$('#deliveryCloseTarget')?.addEventListener('click',()=>{deliveryDraft.focusTargetId=null;deliveryDraft.routeDropOpen=false;render();});
-$('#clearDrops')?.addEventListener('click',clearDeliveryDrops);
-$$('[data-drop-type]').forEach(b=>b.onclick=()=>addDeliveryDrop(b.dataset.dropKind,b.dataset.dropId,b.dataset.dropType));
-$$('[data-e03-warehouse]').forEach(b=>b.onclick=()=>addE03DeliveryStock(b.dataset.e03WarehouseDistrict,b.dataset.e03Warehouse,b.dataset.e03WarehouseType));
-$$('[data-e03-unload-target]').forEach(b=>b.onclick=()=>{
-  const target=deliveryRouteTargets().find(t=>t.kind==='e03-aid'&&t.id===b.dataset.e03UnloadTarget);
-  if(!target||!deliveryTargetAcceptsAny(target))return;
-  deliveryDraft.focusTargetId=target.id;render();
-if(MAP_FIRST_MODE)mapFirstShell?.focus('district',target.id);
-});
-$('#deliveryToggleTargetList')?.addEventListener('click',()=>{
-  deliveryDraft.targetListOpen=!deliveryDraft.targetListOpen;render();
-});
-$$('[data-delivery-unload-target]').forEach(b=>b.onclick=()=>{
-  const target=deliveryRouteTargets().find(t=>t.id===b.dataset.deliveryUnloadTarget);
-  if(!target||!deliveryTargetAcceptsAny(target))return;
-  deliveryDraft.focusTargetId=target.id;deliveryDraft.targetListOpen=false;render();
-  mapFirstShell?.focus(target.kind==='e03-aid'||isPartnerDrop(target.kind)?'district':'building',isPartnerDrop(target.kind)?target.districtId:target.id);
-});
-$('#deliveryShowPickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=true;deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;render();});
-$('#deliveryHidePickups')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
-$('#deliveryFinishPickup')?.addEventListener('click',()=>{deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
-$$('[data-extra-source-kind]').forEach(b=>b.onclick=()=>{chooseExtraPickup(b.dataset.extraSourceKind,b.dataset.extraSourceId);if(MAP_FIRST_MODE)mapFirstShell?.focus(['node','supplier'].includes(b.dataset.extraSourceKind)?b.dataset.extraSourceKind:'building',b.dataset.extraSourceId);});
-$$('[data-extra-cargo]').forEach(b=>b.onclick=()=>addExtraPickupCargo(b.dataset.extraCargo));
-$('#deliveryShowRouteDrops')?.addEventListener('click',()=>{deliveryDraft.routeDropOpen=true;deliveryDraft.pickupOpen=false;deliveryDraft.pickupSource=null;render();});
-$('#deliveryHideRouteDrops')?.addEventListener('click',()=>{deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;render();});
-$$('[data-early-drop-target]').forEach(b=>b.onclick=()=>{deliveryDraft.focusTargetId=b.dataset.earlyDropTarget;render();if(MAP_FIRST_MODE){const t=deliveryRouteTargets().find(t=>t.id===b.dataset.earlyDropTarget);mapFirstShell?.focus(t&&isPartnerDrop(t.kind)||districtById(b.dataset.earlyDropTarget)?'district':'building',t&&isPartnerDrop(t.kind)?t.districtId:b.dataset.earlyDropTarget);}});
-$('#deliveryBackLoad')?.addEventListener('click',()=>{deliveryDraft.step='load';deliveryDraft.route=[];deliveryDraft.drops=[];deliveryDraft.pickups=[];deliveryDraft.pickupSource=null;deliveryDraft.pickupOpen=false;deliveryDraft.listOpen=false;deliveryDraft.focusTargetId=null;render();});
-$('#deliveryConfirm')?.addEventListener('click',confirmDelivery);
-}
-function haulerVisualState(){
- const d=deliveryDraft;
- if(!d||!d.source||state.view!=='city'||!['load','route','unload'].includes(d.step))return {visible:false};
- const hauler=deliveryHauler(state,d.haulerId);
- if(!hauler)return {visible:false};
- const src=deliverySourceInfo(state,d.playerId,d.source);
- let at=d.route.length-1,district=src?.districtId,cargo=[...d.cargo];
- if(d.step!=='load'){
-  const loc=d.focusTargetId?deliveryRouteTargets().find(x=>x.id===d.focusTargetId)?.districtId:null;
-  if(loc&&d.step==='unload')at=d.route.lastIndexOf(loc);
-  if(at>=0){district=d.route[at];cargo=deliveryOnboardAt(at);}
- }
- const plan=d.step==='load'?{...d,route:[district]}:d;
- const cost=deliveryPlanCost(state,plan)?.total??null;
- const goodsRevenue=(d.drops||[]).reduce((sum,drop)=>sum+(drop.kind==='goods-sale'?drop.materials.length*3:drop.kind==='contraband-sale'?6:isPartnerDrop(drop.kind)?(partnerDeliveryTargets(state,d.playerId).find(t=>t.id===drop.id)?.money||0)*drop.materials.length:0),0);
- return {visible:true,cargo,capacity:hauler.capacity,district:shortDistrictName(district),at,cost,goodsRevenue};
-}
-function renderDeliveryRouteOverlay(){
-const layer=$('#deliveryRouteLayer');if(!layer)return;
-const visual=haulerVisualState();
-renderHaulerViz(visual);
-if(!['route','unload'].includes(deliveryDraft?.step)||!deliveryDraft.route?.length){layer.innerHTML='';return;}
-const pts=deliveryDraft.route.map(id=>DISTRICT_POS[id]).filter(Boolean);let html='';
-for(let i=1;i<pts.length;i++)html+='<line class="delivery-route-line" x1="'+pts[i-1][0]+'" y1="'+pts[i-1][1]+'" x2="'+pts[i][0]+'" y2="'+pts[i][1]+'"/>';
-pts.forEach((p,i)=>{
- const [x,y]=PHYSICAL_PLAYTEST?panelEventPosition(deliveryDraft.route[i],'route'):p;
- html+='<g class="delivery-route-stop '+(i===visual.at?'current':'')+'" transform="translate('+x+' '+y+')'+(PHYSICAL_PLAYTEST?' scale('+PANEL_EVENT_SCALE+')':'')+'">'+(i===visual.at?cartMarker(visual.cargo,visual.capacity):'<circle r="17"/><text y="4">'+i+'</text>')+'</g>';
-});
-layer.innerHTML=html;
-}
+KJOO›OÊË‹‹›KZY›KZYRQËSKIÚ_KIÛKšYXJN›[
+NÂœ\œÙY™XÚÏJ\œÙY™XÚß×JK›X\
 
-function e05ServiceLabel(count){
-  const n=Math.max(0,Math.floor(Number(count)||0)),last=n%10,lastTwo=n%100;
-  const noun=lastTwo>=11&&lastTwo<=14?'Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ñ… ÑĞ»ÑƒĞ¶Ğ±':
-    last===1?'Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ°Ñ ÑĞ»ÑƒĞ¶Ğ±Ğ°':
-    last>=2&&last<=4?'Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ğµ ÑĞ»ÑƒĞ¶Ğ±Ñ‹':'Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ñ… ÑĞ»ÑƒĞ¶Ğ±';
-  return n+' '+noun;
-}
-function newsArchiveText(report){
-  if(report?.e06)return 'Ğ¤Ğ¾Ğ½Ğ´ Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰Ğ¸: '+(report.e06.choices||[]).length+' ÑƒÑ‡Ğ°ÑÑ‚Ğ½Ğ¸ĞºĞ¾Ğ², '+report.e06.unused+' Ğ¾Ñ‚ĞºĞ°Ğ·Ğ¾Ğ²';
-  if(report?.e03)return 'Ğ—Ğ°Ğ¿Ğ°Ğ´Ğ½Ğ°Ñ Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰ÑŒ: '+(report.e03.claims||[]).length+' Ğ¸Ğ· 2 Ğ·Ğ°ĞºĞ°Ğ·Ğ¾Ğ² Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ¾';
-  if(report?.e02)return 'Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ°Ñ Ğ½ĞµĞ´ĞµĞ»Ñ: '+(report.e02.events||[]).length+' Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğ¹, Ğ½ĞµĞ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ñ… Ğ¿Ñ€Ğ°Ğ² '+report.e02.unused;
-  if(report?.c03){
-    const c=report.c03,accepted=(c.decisions||[]).filter(d=>d.choice==='accepted').length;
-    return 'Ğ¡Ğ¾Ğ¼Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğµ Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ğ¸Ñ: '+accepted+' Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚Ğ¾, '+(c.decisions||[]).filter(d=>d.choice==='declined').length+' Ğ¾Ñ‚ĞºĞ°Ğ·Ğ¾Ğ²';
-  }
-  if(report?.c02){
-    const c=report.c02;
-    return 'ĞŸĞ¾Ñ…Ğ¸Ñ‰ĞµĞ½Ğ½Ñ‹Ğ¹ Ğ³Ñ€ÑƒĞ·: '+(c.status==='returned'?'Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‰Ñ‘Ğ½':c.status==='kept'?'Ğ¿Ñ€Ğ¸ÑĞ²Ğ¾ĞµĞ½':'Ğ¸ÑÑ…Ğ¾Ğ´ Ğ½Ğµ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»Ñ‘Ğ½')+
-      ' Â· '+(c.materials||[]).map(materialLabel).join(' + ');
-  }
-  if(report?.c01||report?.ongoingC01){
-    const c=report.c01||report.ongoingC01;
-    return 'Ğ“Ñ€Ğ°Ğ±Ğ¸Ñ‚ĞµĞ»Ğ¸: '+(c.resolved?'Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ñ‹':'Ğ½Ğ°Ğ»Ñ‘Ñ‚Ñ‹ Ğ¿Ñ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ°ÑÑ‚ÑÑ')+
-      ', ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² '+(c.entries||[]).filter(e=>e.actual<0).length+
-      ', Ğ·Ğ°Ñ‰Ğ¸Ñ‚ '+(c.influenceRewards||[]).length;
-  }
-  if(report?.h02||report?.ongoingH02){
-    const h=report.h02||report.ongoingH02;
-    return 'ĞšĞ¾Ğ½ÑÑˆĞ½Ğ¸: '+(h.resolved?'Ğ·Ğ°Ñ€Ğ°Ğ·Ğ° Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°':'Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° $2/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´')+
-      (h.operation?', ÑĞ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ°Ñ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ $'+h.operation.cost+', +3 VP Ğ¸ +'+h.operation.influenceSteps+' Influence':'');
-  }
-  if(report?.h01||report?.ongoingH01){
-    const h=report.h01||report.ongoingH01;
-    return 'Ğ­Ğ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ: '+(h.resolved?'Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°':'Ñ€Ğ°Ğ´Ğ¸ÑƒÑ '+h.radius)+
-      ', ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² '+(h.entries||[]).filter(x=>x.actual<0).length+
-      ', Ğ·Ğ°Ñ‰Ğ¸Ñ‚ '+(h.influenceRewards||[]).length;
-  }
-  if(report?.h04)return (report.h04.donations||[]).map(d=>
-    (state.players[d.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+': Ğ¿Ğ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¾ $'+d.cost+
-    ', +'+d.vp+' VP, +'+d.influenceSteps+' ÑˆĞ°Ğ³Ğ° Influence').join('\n')||'Ğ‘ĞµĞ· Ğ¿Ğ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¹';
-  return (report?.entries||[]).map(e=>{
-    const names=(e.districtIds||[]).map(id=>districtById(id)?.name||id).join(', ')||'â€”';
-    const player=state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº '+e.playerId;
-    return player+' Â· '+names+': '+(e.defended?'Ğ¿Ñ€ĞµĞ´Ğ¾Ñ‚Ğ²Ñ€Ğ°Ñ‰ĞµĞ½Ğ¾':e.actual===0?'Ğ±ĞµĞ· Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¾Ğ²Ñ‹Ñ… Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğ¹':
-      (e.actual>0?'+':'')+e.actual+' '+(report.cardId==='E05'?'Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ/ĞŸĞ/$':'ĞµĞ´.'));
-  }).join('\n');
-}
-// New issues are announced once at the entrance to City Hall, not at every
-// player's declaration, and are unrelated to resolution of the event itself.
-function maybeAnnounceNewspaper(){
-  const issue=activeNewspaper(state),dialog=$('#annualNewsDialog');
-  if(!annualNewsDue(state,issue)||$('#botSetup')?.open||dialog.open)return;
-  state.uiNewsAnnouncementRound=state.round;
-  // Fully automated games must still run unattended.
-  if(botUI.automaticOnly())return;
-  $('#annualNewsYear').textContent=String(1899+state.round);
-  $('#annualNewsCategory').textContent=issue.category;
-  $('#annualNewsTitle').textContent=issue.title;
-  $('#annualNewsArticle').textContent=issue.article||'';
-  $('#annualNewsEffect').textContent=newspaperEffectShort(issue);
-  dialog.showModal();
-}
-function openNewspaper(index=null){
-  newsArchiveIndex=index;newsSheetOpen=true;
-  renderNewspaper();
-  $('#newsCloseBtn')?.focus();
-}
-function closeNewspaper(){
-  const wasAnnouncement=newsAnnouncementReading;newsAnnouncementReading=false;
-  newsSheetOpen=false;newsArchiveIndex=null;
-  $('#newsSheet').hidden=true;$('#newsBackdrop').hidden=true;
-  document.body.classList.remove('news-sheet-open');
-  $('#newsTopBtn')?.focus();
-  if(wasAnnouncement)botUI.refresh();
-}
-function startNewsEmergency(){
-  const news=activeNewspaper(state);
-  if(!news||news.delta>=0){showToast('Ğ¡ĞµĞ³Ğ¾Ğ´Ğ½Ñ ÑĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ğ°Ñ Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ğ° Ğ½Ğµ Ğ½ÑƒĞ¶Ğ½Ğ°');return;}
-  if(state.phase!=='development'||state.developmentComplete){showToast('Ğ­ĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ğ² Ñ„Ğ°Ğ·Ğµ Ñ€Ğ°Ğ·Ğ²Ğ¸Ñ‚Ğ¸Ñ');return;}
-  if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction){showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;}
-  newsEmergencyMode=true;newsMapVisible=true;
-  state.view='city';
-  closeNewspaper();
-  render();
-  showToast('Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ, Ğ·Ğ°Ñ‚ĞµĞ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ Â· $1 Ğ¸ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ');
-  requestAnimationFrame(()=>$('#cityBoardScroll')?.scrollIntoView({behavior:'smooth',block:'center'}));
-}
-function toggleNewspaperMap(){
-  newsMapVisible=!newsMapVisible;
-  if(newsMapVisible)state.view='city';
-  if(newsSheetOpen)closeNewspaper();
-  render();
-  if(newsMapVisible)requestAnimationFrame(()=>$('#cityBoardScroll')?.scrollIntoView({behavior:'smooth',block:'center'}));
-}
-function renderF02MapMarkers(incident){
-  // The two markers remain independent and visible on the board even while
-  // the newspaper sheet is closed; do not intercept district map interaction.
-  $$('.f02-map-marker').forEach(marker=>marker.remove());
-  if(!incident||(!incident.firePending&&!incident.manhuntPending))return;
-  const group=$$('[data-district]').find(g=>g.dataset.district===incident.districtId);
-  const region=group?.querySelector('path');
-  if(!group||!region||typeof region.getBBox!=='function')return;
-  const bounds=region.getBBox();
-  const x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
-  const positions=[
-    {kind:'fire',visible:incident.firePending,symbol:'ğŸ”¥',x:x-19},
-    {kind:'manhunt',visible:incident.manhuntPending,symbol:'ğŸ”',x:x+19}
-  ];
-  const ns='http://www.w3.org/2000/svg';
-  for(const item of positions){
-    if(!item.visible)continue;
-    const marker=document.createElementNS(ns,'g');
-    marker.classList.add('f02-map-marker');
-    marker.setAttribute('data-f02-marker',item.kind);
-    marker.setAttribute('role','img');
-    marker.setAttribute('aria-label',item.kind==='fire'?'ĞĞµĞ¿Ğ¾Ñ‚ÑƒÑˆĞµĞ½Ğ½Ñ‹Ğ¹ Ğ¿Ğ¾Ğ¶Ğ°Ñ€':'ĞŸĞ¾Ğ´Ğ¶Ğ¸Ğ³Ğ°Ñ‚ĞµĞ»ÑŒ Ğ² Ñ€Ğ¾Ğ·Ñ‹ÑĞºĞµ');
-    const circle=document.createElementNS(ns,'circle');
-    circle.setAttribute('cx',item.x);circle.setAttribute('cy',y);circle.setAttribute('r',17);
-    circle.classList.add(item.kind==='fire'?'f02-marker-fire':'f02-marker-manhunt');
-    const textNode=document.createElementNS(ns,'text');
-    textNode.setAttribute('x',item.x);textNode.setAttribute('y',y+6);
-    textNode.setAttribute('text-anchor','middle');textNode.textContent=item.symbol;
-    textNode.setAttribute('font-size','23');
-    marker.append(circle,textNode);placePlaytestEvent(marker,incident.districtId,'f02-'+item.kind,item.x,y,group);
-  }
-}
-function renderH01MapMarker(epidemic){
-  $$('.h01-map-marker').forEach(marker=>marker.remove());
-  if(!epidemic?.active)return;
-  const group=$$('[data-district]').find(g=>g.dataset.district===epidemic.districtId);
-  const path=group?.querySelector('path');
-  if(!path||typeof path.getBBox!=='function')return;
-  const box=path.getBBox(),ns='http://www.w3.org/2000/svg';
-  const circle=document.createElementNS(ns,'circle'),text=document.createElementNS(ns,'text');
-  const marker=document.createElementNS(ns,'g');
-  marker.classList.add('h01-map-marker');
-  marker.setAttribute('role','img');
-  marker.setAttribute('aria-label','ĞÑ‡Ğ°Ğ³ ÑĞ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ğ¸: '+(districtById(epidemic.districtId)?.name||epidemic.districtId));
-  marker.setAttribute('data-h01-marker','source');
-  const x=box.x+box.width/2,y=box.y+box.height/2;
-  circle.setAttribute('cx',x);circle.setAttribute('cy',y);circle.setAttribute('r',18);
-  text.setAttribute('x',x);text.setAttribute('y',y+7);text.setAttribute('text-anchor','middle');
-  text.textContent='â˜£';
-  marker.append(circle,text);placePlaytestEvent(marker,epidemic.districtId,'h01',x,y,group);
-}
-function renderH02MapMarker(illness){
-  $$('.h02-map-marker').forEach(marker=>marker.remove());
-  if(!illness?.active)return;
-  const group=$$('[data-district]').find(g=>g.dataset.district===illness.districtId);
-  const path=group?.querySelector('path');
-  if(!path||typeof path.getBBox!=='function')return;
-  const box=path.getBBox(),ns='http://www.w3.org/2000/svg';
-  const marker=document.createElementNS(ns,'g');
-  const circle=document.createElementNS(ns,'circle'),label=document.createElementNS(ns,'text');
-  marker.classList.add('h02-map-marker');marker.setAttribute('role','img');
-  marker.setAttribute('data-h02-marker','source');
-  marker.setAttribute('aria-label','ĞÑ‡Ğ°Ğ³ Ğ±Ğ¾Ğ»ĞµĞ·Ğ½Ğ¸ Ğ»Ğ¾ÑˆĞ°Ğ´ĞµĞ¹: '+(districtById(illness.districtId)?.name||illness.districtId));
-  const other=h01Preview(state),shift=other?.active&&other.districtId===illness.districtId?23:0;
-  const x=box.x+box.width/2+shift,y=box.y+box.height/2;
-  circle.setAttribute('cx',x);circle.setAttribute('cy',y);circle.setAttribute('r',18);
-  label.setAttribute('x',x);label.setAttribute('y',y+7);label.setAttribute('text-anchor','middle');
-  label.textContent='â™';marker.append(circle,label);placePlaytestEvent(marker,illness.districtId,'h02',x,y,group);
-}
-function renderC02MapMarker(lot){
-  $$('.c02-map-marker').forEach(m=>m.remove());
-  if(!lot?.active)return;
-  const group=$$('[data-district]').find(g=>g.dataset.district===lot.districtId);
-  const path=group?.querySelector('path');
-  if(!path||typeof path.getBBox!=='function')return;
-  const box=path.getBBox(),ns='http://www.w3.org/2000/svg',marker=document.createElementNS(ns,'g');
-  const circle=document.createElementNS(ns,'circle'),label=document.createElementNS(ns,'text');
-  marker.classList.add('c02-map-marker');marker.setAttribute('data-c02-marker','source');
-  marker.setAttribute('role','img');
-  marker.setAttribute('aria-label','ĞŸĞ¾Ñ…Ğ¸Ñ‰ĞµĞ½Ğ½Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ: '+(LOGISTICS_NODES.find(n=>n.id===lot.portId)?.name||lot.portId));
-  const x=box.x+box.width/2+19,y=box.y+box.height/2-17;
-  circle.setAttribute('cx',x);circle.setAttribute('cy',y);circle.setAttribute('r',15);
-  label.setAttribute('x',x);label.setAttribute('y',y+6);label.setAttribute('text-anchor','middle');
-  label.textContent='â–£';marker.append(circle,label);placePlaytestEvent(marker,lot.districtId,'c02',x,y,group);
-}
-function renderE03MapTokens(preview){
-  const tokenLayer=$('#e03TokenLayer');
-  if(!tokenLayer)return;
-  tokenLayer.replaceChildren();
-  if(!preview?.active)return;
-  for(const token of preview.tokens){
-    const group=$$('[data-district]').find(g=>g.dataset.district===token.districtId);
-    const path=group?.querySelector('path');
-    if(!path||typeof path.getBBox!=='function')continue;
-    const box=path.getBBox(),ns='http://www.w3.org/2000/svg';
-    const marker=document.createElementNS(ns,'g'),circle=document.createElementNS(ns,'circle'),label=document.createElementNS(ns,'text');
-    const x=box.x+box.width/2,y=box.y+box.height/2;
-    marker.classList.add('e03-map-token');
-    if(token.claimed)marker.classList.add('claimed');
-    marker.dataset.e03Token=token.districtId;
-    marker.setAttribute('role','img');
-    marker.setAttribute('aria-label','ĞŸĞ¾Ğ¼Ğ¾Ñ‰ÑŒ '+(districtById(token.districtId)?.name||token.districtId)+
-      (token.claimed?' â€” Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ¾':' â€” 2 Ñ€Ğ°Ğ·Ğ½Ñ‹Ñ… ÑÑ‚Ñ€Ğ¾Ğ¹Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ°'));
-    circle.setAttribute('cx',x);circle.setAttribute('cy',y);circle.setAttribute('r',17);
-    label.setAttribute('x',x);label.setAttribute('y',y+6);label.setAttribute('text-anchor','middle');
-    label.textContent=token.claimed?'âœ“':'â–£';
-    marker.append(circle,label);
-    const draftDrop=deliveryDraft?.drops?.find(d=>d.kind==='e03-aid'&&d.id===token.districtId);
-    if(draftDrop){
-      const pending=[...(draftDrop.materials||[]),...(draftDrop.warehouseContributions||[]).map(c=>c.type)];
-      appendPendingExtra(marker,pending,40);
-      if(pending.length)marker.querySelector('.delivery-preview-extra')?.setAttribute('transform','translate('+x+' '+y+')');
-    }
-    marker.addEventListener('click',event=>{
-      if(!token.claimed&&deliveryDraft?.step==='unload'&&deliveryDraft.route?.includes(token.districtId)&&
-         deliveryRouteTargets().some(t=>t.kind==='e03-aid'&&t.id===token.districtId)){
-        event.stopPropagation();
-        deliveryDraft.focusTargetId=token.districtId;render();
-      }
-    });
-    placePlaytestEvent(marker,token.districtId,'e03',x,y,tokenLayer);
-  }
-}
-function renderC01MapMarker(incident){
-  $$('.c01-map-marker').forEach(marker=>marker.remove());
-  if(!incident?.active)return;
-  const group=$$('[data-district]').find(g=>g.dataset.district===incident.districtId);
-  const path=group?.querySelector('path');
-  if(!path||typeof path.getBBox!=='function')return;
-  const box=path.getBBox(),ns='http://www.w3.org/2000/svg';
-  const marker=document.createElementNS(ns,'g');
-  const circle=document.createElementNS(ns,'circle'),label=document.createElementNS(ns,'text');
-  marker.classList.add('c01-map-marker');marker.setAttribute('role','img');
-  marker.setAttribute('data-c01-marker','source');
-  marker.setAttribute('aria-label','Ğ–ĞµÑ‚Ğ¾Ğ½ Ğ³Ñ€Ğ°Ğ±Ğ¸Ñ‚ĞµĞ»ĞµĞ¹: '+(districtById(incident.districtId)?.name||incident.districtId));
-  const x=box.x+box.width/2,y=box.y+box.height/2;
-  circle.setAttribute('cx',x);circle.setAttribute('cy',y);circle.setAttribute('r',18);
-  label.setAttribute('x',x);label.setAttribute('y',y+7);label.setAttribute('text-anchor','middle');
-  label.textContent='âš”';marker.append(circle,label);placePlaytestEvent(marker,incident.districtId,'c01',x,y,group);
-}
-function newsServiceOwnerAward(op){
-  return op?.ownerInfluenceSteps>0?' Â· '+(state.players[op.ownerId]?.name||'Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†')+
-    ': +'+op.ownerInfluenceSteps+' Influence Ğ·Ğ° ÑĞ»ÑƒĞ¶Ğ±Ñƒ':'';
-}
-const newsServiceOwnerRule='Ğ’Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ Ñ‡ÑƒĞ¶Ğ¾Ğ¹ ÑĞ»ÑƒĞ¶Ğ±Ñ‹ +'+SERVICE_OPERATION_OWNER_INFLUENCE+' Influence; Ñ‡ĞµÑ€ĞµĞ· ÑĞ²Ğ¾Ñ â€” Ğ±ĞµĞ· Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾Ğ³Ğ¾ Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ.';
-function renderNewspaper(){
-  const card=activeNewspaper(state),forecast=newsPreview(state);
-  const persistentH01=h01Preview(state),persistentH02=h02Preview(state),persistentC01=c01Preview(state),persistentC02=c02Preview(state);
-  const year=1899+state.round;
-  const latest=state.newsArchive?.[state.newsArchive.length-1];
-  const event=card||((state.finished&&latest)?null:null);
-  const stripLabel=$('#newsStripLabel');
-  stripLabel.textContent=event
-    ?year+' Â· '+event.category.toUpperCase()+' Â· '+event.title+' Â· '+newspaperEffectShort(event)
-    :latest?'1906 Ğ±Ğ»Ğ¸Ğ·ĞºĞ¾ Â· '+latest.year+' Â· Ğ˜Ñ‚Ğ¾Ğ³Ğ¸: '+latest.title:'ĞĞµÑ‚ Ğ²Ñ‹Ğ¿ÑƒÑĞºĞ°';
-  if(persistentH01?.active&&card?.id!=='H01')stripLabel.textContent+=
-    ' Â· â˜£ Ğ­Ğ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ: '+(districtById(persistentH01.districtId)?.name||persistentH01.districtId)+
-    ', Ñ€Ğ°Ğ´Ğ¸ÑƒÑ '+persistentH01.radius;
-  if(persistentH02?.active&&card?.id!=='H02')stripLabel.textContent+=' Â· â™ ĞšĞ¾Ğ½ÑÑˆĞ½Ğ¸: Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° $2/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´';
-  if(card?.id==='H02'&&persistentH02&&!persistentH02.active)stripLabel.textContent+=' Â· ĞšÑ€Ğ¸Ğ·Ğ¸Ñ Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½';
-  if(persistentC01?.active&&card?.id!=='C01')stripLabel.textContent+=' Â· âš” Ğ“Ñ€Ğ°Ğ±Ğ¸Ñ‚ĞµĞ»Ğ¸: '+(districtById(persistentC01.districtId)?.name||persistentC01.districtId);
-  if(card?.id==='C01'&&persistentC01&&!persistentC01.active)stripLabel.textContent+=' Â· Ğ‘Ğ°Ğ½Ğ´Ñ‹ Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ñ‹';
-  if(card?.id==='E04'&&!e04StrikePreview(state).active&&e04StrikePreview(state).settled)stripLabel.textContent+=' Â· Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°';
-  if(card?.id==='C02'&&persistentC02)stripLabel.textContent+=' Â· ĞŸĞ¾Ñ€Ñ‚: '+(LOGISTICS_NODES.find(n=>n.id===persistentC02.portId)?.shortName||persistentC02.portId)+' Â· '+(persistentC02.status==='available'?'Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°':persistentC02.status==='returned'?'Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‰ĞµĞ½Ğ°':persistentC02.status==='kept'?'Ğ¿Ñ€Ğ¸ÑĞ²Ğ¾ĞµĞ½Ğ°':'Ğ½ĞµÑ‚ Ğ´Ğ²ÑƒÑ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ²');
-  $('#newsMapBtn').setAttribute('aria-pressed',newsMapVisible?'true':'false');
-  $('#newsEmergencyCancel').hidden=!newsEmergencyMode;
-  $('#newsEmergencyCancelMobile').hidden=!newsEmergencyMode;
-  if(newsEmergencyMode)$('#newsStripLabel').textContent='Ğ­ĞšĞ¡Ğ¢Ğ Ğ•ĞĞĞ«Ğ• ĞœĞ•Ğ Ğ«: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ Â· $1 + Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ';
-  const board=$('.city-board');
-  board?.classList.toggle('news-map',newsMapVisible);
-  const affected=new Set(forecast.threatened),protectedSet=new Set(forecast.protected);
-  $$('[data-district]').forEach(g=>{
-    const id=g.dataset.district;
-    g.classList.toggle('news-threat',(newsMapVisible||['F02','F03','F04'].includes(card?.id))&&affected.has(id));
-    g.classList.toggle('news-protected',newsMapVisible&&protectedSet.has(id));
-    g.classList.toggle('h01-infected',!!persistentH01?.active&&persistentH01.infectedDistrictIds.includes(id));
-    g.classList.toggle('h01-protected',!!persistentH01?.active&&persistentH01.protectedDistrictIds.includes(id));
-    g.classList.toggle('c01-threat',!!persistentC01?.active&&persistentC01.threatenedDistrictIds.includes(id));
-    g.classList.toggle('c01-protected',!!persistentC01?.active&&persistentC01.protectedDistrictIds.includes(id));
-  });
-  renderF02MapMarkers(card?.id==='F02'?forecast.f02:null);
-  renderH01MapMarker(persistentH01);
-  renderH02MapMarker(persistentH02);
-  renderC01MapMarker(persistentC01);
-  renderC02MapMarker(persistentC02);
-  renderE03MapTokens(card?.id==='E03'?forecast.e03:null);
-  $('#newsSheet').hidden=!newsSheetOpen;
-  $('#newsBackdrop').hidden=!newsSheetOpen;
-  document.body.classList.toggle('news-sheet-open',newsSheetOpen);
-  if(!newsSheetOpen)return;
-  const archive=state.newsArchive||[];
-  const archived=newsArchiveIndex==null
-    ?(!card&&archive.length?archive[archive.length-1]:null)
-    :archive[newsArchiveIndex];
-  const issue=archived?null:card;
-  const displayed=archived||issue;
-  if(!displayed){$('#newsSheetContent').textContent='Ğ’Ñ‹Ğ¿ÑƒÑĞºĞ¾Ğ² Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚';return;}
-  // Old saved F01 archives record the *former* housing fine, not the new
-  // 2026-11-14 levy. Preserve those historical outcomes instead of relabeling.
-  const legacyF01Archive=!!(archived?.cardId==='F01'&&!archived.f01);
-  const legacyF02Archive=!!(archived?.cardId==='F02'&&!archived.f02);
-  const legacyF03Archive=!!(archived?.cardId==='F03'&&!archived.f03);
-  const legacyH01Archive=!!(archived?.cardId==='H01'&&!archived.h01);
-  const legacyC01Archive=!!(archived?.cardId==='C01'&&!archived.c01);
-  const legacyC02Archive=!!(archived?.cardId==='C02'&&!archived.c02);
-  const legacyC03Archive=!!(archived?.cardId==='C03'&&!archived.c03);
-  const legacyH02Archive=!!(archived?.cardId==='H02'&&!archived.h02);
-  const legacyH03Archive=!!(archived?.cardId==='H03'&&!archived.h03);
-  const legacyH04Archive=!!(archived?.cardId==='H04'&&!archived.h04);
-  const legacyF04Archive=!!(archived?.cardId==='F04'&&!archived.f04);
-  const legacyE01Archive=!!(archived?.cardId==='E01'&&!archived.e01);
-  const legacyE02Archive=!!(archived?.cardId==='E02'&&!archived.e02);
-  const legacyE03Archive=!!(archived?.cardId==='E03'&&!archived.e03);
-  const legacyE04Archive=!!(archived?.cardId==='E04'&&!archived.e04);
-  const legacyE05Archive=!!(archived?.cardId==='E05'&&!archived.e05);
-  const legacyE06Archive=!!(archived?.cardId==='E06'&&!archived.e06);
-  const historical=archived&&!legacyE01Archive&&!legacyE02Archive&&!legacyE03Archive&&!legacyE04Archive&&!legacyE05Archive&&!legacyE06Archive&&!legacyF01Archive&&!legacyF02Archive&&!legacyF03Archive&&!legacyH01Archive&&!legacyC01Archive&&!legacyC02Archive&&!legacyC03Archive&&!legacyH02Archive&&!legacyH03Archive&&!legacyH04Archive&&!legacyF04Archive?newsCardByHistory(archived.cardId):null;
-  const record=archived?(historical||archived):displayed;
-  const rentalNewspaper=!legacyE01Archive&&(record.id==='E01'||record.cardId==='E01');
-  const tradeWeekNewspaper=!legacyE02Archive&&(record.id==='E02'||record.cardId==='E02');
-  const westernAidNewspaper=!legacyE03Archive&&(record.id==='E03'||record.cardId==='E03');
-  const waterfrontStrikeNewspaper=!legacyE04Archive&&(record.id==='E04'||record.cardId==='E04');
-  const civicRecognitionNewspaper=!legacyE05Archive&&(record.id==='E05'||record.cardId==='E05');
-  const reliefFundNewspaper=!legacyE06Archive&&(record.id==='E06'||record.cardId==='E06');
-  const policeAudit=record.id==='C04'||record.cardId==='C04';
-  const streetCrimeNewspaper=!legacyC01Archive&&(record.id==='C01'||record.cardId==='C01');
-  const stolenCargoNewspaper=!legacyC02Archive&&(record.id==='C02'||record.cardId==='C02');
-  const corruptPermitsNewspaper=!legacyC03Archive&&(record.id==='C03'||record.cardId==='C03');
-  const fireLevy=!legacyF01Archive&&(record.id==='F01'||record.cardId==='F01');
-  const arson=!legacyF02Archive&&(record.id==='F02'||record.cardId==='F02');
-  const portFire=!legacyF03Archive&&(record.id==='F03'||record.cardId==='F03');
-  const epidemicNewspaper=!legacyH01Archive&&(record.id==='H01'||record.cardId==='H01');
-  const horseIllnessNewspaper=!legacyH02Archive&&(record.id==='H02'||record.cardId==='H02');
-  const seaQuarantine=!legacyH03Archive&&(record.id==='H03'||record.cardId==='H03');
-  const infantCare=!legacyH04Archive&&(record.id==='H04'||record.cardId==='H04');
-  const fireAudit=!legacyF04Archive&&(record.id==='F04'||record.cardId==='F04');
-  const outcomeRows=archived&&!archived.f04&&!archived.h01&&!archived.c01?(archived.entries||[]).map(e=>{
-    const p=state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº';
-    const loc=(e.districtIds||[]).map(id=>districtById(id)?.name||id).join(', ');
-    const delta=archived.changes?.[e.playerId];
-    const status=arson?'Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğµ Ğ¿Ğ¾ÑĞ»ĞµĞ´ÑÑ‚Ğ²Ğ¸Ğµ':fireLevy?'Ğ’Ğ·Ñ‹ÑĞºĞ°Ğ½Ğ¸Ğµ':e.defended?'ĞŸÑ€ĞµĞ´Ğ¾Ñ‚Ğ²Ñ€Ğ°Ñ‰ĞµĞ½Ğ¾':e.actual>0?'ĞŸÑ€Ğ¸Ğ±Ñ‹Ğ»ÑŒ':e.actual<0?'ĞŸĞ¾Ñ‚ĞµÑ€Ğ¸':'Ğ‘ĞµĞ· Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğ¹';
-    return '<li>'+escapeHtml(p)+' Â· '+escapeHtml(loc)+': <b>'+escapeHtml(status)+'</b>'+
-      (e.actual?' ('+(e.actual>0?'+':'')+e.actual+')':'')+'</li>';
-  }).join(''):'';
-  const remaining=archive.map((r,i)=>'<button type="button" class="'+(archived===r?'active':'')+
-    '" data-news-archive="'+i+'">'+r.year+'</button>').join('');
-  const group=archived?null:forecast.summary;
-  const firePreview=issue?.id==='F01'?forecast.f01:null;
-  const fireActions=firePreview&&Number.isInteger(currentDeveloper(state))
-    ?f01NoticeOptions(state,currentDeveloper(state)):null;
-  const fireStatus=firePreview?.filed
-    ?'<li><b>ĞĞºÑ‚ â„–1 Ğ¿Ğ¾Ğ´Ğ°Ğ½.</b> '+escapeHtml(state.players[firePreview.accusedPlayerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')
-      +' Â· '+escapeHtml(districtById(firePreview.districtId)?.name||firePreview.districtId)
-      +' Â· Ğ²ĞºĞ»Ğ°Ğ´ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ² ĞŸ: '+firePreview.personalFire+'. '
-      +(firePreview.active?'ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒĞµÑ‚, ÑˆÑ‚Ñ€Ğ°Ñ„ $6 Ğ¸ âˆ’1 Influence.':'ĞĞ°Ñ€ÑƒÑˆĞµĞ½Ğ¸Ğµ ÑƒÑÑ‚Ñ€Ğ°Ğ½ĞµĞ½Ğ¾: Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ ÑĞ½ÑÑ‚Ğ¾, Ğ²ĞµÑ€Ğ½Ñ‘Ñ‚ÑÑ Ğ¾Ğ±Ñ‰Ğ¸Ğ¹ ÑĞ±Ğ¾Ñ€.')+'</li>'
-    :'<li>ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ½Ğµ Ğ¿Ğ¾Ğ´Ğ°Ğ½Ğ¾. ĞšĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ½Ğ²ĞµÑÑ‚Ğ¾Ñ€ Ğ·Ğ°Ğ¿Ğ»Ğ°Ñ‚Ğ¸Ñ‚ $2 Ğ¸ âˆ’1 Influence Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°.</li>';
-  const fireTargets=issue?.id==='F01'&&!firePreview?.filed
-    ?'<div class="news-f01-actions"><strong>ĞĞºÑ‚ Ğ¾ Ğ½Ğ°Ñ€ÑƒÑˆĞµĞ½Ğ¸Ğ¸ Â· Ğ¾Ğ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ</strong>'+
-      '<small>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ² Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğ¼ Ğ¸Ğ½Ñ‚ĞµÑ€Ñ„ĞµĞ¹ÑĞµ. ĞŸÑ€Ğ¸ĞµĞ·Ğ¶Ğ°Ñ‚ÑŒ Ğº Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ½Ğµ Ğ½ÑƒĞ¶Ğ½Ğ¾. Ğ—Ğ°ÑĞ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ½Ğµ Ğ¿Ğ¾Ğ»Ğ¾Ğ¶ĞµĞ½Ğ°.</small>'+
-      (fireActions?.targets?.length?'<div class="news-f01-targets">'+fireActions.targets.map(t=>{
-        const c=state.constructions.find(c=>c.id===t.constructionId);
-        const label=(districtById(t.districtId)?.name||t.districtId)+' Â· '+
-          (projectById(c?.projectId)?.name||c?.projectId)+' Â· '+(state.players[t.ownerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-          ' Â· Ğ»Ğ¸Ñ‡Ğ½Ñ‹Ğ¹ ĞŸ +'+t.personalFire;
-        return '<button type="button" data-f01-target="'+escapeHtml(String(t.constructionId))+'" '+
-          (fireActions.canFile?'':'disabled')+'>'+escapeHtml(label)+'</button>';
-      }).join('')+'</div>':'<p>Ğ’ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°Ñ… Ñ Ğ¼Ğ°ĞºÑĞ¸Ğ¼Ğ°Ğ»ÑŒĞ½Ñ‹Ğ¼ ĞŸ Ğ½ĞµÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¾Ğ¿Ğ°ÑĞ½Ğ¾Ğ³Ğ¾ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ ÑĞ¾Ğ¿ĞµÑ€Ğ½Ğ¸ĞºĞ°.</p>')+
-      (!fireActions?.canFile&&fireActions?.targets?.length?'<small>ĞŸĞ¾Ğ´Ğ°Ñ‡Ğ° ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ¸ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒĞ¹Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² ÑĞ²Ğ¾Ğ¹ Ñ…Ğ¾Ğ´.</small>':'')+
-      '</div>':'';
-  const f02Incident=issue?.id==='F02'?forecast.f02:null;
-  const f02Operations=issue?.id==='F02'&&f02Incident
-    ?['fire','manhunt'].map(kind=>{
-      const done=kind==='fire'?!f02Incident.firePending:!f02Incident.manhuntPending;
-      const title=kind==='fire'?'ğŸ”¥ ĞŸĞ¾Ñ‚ÑƒÑˆĞ¸Ñ‚ÑŒ Ğ¿Ğ¾Ğ¶Ğ°Ñ€':'ğŸ” ĞŸĞ¾Ğ¹Ğ¼Ğ°Ñ‚ÑŒ Ğ¿Ğ¾Ğ´Ğ¶Ğ¸Ğ³Ğ°Ñ‚ĞµĞ»Ñ';
-      const options=Number.isInteger(currentDeveloper(state))
-        ?f02OperationOptions(state,currentDeveloper(state),kind):null;
-      if(done)return '<section class="news-f02-operation done"><strong>'+title+
-        '</strong><small>ĞĞ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ° â€” Ğ¶ĞµÑ‚Ğ¾Ğ½ ÑĞ½ÑÑ‚. ĞŸĞ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ°Ñ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ½ĞµĞ²Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ°.</small></section>';
-      const services=options?.services||[];
-      const choices=services.length?services.map(service=>{
-        const building=state.constructions.find(c=>c.id===service.constructionId);
-        const name=projectById(building?.projectId)?.name||building?.projectId||'Ğ¡Ğ»ÑƒĞ¶Ğ±Ğ°';
-        const district=districtById(service.districtId)?.name||service.districtId;
-        const owner=state.players[service.ownerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº';
-        const explanation=service.cost===null?'ĞĞµÑ‚ Ğ´Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ğ¾Ğ³Ğ¾ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚Ğ°':
-          'Ğ’Ñ‹ĞµĞ·Ğ´ $'+service.cost+' Â· '+(service.route.length-1)+' Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´Ğ¾Ğ²';
-        const blockReason=!options?.actionAvailable?'ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ':
-          !service.route?'ĞĞµÑ‚ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚Ğ°':
-          !service.reachable?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ğ´Ğ¾ÑÑ‚Ğ¸Ğ³Ğ°ĞµÑ‚ ÑĞ»ÑƒĞ¶Ğ±Ñ‹':
-          !service.affordable?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³':'';
-        return '<button type="button" data-f02-kind="'+kind+'" data-f02-service="'+
-          escapeHtml(String(service.constructionId))+'" '+(service.available?'':'disabled')+
-          '><b>'+escapeHtml(name)+'</b><span>'+escapeHtml(district)+' Â· '+escapeHtml(owner)+
-          '</span><small>'+escapeHtml(explanation)+(blockReason?' Â· '+escapeHtml(blockReason):'')+'</small></button>';
-      }).join(''):'<small>ĞĞµÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ»ÑŒĞ½Ğ¾Ğ³Ğ¾ ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸Ñ. Ğ ĞµĞ·ĞµÑ€Ğ²Ğ½Ñ‹Ñ… Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ñ… ĞºĞ¾Ğ¼Ğ°Ğ½Ğ´ Ğ½ĞµÑ‚.</small>';
-      return '<section class="news-f02-operation"><strong>'+title+'</strong>'+
-        '<small>1 Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ; +2 VP Ğ¸ +1 ÑˆĞ°Ğ³ Influence Ğ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ‚Ğ¾Ñ€Ñƒ. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½ÑƒÑ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½ÑƒÑ Ğ¸Ğ»Ğ¸ Ñ‡ÑƒĞ¶ÑƒÑ ÑĞ»ÑƒĞ¶Ğ±Ñƒ Ğ² Ğ´Ğ¾ÑÑĞ³Ğ°ĞµĞ¼Ğ¾ÑÑ‚Ğ¸ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ. '+newsServiceOwnerRule+'</small>'+
-        '<div class="news-f02-services">'+choices+'</div></section>';
-    }).join(''):'';
-  const f02Panel=issue?.id==='F02'
-    ?'<div class="news-f02-panel"><strong>ĞŸĞ¾Ğ´Ğ¶Ğ¾Ğ³ Â· D6: '+(f02Incident?.roll||'â€”')+
-      ' Â· '+escapeHtml(districtById(f02Incident?.districtId)?.name||'Ğ¼ĞµÑÑ‚Ğ¾ Ğ½Ğµ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»ĞµĞ½Ğ¾')+'</strong>'+
-      '<p>ğŸ”¥ '+(f02Incident?.firePending?'ĞŸĞ¾Ğ¶Ğ°Ñ€ Ğ½Ğµ Ğ¿Ğ¾Ñ‚ÑƒÑˆĞµĞ½':'ĞŸĞ¾Ñ‚ÑƒÑˆĞµĞ½')+
-      ' Â· ğŸ” '+(f02Incident?.manhuntPending?'ĞŸĞ¾Ğ´Ğ¶Ğ¸Ğ³Ğ°Ñ‚ĞµĞ»ÑŒ Ğ² Ñ€Ğ¾Ğ·Ñ‹ÑĞºĞµ':'ĞŸĞ¾Ğ´Ğ¶Ğ¸Ğ³Ğ°Ñ‚ĞµĞ»ÑŒ Ğ¿Ğ¾Ğ¹Ğ¼Ğ°Ğ½')+'</p>'+
-      '<small>Ğ‘ĞµĞ· Ñ‚ÑƒÑˆĞµĞ½Ğ¸Ñ ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ñ‚ĞµÑ€ÑĞµÑ‚ $3; Ğ±ĞµĞ· Ğ¿Ğ¾Ğ¸Ğ¼ĞºĞ¸ ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ñ‚ĞµÑ€ÑĞµÑ‚ 1 ÑˆĞ°Ğ³ Influence. ĞĞ¿ĞµÑ€Ğ°Ñ†Ğ¸Ğ¸ Ğ½ĞµĞ·Ğ°Ğ²Ğ¸ÑĞ¸Ğ¼Ñ‹.</small>'+
-      f02Operations+'</div>':'';
-  const f02Archive=arson&&archived?.f02
-    ?'<li><b>ĞŸĞ¾Ğ´Ğ¶Ğ¾Ğ³: '+escapeHtml(districtById(archived.f02.districtId)?.name||archived.f02.districtId)+
-       ' Â· D6 '+archived.f02.roll+'</b></li>'+
-       '<li>ĞŸĞ¾Ğ¶Ğ°Ñ€: '+(archived.f02.fireUnresolved?'Ğ½Ğµ Ğ¿Ğ¾Ñ‚ÑƒÑˆĞµĞ½ â€” Ğ¿Ğ¾ $3 ÑĞ¾ Ğ²ÑĞµÑ…':'Ğ¿Ğ¾Ñ‚ÑƒÑˆĞµĞ½ â€” ÑˆÑ‚Ñ€Ğ°Ñ„Ğ° Ğ½ĞµÑ‚')+
-       '; Ñ€Ğ¾Ğ·Ñ‹ÑĞº: '+(archived.f02.manhuntUnresolved?'Ğ¿Ğ¾Ğ´Ğ¶Ğ¸Ğ³Ğ°Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ğ¿Ğ¾Ğ¹Ğ¼Ğ°Ğ½ â€” âˆ’1 Influence Ğ²ÑĞµĞ¼':'Ğ¿Ğ¾Ğ¸Ğ¼ĞºĞ° ÑĞ¾ÑÑ‚Ğ¾ÑĞ»Ğ°ÑÑŒ â€” ÑˆÑ‚Ñ€Ğ°Ñ„Ğ° Ğ½ĞµÑ‚')+'</li>'+
-       (archived.f02.actions||[]).map(a=>'<li>'+escapeHtml(state.players[a.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-         ' Â· '+(a.operation==='fire'?'Ñ‚ÑƒÑˆĞµĞ½Ğ¸Ğµ':'Ğ¿Ğ¾Ğ¸Ğ¼ĞºĞ°')+
-         ' Â· Ğ²Ñ‹ĞµĞ·Ğ´ $'+a.cost+' Â· +2 VP, +'+a.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(a))+'</li>').join('')
-    :'';
-  const f03Incident=issue?.id==='F03'?forecast.f03:null;
-  const f03PortName=LOGISTICS_NODES.find(n=>n.id===f03Incident?.portId)?.name||'Ğ½Ğµ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»Ñ‘Ğ½';
-  const f03RecipientRows=f03Incident
-    ?['pacificmail','chinabasin','broadway','unioniron'].filter(id=>id!==f03Incident.portId).map(id=>{
-      const node=LOGISTICS_NODES.find(n=>n.id===id);
-      const transferred=f03Incident.allocations.filter(a=>a.toPortId===id);
-      const current=state.logisticsSupply?.[id]||[];
-      return '<li>'+escapeHtml(node?.name||id)+' Â· Ğ¿ĞµÑ€ĞµĞ½Ğ°Ğ¿Ñ€Ğ°Ğ²Ğ»ĞµĞ½Ğ¾ +'+transferred.length+
-        ' Â· Ğ¾ÑÑ‚Ğ°Ğ»Ğ¾ÑÑŒ '+current.length+' ĞºÑƒĞ±.</li>';
-    }).join('')
-    :'';
-  const f03Panel=issue?.id==='F03'
-    ?'<div class="news-f03-panel"><strong>ğŸ”¥ Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ Ğ¿Ğ¾Ñ€Ñ‚: '+escapeHtml(f03PortName)+
-      ' Â· D6: '+(f03Incident?.roll||'â€”')+'</strong>'+
-      '<p>Ğ•Ğ³Ğ¾ Ğ·Ğ°Ğ¿Ğ°Ñ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ° Ğ¿ĞµÑ€ĞµĞ½Ğ°Ğ¿Ñ€Ğ°Ğ²Ğ»ĞµĞ½ Ğ² Ñ‚Ñ€Ğ¸ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ°ÑÑ‰Ğ¸Ñ… Ğ¿Ğ¾Ñ€Ñ‚Ğ°; Ğ½Ğ¸ĞºĞ°ĞºĞ¾Ğ³Ğ¾ ÑˆÑ‚Ñ€Ğ°Ñ„Ğ° Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ.</p>'+
-      '<p>ĞŸĞµÑ€ĞµĞ½Ğ°Ğ¿Ñ€Ğ°Ğ²Ğ»ĞµĞ½Ğ¾ '+(f03Incident?.redistributed??0)+' ĞºÑƒĞ±. Â· Ğ®Ğ¶Ğ½Ğ°Ñ Ğ¶ĞµĞ»ĞµĞ·Ğ½Ğ°Ñ Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° Ğ½Ğµ Ğ·Ğ°Ñ‚Ñ€Ğ¾Ğ½ÑƒÑ‚Ğ°.</p>'+
-      '<ul>'+f03RecipientRows+'</ul>'+
-      '<small>Ğ¦Ğ¸Ñ„Ñ€Ñ‹ Â«Ğ¾ÑÑ‚Ğ°Ğ»Ğ¾ÑÑŒÂ» ÑƒÑ‡Ğ¸Ñ‚Ñ‹Ğ²Ğ°ÑÑ‚ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ½Ñ‹Ğµ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸.</small></div>':'';
-  const f03Archive=portFire&&archived?.f03
-    ?'<li><b>ĞŸĞ¾ÑÑ‚Ñ€Ğ°Ğ´Ğ°Ğ» '+escapeHtml(LOGISTICS_NODES.find(n=>n.id===archived.f03.portId)?.name||archived.f03.portId)+
-      ' Â· D6 '+archived.f03.roll+'</b></li>'+
-      '<li>ĞŸĞµÑ€ĞµĞ½Ğ°Ğ¿Ñ€Ğ°Ğ²Ğ»ĞµĞ½Ğ¾ '+archived.f03.redistributed+
-      ' ĞºÑƒĞ±. Ğ±ĞµĞ· Ğ¿Ğ¾Ñ‚ĞµÑ€ÑŒ Ğ¸ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ².</li>'+
-      ['pacificmail','chinabasin','broadway','unioniron'].filter(id=>id!==archived.f03.portId).map(id=>
-        '<li>'+escapeHtml(LOGISTICS_NODES.find(n=>n.id===id)?.name||id)+': +'+
-        (archived.f03.allocations||[]).filter(a=>a.toPortId===id).length+' ĞºÑƒĞ±.</li>').join('')
-    :'';
-  const h03Active=issue?.id==='H03'?forecast.h03:null;
-  const h03Panel=issue?.id==='H03'
-    ?'<div class="news-f03-panel news-h03-panel"><strong>âš•ï¸ ĞšĞ°Ñ€Ğ°Ğ½Ñ‚Ğ¸Ğ½ Ğ¿Ğ¾Ñ€Ñ‚Ğ¾Ğ² Â· '+
-      (h03Active?.applied?'ĞŸĞ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ ÑĞ¾ĞºÑ€Ğ°Ñ‰ĞµĞ½Ñ‹':'Ğ¡Ñ‚Ğ°Ñ€Ğ¾Ğµ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ: Ğ·Ğ°Ğ¿Ğ°ÑÑ‹ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ñ‹')+'</strong>'+
-      '<p>Broadway 2/3 Â· Pacific Mail 3/4 Â· China Basin 3/4 Â· Potrero Point 1/2. Southern Pacific 4/4.</p>'+
-      '<p>'+(h03Active?.applied?'Ğ¡Ğ³ĞµĞ½ĞµÑ€Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾ 13 Ğ²Ğ¼ĞµÑÑ‚Ğ¾ 17 ĞºÑƒĞ±Ğ¸ĞºĞ¾Ğ². ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ½Ğµ Ğ¸Ğ·Ñ‹Ğ¼Ğ°Ğ»Ğ¸ÑÑŒ Ğ¸Ğ· Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰Ğ¸Ñ… Ğ·Ğ°Ğ¿Ğ°ÑĞ¾Ğ².':
-        'Ğ¡Ğ¾Ğ±Ñ‹Ñ‚Ğ¸Ğµ Ğ±Ñ‹Ğ»Ğ¾ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ¾ Ğ´Ğ¾ Ğ¾Ğ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ñ Ğ¿Ñ€Ğ¾Ñ‚Ğ¾Ñ‚Ğ¸Ğ¿Ğ°: ÑÑƒÑ‰ĞµÑÑ‚Ğ²ÑƒÑÑ‰Ğ¸Ğµ Ğ·Ğ°Ğ¿Ğ°ÑÑ‹ Ğ¸ Ğ¿Ğ¾ĞºÑƒĞ¿ĞºĞ¸ Ğ½Ğµ Ğ¿ĞµÑ€ĞµÑÑ‡Ğ¸Ñ‚Ñ‹Ğ²Ğ°ÑÑ‚ÑÑ.')+'</p>'+
-      '<small>Ğ˜Ğ·Ğ¼ĞµĞ½ÑÑÑ‚ÑÑ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ½Ğ¾Ğ²Ñ‹Ğµ Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°. ĞĞ¸ĞºĞ°ĞºĞ¸Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ¸ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğ¹.</small></div>':'';
-  const h03Archive=seaQuarantine&&archived?.h03
-    ?'<li>'+(archived.h03.applied?'Ğ¡Ğ½Ğ°Ğ±Ğ¶ĞµĞ½Ğ¸Ğµ Ğ¿Ğ¾Ñ€Ñ‚Ğ¾Ğ²: âˆ’4 ĞºÑƒĞ±Ğ¸ĞºĞ° Ğ¿Ñ€Ğ¸ Ğ³ĞµĞ½ĞµÑ€Ğ°Ñ†Ğ¸Ğ¸ (13 Ğ²Ğ¼ĞµÑÑ‚Ğ¾ 17).':
-      'Ğ¡ÑƒÑ‰ĞµÑÑ‚Ğ²Ğ¾Ğ²Ğ°Ğ²ÑˆĞ¸Ğµ Ğ´Ğ¾ Ğ¾Ğ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ñ Ğ·Ğ°Ğ¿Ğ°ÑÑ‹ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ñ‹ Ğ±ĞµĞ· Ğ¸Ğ·ÑŠÑÑ‚Ğ¸Ñ.')+'</li>'+
-      '<li>Southern Pacific Ğ±ĞµĞ· Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğ¹. Ğ¨Ñ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ¸ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğ¹ Ğ½ĞµÑ‚.</li>':'';
+Ø\™JOO\[ÙˆØ\™OOIÜİš[™ÉÏŞİZY˜RQËQIÚ_KIØØ\™XY˜Ø\™N˜Ø\™
+NÂšYŠ\\œÙY›X\šÙ]^[™Y›Ü”Ú^YX\œÊ^ÂˆËÈØ]™Y™YK^YX\ˆØ[Y\ÈÜšYÚ[˜[HYÛÈÛÜY\ÈÙˆXXÚ›Ú™Xİ‚ˆËÈYÛ™HÈH]˜Z[X›HXÚÈÛ˜ÙK™]Z[š[™È[XÜ]Z\™Y›Ú™XİË‚ˆ›ÜŠÛÛœİÙˆ“Ò‘PÕË™š[\ŠOˆVÉØœšXÚİÛÜšÜÉË	İÛÛÙÛÜšÜÉË	Ù›İ[™IË	ØØ[›™\IË	ØÛİYÙ\ÉË	ØœšXÚØ\\Y[ÉË	ÜØÚÛÛ	×Kš[˜ÛY\ÊšY
+JJ^Âˆ\œÙY™XÚËœ\Ú
+İZY‰ÕŒ‹IÊÜšYYœšYJNÂˆBˆ\œÙY›X\šÙ]^[™Y›Ü”Ú^YX\œÏ]YNÂŸB‹ËÈYH[™\İšX[^[œÚ[ÛˆÈÛØ]™\È^XİHÛ˜ÙKÚ]İ]Ú[™Ú[™Â‹ËÈ^\İ[™ÈX\šÙ][™ËšYÈÜˆZ[[™ÈİÛ™\œÚ\ˆ\İšX]H™[XZ[š[™Â‹ËÈ›Ú™XİØ\™È›İYÚH[œÙY[ˆXÚÈÛÈ^HØ[ˆ\X\ˆ™Y›Ü™HNLK‚šYŠ\\œÙYš[™\İšX[^[œÚ[Û•ŒJ^ÂˆÛÛœİYÏVÉØœšXÚİÛÜšÜÉË	İÛÛÙÛÜšÜÉË	Ù›İ[™IË	ØØ[›™\I×NÂˆÛÛœİ[VÂˆ‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+BˆNÂˆÛÛœİY][ÛœÏV×NÂˆ›ÜŠÛÛœİYÙˆYÊ^ÂˆÛÛœİ[™XYOZ[™š[\ŠOOOZY
+K›[™İÂˆ›ÜŠ]OX[™XYNÚOÎÚJÊÊXY][ÛœËœ\Ú
+İZY‰ÒS‘UŒKIÊÚY
+ÉËIÊÊJÌJKYJNÂˆBˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİÜXÚ[™ÏSX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆ›ÜŠ]OLÚOY][ÛœË›[™İÚJÊÊYXÚËœÜXÙJX]›Z[Š
+JÌJJœÜXÚ[™ËXÚË›[™İ
+KY][ÛœÖÚWJNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙYš[™\İšX[^[œÚ[Û•ŒO]YNÂŸB‹ËÈH™YH™]È›Ú™XİÈ]\İ[ÛÈ\X\ˆ[ˆ^\İ[™Ë[™XYK\İ\YØ]™\Ë‚‹ËÈY^XİH™YHÛÜY\È\ˆ\HÈH]\™HXÚÈÚ]İ][İš[™Â‹ËÈİ\œ™[X\šÙ]Ø\™Ëİ\\ˆ˜Y^Y\ˆÜ›Û[ÜÈÜˆZ[Ú]\Ë‚šYŠ\\œÙYšİ\Ú[™ÔØÚÛÛ^[œÚ[Û•ŒJ^ÂˆÛÛœİYÏVÉØÛİYÙ\ÉË	ØœšXÚØ\\Y[ÉË	ÜØÚÛÛ	×NÂˆÛÛœİ[VÂˆ‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+BˆNÂˆÛÛœİY][ÛœÏV×NÂˆ›ÜŠÛÛœİYÙˆYÊ^ÂˆÛÛœİ[™XYOZ[™š[\ŠOOOZY
+K›[™İÂˆ›ÜŠ]OX[™XYNÚO“Ò‘PÕĞÓÔQTÎÚJÊÊXY][ÛœËœ\Ú
+İZY‰Ğ•RSUŒ‹IÊÚY
+ÉËIÊÊJÌJKYJNÂˆBˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİÜXÚ[™ÏSX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆ›ÜŠ]OLÚOY][ÛœË›[™İÚJÊÊYXÚËœÜXÙJX]›Z[Š
+JÌJJœÜXÚ[™ËXÚË›[™İ
+KY][ÛœÖÚWJNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙYšİ\Ú[™ÔØÚÛÛ^[œÚ[Û•ŒO]YNÂŸB‚šYŠ\\œÙY›[Û›Õ˜YQ^[œÚ[Û•ŒJ^ÂˆËÈ^\İ[™ÈØ]™\ÈX^H]™H™YHÛÜY\ËˆÙY\]™\H^\İ[™ÈX\šÙ][ˆËÈ˜YYÛÛœİXİYÜˆ\ØØ\™YØ\™[Xİ]š[HÓ“HH]\™BˆËÈXÚÈÈ][ÜİÛÈİ[\ˆ\KˆYÛÈÙˆXXÚ™]ÈÚ[™ÛK]\HØ\™‚ˆÛÛœİY][ÛœÒYÏVÉİÚÛ\Ø[WÛX\šÙ]	Ë	ØÛÛ[Z\ÜÚ[Û—Úİ\ÙIË	ÜX‰Ë	ÜÚŞ\ØÜ˜\\‰×NÂˆÛÛœİØÚÙYYÏVÂˆ‹‹Š\œÙY›X\šÙ]×JK›X\
+OËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+OËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+OËšY
+Kˆ‹‹Š\œÙY™^\™Y×JK›X\
+OËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+Oœ›Ú™XİY
+BˆNÂˆÛÛœİÛİ[Ï[™]ÈX\
+
+NÂˆ›ÜŠÛÛœİYÙˆØÚÙYYÊZYŠY
+XÛİ[ËœÙ]
+Y
+Ûİ[Ë™Ù]
+Y
+_
+JÌJNÂˆÛÛœİš[[YYV×NÂˆ›ÜŠÛÛœİØ\™Ùˆ\œÙY™XÚß×J^ÂˆYŠXØ\™\›Ú™XİRY
+Ø\™šY
+JXÛÛ[YNÂˆÛÛœİÛİ[XÛİ[Ë™Ù]
+Ø\™šY
+_ÂˆYŠÛİ[T“Ò‘PÕĞÓÔQTÊXÛÛ[YNÂˆš[[YYœ\Ú
+Ø\™
+NÂˆÛİ[ËœÙ]
+Ø\™šYÛİ[
+ÌJNÂˆBˆÛÛœİY][ÛœÏV×NÂˆ›ÜŠÛÛœİYÙˆY][ÛœÒYÊ^ÂˆÛÛœİ[™XYOXÛİ[Ë™Ù]
+Y
+_Âˆ›ÜŠ]OX[™XYNÚO“Ò‘PÕĞÓÔQTÎÚJÊÊXY][ÛœËœ\Ú
+İZY‰ÓSÓ“ËUŒKIÊÚY
+ÉËIÊÊJÌJKYJNÂˆBˆÛÛœİÜXÚ[™ÏSX]›X^
+KX]™›ÛÜŠ
+š[[YY›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆ›ÜŠ]OLÚOY][ÛœË›[™İÚJÊÊ]š[[YYœÜXÙJX]›Z[Š
+JÌJJœÜXÚ[™Ëš[[YY›[™İ
+KY][ÛœÖÚWJNÂˆ\œÙY™XÚÏ]š[[YYÂˆ\œÙY›[Û›Õ˜YQ^[œÚ[Û•ŒO]YNÂŸB‚šYŠ\\œÙY™š\™TØY™]Q^[œÚ[Û•ŒJ^ÂˆÛÛœİYIÙš\™]ÛÜšÜÚÜ	ÎÂˆÛÛœİ[VÂˆ‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+Kˆ‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+BˆNÂˆÛÛœİ[™XYOZ[™š[\ŠOOOZY
+K›[™İÂˆÛÛœİY][ÛœÏP\œ˜^K™œ›ÛJÛ[™İ“X]›X^
+“Ò‘PÕĞÓÔQTËX[™XYJ_K
+ËJOOŠİZY‰Ñ’T‘KUŒKIÊÊJÌJKYJJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİİ\SX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆY][ÛœË™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœİ\XÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙY™š\™TØY™]Q^[œÚ[Û•ŒO]YNÂŸB‹ËÈŒLˆYÛ›H[œÙY[ˆØ\™ÈÈ^\İ[™ÈØ]™\Ë™]™\ˆ\İ\˜ˆX\šÙ]ÜÜ›Û[Ë‚šYŠ\\œÙY˜›Ø\™[™Ñ^[œÚ[Û•ŒJ^ÂˆÛÛœİØÚÙYVË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+WNÂˆÛÛœİY][ÛœÏV×NÂˆ›ÜŠÛÛœİYÙˆÉİØYÛÛ˜›Ø\™[™ÉË	ÜØZ[Ü›ÙÚ[™É×JY›ÜŠ]O[ØÚÙY™š[\ŠOOOZY
+K›[™İÚO“Ò‘PÕĞÓÔQTÎÚJÊÊXY][ÛœËœ\Ú
+İZY‰Ğ“ĞT‘UŒKIÊÚY
+ÉËIÊÊJÌJKYJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİİ\SX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆY][ÛœË™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœİ\XÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙY˜›Ø\™[™Ñ^[œÚ[Û•ŒO]YNÂŸBšYŠ\\œÙYœ™\ÜĞ[™ÛÜšÙ\œÑ^[œÚ[Û•ŒJ^ÂˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+WNÂˆÛÛœİØ\™ÏV×NÂˆ›ÜŠÛÛœİYÙˆÉÜ™\Ü×İİÙ\‰Ë	İÛÜšÙ\œ×ØÛÛ\^	×JY›ÜŠ]OZ[™š[\ŠOOOZY
+K›[™İÚO“Ò‘PÕĞÓÔQTÎÚJÊÊXØ\™Ëœ\Ú
+İZY‰ÕŒLKIÊÚY
+ÉËIÊÊJÌJKYJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİİ\SX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØØ\™Ë›[™İ
+KÊØ\™Ë›[™İ
+ÌJJJNÂˆØ\™Ë™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœİ\XÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÜ\œÙYœ™\ÜĞ[™ÛÜšÙ\œÑ^[œÚ[Û•ŒO]YNÂŸBšYŠ\\œÙY˜œ™]Ù\U˜YUŒJ^ÂˆÛÛœİYIØœ™]Ù\IÎÂˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİY][ÛœÏP\œ˜^K™œ›ÛJÛ[™İ“X]›X^
+“Ò‘PÕĞÓÔQTËZ[™š[\ŠOOOZY
+K›[™İ
+_K
+ËJOOŠİZY‰Ğ‘QT‹QÓÓÑËIÊÊJÌJKYJJNÂˆ\œÙY™XÚÏ\\œÙY™XÚß×NÂˆÛÛœİÜXÚ[™ÏSX]›X^
+KX]™›ÛÜŠ
+\œÙY™XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆY][ÛœË™›Ü‘XXÚ
+
+Ø\™JOOœ\œÙY™XÚËœÜXÙJX]›Z[Š
+JÌJJœÜXÚ[™Ë\œÙY™XÚË›[™İ
+KØ\™
+JNÂˆ\œÙY˜œ™]Ù\U˜YUŒO]YNÂŸBšYŠ\\œÙY˜Üš[Z[˜[˜YUŒJ^ÂˆÛÛœİYÏVÉØİ\İÛ\×İØ\™Zİ\ÙIË	Ü˜\™WÙÛÛÙ×ÜÚÜ	×NÂˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİY][ÛœÏV×NÂˆ›ÜŠÛÛœİYÙˆYÊY›ÜŠ]OZ[™š[\ŠOOOZY
+K›[™İÚO“Ò‘PÕĞÓÔQTÎÚJÊÊXY][ÛœËœ\Ú
+İZY‰ĞÔ’SQKQÓÓÑËIÊÚY
+ÉËIÊÊJÌJKYJNÂˆ\œÙY™XÚÏ\\œÙY™XÚß×NÂˆ\œÙY™XÚË[œÚY
+‹‹˜Y][ÛœÊNÂˆ\œÙY˜Üš[Z[˜[˜YUŒO]YNÂŸB‹ËÈÛ™K][YH[œÙ\[ÛˆÙˆH™]È[™\İšX[œ™XY˜XİÜH[ÈÛ\ˆØ]™YXÚÜË‚šYŠ\\œÙYœİX[P˜ZÙ\Q^[œÚ[Û•ŒJ^ÂˆÛÛœİYP”‘PQÑPÕÔ–WÒQÂˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİY][ÛœÏP\œ˜^K™œ›ÛJÛ[™İ“X]›X^
+“Ò‘PÕĞÓÔQTËZ[™š[\ŠOOOZY
+K›[™İ
+_Kˆ
+ËJOOŠİZY‰ÔÕPSKPRÑT–KIÊÊJÌJKYJJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİİ\SX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆY][ÛœË™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœİ\XÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙYœİX[P˜ZÙ\Q^[œÚ[Û•ŒO]YNÂŸBœ\œÙY˜œ™XYÜÚ[YÙTÙ]Y›İ[™S[X™\‹š\Ò[YÙ\Š\œÙY˜œ™XYÜÚ[YÙTÙ]Y›İ[™
+OÜ\œÙY˜œ™XYÜÚ[YÙTÙ]Y›İ[™ŒÂœ\œÙYœ[™[™Ğœ™XY›ÙXİ[ÛP\œ˜^Kš\Ğ\œ˜^J\œÙYœ[™[™Ğœ™XY›ÙXİ[ÛŠBˆÜ\œÙYœ[™[™Ğœ™XY›ÙXİ[Û‹™š[\ŠYOœ\œÙY˜ÛÛœİXİ[ÛœËœÛÛYJÏO˜ËšYOOZY	‰˜Ëœ›Ú™XİYOOP”‘PQÑPÕÔ–WÒQ	‰˜Ëœİ]\ÏOOIØÛÛ\]IÉ‰˜Ë˜œ™XY›ÙXİ[Û”›İ[™OOJ\œÙY™š[˜[›ÙXİ[Û”™\\™YÓPVÔ“ÕS‘ÊÌNœ\œÙYœ›İ[™
+JJBˆ–×NÂšYŠ\œÙYœ\ÙOOOIØœ™XY\›ÙXİ[Û‰É‰ˆ\\œÙYœ[™[™Ğœ™XY›ÙXİ[Û‹›[™İ
+^ÚYŠ\œÙY™š[˜[›ÙXİ[Û”™\\™Y
+^Ü\œÙYœ\ÙOIÙš[š\ÚY	ÎÜ\œÙY™š[š\ÚY]YNÜ\œÙYšY]ÏIØÚ]IÎßY[ÙH\œÙYœ\ÙOIÙXÛ\™IÎßBšYŠ\\œÙYœ™\ÚY[X[]X\\‘^[œÚ[Û•ŒJ^ÂˆÛÛœİYIÜ™\ÚY[X[Ü]X\\‰ÎÂˆËÈÛ\ˆØ[Y\È™]Z[ˆZ\ˆX\šÙ]ËØ\™Ë›Ú™XİËØ\][[™ÛÛœİXİ[Ûˆİ]K‚ˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİY][ÛœÏP\œ˜^K™œ›ÛJÛ[™İ“X]›X^
+“Ò‘PÕĞÓÔQTËZ[™š[\ŠOOOZY
+K›[™İ
+_Kˆ
+ËJOOŠİZY‰Ô‘TÒQS•PSTUPT•T‹IÊÊJÌJKYJJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİİ\SX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆY][ÛœË™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœİ\XÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙYœ™\ÚY[X[]X\\‘^[œÚ[Û•ŒO]YNÂŸBšYŠ\\œÙY™Ü˜[™Ú]TÜ]X\™Q^[œÚ[Û•ŒJ^ÂˆÛÛœİYIÙÜ˜[™ØÚ]WÜÜ]X\™IÎÂˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİÛÜY\ÏP\œ˜^K™œ›ÛJÛ[™İ“X]›X^
+“Ò‘PÕĞÓÔQTËZ[™š[\ŠOOOZY
+K›[™İ
+_Kˆ
+ËJOOŠİZY‰ÑÔS‘TÔUPT‘KIÊÊJÌJKYJJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİİ\SX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØÛÜY\Ë›[™İ
+KÊÛÜY\Ë›[™İ
+ÌJJJNÂˆÛÜY\Ë™›Ü‘XXÚ
+
+ËJOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœİ\XÚË›[™İ
+KÊJNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙY™Ü˜[™Ú]TÜ]X\™Q^[œÚ[Û•ŒO]YNÂŸBšYŠ\\œÙYš[Ù’\İXÙQ^[œÚ[Û•ŒJ^ÂˆÛÛœİYIÚ[ÛÙ—Ú\İXÙIÎÂˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİY][ÛœÏP\œ˜^K™œ›ÛJÛ[™İ“X]›X^
+“Ò‘PÕĞÓÔQTËZ[™š[\ŠOOOZY
+K›[™İ
+_Kˆ
+ËJOOŠİZY‰ÒSR•TÕPÑKIÊÊJÌJKYJJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİİ\SX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆY][ÛœË™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœİ\XÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙYš[Ù’\İXÙQ^[œÚ[Û•ŒO]YNÂŸB‹ËÈ[œÙ\YÙ[˜ŞHØ\™È[È^\İ[™ÈØ]™\ÈÚ]İ]\İ\˜š[™ÈİÛ™Y›Ú™XİË‚šYŠ\\œÙY˜Y™\\Ú[™ĞYÙ[˜ŞQ^[œÚ[Û•ŒJ^ÂˆÛÛœİYIØYØYÙ[˜ŞIÎÂˆÛÛœİ[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİY][ÛœÏP\œ˜^K™œ›ÛJÛ[™İ“X]›X^
+“Ò‘PÕĞÓÔQTËZ[™š[\ŠOOOZY
+K›[™İ
+_Kˆ
+ËJOOŠİZY‰ĞQPQÑSÖKIÊÊJÌJKYJJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİÜXÚ[™ÏSX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØY][ÛœË›[™İ
+KÊY][ÛœË›[™İ
+ÌJJJNÂˆY][ÛœË™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœÜXÚ[™ËXÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÂˆ\œÙY˜Y™\\Ú[™ĞYÙ[˜ŞQ^[œÚ[Û•ŒO]YNÂŸBšYŠ\\œÙYœ™\ÚY[X[Z^YŒJ^ÂˆÛÛœİYÏVÉØ˜ZÙ\IË	ÛÜœ[˜YÙI×NÂˆÛÛœİØÚÙYVË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+K‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİØ\™ÏV×NÂˆ›ÜŠÛÛœİYÙˆYÊY›ÜŠ]O[ØÚÙY™š[\ŠOOOZY
+K›[™İÚO“Ò‘PÕĞÓÔQTÎÚJÊÊXØ\™Ëœ\Ú
+İZY‰ÓRVQLŒ‹IÊÚY
+ÉËIÊÊJÌJKYJNÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆÛÛœİÜXÚ[™ÏSX]›X^
+KX]™›ÛÜŠ
+XÚË›[™İ
+ØØ\™Ë›[™İ
+KÊØ\™Ë›[™İ
+ÌJJJNÂˆØ\™Ë™›Ü‘XXÚ
+
+Ø\™JOO™XÚËœÜXÙJX]›Z[Š
+JÌJJœÜXÚ[™ËXÚË›[™İ
+KØ\™
+JNÂˆ\œÙY™XÚÏYXÚÎÜ\œÙYœ™\ÚY[X[Z^YŒO]YNÂŸB‹ËÈ\ÜİYHÌŒÎˆ[›ÙXÙHZ\ÜÚ[™ÈØ[\\ÈÛÜY\ÈÛ˜ÙH[ÈHY[ˆXÚÂ‹ËÈÙˆ^\İ[™ÈØ[Y\ÈÚ]İ]İXÚ[™ÈH]™HX\šÙ]˜YÈÜˆ^\İ[™ÈØ\™Ë‚šYŠ\\œÙYœÛ]XÚšXĞØ[\\Ñ^[œÚ[Û•ŒJ^ÂˆÛÛœİYIÜÛ]XÚšX×ØØ[\\ÉÎÂˆÛÛœİÙY[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİZ\ÜÚ[™ÏSX]›X^
+“Ò‘PÕĞÓÔQTË\ÙY[‹™š[\ŠOOOZY
+K›[™İ
+NÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆ›ÜŠ]OLÚOZ\ÜÚ[™ÎÚJÊÊ^ÂˆÛÛœİÜÏSX]›Z[ŠXÚË›[™İX]™›ÛÜŠ
+XÚË›[™İ
+ÌJJŠJÌJKÊZ\ÜÚ[™ÊÌJJJNÂˆXÚËœÜXÙJÜËİZY‰ĞĞSTTËUŒKIÊÊJÌJKYJNÂˆBˆ\œÙY™XÚÏYXÚÎÂˆ\œÙYœÛ]XÚšXĞØ[\\Ñ^[œÚ[Û•ŒO]YNÂŸB‹ËÈYØXŞHØ]™\ÈØZ[ˆÛ›HHZ\ÜÚ[™È\˜˜[\›XXŞHÛÜY\ËÚ]İ]™]Üš][™Â‹ËÈX\šÙ]Ë[™Ë^\İ[™ÈÛÛœİXİ[ÛœÈÜˆYÚ][X][H^]\İY™]ÈXÚÜË‚šYŠ\\œÙY˜Ú[™\ÙR\˜˜[\›XXŞQ^[œÚ[Û•ŒJ^ÂˆÛÛœİYIØÚ[™\ÙWÚ\˜˜[Ü\›XXŞIÎÂˆÛÛœİÙY[VË‹‹Š\œÙY›X\šÙ]×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY™XÚß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙYœ^Y\œß×JK™›]X\
+OœœÜ›Û[ß×JKˆ‹‹Š\œÙYœİ\\‘˜Y[™ß×JK™›]X\
+OŠ×JK›X\
+ÏO˜ÏËšY
+JKˆ‹‹Š\œÙYœİ\\‘\ØØ\™ß×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY™^\™Y×JK›X\
+ÏO˜ÏËšY
+Kˆ‹‹Š\œÙY˜ÛÛœİXİ[Ûœß×JK›X\
+ÏO˜Ëœ›Ú™XİY
+WNÂˆÛÛœİZ\ÜÚ[™ÏSX]›X^
+“Ò‘PÕĞÓÔQTË\ÙY[‹™š[\ŠOOOZY
+K›[™İ
+NÂˆÛÛœİXÚÏ\\œÙY™XÚß×NÂˆ›ÜŠ]OLÚOZ\ÜÚ[™ÎÚJÊÊ^ÂˆÛÛœİÜÏSX]›Z[ŠXÚË›[™İX]™›ÛÜŠ
+XÚË›[™İ
+ÌJJŠJÌJKÊZ\ÜÚ[™ÊÌJJJNÂˆXÚËœÜXÙJÜËİZY‰ÒTSUŒKIÊÊJÌJKYJNÂˆBˆ\œÙY™XÚÏYXÚÎÂˆ\œÙY˜Ú[™\ÙR\˜˜[\›XXŞQ^[œÚ[Û•ŒO]YNÂŸB‹ËÈœ™Y^™H[˜ÛÛYHÙˆ[™XYKYš[š\ÚYÛ]™\œÚ[Ûˆ\›XXÚY\È^XİHÛ˜ÙK‚›ZYÜ˜]R\˜˜[š]˜]T˜XİXÙTÛ˜\Úİ
+\œÙY
+NÂœ\œÙYœ[™[™ÕÛÜšÙ›Ü˜ÙS[šÜÏP\œ˜^Kš\Ğ\œ˜^J\œÙYœ[™[™ÕÛÜšÙ›Ü˜ÙS[šÜÊOÜ\œÙYœ[™[™ÕÛÜšÙ›Ü˜ÙS[šÜË™š[\ŠYOœ\œÙY˜ÛÛœİXİ[ÛœËœÛÛYJÏO˜ËšYOOZY	‰˜Ëœ›Ú™XİYOOIİÛÜšÙ\œ×ØÛÛ\^	É‰˜Ëœİ]\ÏOOIØÛÛ\]IÉ‰ˆXË›[šÙY[™\İRY
+JN–×NÂœ\œÙYœ[™[™Ô™\ÜĞØ[\ZYÛœÏP\œ˜^Kš\Ğ\œ˜^J\œÙYœ[™[™Ô™\ÜĞØ[\ZYÛœÊOÜ\œÙYœ[™[™Ô™\ÜĞØ[\ZYÛœË™š[\ŠYOœ\œÙY˜ÛÛœİXİ[ÛœËœÛÛYJÏO˜ËšYOOZY	‰˜Ëœ›Ú™XİYOOIÜ™\Ü×İİÙ\‰É‰˜Ëœİ]\ÏOOIØÛÛ\]IÉ‰˜Ëœ™\ÜĞØ[\ZYÛ”›İ[™OO\\œÙYœ›İ[™
+JN–×NÂœ\œÙYœ™\ÜĞØ[\ZYÛ”]Y]YY›İ[™S[X™\Š\œÙYœ™\ÜĞØ[\ZYÛ”]Y]YY›İ[™
+_Âœ\œÙYœ[™[™Ğ˜ZÙ\T™]Ø\™ÏVË‹‹›™]ÈÙ]
+
+\œ˜^Kš\Ğ\œ˜^J\œÙYœ[™[™Ğ˜ZÙ\T™]Ø\™ÊOÜ\œÙYœ[™[™Ğ˜ZÙ\T™]Ø\™Î–×JK™š[\ŠYOœ\œÙY˜ÛÛœİXİ[ÛœËœÛÛYJÏO˜ËšYOOZY	‰˜Ëœ›Ú™XİYOOIØ˜ZÙ\IÉ‰˜Ëœİ]\ÏOOIØÛÛ\]IÉ‰˜Ë˜˜ZÙ\U\ÙY›İ[™OO\\œÙYœ›İ[™	‰˜Ë˜˜ZÙ\R[™[ÜKš[˜ÛY\Ê	Ó[X™\‰ÊJJJWNÂœ\œÙYœ[™[™ÔØZ[Ü”™XÜZ]Y[ÏP\œ˜^Kš\Ğ\œ˜^J\œÙYœ[™[™ÔØZ[Ü”™XÜZ]Y[ÊOÜ\œÙYœ[™[™ÔØZ[Ü”™XÜZ]Y[Ë™š[\ŠYOœ\œÙY˜ÛÛœİXİ[ÛœËœÛÛYJÏO˜ËšYOOZY	‰˜Ëœ›Ú™XİYOOIÜØZ[Ü›ÙÚ[™ÉÉ‰˜Ëœİ]\ÏOOIØÛÛ\]IÊJN–×NÂ‹ËÈ[™[™ÈŒˆÚÚXÙ\È\™H\ÙˆH™X[Ø[YHİ]K›İH˜[œÚY[[Ù[‚œ\œÙYœ[™[™Ô™Z[™›Ü˜Ù[Y[ÏP\œ˜^Kš\Ğ\œ˜^J\œÙYœ[™[™Ô™Z[™›Ü˜Ù[Y[ÊBˆÖË‹‹›™]ÈÙ]
+\œÙYœ[™[™Ô™Z[™›Ü˜Ù[Y[Ë™š[\ŠYOœ\œÙY˜ÛÛœİXİ[ÛœËœÛÛYJÏO‚ˆËšYOOZY	‰˜Ëœİ]\ÏOOIİ[™\‹XÛÛœİXİ[Û‰É‰˜ÛÛœİXİ[Û”™Z[™›Ü˜Ù[Y[Ü[ÛŠ\œÙYY
+K›ÚÊJJWBˆ–×NÂœ\œÙY™^\™Y\\œÙY™^\™Y×NÂœ\œÙY›™^ÛÛœİXİ[Û’Y\\œÙY›™^ÛÛœİXİ[Û’Y
+\œÙY˜ÛÛœİXİ[ÛœËœ™YXÙJ
+K
+OO“X]›X^
+K[X™\Šİš[™ÊšY	ÉÊKœ™\XÙJ×ÙË	ÉÊJ_
+K
+JÌJNÂœ\œÙY›™^Ø[’Y\\œÙY›™^Ø[’Y
+\œÙYœ^Y\œË™›]X\
+Oœ›Ø[œß×JKœ™YXÙJ
+K
+OO“X]›X^
+K[X™\Šİš[™ÊšY	ÉÊKœ™\XÙJ×ÙË	ÉÊJ_
+K
+JÌJNÂœ\œÙY™\İšXİÏ\\œÙY™\İšXİßØš™Xİ™œ›ÛQ[šY\ÊTÕ’PÕË›X\
+O–ÙšYÛ[™˜[YN™›[™˜[YKÚ]\Î™œÚ]\Ë›ØYXØÙ\ÜÎ™˜Z[X›HOOY˜[Ù_WJJNÂ‘TÕ’PÕË™›Ü‘XXÚ
+OÂœ\œÙY™\İšXİÖÙšYO\\œÙY™\İšXİÖÙšY_Û[™˜[YN™›[™˜[YKÚ]\Î™œÚ]\Ë›ØYXØÙ\ÜÎ™˜Z[X›HOOY˜[Ù_NÂšYŠ\œÙY™\İšXİÖÙšYK›[™˜[YOO[[
+\\œÙY™\İšXİÖÙšYK›[™˜[YOY›[™˜[YNÂœ\œÙY™\İšXİÖÙšYKœÚ]\ÏQMŒMÓSÑOÑMŒMÓÔ‘SSÖÙšYK›[™İ™œÚ]\ÎÂ‹ËÈŒĞNˆÜ™[˜\Hİ™Y]È\™H˜XÚÙÜ›İ[™Ú]H[™œ˜\İXİ\™K›İHØ[Y\^HØ]K‚œ\œÙY™\İšXİÖÙšYKœ›ØYXØÙ\ÜÏY˜Z[X›HOOY˜[ÙNÂŸJNÂœ\œÙY›ÙÚ\İXÜÔİ\O\\œÙY›ÙÚ\İXÜÔİ\_Ù[™\˜]SÙÚ\İXÜÔİ\J
+NÂ›ZYÜ˜]T™]\™Yœ™ZYÚX\™
+\œÙY
+NÂœ\œÙYš][\œÕ\ÙYP\œ˜^Kš\Ğ\œ˜^J\œÙYš][\œÕ\ÙY
+OÜ\œÙYš][\œÕ\ÙY–×NÂœ\œÙY˜\™X]SİÛ™\”™]Ø\™Y\\œÙY˜\™X]SİÛ™\”™]Ø\™YßNÂœ\œÙY˜Xİ[Û”ÜXÙSØØİ\[˜ŞO\\œÙY˜Xİ[Û”ÜXÙSØØİ\[˜Ş_ßNÂœ\œÙY˜Xİ]˜][Û“XZ[Xİ[Û•\ÙY\\œÙY˜Xİ]˜][Û“XZ[Xİ[Û•\ÙY˜[ÙNÂœ\œÙY˜Xİ]™UÛÜšÙ\’Y\\œÙY˜Xİ]™UÛÜšÙ\’Y[Âœ\œÙYœ[™[™ÕÛÜšÙ\Xİ[Û\\œÙYœ[™[™ÕÛÜšÙ\Xİ[ÛŸ[Âœ\œÙYœ›Øİ\™[Y[™[XZ[š[™Ï\\œÙYœ›Øİ\™[Y[™[XZ[š[™ßÂœ\œÙYœ›Øİ\™[Y[Ûİ\˜ÙO\\œÙYœ›Øİ\™[Y[Ûİ\˜Ù_[Âœ\œÙYœİ\\‘˜Y[™Ï\\œÙYœİ\\‘˜Y[™ßÖ×K×K×WNÂœ\œÙYœİ\\‘\ØØ\™Ï\\œÙYœİ\\‘\ØØ\™ß×NÂœ\œÙYœİ\\‘˜Y^Y\\\œÙYœ\ÙOOOIÙ˜Y	ÏÊ\œÙYœİ\\‘˜Y^Y\ÏÌ
+N›[Âœ\œÙY™˜YÙ[Xİ[Û\\œÙY™˜YÙ[Xİ[ÛŸ×NÂœ\œÙY™˜Y™]™X[Y\\œÙYœ\ÙOOOIÙ˜Y	ÏÈH\\œÙY™˜Y™]™X[Y™˜[ÙNÂœ™]\™Tİ™Y]Ø\Ø\™Ò[”Ø]™J\œÙY
+NÂœ\œÙYœÙ[XİYX\šÙ]ZY\\œÙYœÙ[XİYX\šÙ]ZY\œÙY›X\šÙ]™š[™
+OO›I‰›KšYOO\\œÙYœÙ[XİY›Ú™XİY
+OËZY\œÙY›X\šÙ]™š[™
+›ÛÛX[ŠOËZY[Âœ\œÙYœ[™[™ĞÛÛœİXİ[Û[[Âœ\œÙYYX\•˜[œÚ][Û\\œÙYYX\•˜[œÚ][ÛŸ[ÂšYŠP\œ˜^Kš\Ğ\œ˜^J\œÙY™ÛØ[X\šÙ]
+_P\œ˜^Kš\Ğ\œ˜^J\œÙY™ÛØ[XÚÊJ^Â˜ÛÛœİÛØ[Ù]\XÜ™X]PÚ]QÛØ[ÛÛ
+
+NÂœ\œÙY™ÛØ[X\šÙ]YÛØ[Ù]\›X\šÙ]Ü\œÙY™ÛØ[XÚÏYÛØ[Ù]\™XÚÎÜ\œÙY™ÛØ[\ØØ\™YÛØ[Ù]\™\ØØ\™ÂŸBœ\œÙY™ÛØ[X\šÙ]P\œ˜^K™œ›ÛJÛ[™İ_K
+ËJOOœ\œÙY™ÛØ[X\šÙ]Ë–ÚW_[
+NÂœ\œÙY™ÛØ[\ØØ\™P\œ˜^Kš\Ğ\œ˜^J\œÙY™ÛØ[\ØØ\™
+OÜ\œÙY™ÛØ[\ØØ\™–×NÂœ\œÙY™ÛØ[Ù\ÜÚ[ÛÛZ[\ÏP\œ˜^Kš\Ğ\œ˜^J\œÙY™ÛØ[Ù\ÜÚ[ÛÛZ[\ÊOÜ\œÙY™ÛØ[Ù\ÜÚ[ÛÛZ[\Î–×NÂœ\œÙY›\İÛØ[™\ÜÏP\œ˜^Kš\Ğ\œ˜^J\œÙY›\İÛØ[™\ÜÊOÜ\œÙY›\İÛØ[™\ÜÎ–×NÂ‚šYŠVÉÌØ‰Ë	Ì	×Kš[˜ÛY\ÊÜšYÚ[˜[™\œÚ[ÛŠ_P\œ˜^Kš\Ğ\œ˜^J\œÙYYX\•\›“Ü™\Š_\œÙYYX\•\›“Ü™\‹›[™İOO\\œÙYœ^Y\œË›[™İ
+^Â››Ü›X[^™R[™›Y[˜ÙU˜XÚÊ\œÙY
+NÂŸBšYŠ\œÙYœ\ÙOOOIÙ]™[ÜY[	Ê^Â‹ËÈÛ\ˆØ]™\È[™›Øİ\ÙYL‘Hš^\™\ÈY›İ]™H[™\[™[Xİ]˜][ÛˆÛİË‚šYŠ\œÙY™]™[ÜY[ÛÛ\]J^Âˆ\œÙY™]™[ÜY[ÛİÕ\ÙY\\œÙYœ^Y\œË›X\
 
 
+OO•ÓÔ’ÑT”×ÔT—ÔVQTŠNÂŸY[ÙHYŠP\œ˜^Kš\Ğ\œ˜^J\œÙY™]™[ÜY[ÛİÕ\ÙY
+_\œÙY™]™[ÜY[ÛİÕ\ÙY›[™İOO\\œÙYœ^Y\œË›[™İ\œÙY™]™[ÜY[ÛİÕ\ÙY™]™\JOOOL
+J^Âˆ\œÙY™]™[ÜY[ÛİÕ\ÙY\\œÙYœ^Y\œË›X\
+O“X]›X^
+
+ÛÜšÙ\œß×JK™š[\ŠÏOË\ÙY
+K›[™İJ\œÙY™]™[ÜY[^Y\OO\šY	‰œ\œÙY˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYÌNŒ
+JJNÂŸB™[œİ\™Q]™[ÜY[ÛİÊ\œÙY
+NÂ˜ÛÛœİÜ™\]\›“Ü™\Š\œÙY
+NÂ˜ÛÛœİØ[™Y]O[Ü™\‹™š[™
+YO™]™[ÜY[ÛİÔ™[XZ[š[™Ê\œÙYY
+OŒ
+NÂœ\œÙY™]™[ÜY[ÛÛ\]OXØ[™Y]OO[[Âœ\œÙY™]™[ÜY[^Y\\\œÙY™]™[ÜY[ÛÛ\]OÛ[Š\œÙY™]™[ÜY[^Y\ˆO[[	‰™]™[ÜY[ÛİÔ™[XZ[š[™Ê\œÙY\œÙY™]™[ÜY[^Y\ŠOŒÜ\œÙY™]™[ÜY[^Y\˜Ø[™Y]JNÂŸY[ÙHYŠ\œÙYœ\ÙOOOIØÜš[YKX\ÜÙ\ÜÛY[	Ê^ÂˆËÈ[™XYHÛÛ\]Y]™[ÜY[ˆ™\Ù\™H]Ú[H]ØZ][™ÈHX[™]ÜH[›X[š[™K‚ˆ\œÙY™]™[ÜY[^Y\[[Âˆ\œÙY™]™[ÜY[ÛÛ\]O]YNÂˆ\œÙY™]™[ÜY[ÛİÕ\ÙY\\œÙYœ^Y\œË›X\
 
 
+OO•ÓÔ’ÑT”×ÔT—ÔVQTŠNÂŸY[Ù^Âœ\œÙY™]™[ÜY[^Y\[[Âœ\œÙY™]™[ÜY[ÛÛ\]OY˜[ÙNÂœ\œÙY™]™[ÜY[ÛİÕ\ÙY\\œÙYœ^Y\œË›X\
 
-  const e06Preview=issue?.id==='E06'?forecast.e06:null;
-  const e06Dev=currentDeveloper(state);
-  const e06Options=issue?.id==='E06'&&Number.isInteger(e06Dev)
-    ?e06ReliefOptions(state,e06Dev):null;
-  const e06Panel=issue?.id==='E06'
-    ?'<section class="news-e06-panel"><strong>Ğ¤Ğ¾Ğ½Ğ´ Ğ¾Ğ±Ñ‰ĞµÑÑ‚Ğ²ĞµĞ½Ğ½Ñ‹Ñ… Ñ€Ğ°Ğ±Ğ¾Ñ‚ Â· Ğ´Ğ¾Ğ±Ñ€Ğ¾Ğ²Ğ¾Ğ»ÑŒĞ½Ñ‹Ğ¹ Ğ²Ñ‹Ğ±Ğ¾Ñ€</strong>'+
-      '<p>ĞšĞ°Ğ¶Ğ´Ğ¾Ğ¼Ñƒ Ğ¿Ğ¾Ğ´Ñ€ÑĞ´Ñ‡Ğ¸ĞºÑƒ Ğ¼Ğ¾Ğ³ÑƒÑ‚ Ğ´Ğ¾Ğ²ĞµÑ€Ğ¸Ñ‚ÑŒ <b>$8 Ñ„Ğ¾Ğ½Ğ´Ğ°</b>. ĞĞ´Ğ¸Ğ½ Ñ€Ğ°Ğ· Ğ·Ğ° Ğ³Ğ¾Ğ´ ÑĞ¾Ğ±Ñ‹Ñ‚Ğ¸Ñ ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ¿Ğ¾Ñ‚Ñ€Ğ°Ñ‚Ğ¸Ñ‚ÑŒ <b>Ğ¾Ğ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ</b>, Ğ½Ğµ Ğ¿ĞµÑ€ĞµĞ¼ĞµÑ‰Ğ°ÑÑÑŒ Ğ² Ğ¾ÑĞ¾Ğ±Ñ‹Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ¸ Ğ½Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒÑ Ñ‡ÑƒĞ¶Ğ¸Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ.</p>'+
-      '<div class="news-e06-options">'+
-        '<button type="button" data-e06-choice="honest" '+(e06Options?.honest?'':'disabled')+'><b>Ğ§ĞµÑÑ‚Ğ½Ğ¾ Ğ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ñ‹</b><span>âˆ’$6 ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ñ‹Ñ… Â· +3 VP Â· +2 Influence</span></button>'+
-        (e06Options?.arrestRequired
-          ?e06Options.arrestWorkerIds.map(workerId=>{
-            const w=playerWorkers(state,e06Dev).find(w=>w.id===workerId);
-            return '<button type="button" data-e06-choice="misappropriate" data-e06-arrest="'+escapeHtml(workerId)+'" '+
-              (e06Options?.misappropriate?'':'disabled')+'><b>ĞŸÑ€Ğ¸ÑĞ²Ğ¾Ğ¸Ñ‚ÑŒ $8 Â· Ğ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ #'+w.number+'</b><span>âˆ’1 Influence Â· â˜…â˜…â˜… â†’ Ğ°Ñ€ĞµÑÑ‚ Ğ¸ ÑĞ°Ğ½ĞºÑ†Ğ¸Ğ¸</span></button>';
-          }).join('')
-          :'<button type="button" data-e06-choice="misappropriate" '+(e06Options?.misappropriate?'':'disabled')+'><b>ĞŸÑ€Ğ¸ÑĞ²Ğ¾Ğ¸Ñ‚ÑŒ Ğ´ĞµĞ½ÑŒĞ³Ğ¸ Ñ„Ğ¾Ğ½Ğ´Ğ°</b><span>+$8 Â· âˆ’1 Influence Â· +1 â˜…</span></button>')+
-      '</div>'+
-      (e06Options?.arrestRequired&&e06Options?.actionAvailable
-        ?'<small class="news-e06-warning">ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ ÑƒĞ¶Ğµ â˜…â˜…â˜…: Ğ½ĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ²Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚ Ğ²Ñ‹Ğ·Ğ¾Ğ²ĞµÑ‚ Ğ°Ñ€ĞµÑÑ‚ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ½ĞµĞ·Ğ°ĞºĞ»ÑÑ‡Ñ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ, ÑĞ±Ñ€Ğ¾Ñ Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ñ Ğ¸ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ ÑˆÑ‚Ñ€Ğ°Ñ„Ñ‹ C1.2.</small>':'')+
-      (e06Options&&!e06Options.actionAvailable
-        ?'<small>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ² ÑĞ²Ğ¾Ğ¹ Ñ…Ğ¾Ğ´ Ğ¸ Ğ¾ÑÑ‚Ğ°Ğ²ÑŒÑ‚Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ½ĞµĞ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğ¼. ĞŸĞ¾ÑĞ»Ğµ ÑƒÑ‡Ğ°ÑÑ‚Ğ¸Ñ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ÑÑ‚ÑŒ Ğ½ĞµĞ»ÑŒĞ·Ñ.</small>':
-        e06Options&&!e06Options.honest?'<small>Ğ”Ğ»Ñ Ñ‡ĞµÑÑ‚Ğ½Ğ¾Ğ³Ğ¾ Ğ²Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚Ğ° Ğ½ĞµĞ¾Ğ±Ñ…Ğ¾Ğ´Ğ¸Ğ¼Ğ¾ $6 ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ñ‹Ñ… ÑÑ€ĞµĞ´ÑÑ‚Ğ².</small>':'')+
-      '<div class="news-e06-ledger"><strong>Ğ£Ñ‡Ğ°ÑÑ‚Ğ¸Ğµ Ğ¸Ğ½Ğ²ĞµÑÑ‚Ğ¾Ñ€Ğ¾Ğ²</strong>'+
-      (state.players||[]).map(p=>{
-        const entry=e06Preview?.choices.find(x=>x.playerId===p.id);
-        return '<div class="news-e06-player"><b>'+escapeHtml(p.name)+'</b><span>'+
-          (entry?(entry.choice==='honest'?'ĞĞ±Ñ‰ĞµÑÑ‚Ğ²ĞµĞ½Ğ½Ñ‹Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ñ‹: âˆ’$6, +3 VP, +'+entry.influenceSteps+' Influence':
-            'ĞŸÑ€Ğ¸ÑĞ²Ğ¾ĞµĞ½Ğ¾ $8: '+entry.influenceSteps+' Influence, '+(entry.arrestedWorkerId?'Ğ°Ñ€ĞµÑÑ‚ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':'Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ +1 â˜…')):
-            'Ğ•Ñ‰Ñ‘ Ğ½Ğµ ÑƒÑ‡Ğ°ÑÑ‚Ğ²Ğ¾Ğ²Ğ°Ğ»')+'</span></div>';
-      }).join('')+'</div>'+
-      '<small>ĞĞ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ñ Ğ½ĞµĞ¼ĞµĞ´Ğ»ĞµĞ½Ğ½Ñ‹Ğµ. Ğ’ ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° Ğ½Ğ¾Ğ²Ñ‹Ñ… Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´ Ğ¸Ğ»Ğ¸ ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ¾Ñ‚ E06 Ğ½ĞµÑ‚; Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ° Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ñ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ÑĞµÑ‚ÑÑ.</small>'+
-      '</section>':'';
-  const e06Archive=reliefFundNewspaper&&archived?.e06
-    ?(archived.e06.choices||[]).map(entry=>
-      '<li>'+escapeHtml(state.players[entry.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+': '+
-      (entry.choice==='honest'
-        ?'Ñ‡ĞµÑÑ‚Ğ½Ñ‹Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ñ‹ âˆ’$6, +3 VP, +'+entry.influenceSteps+' Influence'
-        :'Ğ¿Ñ€Ğ¸ÑĞ²Ğ¾ĞµĞ½Ğ¸Ğµ +$8, '+entry.influenceSteps+' Influence, '+(entry.arrestedWorkerId?'Ğ°Ñ€ĞµÑÑ‚ Ğ¸ ÑĞ°Ğ½ĞºÑ†Ğ¸Ğ¸':'Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ +1 â˜…'))+
-      '</li>').join('')+
-      '<li>Ğ£Ñ‡Ğ°ÑÑ‚Ğ½Ğ¸ĞºĞ¾Ğ²: '+archived.e06.choices.length+
-      '; Ğ½Ğµ ÑƒÑ‡Ğ°ÑÑ‚Ğ²Ğ¾Ğ²Ğ°Ğ»Ğ¸: '+archived.e06.unused+'. Ğ”Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ³Ğ¾Ğ´Ğ¾Ğ²Ñ‹Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚ Ğ½ĞµÑ‚.</li>'
-    :'';
-  const e05Preview=issue?.id==='E05'?forecast.e05:null;
-  const e05Panel=issue?.id==='E05'
-    ?'<section class="news-e05-panel"><strong>Ğ“Ğ¾Ñ€Ğ¾Ğ´ Ğ±Ğ»Ğ°Ğ³Ğ¾Ğ´Ğ°Ñ€Ğ¸Ñ‚ ÑĞ²Ğ¾Ğ¸Ñ… Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ğ½Ğ¸ĞºĞ¾Ğ² Â· Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰ÑŒ Ğ¸ Ğ¿Ñ€Ğ¸Ğ·Ğ½Ğ°Ğ½Ğ¸Ğµ</strong>'+
-      '<p>Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ ÑÑ‚Ğ°Ñ€Ñ‚ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ° <b>ÑÑ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ğ¾Ğ¹ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºĞ¸, Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½Ğ¾Ğ³Ğ¾ Ğ¸ Ğ¿Ğ¾Ğ»Ğ¸Ñ†ĞµĞ¹ÑĞºĞ¾Ğ³Ğ¾ Ğ¿Ğ¾ÑÑ‚Ğ°</b> â€” <b>Ğ·ĞµĞ¼Ğ»Ñ $0 + Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ $0</b>. ĞÑƒĞ¶Ğ½Ñ‹ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ Ñ€ĞµĞ°Ğ»ÑŒĞ½Ñ‹Ğµ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ñ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¾Ğ¹. Ğ¡Ñ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ğ¹ ÑĞºĞ»Ğ°Ğ´ Ğ¸ Ñ€Ñ‹Ğ½Ğ¾Ñ‡Ğ½Ñ‹Ğµ ÑĞ»ÑƒĞ¶Ğ±Ñ‹ Ğ¿Ğ»Ğ°Ñ‚ÑÑ‚ Ğ¿Ğ¾ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğ¼ Ğ¿Ñ€Ğ°Ğ²Ğ¸Ğ»Ğ°Ğ¼.</p>'+
-      '<p><b>Ğ’ ĞºĞ¾Ğ½Ñ†Ğµ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°:</b> +1 ÑˆĞ°Ğ³ Influence <b>Ğ·Ğ° ĞºĞ°Ğ¶Ğ´ÑƒÑ ÑĞ²Ğ¾Ñ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½ÑƒÑ</b> ĞºĞ»Ğ¸Ğ½Ğ¸ĞºÑƒ, Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½ÑƒÑ Ñ‡Ğ°ÑÑ‚ÑŒ Ğ¸Ğ»Ğ¸ Ğ¿Ğ¾Ğ»Ğ¸Ñ†ĞµĞ¹ÑĞºĞ¸Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº (ÑÑ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ğ¹ Ğ¸ Ñ€Ñ‹Ğ½Ğ¾Ñ‡Ğ½Ñ‹Ğ¹), Ğ² Ñ‚Ğ¾Ğ¼ Ñ‡Ğ¸ÑĞ»Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ğµ Ğ² Ğ¿Ñ€Ğ¾ÑˆĞ»Ñ‹Ğµ Ğ³Ğ¾Ğ´Ñ‹. ĞĞµĞ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ¸ ÑĞºĞ»Ğ°Ğ´Ñ‹ Ğ½Ğµ ÑƒÑ‡Ğ¸Ñ‚Ñ‹Ğ²Ğ°ÑÑ‚ÑÑ; VP Ğ¸ Ğ´ĞµĞ½ĞµĞ³ ÑĞ¾Ğ±Ñ‹Ñ‚Ğ¸Ğµ Ğ½Ğµ Ğ´Ğ°Ñ‘Ñ‚.</p>'+
-      '<div class="news-e05-counts"><strong>Ğ¢ĞµĞºÑƒÑ‰Ğ¸Ğ¹ Ğ¿Ñ€Ğ¾Ğ³Ğ½Ğ¾Ğ· Influence</strong>'+
-      (e05Preview?.perPlayer||[]).map(p=>
-        '<div class="news-e05-player"><b>'+escapeHtml(state.players.find(x=>x.id===p.playerId)?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+'</b>'+
-        '<span>'+e05ServiceLabel(p.count)+' â†’ +'+p.count+' Influence Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°</span>'+
-        (p.sites.length?'<small>'+p.sites.map(c=>escapeHtml(projectById(c.projectId)?.name||c.projectId)+
-          ' Â· '+escapeHtml(districtById(c.districtId)?.name||c.districtId)).join('; ')+'</small>':
-          '<small>ĞŸĞ¾ĞºĞ° Ğ½ĞµÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ñ… Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰Ğ¸Ñ… ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸Ğ¹</small>')+
-        '</div>').join('')+'</div>'+
-      '<small>ĞŸÑ€Ğ¾Ğ³Ğ½Ğ¾Ğ· Ğ¾Ğ±Ğ½Ğ¾Ğ²Ğ»ÑĞµÑ‚ÑÑ Ğ¿Ñ€Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğ¸ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğ¹. Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ÑĞµÑ‚ÑÑ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ·, Ğ¿Ñ€Ğ¸ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¸Ğ¸ Ğ³Ğ¾Ğ´Ğ°, Ğ¸ Ğ²Ğ»Ğ¸ÑĞµÑ‚ Ğ½Ğ° Ğ¾Ñ‡ĞµÑ€ĞµĞ´Ğ½Ğ¾ÑÑ‚ÑŒ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°.</small>'+
-      '</section>':'';
-  const e05Archive=civicRecognitionNewspaper&&archived?.e05
-    ?(archived.e05.awards||[]).map(a=>
-      '<li>'+escapeHtml(state.players.find(p=>p.id===a.playerId)?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-      ': '+e05ServiceLabel(a.count)+' â†’ +'+a.influenceSteps+' Influence'+
-      (a.projects?.length?' ('+a.projects.map(id=>escapeHtml(projectById(id)?.name||id)).join(', ')+')':'')+
-      '</li>').join('')+
-      '<li>Ğ’ÑĞµĞ³Ğ¾ Ğ·Ğ°Ñ‡Ñ‚ĞµĞ½Ğ¾ ÑĞ»ÑƒĞ¶Ğ±: '+archived.e05.totalSites+
-      '. Ğ—Ğ° ĞºĞ°Ğ¶Ğ´ÑƒÑ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½ÑƒÑ ÑĞ»ÑƒĞ¶Ğ±Ñƒ Ğ¾Ğ´Ğ¸Ğ½ ÑˆĞ°Ğ³; Ğ² Ğ´Ñ€ÑƒĞ³Ğ¸Ñ… Ğ³Ğ¾Ğ´Ğ°Ñ… E05 Ğ½Ğµ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ÑĞµÑ‚ÑÑ.</li>'
-    :'';
-  const e04Preview=issue?.id==='E04'?forecast.e04:null;
-  const e04Dev=currentDeveloper(state);
-  const e04Options=issue?.id==='E04'&&Number.isInteger(e04Dev)?e04SettlementOptions(state,e04Dev):null;
-  const e04VisiblePorts=e04Options?.districts?.some(d=>d.reachable)
-    ?e04Options.districts.filter(d=>d.reachable):e04Options?.districts||[];
-  const e04Panel=issue?.id==='E04'
-    ?'<section class="news-e04-panel"><strong>Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° Ğ½Ğ° Ğ½Ğ°Ğ±ĞµÑ€ĞµĞ¶Ğ½Ğ¾Ğ¹ Â· Ğ¾Ğ±Ñ‰ĞµĞ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ ÑÑ„Ñ„ĞµĞºÑ‚</strong>'+
-      '<p>ĞŸĞ¾ĞºĞ° ĞºĞ¾Ğ½Ñ„Ğ»Ğ¸ĞºÑ‚ Ğ½Ğµ ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½, <b>ĞºĞ°Ğ¶Ğ´Ğ°Ñ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ñ Ğ¼Ğ¾Ñ€ÑĞºĞ¾Ğ¹ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¾Ğ¹ +$2 Ğ·Ğ° Ğ²ĞµÑÑŒ Ñ€ĞµĞ¹Ñ</b> â€” Ğ½ĞµĞ·Ğ°Ğ²Ğ¸ÑĞ¸Ğ¼Ğ¾ Ğ¾Ñ‚ ĞºĞ¾Ğ»Ğ¸Ñ‡ĞµÑÑ‚Ğ²Ğ° Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ² Ğ¸ Ğ¼Ğ¾Ñ€ÑĞºĞ¸Ñ… Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¾Ğ². Southern Pacific (Ğ¶/Ğ´), ÑĞºĞ»Ğ°Ğ´Ñ‹ Ğ¸ Ñ„Ğ°Ğ±Ñ€Ğ¸ĞºĞ¸ Ğ½Ğµ Ğ¾Ğ±Ğ»Ğ°Ğ³Ğ°ÑÑ‚ÑÑ. Ğ”Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ‹Ğµ Ñ‚Ğ°Ñ€Ğ¸Ñ„Ñ‹ H02 ÑÑ‡Ğ¸Ñ‚Ğ°ÑÑ‚ÑÑ Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ğ¾.</p>'+
-      '<p><b>Ğ£Ñ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ:</b> Ğ¾Ğ´Ğ½Ğ¾ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ² Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ¼ Ğ¿Ğ¾Ñ€Ñ‚Ğ¾Ğ²Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Ğ¸ <b>$5</b>; Ğ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ‚Ğ¾Ñ€Ñƒ ÑÑ€Ğ°Ğ·Ñƒ <b>+3 VP Ğ¸ +1 Influence</b>. ĞŸĞ¾ÑĞ»Ğµ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ½Ğ°Ğ´Ğ±Ğ°Ğ²ĞºĞ° Ğ¸ÑÑ‡ĞµĞ·Ğ°ĞµÑ‚ Ğ´Ğ»Ñ Ğ²ÑĞµÑ… Ğ¸Ğ³Ñ€Ğ¾ĞºĞ¾Ğ².</p>'+
-      '<p class="news-e04-status">'+(e04Preview?.settled
-        ?'Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ° Ğ¸Ğ³Ñ€Ğ¾ĞºĞ¾Ğ¼ '+escapeHtml(state.players[e04Preview.resolution.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-          ' Ğ² '+escapeHtml(districtById(e04Preview.resolution.districtId)?.name||e04Preview.resolution.districtId)+
-          '. ĞĞ°Ğ´Ğ±Ğ°Ğ²ĞºĞ° Ğ¾Ñ‚Ğ¼ĞµĞ½ĞµĞ½Ğ°.'
-        :'Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒĞµÑ‚ Â· Ğ¼Ğ¾Ñ€ÑĞºĞ¸Ñ… Ñ€ĞµĞ¹ÑĞ¾Ğ² Ñ Ğ½Ğ°Ğ´Ğ±Ğ°Ğ²ĞºĞ¾Ğ¹: '+(e04Preview?.marineDeliveries||0)+
-          ' Â· Ğ²ÑĞµĞ³Ğ¾ ÑƒĞ¿Ğ»Ğ°Ñ‡ĞµĞ½Ğ¾ ÑĞ²ĞµÑ€Ñ… Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğ¹ Ñ†ĞµĞ½Ñ‹: $'+(e04Preview?.surchargePaid||0))+'</p>'+
-      (!e04Preview?.settled&&e04Options?
-        '<div class="news-e04-ports"><strong>ĞŸĞ¾Ñ€Ñ‚Ğ¾Ğ²Ñ‹Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ñ‹ Ğ´Ğ»Ñ Ğ¿ĞµÑ€ĞµĞ³Ğ¾Ğ²Ğ¾Ñ€Ğ¾Ğ²</strong>'+
-        e04VisiblePorts.map(p=>'<button type="button" data-e04-port="'+escapeHtml(p.districtId)+'" '+
-          (p.available?'':'disabled')+'>'+escapeHtml(districtById(p.districtId)?.name||p.districtId)+
-          (p.reachable?'':' Â· Ğ²Ğ½Ğµ Ñ€Ğ°Ğ´Ğ¸ÑƒÑĞ°')+'</button>').join('')+
-        (!e04Options.actionAvailable?'<small>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ¸ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ; Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ.</small>':
-          !e04Options.funded?'<small>Ğ”Ğ»Ñ Ğ¿ĞµÑ€ĞµĞ³Ğ¾Ğ²Ğ¾Ñ€Ğ¾Ğ² Ğ½ĞµĞ¾Ğ±Ñ…Ğ¾Ğ´Ğ¸Ğ¼Ğ¾ $5.</small>':'')+'</div>':'')+
-      '<small>Ğ£Ñ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ²Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ· Ğ·Ğ° ÑĞ¾Ğ±Ñ‹Ñ‚Ğ¸Ğµ; ĞµÑĞ»Ğ¸ ĞµĞ³Ğ¾ Ğ½Ğµ Ğ±Ñ‹Ğ»Ğ¾, Ğ·Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° Ğ¾ĞºĞ¾Ğ½Ñ‡Ğ¸Ñ‚ÑÑ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ñ‚ĞµĞºÑƒÑ‰ĞµĞ³Ğ¾ Ğ³Ğ¾Ğ´Ğ° Ğ±ĞµĞ· ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ¸ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´.</small>'+
-      '</section>':'';
-  const e04Archive=waterfrontStrikeNewspaper&&archived?.e04
-    ?'<li>'+(archived.e04.resolution
-      ?escapeHtml(state.players[archived.e04.resolution.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ» Ğ·Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºÑƒ Ğ² '+
-        escapeHtml(districtById(archived.e04.resolution.districtId)?.name||archived.e04.resolution.districtId)+
-        ': âˆ’$5, +3 VP, +'+archived.e04.resolution.influenceSteps+' Influence.'
-      :'Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° Ğ·Ğ°ĞºĞ¾Ğ½Ñ‡Ğ¸Ğ»Ğ°ÑÑŒ Ğ±ĞµĞ· ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ.')+'</li>'+
-      '<li>ĞœĞ¾Ñ€ÑĞºĞ¸Ñ… Ñ€ĞµĞ¹ÑĞ¾Ğ² Ñ Ğ½Ğ°Ğ´Ğ±Ğ°Ğ²ĞºĞ¾Ğ¹: '+archived.e04.marineDeliveries+
-      ', ÑÑƒĞ¼Ğ¼Ğ°Ñ€Ğ½Ğ¾ ÑƒĞ¿Ğ»Ğ°Ñ‡ĞµĞ½Ğ¾ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾: $'+archived.e04.surchargePaid+
-      '. Ğ’ ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° Ğ½Ğ¾Ğ²Ñ‹Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚ Ğ¸ ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ½ĞµÑ‚.</li>'
-    :'';
-  const e03Preview=issue?.id==='E03'?forecast.e03:null;
-  const e03Developer=currentDeveloper(state);
-  const e03Warehouse=issue?.id==='E03'&&Number.isInteger(e03Developer)
-    ?e03WarehouseAidOptions(state,e03Developer):null;
-  const e03Panel=issue?.id==='E03'
-    ?'<section class="news-e03-panel"><strong>ĞŸĞ¾Ğ¼Ğ¾Ñ‰ÑŒ Ğ·Ğ°Ğ¿Ğ°Ğ´Ğ½Ñ‹Ğ¼ ÑĞµĞ¼ÑŒÑĞ¼ Â· 2 Ğ¶ĞµÑ‚Ğ¾Ğ½Ğ°</strong>'+
-      '<p><b>Outer Richmond</b> Ğ¸ <b>Outer Sunset</b> â€” Ğ¿Ğ¾ Ğ¾Ğ´Ğ½Ğ¾Ğ¼Ñƒ Ğ·Ğ°ĞºĞ°Ğ·Ñƒ. Ğ”Ğ²Ğ° Ñ€Ğ°Ğ·Ğ½Ñ‹Ñ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ° Ğ¸Ğ· Ğ” / Ğš / Ğ¡ Ğ·Ğ° <b>+$13, +2 VP Ğ¸ +1 Influence</b> Ğ¾Ğ´Ğ½Ğ¾Ğ²Ñ€ĞµĞ¼ĞµĞ½Ğ½Ğ¾. ĞĞµ Ğ±Ğ¾Ğ»ÑŒÑˆĞµ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¶ĞµÑ‚Ğ¾Ğ½Ğ° Ğ½Ğ° Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°. Ğ¡Ğ´Ğ°Ñ‡Ğ° Ñ‡ĞµÑ€ĞµĞ· Ğ¾Ğ±Ñ‹Ñ‡Ğ½ÑƒÑ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ Ğ¸Ğ»Ğ¸ ÑĞ¾ ÑĞ²Ğ¾ĞµĞ³Ğ¾ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾Ğ³Ğ¾ ÑĞºĞ»Ğ°Ğ´Ğ° Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ, Ğ±ĞµĞ· Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ.</p>'+
-      '<div class="news-e03-tokens">'+e03Preview.tokens.map(token=>{
-        const claimant=e03Preview.claims.find(c=>c.districtId===token.districtId);
-        const opt=e03Warehouse?.tokens.find(t=>t.districtId===token.districtId);
-        return '<section class="news-e03-token '+(token.claimed?'claimed':'')+'" data-e03-token="'+token.districtId+'">'+
-          '<strong>'+escapeHtml(districtById(token.districtId)?.name||token.districtId)+
-          (token.claimed?' Â· Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½':' Â· Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½')+'</strong>'+
-          (claimant?'<small>'+escapeHtml(state.players[claimant.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-            ' Â· '+claimant.materials.map(materialLabel).join(' + ')+
-            ' Â· +$13, +2 VP, +'+claimant.influenceSteps+' Influence</small>':
-            '<small>Ğ¡Ğ´Ğ°Ğ¹Ñ‚Ğµ 2 Ñ€Ğ°Ğ·Ğ½Ñ‹Ñ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ° Ğ¾Ğ´Ğ½Ğ¾Ğ¹ Ğ½Ğ°ÑÑ‚Ğ¾ÑÑ‰ĞµĞ¹ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¾Ğ¹ Ğ»Ğ¸Ğ±Ğ¾ ÑƒĞ¶Ğµ Ğ¸Ğ¼ĞµÑÑ‰Ğ¸ĞµÑÑ Ğ½Ğ° Ğ¼ĞµÑÑ‚Ğ½Ğ¾Ğ¼ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾Ğ¼ ÑĞºĞ»Ğ°Ğ´Ğµ.</small>')+
-          (!claimant&&opt?.pairs?.length
-            ?'<div class="news-e03-store-pairs">'+opt.pairs.map((pair,i)=>
-              '<button type="button" data-e03-store-district="'+token.districtId+'" data-e03-store-pair="'+i+'" '+
-                (opt.available?'':'disabled')+'>'+
-                'Ğ¡Ğ´Ğ°Ñ‚ÑŒ ÑĞ¾ ÑĞºĞ»Ğ°Ğ´Ğ°: '+pair.materials.map(materialLabel).join(' + ')+
-                ' Â· +$13 Ğ¸ +2 VP Ğ¸ +1 Influence</button>').join('')+'</div>':'')+
-          '</section>';
-      }).join('')+'</div>'+
-      '<small>ĞĞµĞ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ Ğ¶ĞµÑ‚Ğ¾Ğ½Ñ‹ Ğ¸ÑÑ‡ĞµĞ·Ğ½ÑƒÑ‚ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°. Ğ¡ĞºĞ»Ğ°Ğ´ÑĞºĞ°Ñ ÑĞ´Ğ°Ñ‡Ğ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² Ñ…Ğ¾Ğ´ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°; Ñ‚Ñ€Ğ°Ğ½ÑĞ¿Ğ¾Ñ€Ñ‚Ğ¸Ñ€Ğ¾Ğ²ĞºĞ° Ñ€Ğ°ÑÑ…Ğ¾Ğ´ÑƒĞµÑ‚ Ğ¾Ğ±Ñ‹Ñ‡Ğ½ÑƒÑ Ğ±Ñ‹ÑÑ‚Ñ€ÑƒÑ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ.</small>'+
-      '</section>':'';
-  const e03Archive=westernAidNewspaper&&archived?.e03
-    ?((archived.e03.claims||[]).length
-      ?archived.e03.claims.map(c=>'<li>'+escapeHtml(state.players[c.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' Â· '+escapeHtml(districtById(c.districtId)?.name||c.districtId)+
-        ' Â· '+c.materials.map(materialLabel).join(' + ')+
-        ' Â· +$13, +2 VP, +'+c.influenceSteps+' Influence</li>').join('')
-      :'<li>ĞĞ¸ Ğ¾Ğ´Ğ¸Ğ½ Ğ·Ğ°ĞºĞ°Ğ· Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰Ğ¸ Ğ½Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½.</li>')+
-      '<li>Ğ¡Ğ½ÑÑ‚Ğ¾ Ğ½ĞµĞ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ñ… Ğ¶ĞµÑ‚Ğ¾Ğ½Ğ¾Ğ²: '+archived.e03.unused+'. Ğ”Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ³Ğ¾Ğ´Ğ¾Ğ²Ñ‹Ñ… Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ğ¹ Ğ½ĞµÑ‚.</li>'
-    :'';
-  const e02Preview=issue?.id==='E02'?forecast.e02:null;
-  const e02Dev=currentDeveloper(state);
-  const e02Options=issue?.id==='E02'&&Number.isInteger(e02Dev)?e02TradeOptions(state,e02Dev):null;
-  const e02Venues=e02Options?.venues||[];
-  const e02VisibleVenues=e02Venues.some(v=>v.reachable)
-    ?e02Venues.filter(v=>v.reachable):e02Venues;
-  const e02Panel=issue?.id==='E02'
-    ?'<div class="news-e02-panel"><strong>Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ°Ñ Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ°Ñ Ğ½ĞµĞ´ĞµĞ»Ñ Â· Ğ¾Ğ´Ğ½Ğ¾ Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ Ğ½Ğ° Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°</strong>'+
-      '<p>ĞÑ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ‚Ğ¾Ñ€ Ñ‚Ñ€Ğ°Ñ‚Ğ¸Ñ‚ <b>Ğ¾Ğ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ</b> Ğ² ÑĞ²Ğ¾Ñ‘Ğ¼ Ğ¸Ğ»Ğ¸ ÑĞ¾ÑĞµĞ´Ğ½ĞµĞ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Ñ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ñ‹Ğ¼ Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ğ¼ Ğ·Ğ´Ğ°Ğ½Ğ¸ĞµĞ¼ (Ğ²ĞºĞ»ÑÑ‡Ğ°Ñ ÑĞ¼ĞµÑˆĞ°Ğ½Ğ½Ğ¾Ğµ). Ğ—Ğ° 1 / 2 / 3+ Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ñ… Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ: <b>+$4 / +$5 / +$6 Ğ¸ +1 VP</b>. Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ† Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ¹ Ğ¿Ğ»Ğ¾Ñ‰Ğ°Ğ´ĞºĞ¸: <b>+1 Influence</b>.</p>'+
-      '<small>Ğ§ÑƒĞ¶Ğ¸Ğµ Ğ¿Ğ»Ğ¾Ñ‰Ğ°Ğ´ĞºĞ¸ Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ñ‹, Ğ¼Ğ¾Ğ³ÑƒÑ‚ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ¾ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ÑŒÑÑ Ğ´Ñ€ÑƒĞ³Ğ¸Ğ¼Ğ¸ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°Ğ¼Ğ¸. ĞĞ°Ğ³Ñ€Ğ°Ğ´Ğ° ÑÑ€Ğ°Ğ·Ñƒ, Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° Ğ½Ğ¾Ğ²Ñ‹Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚ Ğ½ĞµÑ‚.</small>'+
-      ((e02Preview?.events||[]).length
-        ?'<ul class="news-e02-events">'+e02Preview.events.map(e=>'<li>'+
-          escapeHtml(state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' Â· '+
-          escapeHtml(districtById(e.districtId)?.name||e.districtId)+
-          ' Â· +$'+e.cash+', +1 VP; '+escapeHtml(state.players[e.venueOwnerId]?.name||'Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†')+
-          ' +'+e.influenceSteps+' Influence</li>').join('')+'</ul>'
-        :'<small>ĞœĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ñ ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²Ğ¾Ğ´Ğ¸Ğ»Ğ¸ÑÑŒ.</small>')+
-      (e02Options
-        ?'<p><strong>'+escapeHtml(state.players[e02Dev]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-          (e02Options.used?' Â· Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ´ĞµĞ½Ğ¾':
-           !e02Options.actionAvailable?' Â· Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ¸ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ':
-           ' Â· Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ğ»Ğ¾Ñ‰Ğ°Ğ´ĞºÑƒ')+'</strong></p>'+
-         (e02VisibleVenues.length?'<div class="news-e02-venues">'+e02VisibleVenues.map(v=>
-           '<button type="button" data-e02-venue="'+escapeHtml(String(v.constructionId))+'" '+
-             (v.available?'':'disabled')+'><b>'+
-             escapeHtml(projectById(v.projectId)?.name||v.projectId)+'</b>'+
-             '<small>'+escapeHtml(districtById(v.districtId)?.name||v.districtId)+' Â· '+
-             escapeHtml(state.players[v.ownerId]?.name||'Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†')+' Â· '+
-             v.tradeCount+' Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ñ… Â· +$'+v.cash+' Ğ¸ +1 VP Â· Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +1 Influence'+
-             (!v.reachable?' Â· Ğ²Ğ½Ğµ Ñ€Ğ°Ğ´Ğ¸ÑƒÑĞ° Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':'')+'</small></button>').join('')+'</div>'
-          :'<small>ĞŸĞ¾ĞºĞ° Ğ½ĞµÑ‚ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ñ‹Ñ… Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ñ… Ğ·Ğ´Ğ°Ğ½Ğ¸Ğ¹. ĞĞ½Ğ¸ Ğ¼Ğ¾Ğ³ÑƒÑ‚ Ğ¿Ğ¾ÑĞ²Ğ¸Ñ‚ÑŒÑÑ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ¶Ğµ Ğ³Ğ¾Ğ´Ñƒ.</small>')+
-         (e02Venues.length&&!e02Venues.some(v=>v.reachable)
-           ?'<small>ĞĞ¸ Ğ¾Ğ´Ğ½Ğ° Ğ¿Ğ»Ğ¾Ñ‰Ğ°Ğ´ĞºĞ° Ğ¿Ğ¾ĞºĞ° Ğ½Ğµ Ğ½Ğ°Ñ…Ğ¾Ğ´Ğ¸Ñ‚ÑÑ Ğ² Ñ€Ğ°Ğ´Ğ¸ÑƒÑĞµ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´Ñ€ÑƒĞ³Ğ¾Ğ³Ğ¾ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ° Ğ¸Ğ»Ğ¸ Ğ¿ĞµÑ€ĞµĞ¼ĞµÑÑ‚Ğ¸Ñ‚ĞµÑÑŒ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğ¼ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸ĞµĞ¼.</small>':'')
-        :'<p>ĞŸĞ»Ğ¾Ñ‰Ğ°Ğ´ĞºĞ¸ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ğ² Ñ„Ğ°Ğ·Ğµ Ñ€Ğ°Ğ·Ğ²Ğ¸Ñ‚Ğ¸Ñ, ĞºĞ¾Ğ³Ğ´Ğ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ» Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ.</p>')+
-      '</div>':'';
-  const e02Archive=tradeWeekNewspaper&&archived?.e02
-    ?((archived.e02.events||[]).length
-       ?archived.e02.events.map(e=>'<li>'+
-         escapeHtml(state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' Ğ¿Ñ€Ğ¾Ğ²Ñ‘Ğ» Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ¾Ğµ Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ Ğ² '+
-         escapeHtml(districtById(e.districtId)?.name||e.districtId)+' Â· +$'+e.cash+
-         ', +'+e.vp+' VP; '+escapeHtml(state.players[e.venueOwnerId]?.name||'Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†')+
-         ' +'+e.influenceSteps+' Influence</li>').join('')
-       :'<li>ĞœĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ñ Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²Ğ¾Ğ´Ğ¸Ğ»Ğ¸ÑÑŒ.</li>')+
-      '<li>ĞĞµĞ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ Ğ¿Ñ€Ğ°Ğ²Ğ°: '+archived.e02.unused+'. Ğ”Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ³Ğ¾Ğ´Ğ¾Ğ²Ñ‹Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚ Ğ½ĞµÑ‚.</li>'
-    :'';
-  const e01Preview=issue?.id==='E01'?forecast.e01:null;
-  const e01Panel=issue?.id==='E01'
-    ?'<div class="news-e01-panel"><strong>ĞÑ€ĞµĞ½Ğ´Ğ½Ñ‹Ğµ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚Ñ‹ Â· Ğ¾ÑÑ‚Ğ°Ğ»Ğ¾ÑÑŒ '+(e01Preview?.remaining??2)+' Ğ¸Ğ· 2</strong>'+
-      '<p>ĞŸĞµÑ€Ğ²Ñ‹Ğµ Ğ´Ğ²Ğ° Ñ€Ğ°Ğ·Ğ½Ñ‹Ñ… Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°, Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ğ²ÑˆĞ¸Ğµ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾Ğµ Ğ½Ğ¾Ğ²Ğ¾Ğµ Ğ¶Ğ¸Ğ»Ğ¾Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ, Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ°ÑÑ‚ Ğ¿Ğ¾ Ğ¾Ğ´Ğ½Ğ¾Ğ¼Ñƒ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚Ñƒ. Ğ¡Ğ¼ĞµÑˆĞ°Ğ½Ğ½Ğ¾Ğµ Ğ–Ğ¸Ğ»Ğ¾Ğµ Ñ‚Ğ¾Ğ¶Ğµ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´Ğ¸Ñ‚; Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° Ğ¼Ğ¾Ğ³Ğ»Ğ° Ğ½Ğ°Ñ‡Ğ°Ñ‚ÑŒÑÑ Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¼ Ğ³Ğ¾Ğ´Ñƒ.</p>'+
-      '<p><b>Ğ’Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚:</b> +$6 <b>Ğ˜Ğ›Ğ˜</b> +1 VP Ğ¸ +1 Influence Ğ¾Ğ´Ğ½Ğ¾Ğ²Ñ€ĞµĞ¼ĞµĞ½Ğ½Ğ¾. Ğ‘ĞµĞ· Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ°. ĞĞµĞ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚Ñ‹ Ğ¸ÑÑ‡ĞµĞ·Ğ°ÑÑ‚ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°.</p>'+
-      ((e01Preview?.claims||[]).length
-        ?'<ul class="news-e01-contracts">'+e01Preview.claims.map(c=>
-          '<li>'+escapeHtml(state.players[c.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' Â· '+
-          escapeHtml(projectById(c.projectId)?.name||c.projectId)+' Â· '+
-          (c.choice==='cash'?'+$6':c.choice==='civic'?'+1 VP Ğ¸ +'+c.influenceSteps+
-            ' Influence':'Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñ‹ Ğ¾Ğ¶Ğ¸Ğ´Ğ°ĞµÑ‚ÑÑ')+'</li>').join('')+'</ul>'
-        :'<small>Ğ–ĞµÑ‚Ğ¾Ğ½Ñ‹ Ğ¿Ğ¾ĞºĞ° ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹. Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ğ¶Ğ¸Ğ»ÑŒÑ ÑÑ€Ğ°Ğ·Ñƒ Ñ€ĞµĞ·ĞµÑ€Ğ²Ğ¸Ñ€ÑƒĞµÑ‚ Ğ¾Ğ´Ğ¸Ğ½ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚; Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñ‹ Ğ¾Ñ‚ĞºÑ€Ğ¾ĞµÑ‚ÑÑ Ğ°Ğ²Ñ‚Ğ¾Ğ¼Ğ°Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¸.</small>')+
-      '</div>':'';
-  const e01Archive=rentalNewspaper&&archived?.e01
-    ?(archived.e01.claims?.length
-      ?archived.e01.claims.map(c=>'<li>'+escapeHtml(state.players[c.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' Â· '+escapeHtml(projectById(c.projectId)?.name||c.projectId)+' Â· '+
-        (c.choice==='cash'?'+$6 Ğ°Ğ²Ğ°Ğ½ÑĞ°':'+1 VP Ğ¸ +'+c.influenceSteps+' Influence')+'</li>').join('')
-      :'<li>ĞĞ¸ Ğ¾Ğ´Ğ¸Ğ½ Ğ°Ñ€ĞµĞ½Ğ´Ğ½Ñ‹Ğ¹ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ½Ğµ Ğ·Ğ°ĞºĞ»ÑÑ‡Ñ‘Ğ½.</li>')+
-      '<li>ĞĞµĞ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚Ñ‹: '+archived.e01.unused+'. Ğ”Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° Ğ½ĞµÑ‚.</li>'
-    :'';
-  const h04Preview=issue?.id==='H04'?forecast.h04:null;
-  const h04Panel=issue?.id==='H04'
-    ?'<div class="news-h04-panel"><strong>Ğ”ĞµÑ‚ÑĞºĞ¸Ğµ ÑĞ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ñ‹Ğµ Ğ¿ÑƒĞ½ĞºÑ‚Ñ‹ Â· Ğ´Ğ¾Ğ±Ñ€Ğ¾Ğ²Ğ¾Ğ»ÑŒĞ½Ğ°Ñ Ğ¿Ğ¾Ğ¼Ğ¾Ñ‰ÑŒ</strong>'+
-      '<p>ĞšĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ· Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ²Ğ½ĞµÑÑ‚Ğ¸ $10: ÑÑ€Ğ°Ğ·Ñƒ +4 VP Ğ¸ +2 ÑˆĞ°Ğ³Ğ° Influence. ĞĞ¸ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºĞ°, Ğ½Ğ¸ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‡ĞµĞ³Ğ¾ Ğ½Ğµ Ğ½ÑƒĞ¶Ğ½Ñ‹.</p>'+
-      '<div class="news-h04-donors">'+(h04Preview?.options||[]).map(o=>{
-        const player=state.players[o.playerId];
-        const donation=h04Preview.donations.find(d=>d.playerId===o.playerId);
-        const status=o.donated?'ĞŸĞ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ ÑĞ´ĞµĞ»Ğ°Ğ½Ğ¾ Â· +4 VP, +2 ÑˆĞ°Ğ³Ğ° Influence':
-          !o.active?'ĞŸĞµÑ€Ğ¸Ğ¾Ğ´ Ğ¿Ğ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¹ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½':
-          !o.affordable?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³ (Ğ½ÑƒĞ¶Ğ½Ğ¾ $10)':'Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾ Â· ĞºĞ°Ğ¿Ğ¸Ñ‚Ğ°Ğ» $'+player.capital;
-        return '<section class="news-h04-donor '+(o.donated?'done':'')+'" data-h04-owner="'+o.playerId+'">'+
-          '<strong>'+escapeHtml(player.name)+'</strong><small>'+escapeHtml(status)+'</small>'+
-          (o.donated?'<span>ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¾: +4 VP Â· Influence '+donation.influenceFrom+' â†’ '+donation.influenceTo+'</span>':
-            '<button type="button" data-h04-donate="'+o.playerId+'" '+(o.available?'':'disabled')+
-              '>ĞŸĞ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ñ‚ÑŒ $10 Â· +4 VP Â· +2 Influence</button>')+'</section>';
-      }).join('')+'</div></div>':'';
-  const h04Archive=infantCare&&archived?.h04
-    ?((archived.h04.donations||[]).length
-      ?archived.h04.donations.map(d=>'<li>'+escapeHtml(state.players[d.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ': Ğ¿Ğ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ $'+d.cost+' Â· +'+d.vp+' VP Â· +'+d.influenceSteps+
-        ' ÑˆĞ°Ğ³Ğ° Influence ('+d.influenceFrom+' â†’ '+d.influenceTo+')</li>').join('')
-      :'<li>ĞŸĞ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¹ Ğ½Ğµ Ğ±Ñ‹Ğ»Ğ¾. Ğ¨Ñ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ½ĞµÑ‚.</li>')
-    :'';
-  const f04Preview=issue?.id==='F04'?forecast.f04:null;
-  const f04Player=Number.isInteger(currentDeveloper(state))?currentDeveloper(state):null;
-  const f04Panel=issue?.id==='F04'
-    ?'<div class="news-f04-panel"><strong>ĞŸĞ¾Ğ¶Ğ°Ñ€Ğ½Ğ°Ñ Ñ€ĞµĞ²Ğ¸Ğ·Ğ¸Ñ Â· Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ğ°Ğ¼</strong>'+
-      '<small>ĞĞ´Ğ½Ğ¾ Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ½Ğ° Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°. ĞŸÑ€Ğ¸ Ñ€Ğ°Ğ²Ğ½Ğ¾Ğ¼ Ğ¼Ğ°ĞºÑĞ¸Ğ¼Ğ°Ğ»ÑŒĞ½Ğ¾Ğ¼ Ğ»Ğ¸Ñ‡Ğ½Ğ¾Ğ¼ ĞŸ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ† Ğ²Ñ‹Ğ±Ğ¸Ñ€Ğ°ĞµÑ‚ Ñ†ĞµĞ»ÑŒ Ğ´Ğ¾ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ñ… Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğ¹. ĞĞ¾Ğ²Ñ‹Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ÑÑÑ‚ÑÑ.</small>'+
-      (f04Preview?.pendingSelections?'<p class="news-f04-warning">Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ²Ğ¾ Ğ²ÑĞµÑ… ÑĞ¿Ğ¾Ñ€Ğ½Ñ‹Ñ… Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸ÑÑ… â€” Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ²Ñ€ĞµĞ¼ĞµĞ½Ğ½Ğ¾ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹.</p>':'')+
-      ((f04Preview?.notices||[]).length?f04Preview.notices.map(n=>{
-        const owner=state.players[n.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº';
-        const site=state.constructions.find(c=>c.id===n.constructionId);
-        const siteName=site?(projectById(site.projectId)?.name||site.projectId):null;
-        const location=site?(districtById(site.districtId)?.name||site.districtId):'';
-        if(n.status==='choose'){
-          return '<section class="news-f04-item"><strong>'+escapeHtml(owner)+' Â· Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ (Ğ»Ğ¸Ñ‡Ğ½Ñ‹Ğ¹ ĞŸ +'+n.personalFire+')</strong>'+
-            '<small>Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ† Ğ²Ñ‹Ğ±Ğ¸Ñ€Ğ°ĞµÑ‚ Ğ¾Ğ´Ğ½Ğ¾ Ğ¸Ğ· Ğ¾Ğ´Ğ¸Ğ½Ğ°ĞºĞ¾Ğ²Ğ¾ Ğ¾Ğ¿Ğ°ÑĞ½Ñ‹Ñ… Ğ·Ğ´Ğ°Ğ½Ğ¸Ğ¹. Ğ’Ñ‹Ğ±Ğ¾Ñ€ Ğ¾ĞºĞ¾Ğ½Ñ‡Ğ°Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğ¹.</small>'+
-            '<div class="news-f04-choices">'+n.candidateIds.map(id=>{
-              const c=state.constructions.find(x=>x.id===id);
-              return '<button type="button" data-f04-owner="'+n.playerId+'" data-f04-choose="'+escapeHtml(String(id))+'">'+
-                escapeHtml(projectById(c?.projectId)?.name||c?.projectId||id)+' Â· '+
-                escapeHtml(districtById(c?.districtId)?.name||c?.districtId||'â€”')+'</button>';
-            }).join('')+'</div></section>';
-        }
-        if(n.status==='closed'){
-          return '<section class="news-f04-item done"><strong>'+escapeHtml(owner)+' Â· Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾</strong><small>'+
-            escapeHtml(siteName)+' Â· '+escapeHtml(location)+' Â· '+
-            (n.method==='bribe'?'Ğ²Ğ·ÑÑ‚ĞºĞ° $2, Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½Ñ‹Ğ¹ Ñ€Ğ¸ÑĞº Ğ½Ğµ Ğ¸Ğ·Ğ¼ĞµĞ½Ñ‘Ğ½':n.method==='urgent'?'ÑÑ€Ğ¾Ñ‡Ğ½Ñ‹Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ñ‹ $4, Ğ»Ğ¸Ñ‡Ğ½Ñ‹Ğ¹ ĞŸ âˆ’1':'ÑˆÑ‚Ğ°Ñ‚Ğ½Ğ°Ñ Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½Ğ°Ñ Ğ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ, Ğ±ĞµĞ· Ğ´Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ñ‹ Ğ·Ğ° F04')+
-            '</small></section>';
-        }
-        const options=n.playerId===f04Player?f04NoticeOptions(state,n.playerId):null;
-        const urgent='<button type="button" data-f04-urgent="'+n.playerId+'" '+
-          (options?.urgent?'':'disabled')+'>Ğ£ÑÑ‚Ñ€Ğ°Ğ½Ğ¸Ñ‚ÑŒ Ğ½Ğ°Ñ€ÑƒÑˆĞµĞ½Ğ¸Ñ Â· $4 + Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Â· ĞŸ âˆ’1</button>';
-        const bribe=options?.suspicion===3
-          ?'<small>ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ â˜…â˜…â˜…: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ° Ğ¿Ğ¾ÑĞ»Ğµ Ğ½ĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ»Ğ°Ñ‚ĞµĞ¶Ğ°.</small>'+
-            options.arrestWorkerIds.map(id=>{
-              const w=state.players[n.playerId].workers.find(w=>w.id===id);
-              return '<button type="button" data-f04-bribe="'+n.playerId+'" data-f04-arrest="'+escapeHtml(id)+'" '+
-                (options.bribe?'':'disabled')+'>ĞŸĞ¾Ğ´ĞºÑƒĞ¿Ğ¸Ñ‚ÑŒ Â· $2 + Ğ°Ñ€ĞµÑÑ‚ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ #'+(w?.number||'?')+'</button>';
-            }).join('')
-          :'<button type="button" data-f04-bribe="'+n.playerId+'" '+
-            (options?.bribe?'':'disabled')+'>ĞŸĞ¾Ğ´ĞºÑƒĞ¿Ğ¸Ñ‚ÑŒ Ğ¸Ğ½ÑĞ¿ĞµĞºÑ‚Ğ¾Ñ€Ğ° Â· $2 +1 â˜… Â· Ğ±Ñ‹ÑÑ‚Ñ€Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ</button>';
-        return '<section class="news-f04-item"><strong>'+escapeHtml(owner)+' Â· '+escapeHtml(siteName)+
-          ' Â· '+escapeHtml(location)+' Â· ĞŸ +'+n.personalFire+'</strong>'+
-          '<small>ĞĞµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ¾: Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° âˆ’$4 Ğ¸ âˆ’1 Influence. Ğ¨Ñ‚Ğ°Ñ‚Ğ½Ğ°Ñ Ğ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ Ñ‡ĞµÑ€ĞµĞ· Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½ÑƒÑ Ñ‡Ğ°ÑÑ‚ÑŒ Ñ‚Ğ°ĞºĞ¶Ğµ Ğ·Ğ°ĞºÑ€Ñ‹Ğ²Ğ°ĞµÑ‚ Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ.</small>'+
-          (options?'<div class="news-f04-choices">'+urgent+bribe+'</div>':
-            '<small>Ğ’Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚Ñ‹ ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ ÑÑ‚Ğ¾Ğ¼Ñƒ Ğ¸Ğ³Ñ€Ğ¾ĞºÑƒ Ğ² ĞµĞ³Ğ¾ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ Ñ…Ğ¾Ğ´.</small>')+'</section>';
-      }).join(''):'<p>ĞĞ¸ Ñƒ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ° Ğ½ĞµÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ½ĞµĞ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ñ Ğ»Ğ¸Ñ‡Ğ½Ñ‹Ğ¼ ĞŸ Ğ²Ñ‹ÑˆĞµ Ğ½ÑƒĞ»Ñ. ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğµ Ğ²Ñ‹Ğ´Ğ°Ğ½Ñ‹.</p>')+
-      '</div>':'';
-  const f04Archive=fireAudit&&archived?.f04
-    ?((archived.f04.notices||[]).length?archived.f04.notices.map(n=>{
-      const owner=state.players[n.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº';
-      const site=state.constructions.find(c=>c.id===n.constructionId);
-      const name=projectById(site?.projectId)?.name||n.constructionId;
-      const result=n.status==='closed'
-        ?(n.method==='bribe'?'Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾ Ğ²Ğ·ÑÑ‚ĞºĞ¾Ğ¹':n.method==='urgent'?'Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾ ÑÑ€Ğ¾Ñ‡Ğ½Ñ‹Ğ¼Ğ¸ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ°Ğ¼Ğ¸':'Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾ Ğ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸ĞµĞ¹')
-        :'Ğ½Ğµ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾ Â· ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¾ '+String.fromCharCode(36)+n.capitalPaid+', Influence '+n.influenceSteps;
-      return '<li>'+escapeHtml(owner)+' Â· '+escapeHtml(name)+': '+escapeHtml(result)+'</li>';
-    }).join(''):'<li>ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğ¹ Ğ½ĞµÑ‚, ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ½ĞµÑ‚.</li>')
-    :'';
-  const h01Data=!archived?persistentH01:null;
-  const h01Opts=h01Data?.active&&Number.isInteger(currentDeveloper(state))
-    ?h01ExpeditionOptions(state,currentDeveloper(state)):null;
-  const h01Panel=h01Data&&(h01Data.active||issue?.id==='H01')
-    ?'<div class="news-h01-panel"><strong>â˜£ Ğ­Ğ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ Â· D6 '+h01Data.roll+' Â· '+
-      escapeHtml(districtById(h01Data.districtId)?.name||h01Data.districtId)+'</strong>'+
-      (h01Data.active
-        ?'<p>Ğ Ğ°Ğ´Ğ¸ÑƒÑ '+h01Data.radius+' Â· Ğ·Ğ°Ñ€Ğ°Ğ¶Ñ‘Ğ½Ğ½Ñ‹Ñ… Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ¾Ğ² '+h01Data.infectedDistrictIds.length+
-          ' Â· Ğ½ĞµĞ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ñ… '+h01Data.exposedDistrictIds.length+
-          ' Â· Ğ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ñ… '+h01Data.protectedDistrictIds.length+'.</p>'+
-         '<small>ĞšĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ³Ğ¾Ğ´ âˆ’$2 Ğ·Ğ° Ğ·Ğ°Ñ€Ğ°Ğ¶Ñ‘Ğ½Ğ½Ñ‹Ğ¹ Ğ½ĞµĞ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ñ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ñ‹Ğ¼ Ğ½ĞµĞ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ¸Ğ¼ Ğ·Ğ´Ğ°Ğ½Ğ¸ĞµĞ¼. ĞšĞ»Ğ¸Ğ½Ğ¸ĞºĞ° Ğ·Ğ°Ñ‰Ğ¸Ñ‰Ğ°ĞµÑ‚ ÑĞµĞ±Ñ Ğ¸ ÑĞ¾ÑĞµĞ´ĞµĞ¹, ÑÑ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ğ°Ñ Ğ°Ğ¼Ğ±ÑƒĞ»Ğ°Ñ‚Ğ¾Ñ€Ğ¸Ñ â€” Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ ÑĞ²Ğ¾Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½. Ğ—Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾ Ğ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½Ñ‹ +1 Influence ĞµĞ¶ĞµĞ³Ğ¾Ğ´Ğ½Ğ¾.</small>'+
-         '<p>Ğ Ğ°Ğ¹Ğ¾Ğ½Ñ‹: '+h01Data.infectedDistrictIds.map(id=>
-           escapeHtml(districtById(id)?.name||id)).join(', ')+'</p>'+
-         '<strong>Ğ¡Ğ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ°Ñ ÑĞºÑĞ¿ĞµĞ´Ğ¸Ñ†Ğ¸Ñ Â· Ğ³Ğ»Ğ°Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Â· +2 VP Ğ¸ +1 Influence</strong>'+
-         '<small>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½ÑƒÑ Ğ¸Ğ»Ğ¸ Ñ‡ÑƒĞ¶ÑƒÑ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½ÑƒÑ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºÑƒ Ğ² Ğ´Ğ¾ÑÑĞ³Ğ°ĞµĞ¼Ğ¾ÑÑ‚Ğ¸ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ. '+newsServiceOwnerRule+' ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ½Ğ° Ğ¼ĞµÑÑ‚Ğµ; Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ°Ñ Ğ³Ñ€ÑƒĞ¿Ğ¿Ğ° ĞµĞ´ĞµÑ‚ Ğº Ğ¶ĞµÑ‚Ğ¾Ğ½Ñƒ Ğ¿Ğ¾ Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ°Ğ¼ Ğ·Ğ° $'+(h01Opts?.tariff||paidRoadEdgeCost(state))+'/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´.</small>'+
-         (h01Opts?.services?.length
-           ?'<div class="news-h01-services">'+h01Opts.services.map(service=>{
-             const site=state.constructions.find(c=>c.id===service.constructionId);
-             const name=projectById(site?.projectId)?.name||site?.projectId||'ĞœĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ°Ñ ÑĞ»ÑƒĞ¶Ğ±Ğ°';
-             const routeText=service.route?service.route.length-1+' Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´Ğ¾Ğ² Â· $'+service.cost:'Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°';
-             const reason=!h01Opts.actionAvailable?'ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ³Ğ»Ğ°Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ':
-               !service.route?'ĞœĞ°Ñ€ÑˆÑ€ÑƒÑ‚ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚':
-               !service.reachable?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ñ€ÑĞ´Ğ¾Ğ¼ Ñ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºĞ¾Ğ¹':
-               !service.affordable?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³':'';
-             return '<button type="button" data-h01-expedition="'+escapeHtml(String(service.constructionId))+
-               '" '+(service.available?'':'disabled')+'><b>'+escapeHtml(name)+'</b>'+
-               '<span>'+escapeHtml(districtById(service.districtId)?.name||service.districtId)+' Â· '+
-                 escapeHtml(state.players[service.ownerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+'</span>'+
-               '<small>'+escapeHtml(routeText)+(reason?' Â· '+escapeHtml(reason):'')+'</small></button>';
-           }).join('')+'</div>'
-           :'<p>ĞĞµÑ‚ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ³Ğ¾ Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ¾Ğ³Ğ¾ ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸Ñ. ĞŸĞ¾ÑÑ‚Ñ€Ğ¾Ğ¹Ñ‚Ğµ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºÑƒ Ğ¸Ğ»Ğ¸ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒĞ¹Ñ‚Ğµ Ñ‡ÑƒĞ¶ÑƒÑ.</p>')+
-         (!h01Opts?'<small>Ğ­ĞºÑĞ¿ĞµĞ´Ğ¸Ñ†Ğ¸Ñ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ğ² Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ Ñ…Ğ¾Ğ´ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ° Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ° Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ.</small>':'')
-        :'<p>Ğ­Ğ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°. Ğ¨Ñ‚Ñ€Ğ°Ñ„Ñ‹ Ğ¸ Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ¸Ğµ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñ‹ Ğ±Ğ¾Ğ»ÑŒÑˆĞµ Ğ½Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ÑÑÑ‚ÑÑ.</p>'+
-         (h01Data.operation?'<p>Ğ­ĞºÑĞ¿ĞµĞ´Ğ¸Ñ†Ğ¸Ñ: '+escapeHtml(state.players[h01Data.operation.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-           ', Ğ²Ñ‹ĞµĞ·Ğ´ $'+h01Data.operation.cost+', +2 VP Ğ¸ +'+h01Data.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h01Data.operation))+'.</p>':''))+
-      '</div>':'';
-  const h01Past=archived?.h01||archived?.ongoingH01||null;
-  const h01Archive=h01Past
-    ?'<li>Ğ­Ğ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ Â· '+escapeHtml(districtById(h01Past.districtId)?.name||h01Past.districtId)+
-      ' Â· D6 '+h01Past.roll+' Â· Ñ€Ğ°Ğ´Ğ¸ÑƒÑ '+h01Past.radius+
-      ' Â· '+(h01Past.resolved?'Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°':'Ğ¿Ñ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ°ĞµÑ‚ÑÑ')+'</li>'+
-      (h01Past.operation?'<li>Ğ¡Ğ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ°Ñ ÑĞºÑĞ¿ĞµĞ´Ğ¸Ñ†Ğ¸Ñ: '+
-        escapeHtml(state.players[h01Past.operation.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' Â· Ğ²Ñ‹ĞµĞ·Ğ´ $'+h01Past.operation.cost+' Â· +2 VP Ğ¸ +'+h01Past.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h01Past.operation))+'</li>':'')+
-      (h01Past.entries||[]).map(e=>'<li>'+escapeHtml(state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' Â· '+escapeHtml(districtById(e.districtIds[0])?.name||e.districtIds[0])+
-        ': '+(e.defended?'Ğ·Ğ°Ñ‰Ğ¸Ñ‰ĞµĞ½Ğ¾':'ÑƒĞ¿Ğ»Ğ°Ñ‡ĞµĞ½Ğ¾ $'+(-e.actual))+'</li>').join('')+
-      (h01Past.influenceRewards||[]).map(e=>'<li>'+
-        escapeHtml(state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' Â· Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ğ° '+
-        escapeHtml(districtById(e.districtId)?.name||e.districtId)+
-        ' Â· +'+e.steps+' Influence</li>').join(''):'';
-  const h02Data=!archived?persistentH02:null;
-  const h02Opts=h02Data?.active&&Number.isInteger(currentDeveloper(state))
-    ?h02ExpeditionOptions(state,currentDeveloper(state)):null;
-  const h02Panel=h02Data&&(h02Data.active||issue?.id==='H02')
-    ?'<div class="news-h02-panel"><strong>â™ Ğ—Ğ°Ñ€Ğ°Ğ·Ğ° Ğ² ĞºĞ¾Ğ½ÑÑˆĞ½ÑÑ… Â· D6 '+h02Data.roll+' Â· '+
-      escapeHtml(districtById(h02Data.districtId)?.name||h02Data.districtId)+'</strong>'+
-      (h02Data.active
-        ?'<p>ĞŸĞ¾ Ğ²ÑĞµĞ¼Ñƒ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ñƒ: <b>$2 Ğ·Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ Ğ´Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ‹Ğ¹ Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´</b> Ğ² Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°Ñ… Ğ¸ Ğ²Ñ‹ĞµĞ·Ğ´Ğ°Ñ… ÑĞ»ÑƒĞ¶Ğ±. Ğ›Ğ¾ĞºĞ°Ğ»ÑŒĞ½Ğ¾Ğµ Ğ´Ğ²Ğ¸Ğ¶ĞµĞ½Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹ Ğ½Ğµ Ğ´Ğ¾Ñ€Ğ¾Ğ¶Ğ°ĞµÑ‚.</p>'+
-         '<small>ĞšÑ€Ğ¸Ğ·Ğ¸Ñ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ¸ Ğ¿Ñ€Ğ¸ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¼ Ğ²Ñ‹Ğ¿ÑƒÑĞºĞµ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹. ĞšĞ»Ğ¸Ğ½Ğ¸ĞºĞ¸ Ğ½Ğµ ÑƒÑÑ‚Ñ€Ğ°Ğ½ÑÑÑ‚ ĞµĞ³Ğ¾ Ğ°Ğ²Ñ‚Ğ¾Ğ¼Ğ°Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¸. ĞĞ¸ĞºĞ°ĞºĞ¸Ñ… Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ³Ğ¾Ğ´Ğ¾Ğ²Ñ‹Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ².</small>'+
-         '<strong>Ğ¡Ğ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ°Ñ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ Â· 1 Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Â· +3 VP Ğ¸ +1 Influence</strong>'+
-         '<small>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ñ Ğ¸Ğ»Ğ¸ Ñ‡ÑƒĞ¶ÑƒÑ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½ÑƒÑ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºÑƒ Ğ² Ğ´Ğ¾ÑÑĞ³Ğ°ĞµĞ¼Ğ¾ÑÑ‚Ğ¸ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ. '+newsServiceOwnerRule+' ĞœĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ°Ñ Ğ³Ñ€ÑƒĞ¿Ğ¿Ğ° ĞµĞ´ĞµÑ‚ Ğ¿Ğ¾ Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ°Ğ¼ Ğ·Ğ° $2/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´; Ñ€Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğ¹ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ½Ğ° Ğ¼ĞµÑÑ‚Ğµ.</small>'+
-         (h02Opts?.services?.length
-           ?'<div class="news-h02-services">'+h02Opts.services.map(service=>{
-             const site=state.constructions.find(c=>c.id===service.constructionId);
-             const name=projectById(site?.projectId)?.name||site?.projectId||'ĞœĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ°Ñ ÑĞ»ÑƒĞ¶Ğ±Ğ°';
-             const routeText=service.route?service.route.length-1+' Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´Ğ¾Ğ² Â· $'+service.cost:'Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°';
-             const reason=!h02Opts.actionAvailable?'ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ³Ğ»Ğ°Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ':
-               !service.route?'ĞœĞ°Ñ€ÑˆÑ€ÑƒÑ‚ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚':
-               !service.reachable?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ñ€ÑĞ´Ğ¾Ğ¼ Ñ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºĞ¾Ğ¹':
-               !service.affordable?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³':'';
-             return '<button type="button" data-h02-expedition="'+escapeHtml(String(service.constructionId))+
-               '" '+(service.available?'':'disabled')+'><b>'+escapeHtml(name)+'</b>'+
-               '<span>'+escapeHtml(districtById(service.districtId)?.name||service.districtId)+' Â· '+
-                 escapeHtml(state.players[service.ownerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+'</span>'+
-               '<small>'+escapeHtml(routeText)+(reason?' Â· '+escapeHtml(reason):'')+'</small></button>';
-           }).join('')+'</div>'
-           :'<p>ĞĞµÑ‚ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ³Ğ¾ Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ¾Ğ³Ğ¾ ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸Ñ. ĞŸĞ¾ÑÑ‚Ñ€Ğ¾Ğ¹Ñ‚Ğµ ĞºĞ»Ğ¸Ğ½Ğ¸ĞºÑƒ Ğ¸Ğ»Ğ¸ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒĞ¹Ñ‚Ğµ Ñ‡ÑƒĞ¶ÑƒÑ.</p>')+
-         (!h02Opts?'<small>ĞĞ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ğ² Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ Ñ…Ğ¾Ğ´ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ° Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ° Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ.</small>':'')
-        :'<p>Ğ—Ğ°Ñ€Ğ°Ğ·Ğ° Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°. Ğ”Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ñ‹Ğ¹ Ñ‚Ğ°Ñ€Ğ¸Ñ„ Ğ²Ğ½Ğ¾Ğ²ÑŒ $1/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´.</p>'+
-         (h02Data.operation?'<p>ĞĞ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ: '+escapeHtml(state.players[h02Data.operation.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-           ' Â· Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° $'+h02Data.operation.cost+' Â· +3 VP Ğ¸ +'+h02Data.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h02Data.operation))+'.</p>':''))+
-      '</div>':'';
-  const h02Past=archived?.h02||archived?.ongoingH02||null;
-  const h02Archive=h02Past
-    ?'<li>Ğ—Ğ°Ñ€Ğ°Ğ·Ğ° Ğ² ĞºĞ¾Ğ½ÑÑˆĞ½ÑÑ… Â· '+escapeHtml(districtById(h02Past.districtId)?.name||h02Past.districtId)+
-      ' Â· D6 '+h02Past.roll+' Â· '+(h02Past.resolved?'Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°':'Ğ¿Ñ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ°ĞµÑ‚ÑÑ, Ñ‚Ğ°Ñ€Ğ¸Ñ„ $2/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´')+'</li>'+
-      (h02Past.operation?'<li>Ğ¡Ğ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ°Ñ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ: '+
-        escapeHtml(state.players[h02Past.operation.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' Â· Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° $'+h02Past.operation.cost+' Â· +3 VP, +'+h02Past.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(h02Past.operation))+'</li>':'')
-    :'';
-  const c03Offer=issue?.id==='C03'?c03CurrentOffer(state):null;
-  const c03Pending=c03Offer&&!c03Offer.completed;
-  const c03Decisions=c03Offer?.decisions||[];
-  const c03Panel=issue?.id==='C03'
-    ?'<section class="news-c03-panel"><strong>ĞŸĞ•Ğ Ğ•Ğ” CITY HALL Â· Ğ¡Ğ›Ğ£Ğ§ĞĞ™ĞĞ«Ğ™ ĞŸĞ ĞĞ•ĞšĞ¢</strong>'+
-      '<p>ĞšĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ· Ğ²Ğ·ÑÑ‚ÑŒ Ğ²ĞµÑ€Ñ…Ğ½ÑÑ ĞºĞ°Ñ€Ñ‚Ñƒ Ğ¸Ğ· Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğ¹ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾Ğ¹ ĞºĞ¾Ğ»Ğ¾Ğ´Ñ‹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ². Ğ‘ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾, Ğ±ĞµĞ· Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ, +1 â˜…. ĞÑ‚ĞºĞ°Ğ· â€” Ğ±ĞµĞ· Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ñ.</p>'+
-      '<p>Ğ ÑƒĞºĞ° Ğ½Ğµ Ğ±Ğ¾Ğ»ĞµĞµ '+HAND_LIMIT+' Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ². ĞĞ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ Ğ·Ğ°ÑĞ²ĞºĞ¸, Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ Ñ†ĞµĞ»Ğ¸ Ğ¸ ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ¾ÑÑ‚Ğ°ÑÑ‚ÑÑ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğ¼Ğ¸.</p>'+
-      (c03Offer
-        ?'<p><b>Ğ ĞµÑˆĞµĞ½Ğ¸Ğ¹: '+c03Decisions.length+'/'+c03Offer.order.length+'</b>'+
-         (c03Pending?' Â· ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹: '+escapeHtml(state.players[c03Offer.order[c03Offer.cursor]]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº'):
-          ' Â· Ğ²ÑĞµ Ñ€ĞµÑˆĞµĞ½Ğ¸Ñ Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ñ‹')+
-         ' Â· ĞºĞ¾Ğ»Ğ¾Ğ´Ğ° '+state.deck.length+'</p>'+
-         '<ul>'+c03Decisions.map(d=>'<li>'+
-            escapeHtml(state.players[d.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' â€” '+
-            (d.choice==='accepted'?'Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚Ğ¾ Â«'+escapeHtml(projectById(d.projectId)?.name||d.projectId)+'Â», +1 â˜…':'Ğ¾Ñ‚ĞºĞ°Ğ·')+
-           '</li>').join('')+'</ul>'
-        :'<small>Ğ’ ÑÑ‚Ğ¾Ğ¼ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğ¸ Ğ¾ĞºĞ½Ğ¾ Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ğ¸Ğ¹ Ğ´Ğ¾ City Hall Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾; Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ğµ Ğ·Ğ°ÑĞ²ĞºĞ¸ Ğ·Ğ°Ğ´Ğ½Ğ¸Ğ¼ Ñ‡Ğ¸ÑĞ»Ğ¾Ğ¼ Ğ½Ğµ Ğ¼ĞµĞ½ÑÑÑ‚ÑÑ.</small>')+
-      '<small>ĞŸÑ€Ğ¸ Ğ¸ÑÑ…Ğ¾Ğ´Ğ½Ñ‹Ñ… â˜…â˜…â˜… Ğ¿Ğ¾ÑĞ»Ğµ ÑƒÑĞ¿ĞµÑˆĞ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ñ ĞºĞ°Ñ€Ñ‚Ñ‹ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‚ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ ÑĞ°Ğ½ĞºÑ†Ğ¸Ğ¸ Ğ°Ñ€ĞµÑÑ‚Ğ°. Ğ•Ğ¶ĞµĞ³Ğ¾Ğ´Ğ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ° Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ñ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°.</small></section>':'';
-  const c03Past=archived?.c03||null;
-  const c03Archive=c03Past
-    ?'<li>ĞŸĞµÑ€ĞµÑ€ĞµĞ³Ğ¸ÑÑ‚Ñ€Ğ°Ñ†Ğ¸Ñ ÑĞ¾Ğ¼Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ğ¸Ğ¹: '+
-       c03Past.decisions.filter(d=>d.choice==='accepted').length+' Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚Ñ‹Ñ…, '+
-       c03Past.decisions.filter(d=>d.choice==='declined').length+' Ğ¾Ñ‚ĞºĞ°Ğ·Ğ¾Ğ²</li>'+
-       c03Past.decisions.map(d=>'<li>'+escapeHtml(state.players[d.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-         ': '+(d.choice==='accepted'?'Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Â«'+escapeHtml(projectById(d.projectId)?.name||d.projectId)+'Â», +1 â˜…':'Ğ¾Ñ‚ĞºĞ°Ğ·')+
-         '</li>').join('')+
-       (c03Past.legacyMissed?'<li>Ğ˜ÑÑ‚Ğ¾Ñ€Ğ¸Ñ‡ĞµÑĞºĞ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Ğ±ĞµĞ· Ğ¾ĞºĞ½Ğ° C03 Ğ´Ğ¾ Ğ¼ÑÑ€Ğ¸Ğ¸; ÑÑ‚Ğ°Ñ€Ñ‹Ğµ Ğ·Ğ°ÑĞ²ĞºĞ¸ Ğ½Ğµ Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ñ‹.</li>':'')
-    :'';
-  const c02Data=!archived&&persistentC02?.round===state.round?persistentC02:null;
-  const c02Player=Number.isInteger(currentDeveloper(state))?currentDeveloper(state):null;
-  const c02Return=c02Data?.active&&c02Player!=null?c02ReturnOptions(state,c02Player):null;
-  const c02CanDeliver=!!c02Data?.active&&c02Player!=null&&canUseFreeAction(state,c02Player)&&
-    state.lastDeliveryKey!==currentDeliveryKey(state,c02Player)&&
-    state.players[c02Player].capital>=1&&state.players[c02Player].workers.some(w=>!w.jailed)&&
-    !deliveryDraft&&!state.pendingConstruction&&!state.pendingWorkerAction;
-  const c02PortName=LOGISTICS_NODES.find(n=>n.id===c02Data?.portId)?.name||c02Data?.portId||'Ğ¿Ğ¾Ñ€Ñ‚';
-  const c02Panel=c02Data
-    ?'<div class="news-c02-panel"><strong>â–£ ĞŸĞ¾Ñ…Ğ¸Ñ‰ĞµĞ½Ğ° Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Â· D6 '+c02Data.roll+' Â· '+escapeHtml(c02PortName)+'</strong>'+
-      (c02Data.materials.length
-        ?'<p class="news-c02-cubes">2 Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ°: <b>'+c02Data.materials.map(t=>escapeHtml(materialLabel(t))).join(' + ')+'</b></p>'
-        :'<p>Ğ’ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ¼ Ğ¿Ğ¾Ñ€Ñ‚Ñƒ Ğ¾ÑÑ‚Ğ°Ğ»Ğ¾ÑÑŒ Ğ¼ĞµĞ½ÑŒÑˆĞµ Ğ´Ğ²ÑƒÑ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ².</p>')+
-      (c02Data.status==='available'
-        ?'<strong>Ğ’Ñ‹ĞºÑƒĞ¿ â€” $1 Ğ·Ğ° Ğ²ÑÑ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ</strong>'+
-         '<div class="news-c02-options">'+
-         '<button type="button" data-c02-return '+(c02Return?.available?'':'disabled')+'><b>Ğ’ĞµÑ€Ğ½ÑƒÑ‚ÑŒ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ñƒ</b><small>ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Ğ¿Ğ¾Ñ€Ñ‚Ğ° Â· $1 Â· +1 VP Ğ¸ +1 Influence'+
-           (c02Return&&!c02Return.available?' Â· '+
-             (!c02Return.actionAvailable?'ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ':
-              !c02Return.reachable?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ğ´Ğ¾ÑÑ‚Ğ¸Ğ³Ğ°ĞµÑ‚ Ğ¿Ğ¾Ñ€Ñ‚Ğ°':'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³'):'')+'</small></button>'+
-         '<button type="button" data-c02-keep '+(c02CanDeliver?'':'disabled')+'><b>ĞÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ÑŒ ÑĞµĞ±Ğµ Â· Ğ½Ğ°Ñ‡Ğ°Ñ‚ÑŒ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ</b><small>Ğ—Ğ°Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚ÑŒ Ğ¾Ğ±Ğ° Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ° Ğ² Ğ¿Ğ¾Ğ²Ğ¾Ğ·ĞºÑƒ Ğ¸Ğ· ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ¿Ğ¾Ñ€Ñ‚Ğ° Â· Ğ²Ñ‹ĞºÑƒĞ¿ $1 Â· +1 â˜…'+
-           (!c02CanDeliver?' Â· ĞÑƒĞ¶Ğ½Ğ° ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ°Ñ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°, Ğ´ĞµĞ½ÑŒĞ³Ğ¸ Ğ¸ Ğ½ĞµĞ·Ğ°ĞºĞ»ÑÑ‡Ñ‘Ğ½Ğ½Ñ‹Ğ¹ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸Ğº':'')+'</small></button></div>'+
-         '<small>Ğ’Ñ‹ĞºÑƒĞ¿ Ğ½ĞµĞ´ĞµĞ»Ğ¸Ğ¼; '+(E614_MODE?'Ğ½Ğ°Ğ¹Ğ¼ $1 Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ğ¾, Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ¸ Ğ¸ Ğ¾ÑÑ‚Ğ°Ğ»ÑŒĞ½Ñ‹Ğµ Ñ€Ğ°ÑÑ…Ğ¾Ğ´Ñ‹ Ğ¿Ğ¾ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğ¼ Ğ¿Ñ€Ğ°Ğ²Ğ¸Ğ»Ğ°Ğ¼.':'ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ Ğ¿Ğ¾Ğ²Ğ¾Ğ·ĞºĞ¸, Ğ´Ğ¾Ñ€Ğ¾Ğ³ Ğ¸ Ñ€Ğ°Ğ·Ğ³Ñ€ÑƒĞ·ĞºĞ¸ Ğ¾Ğ¿Ğ»Ğ°Ñ‡Ğ¸Ğ²Ğ°ĞµÑ‚ÑÑ Ğ¿Ğ¾ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğ¼ Ğ¿Ñ€Ğ°Ğ²Ğ¸Ğ»Ğ°Ğ¼.')+' ĞŸÑ€Ğ¸ â˜…â˜…â˜… Ğ¿ĞµÑ€ĞµĞ´ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸ĞµĞ¼ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ¿Ğ¾Ñ‚Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°.</small>'
-        :c02Data.status==='returned'
-        ?'<p>Ğ“Ñ€ÑƒĞ· Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‰Ñ‘Ğ½ Ğ² Ğ¸ÑÑ…Ğ¾Ğ´Ğ½Ñ‹Ğ¹ Ğ¿Ğ¾Ñ€Ñ‚. ĞÑ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ‚Ğ¾Ñ€ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ğ» +1 VP Ğ¸ +1 Influence.</p>'
-        :c02Data.status==='kept'
-        ?'<p>ĞŸĞ°Ñ€Ñ‚Ğ¸Ñ Ğ²Ñ‹ĞºÑƒĞ¿Ğ»ĞµĞ½Ğ° Ğ¸ Ğ¿ĞµÑ€ĞµĞ²ĞµĞ·ĞµĞ½Ğ°. ĞÑ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ‚Ğ¾Ñ€ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ğ» +1 â˜…; Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ°Ñ Ğ¿Ğ¾ĞºÑƒĞ¿ĞºĞ° Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ°.</p>'
-        :'<small>ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ğº Ğ¸ÑÑ…Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ·Ğ°Ğ¿Ğ°ÑĞ°: Ğ¸Ğ·ÑŠÑÑ‚Ğ¸Ğµ Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ¾ÑˆĞ»Ğ¾. ĞŸÑ€Ğ°Ğ²Ğ¸Ğ»Ğ¾ Ğ´Ğ»Ñ Ñ‚Ğ°ĞºĞ¾Ğ³Ğ¾ ÑĞ»ÑƒÑ‡Ğ°Ñ ĞµÑ‰Ñ‘ Ğ½Ğµ ÑƒÑ‚Ğ²ĞµÑ€Ğ¶Ğ´ĞµĞ½Ğ¾; ÑĞ¸ÑÑ‚ĞµĞ¼Ğ° Ğ½Ğ¸Ñ‡ĞµĞ³Ğ¾ Ğ½Ğµ Ğ³ĞµĞ½ĞµÑ€Ğ¸Ñ€ÑƒĞµÑ‚ Ğ¸ Ğ½Ğµ Ğ¿ĞµÑ€ĞµĞ±Ñ€Ğ°ÑÑ‹Ğ²Ğ°ĞµÑ‚ D6.</small>')+
-      '</div>':'';
-  const c02Past=archived?.c02||null;
-  const c02Archive=c02Past
-    ?'<li>ĞŸĞ¾Ñ…Ğ¸Ñ‰ĞµĞ½Ğ½Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Â· '+escapeHtml(LOGISTICS_NODES.find(n=>n.id===c02Past.portId)?.name||c02Past.portId)+
-      ' Â· D6 '+c02Past.roll+' Â· '+(c02Past.materials||[]).map(t=>escapeHtml(materialLabel(t))).join(' + ')+'</li>'+
-     '<li>Ğ˜Ñ‚Ğ¾Ğ³: '+(c02Past.status==='returned'?'Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‰ĞµĞ½Ñ‹ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ñƒ':
-       c02Past.status==='kept'?'Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ¿ĞµÑ€ĞµĞ²ĞµĞ·ĞµĞ½Ñ‹ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ¾Ğ¼':
-       'Ğ³Ñ€ÑƒĞ· Ğ¾ÑÑ‚Ğ°Ğ»ÑÑ Ğ½ĞµÑ€Ğ°Ğ·Ñ€ĞµÑˆÑ‘Ğ½Ğ½Ñ‹Ğ¼, Ğ¸ÑÑ…Ğ¾Ğ´ Ğ½Ğµ ÑƒÑ‚Ğ²ĞµÑ€Ğ¶Ğ´Ñ‘Ğ½')+
-       (c02Past.claim?' Â· '+escapeHtml(state.players[c02Past.claim.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' Â· $1':'')+'</li>'
-    :'';
-  const c01Data=!archived?persistentC01:null;
-  const c01Opts=c01Data?.active&&Number.isInteger(currentDeveloper(state))
-    ?c01RaidOptions(state,currentDeveloper(state)):null;
-  const c01Panel=c01Data&&(c01Data.active||issue?.id==='C01')
-    ?'<div class="news-c01-panel"><strong>âš” Ğ“Ñ€Ğ°Ğ±Ğ¸Ñ‚ĞµĞ»Ğ¸ Â· D6 '+c01Data.roll+' Â· '+
-      escapeHtml(districtById(c01Data.districtId)?.name||c01Data.districtId)+'</strong>'+
-      (c01Data.active
-        ?'<p>ĞŸĞ¾Ğ´ ÑƒĞ³Ñ€Ğ¾Ğ·Ğ¾Ğ¹ '+c01Data.threatenedDistrictIds.length+' Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ¾Ğ² Â· Ğ½ĞµĞ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ñ… Ñ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ°Ğ¼Ğ¸ '+
-          c01Data.exposedDistrictIds.length+' Â· Ğ¿Ñ€Ğ¸ĞºÑ€Ñ‹Ñ‚Ñ‹Ñ… Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸ĞµĞ¹ '+c01Data.protectedDistrictIds.length+'.</p>'+
-         '<p>Ğ—Ğ¾Ğ½Ğ°: '+c01Data.threatenedDistrictIds.map(id=>escapeHtml(districtById(id)?.name||id)).join(', ')+'</p>'+
-         '<small>Ğ•Ğ¶ĞµĞ³Ğ¾Ğ´Ğ½Ğ¾ âˆ’$2 Ğ·Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ½ĞµĞ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½, Ğ³Ğ´Ğµ ĞµÑÑ‚ÑŒ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾Ğµ Ğ½ĞµĞ¿Ğ¾Ğ»Ğ¸Ñ†ĞµĞ¹ÑĞºĞ¾Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°. Ğ¡Ñ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ğ°Ñ Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ñ Ğ¿Ñ€Ğ¸ĞºÑ€Ñ‹Ğ²Ğ°ĞµÑ‚ ÑĞ²Ğ¾Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½, Ñ€Ñ‹Ğ½Ğ¾Ñ‡Ğ½Ğ°Ñ Ñ‚Ğ°ĞºĞ¶Ğµ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğµ. Ğ—Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ñ Ğ¿Ñ€ĞµĞ´Ğ¾Ñ‚Ğ²Ñ€Ğ°Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ğ¼ ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ¼ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ Ğ·Ğ°Ñ‰Ğ¸Ñ‰Ğ°ÑÑ‰ĞµĞ¹ Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ğ¸ +1 Influence Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°; Ğ¼ĞµÑÑ‚Ğ½Ğ°Ñ Ğ¸Ğ¼ĞµĞµÑ‚ Ğ¿Ñ€Ğ¸Ğ¾Ñ€Ğ¸Ñ‚ĞµÑ‚.</small>'+
-         '<strong>ĞŸĞ¾Ğ»Ğ¸Ñ†ĞµĞ¹ÑĞºĞ¸Ğ¹ Ñ€ĞµĞ¹Ğ´ Â· 1 Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Â· +2 VP Ğ¸ +1 Influence</strong>'+
-         '<small>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ñ Ğ¸Ğ»Ğ¸ Ñ‡ÑƒĞ¶ÑƒÑ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½ÑƒÑ Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ñ Ğ² Ğ´Ğ¾ÑÑĞ³Ğ°ĞµĞ¼Ğ¾ÑÑ‚Ğ¸ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ. '+newsServiceOwnerRule+' ĞŸĞ¾Ğ»Ğ¸Ñ†Ğ¸Ñ Ğ²Ñ‹ĞµĞ·Ğ¶Ğ°ĞµÑ‚ Ğ¿Ğ¾ Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ°Ğ¼ Ğ·Ğ° $'+(c01Opts?.tariff||paidRoadEdgeCost(state))+'/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´; Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ½Ğ° Ğ¼ĞµÑÑ‚Ğµ. Ğ ĞµĞ¹Ğ´ ÑĞ½Ğ¸Ğ¼Ğ°ĞµÑ‚ Ğ²ÑĞµ ÑƒĞ³Ñ€Ğ¾Ğ·Ñ‹ Ğ¸ ĞµĞ¶ĞµĞ³Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ¿Ğ¾ÑĞ»ĞµĞ´ÑÑ‚Ğ²Ğ¸Ñ.</small>'+
-         (c01Opts?.services?.length
-           ?'<div class="news-c01-services">'+c01Opts.services.map(service=>{
-             const site=state.constructions.find(c=>c.id===service.constructionId);
-             const name=projectById(site?.projectId)?.name||site?.projectId||'ĞŸĞ¾Ğ»Ğ¸Ñ†ĞµĞ¹ÑĞºĞ¸Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº';
-             const routeText=service.route?service.route.length-1+' Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´Ğ¾Ğ² Â· $'+service.cost:'Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°';
-             const reason=!c01Opts.actionAvailable?'ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ':
-               !service.route?'ĞĞµÑ‚ Ğ´Ğ¾Ñ€Ğ¾Ğ¶Ğ½Ğ¾Ğ³Ğ¾ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚Ğ°':
-               !service.reachable?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ğ´Ğ¾ÑÑ‚Ğ¸Ğ³Ğ°ĞµÑ‚ Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ğ¸':
-               !service.affordable?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³':'';
-             return '<button type="button" data-c01-raid="'+escapeHtml(String(service.constructionId))+
-               '" '+(service.available?'':'disabled')+'><b>'+escapeHtml(name)+'</b>'+
-               '<span>'+escapeHtml(districtById(service.districtId)?.name||service.districtId)+' Â· '+
-                 escapeHtml(state.players[service.ownerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+'</span>'+
-               '<small>'+escapeHtml(routeText)+(reason?' Â· '+escapeHtml(reason):'')+'</small></button>';
-           }).join('')+'</div>'
-           :'<p>ĞĞµÑ‚ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ³Ğ¾ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ¾Ğ»Ğ¸Ñ†ĞµĞ¹ÑĞºĞ¾Ğ³Ğ¾ ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸Ñ. ĞŸĞ¾ÑÑ‚Ñ€Ğ¾Ğ¹Ñ‚Ğµ ÑĞ²Ğ¾Ñ‘ Ğ¸Ğ»Ğ¸ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒĞ¹Ñ‚Ğµ Ñ‡ÑƒĞ¶Ğ¾Ğµ.</p>')+
-         (!c01Opts?'<small>Ğ ĞµĞ¹Ğ´ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ² Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ Ñ…Ğ¾Ğ´ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ° Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ° Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ.</small>':'')
-        :'<p>Ğ‘Ğ°Ğ½Ğ´Ñ‹ Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ñ‹. Ğ¨Ñ‚Ñ€Ğ°Ñ„Ñ‹ Ğ¸ Influence Ğ·Ğ° Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ñƒ Ğ±Ğ¾Ğ»ÑŒÑˆĞµ Ğ½Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ÑÑÑ‚ÑÑ.</p>'+
-         (c01Data.operation?'<p>Ğ ĞµĞ¹Ğ´: '+escapeHtml(state.players[c01Data.operation.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-           ' Â· Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚ $'+c01Data.operation.cost+' Â· +2 VP Ğ¸ +'+c01Data.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(c01Data.operation))+'.</p>':''))+
-      '</div>':'';
-  const c01Past=archived?.c01||archived?.ongoingC01||null;
-  const c01Archive=c01Past
-    ?'<li>Ğ‘Ğ°Ğ½Ğ´Ñ‹ Â· '+escapeHtml(districtById(c01Past.districtId)?.name||c01Past.districtId)+
-      ' Â· D6 '+c01Past.roll+' Â· '+(c01Past.resolved?'Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ñ‹':'Ğ¿Ñ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ°ÑÑ‚ Ğ½Ğ°Ğ»Ñ‘Ñ‚Ñ‹')+'</li>'+
-      (c01Past.operation?'<li>Ğ ĞµĞ¹Ğ´: '+escapeHtml(state.players[c01Past.operation.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' Â· $'+c01Past.operation.cost+' Â· +2 VP Ğ¸ +'+c01Past.operation.influenceSteps+' Influence'+escapeHtml(newsServiceOwnerAward(c01Past.operation))+'</li>':'')+
-      (c01Past.entries||[]).map(e=>'<li>'+escapeHtml(state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+
-        ' Â· '+escapeHtml(districtById(e.districtIds[0])?.name||e.districtIds[0])+
-        ': '+(e.defended?'Ğ·Ğ°Ñ‰Ğ¸Ñ‰ĞµĞ½Ğ¾':'ÑƒĞ¿Ğ»Ğ°Ñ‡ĞµĞ½Ğ¾ $'+(-e.actual))+'</li>').join('')+
-      (c01Past.influenceRewards||[]).map(e=>'<li>'+
-        escapeHtml(state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' Â· Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ğ° '+
-        escapeHtml(districtById(e.districtId)?.name||e.districtId)+
-        ' Â· +'+e.steps+' Influence</li>').join(''):'';
-  const projections=issue?.id==='E06'
-    ?'<li>Ğ”Ğ¾Ğ²ĞµÑ€ĞµĞ½Ğ½Ñ‹Ğµ ÑÑ€ĞµĞ´ÑÑ‚Ğ²Ğ° Ğ²Ñ‹Ğ´Ğ°ÑÑ‚ÑÑ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¿Ñ€Ğ¸ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğµ. Ğ§ĞµÑÑ‚Ğ½Ñ‹Ğ¹ Ğ¿ÑƒÑ‚ÑŒ Ñ€Ğ°ÑÑ…Ğ¾Ğ´ÑƒĞµÑ‚ $6 Ğ»Ğ¸Ñ‡Ğ½Ğ¾Ğ³Ğ¾ ĞºĞ°Ğ¿Ğ¸Ñ‚Ğ°Ğ»Ğ°; Ğ½ĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ´Ğ¾Ğ±Ğ°Ğ²Ğ»ÑĞµÑ‚ $8 Ğ¸ Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ. ĞĞ¸ĞºĞ°ĞºĞ¸Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚ Ğ°Ğ²Ñ‚Ğ¾Ğ¼Ğ°Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¸.</li>'
-    :issue?.id==='E05'
-    ?'<li>Ğ‘ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ·ĞµĞ¼Ğ»Ñ Ğ¸ ÑÑ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ½Ñ‹Ğ¹ ÑĞ±Ğ¾Ñ€ Ğ´Ğ»Ñ Ñ‚Ñ€Ñ‘Ñ… ÑĞ»ÑƒĞ¶ĞµĞ±Ğ½Ñ‹Ñ… Ğ¿Ğ¾ÑÑ‚Ğ¾Ğ²; Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ¸ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ğ±ĞµĞ· ÑĞºĞ¸Ğ´ĞºĞ¸. ĞŸÑ€Ğ¾Ğ³Ğ½Ğ¾Ğ· Ğ¿Ğ¾ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ñ‹Ğ¼ ÑĞ»ÑƒĞ¶Ğ±Ğ°Ğ¼ â€” Ğ½Ğ¸Ğ¶Ğµ.</li>'
-    :issue?.id==='E04'
-    ?'<li>+$2 Ğ·Ğ° Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´Ñ‘Ğ½Ğ½ÑƒÑ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ Ñ Ğ¾Ğ´Ğ½Ğ¾Ğ¹ Ğ¸Ğ»Ğ¸ Ğ½ĞµÑĞºĞ¾Ğ»ÑŒĞºĞ¸Ğ¼Ğ¸ Ğ¼Ğ¾Ñ€ÑĞºĞ¸Ğ¼Ğ¸ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ°Ğ¼Ğ¸. Ğ–ĞµĞ»ĞµĞ·Ğ½Ğ°Ñ Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ° Ğ¸ ÑĞºĞ»Ğ°Ğ´Ñ‹ Ğ±ĞµĞ· Ğ½Ğ°Ğ´Ğ±Ğ°Ğ²ĞºĞ¸. ĞŸÑ€Ğ¸ ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¸ Ğ½Ğ¾Ğ²Ñ‹Ğµ Ñ€ĞµĞ¹ÑÑ‹ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğ¹ ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚Ğ¸.</li>'
-    :issue?.id==='E03'
-    ?'<li>2 Ñ€Ğ°Ğ·Ğ½Ñ‹Ñ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ°, Ñ€ĞµĞ°Ğ»ÑŒĞ½Ñ‹Ğ¹ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚ Ğ¸Ğ»Ğ¸ ÑĞ²Ğ¾Ğ¹ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ğ¹ ÑĞºĞ»Ğ°Ğ´. ĞĞ¸ĞºĞ°ĞºĞ¸Ñ… Ñ‡Ğ°ÑÑ‚Ğ¸Ñ‡Ğ½Ñ‹Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚.</li>'
-    :issue?.id==='E02'
-    ?'<li>ĞĞ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ½Ğ° Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°. Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ ÑÑ‡Ğ¸Ñ‚Ğ°ÑÑ‚ÑÑ Ğ¿Ñ€Ğ¸ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ´ĞµĞ½Ğ¸Ğ¸ Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ñ, Ğ½Ğµ Ğ¿Ñ€Ğ¸ Ğ²Ñ‹Ñ…Ğ¾Ğ´Ğµ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹.</li>'
-    :issue?.id==='E01'
-    ?'<li>Ğ”Ğ²Ğ° ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚Ğ° Ğ¿ĞµÑ€Ğ²Ñ‹Ğ¼ Ñ€Ğ°Ğ·Ğ½Ñ‹Ğ¼ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ğ°Ğ¼ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ½Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ğ¶Ğ¸Ğ»ÑŒÑ. ĞĞ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ÑĞµÑ‚ÑÑ Ğ¿Ñ€Ğ¸ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğµ Ğ¿Ğ¾ÑĞ»Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ.</li>'
-    :issue?.id==='C03'
-    ?'<li>ĞŸĞµÑ€ĞµĞ´ Ğ·Ğ°ÑĞ²ĞºĞ°Ğ¼Ğ¸ City Hall ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ 1 ÑĞ»ÑƒÑ‡Ğ°Ğ¹Ğ½Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ·Ğ° +1 â˜…. ĞĞµ Ğ·Ğ°Ğ¼ĞµĞ½ÑĞµÑ‚ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğµ ÑƒÑ‡Ğ°ÑÑ‚Ğ¸Ğµ Ğ² Ñ‚Ğ¾Ñ€Ğ³Ğ°Ñ… Ğ¸ Ğ½Ğµ Ñ€Ğ°ÑÑ…Ğ¾Ğ´ÑƒĞµÑ‚ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ¾Ğ².</li>'
-    :issue?.id==='C02'
-    ?'<li>Ğ’Ñ‹ĞºÑƒĞ¿ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¾Ğ±ĞµĞ¸Ñ… ĞµĞ´Ğ¸Ğ½Ğ¸Ñ† Ğ·Ğ° $1. Ğ—Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‚ Ğ² Ñ‚Ğ¾Ğ¼ Ğ¶Ğµ Ğ¿Ğ¾Ñ€Ñ‚Ñƒ Ğ»Ğ¸Ğ±Ğ¾ Ğ¿Ñ€Ğ¸ÑĞ²Ğ¾ĞµĞ½Ğ¸Ğµ Ñ‡ĞµÑ€ĞµĞ· Ğ¾Ğ±Ñ‹Ñ‡Ğ½ÑƒÑ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ.</li>'
-    :issue?.id==='C01'
-    ?'<li>ĞĞ´Ğ¸Ğ½ Ğ¶ĞµÑ‚Ğ¾Ğ½ Ğ½Ğ° D6, ÑƒĞ³Ñ€Ğ¾Ğ·Ğ° ÑĞ²Ğ¾ĞµĞ¼Ñƒ Ğ¸ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°Ğ¼. Ğ ĞµĞ¹Ğ´ ÑĞ½Ğ¸Ğ¼Ğ°ĞµÑ‚ Ğ²ÑÑ‘ ÑĞ¾Ğ±Ñ‹Ñ‚Ğ¸Ğµ. Ğ‘ĞµĞ· Ñ€ĞµĞ¹Ğ´Ğ° ĞµĞ¶ĞµĞ³Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ¿Ğ¾ÑĞ»ĞµĞ´ÑÑ‚Ğ²Ğ¸Ñ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ÑÑÑ‚ÑÑ.</li>'
-    :issue?.id==='H01'
-    ?'<li>ĞĞ´Ğ¸Ğ½ Ğ¾Ñ‡Ğ°Ğ³, Ñ€Ğ°Ğ´Ğ¸ÑƒÑ +1 Ğ² Ğ½Ğ°Ñ‡Ğ°Ğ»Ğµ ĞºĞ°Ğ¶Ğ´Ğ¾Ğ³Ğ¾ Ğ¿Ğ¾ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°. Ğ¡Ğ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ°Ñ ÑĞºÑĞ¿ĞµĞ´Ğ¸Ñ†Ğ¸Ñ ÑĞ½Ğ¸Ğ¼Ğ°ĞµÑ‚ Ğ²ÑĞµ Ğ¿Ğ¾ÑĞ»ĞµĞ´ÑÑ‚Ğ²Ğ¸Ñ.</li>'
-    :issue?.id==='H02'
-    ?'<li>ĞĞ±Ñ‰ĞµĞ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ Ñ‚Ğ°Ñ€Ğ¸Ñ„ $2/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´ Ğ´Ğ¾ ĞµĞ´Ğ¸Ğ½ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾Ğ¹ ÑĞ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ¾Ğ¹ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ğ¸, Ğ² Ñ‚Ğ¾Ğ¼ Ñ‡Ğ¸ÑĞ»Ğµ Ğ¿Ğ¾ÑĞ»Ğµ ÑĞ¼ĞµĞ½Ñ‹ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹.</li>'
-    :issue?.id==='H04'
-    ?'<li>Ğ”Ğ¾Ğ±Ñ€Ğ¾Ğ²Ğ¾Ğ»ÑŒĞ½Ñ‹Ğ¹ Ğ²Ğ·Ğ½Ğ¾Ñ Ğ½Ğµ Ñ€Ğ°ÑÑ…Ğ¾Ğ´ÑƒĞµÑ‚ Ñ€Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ñ… Ğ¸Ğ»Ğ¸ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ. ĞšĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ½Ğ²ĞµÑÑ‚Ğ¾Ñ€ Ğ¼Ğ¾Ğ¶ĞµÑ‚ ÑƒÑ‡Ğ°ÑÑ‚Ğ²Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ·.</li>'
-    :issue?.id==='F04'
-    ?'<li>Ğ’Ğ½ĞµĞ¿Ğ»Ğ°Ğ½Ğ¾Ğ²Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ° Ğ½Ğ°Ğ·Ğ½Ğ°Ñ‡Ğ°ĞµÑ‚ Ğ½Ğµ Ğ±Ğ¾Ğ»ĞµĞµ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ, Ñ Ñ‚Ñ€ĞµĞ¼Ñ ÑĞ¿Ğ¾ÑĞ¾Ğ±Ğ°Ğ¼Ğ¸ Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ğ¸Ñ.</li>'
-    :issue?.id==='H03'
-    ?'<li>'+(h03Active?.applied?'Ğ§ĞµÑ‚Ñ‹Ñ€Ğµ Ğ¼Ğ¾Ñ€ÑĞºĞ¸Ñ… ÑƒĞ·Ğ»Ğ° Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ğ»Ğ¸ Ğ½Ğ° Ğ¾Ğ´Ğ¸Ğ½ ĞºÑƒĞ±Ğ¸Ğº Ğ¼ĞµĞ½ÑŒÑˆĞµ; Southern Pacific Ğ±ĞµĞ· Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğ¹.':
-      'Ğ—Ğ°Ğ¿Ğ°Ñ ÑÑ‚Ğ°Ñ€Ğ¾Ğ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ¾Ğ¹ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ğ¸ Ğ¾ÑÑ‚Ğ°Ğ²Ğ»ĞµĞ½ Ğ±ĞµĞ· Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ñ.')+'</li>'
-    :issue?.id==='F03'
-    ?'<li>Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ '+escapeHtml(f03PortName)+
-      ' (D6 '+(f03Incident?.roll||'â€”')+'); Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ñ Ğ½ĞµĞ³Ğ¾ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ğ´Ğ¾ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ¿Ğ¾Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ¸Ñ.</li>'
-    :issue?.id==='F02'
-    ?'<li>ĞŸĞ¾Ğ¶Ğ°Ñ€ '+(f02Incident?.firePending?'Ñ‚Ñ€ĞµĞ±ÑƒĞµÑ‚ Ñ‚ÑƒÑˆĞµĞ½Ğ¸Ñ':'Ğ¿Ğ¾Ñ‚ÑƒÑˆĞµĞ½')+
-      '; Ñ€Ğ¾Ğ·Ñ‹ÑĞº '+(f02Incident?.manhuntPending?'Ğ¿Ñ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ°ĞµÑ‚ÑÑ':'Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½')+'.</li>'
-    :issue?.id==='F01'
-    ?'<li>ĞœĞ°ĞºÑĞ¸Ğ¼Ğ°Ğ»ÑŒĞ½Ñ‹Ğ¹ Ñ‚ĞµĞºÑƒÑ‰Ğ¸Ğ¹ ĞŸ: '+firePreview.maxFireRisk+'. Ğ Ğ°Ğ¹Ğ¾Ğ½Ñ‹: '+
-      firePreview.highestDistrictIds.map(id=>escapeHtml(districtById(id)?.name||id)).join(', ')+'.</li>'+fireStatus
-    :issue?.id==='C04'
-    ?'<li>Ğ Ğ°ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ¿Ğ¾Ğ²Ñ‹ÑˆĞ°ĞµÑ‚ Ñ†ĞµĞ½Ñƒ ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Ğ´ĞµĞ»Ğ° Ğ½Ğ° Ñ‚ĞµĞºÑƒÑ‰Ğ¸Ğ¹ Ğ³Ğ¾Ğ´.</li>'
-    :issue&&forecast.entries.length
-    ?forecast.entries.map(e=>{
-      const place=(e.districtIds||[]).map(id=>districtById(id)?.name||id).join(', ');
-      const name=state.players[e.playerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº';
-      const status=e.defended?'Ğ—ĞĞ©Ğ˜Ğ©Ğ•ĞĞ':e.exposedDistrictIds?.length?'ĞŸĞĞ” Ğ£Ğ“Ğ ĞĞ—ĞĞ™':issue.delta>=0?'Ğ‘ĞĞĞ£Ğ¡':'â€”';
-      return '<li>'+escapeHtml(place)+' Â· '+escapeHtml(name)+' Â· <strong>'+
-        status+'</strong></li>';
-    }).join('')
-    :'<li>ĞŸĞ¾ĞºĞ° Ğ½ĞµÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ñ… Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞº Ğ¿Ğ¾Ğ´ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸ĞµĞ¼ ÑĞ¾Ğ±Ñ‹Ñ‚Ğ¸Ñ. Ğ¡Ğ¿Ğ¸ÑĞ¾Ğº Ğ¾Ğ±Ğ½Ğ¾Ğ²Ğ»ÑĞµÑ‚ÑÑ Ğ¿Ğ¾ÑĞ»Ğµ Ğ½Ğ¾Ğ²Ñ‹Ñ… Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞº.</li>';
-  const isEmergencyPossible=!!issue&&!['F01','F02','F03','F04','H01','H02','H03','H04','C01','C02','C03'].includes(issue.id)&&issue.delta<0&&state.phase==='development'&&!state.developmentComplete;
-  const targetDescription={
-    housing:'Ğ›ÑĞ±Ğ¾Ğµ Ğ¶Ğ¸Ğ»ÑŒÑ‘',commerce:'ĞšĞ¾Ğ¼Ğ¼ĞµÑ€Ñ‡ĞµÑĞºĞ¸Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ','industry-logistics':'Ğ¤Ğ°Ğ±Ñ€Ğ¸ĞºĞ¸ Ğ¸ ÑĞºĞ»Ğ°Ğ´Ñ‹',factory:'Ğ¤Ğ°Ğ±Ñ€Ğ¸ĞºĞ¸',
-    'shops-club':'Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ğµ Ñ€ÑĞ´Ñ‹ Ğ¸ ĞºĞ»ÑƒĞ±Ñ‹','warehouse-factory':'Ğ¡ĞºĞ»Ğ°Ğ´Ñ‹ Ğ¸ Ñ„Ğ°Ğ±Ñ€Ğ¸ĞºĞ¸',
-    'bank-insurance-hotel':'Ğ‘Ğ°Ğ½ĞºĞ¸, ÑÑ‚Ñ€Ğ°Ñ…Ğ¾Ğ²Ñ‹Ğµ ĞºĞ¾Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ğ¸ Ğ¸ Ğ¾Ñ‚ĞµĞ»Ğ¸',
-    'tenement-speculative':'Ğ Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğµ Ğ¸ ÑĞ¿ĞµĞºÑƒĞ»ÑÑ‚Ğ¸Ğ²Ğ½Ñ‹Ğµ Ğ´Ğ¾Ğ¼Ğ°',
-    'hotel-club-shops':'ĞÑ‚ĞµĞ»Ğ¸, ĞºĞ»ÑƒĞ±Ñ‹, Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ğµ Ñ€ÑĞ´Ñ‹',
-    'shops-club-hotel':'Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ğµ Ñ€ÑĞ´Ñ‹, ĞºĞ»ÑƒĞ±Ñ‹ Ğ¸ Ğ¾Ñ‚ĞµĞ»Ğ¸',
-    'port-freight':'Ğ¤Ğ°Ğ±Ñ€Ğ¸ĞºĞ¸ Ğ¸ ÑĞºĞ»Ğ°Ğ´Ñ‹ Ğ¿Ñ€Ğ¸ Ğ¿Ğ¾Ñ€Ñ‚Ğ°Ñ… Ğ¸Ğ»Ğ¸ Ğ¶/Ğ´',
-    'high-fire':'Ğ—Ğ´Ğ°Ğ½Ğ¸Ñ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°Ñ… Ñ ĞŸ2+',
-    service:'Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ ÑĞ»ÑƒĞ¶Ğ±Ñ‹'
-  };
-  const defenseDescription={
-    firehouse:'ĞŸĞ¾Ğ¶Ğ°Ñ€Ğ½Ğ°Ñ Ñ‡Ğ°ÑÑ‚ÑŒ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ¶Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ',
-    clinic:'ĞšĞ»Ğ¸Ğ½Ğ¸ĞºĞ° Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ¸Ğ»Ğ¸ ÑĞ¾ÑĞµĞ´Ğ½ĞµĞ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ',
-    police:'ĞŸĞ¾Ğ»Ğ¸Ñ†Ğ¸Ñ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ¸Ğ»Ğ¸ ÑĞ¾ÑĞµĞ´Ğ½ĞµĞ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ',
-    emergency:'Ğ­ĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹',
-  };
-  $('#newsSheetContent').innerHTML=
-    '<div class="news-issue-year">Ğ¡Ğ°Ğ½-Ğ¤Ñ€Ğ°Ğ½Ñ†Ğ¸ÑĞºĞ¾ Â· '+(archived?archived.year:year)+
-    ' Â· '+escapeHtml(record.category||archived?.category||'Ğ“Ğ°Ğ·ĞµÑ‚Ğ°')+'</div>'+
-    '<h3 class="news-headline">'+escapeHtml(record.title)+'</h3>'+
-    '<p class="news-editorial">'+escapeHtml(record.article||'Ğ˜Ñ‚Ğ¾Ğ³Ğ¸ Ğ³Ğ¾Ğ´Ğ° Ğ¾Ğ¿ÑƒĞ±Ğ»Ğ¸ĞºĞ¾Ğ²Ğ°Ğ½Ñ‹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸ĞµĞ¹.')+'</p>'+
-    '<div class="news-forecast"><b>'+(archived?'Ğ˜Ğ¢ĞĞ“ Ğ“ĞĞ”Ğ':rentalNewspaper?'ĞĞ Ğ•ĞĞ”ĞĞ«Ğ• ĞšĞĞĞ¢Ğ ĞĞšĞ¢Ğ«':tradeWeekNewspaper?'Ğ¢ĞĞ Ğ“ĞĞ’Ğ«Ğ• ĞœĞ•Ğ ĞĞŸĞ Ğ˜Ğ¯Ğ¢Ğ˜Ğ¯':westernAidNewspaper?'ĞŸĞĞœĞĞ©Ğ¬ Ğ—ĞĞŸĞĞ”ĞĞ«Ğœ ĞšĞ’ĞĞ Ğ¢ĞĞ›ĞĞœ':waterfrontStrikeNewspaper?'Ğ—ĞĞ‘ĞĞ¡Ğ¢ĞĞ’ĞšĞ ĞĞ ĞĞĞ‘Ğ•Ğ Ğ•Ğ–ĞĞĞ™':civicRecognitionNewspaper?'ĞŸĞĞ”Ğ”Ğ•Ğ Ğ–ĞšĞ Ğ“ĞĞ ĞĞ”Ğ¡ĞšĞ˜Ğ¥ Ğ¡Ğ›Ğ£Ğ–Ğ‘':reliefFundNewspaper?'Ğ¤ĞĞĞ” ĞŸĞĞœĞĞ©Ğ˜ Ğ‘Ğ•Ğ—Ğ ĞĞ‘ĞĞ¢ĞĞ«Ğœ':'ĞŸĞ ĞĞ“ĞĞĞ— ĞĞ ĞšĞĞĞ•Ğ¦ Ğ“ĞĞ”Ğ')+'</b>'+
-    (rentalNewspaper||legacyE01Archive||tradeWeekNewspaper||legacyE02Archive||westernAidNewspaper||legacyE03Archive||waterfrontStrikeNewspaper||legacyE04Archive||civicRecognitionNewspaper||legacyE05Archive||reliefFundNewspaper||legacyE06Archive||policeAudit||fireLevy||arson||portFire||seaQuarantine||infantCare||epidemicNewspaper||horseIllnessNewspaper||streetCrimeNewspaper||stolenCargoNewspaper||corruptPermitsNewspaper||fireAudit||legacyH01Archive||legacyC01Archive||legacyC02Archive||legacyC03Archive||legacyH02Archive||legacyF01Archive||legacyF02Archive||legacyF03Archive||legacyH03Archive||legacyH04Archive||legacyF04Archive?'':'<p>ĞĞ±ÑŠĞµĞºÑ‚Ñ‹: '+escapeHtml(targetDescription[record.target]||record.target||'ÑĞ¼. Ğ¶ÑƒÑ€Ğ½Ğ°Ğ»')+'.</p>')+
-    '<p><strong>'+(archived?'Ğ˜ÑÑ…Ğ¾Ğ´Ğ½Ñ‹Ğ¹ ÑÑ„Ñ„ĞµĞºÑ‚':'ĞĞ¶Ğ¸Ğ´Ğ°ĞµĞ¼Ñ‹Ğ¹ ÑÑ„Ñ„ĞµĞºÑ‚')+': '+
-    escapeHtml(legacyE06Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ E06 â€” Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ñ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ñ‹ Ğ½Ğ¸Ğ¶Ğµ':legacyE05Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ E05 â€” Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ñ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ñ‹ Ğ½Ğ¸Ğ¶Ğµ':legacyE04Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ E04 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyE03Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ E03 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyE02Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ E02 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyE01Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ E01 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyF01Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ F01 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyF02Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ F02 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyF03Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ F03 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyH01Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ H01 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyC01Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ¶Ğ½ĞµĞ¹ C01 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyC02Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ¶Ğ½ĞµĞ¹ C02 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyC03Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ¶Ğ½ĞµĞ¹ C03 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyH02Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ H02 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyH03Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ H03 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':legacyH04Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ H04 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ¿Ğ¾Ñ‚ĞµÑ€Ğ¸ Ğ½Ğ¸Ğ¶Ğµ':legacyF04Archive?'ĞÑ€Ñ…Ğ¸Ğ² Ğ¿Ñ€ĞµĞ´Ñ‹Ğ´ÑƒÑ‰ĞµĞ¹ Ñ€ĞµĞ´Ğ°ĞºÑ†Ğ¸Ğ¸ F04 â€” ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚Ğµ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ½Ğ¸Ğ¶Ğµ':newspaperEffectShort(record))+'</strong></p>'+
-    (fireLevy?'<p>ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑŠÑĞ²Ğ»ÑĞµÑ‚ÑÑ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ¼Ñƒ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ ÑĞ¾Ğ¿ĞµÑ€Ğ½Ğ¸ĞºĞ° Ñ Ğ¿Ğ¾Ğ»Ğ¾Ğ¶Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğ¼ Ğ»Ğ¸Ñ‡Ğ½Ñ‹Ğ¼ ĞŸ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Ñ Ğ¼Ğ°ĞºÑĞ¸Ğ¼Ğ°Ğ»ÑŒĞ½Ñ‹Ğ¼ ĞŸ.</p>':'')+
-    (record.defense?'<p>ĞŸÑ€Ğ¾Ñ‚Ğ¸Ğ²Ğ¾Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ: '+escapeHtml(defenseDescription[record.defense]||'ĞĞµ Ñ‚Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ')+
-    '. Ğ­ĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹: $1 Ğ¸ Ğ¾Ğ´Ğ½Ğ¾ Ğ³Ğ»Ğ°Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ·Ğ°Ñ‰Ğ¸Ñ‰Ğ°ÑÑ‚ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ¹Ğ¾Ğ½.</p>':'')+
-    '</div>'+
-    (archived?
-      '<div class="news-scope"><strong>Ğ ĞµĞ°Ğ»ÑŒĞ½Ñ‹Ğµ Ñ€ĞµĞ·ÑƒĞ»ÑŒÑ‚Ğ°Ñ‚Ñ‹</strong><ul class="news-protection-details">'+
-      e06Archive+e05Archive+e04Archive+e03Archive+e02Archive+e01Archive+f02Archive+f03Archive+h03Archive+h04Archive+h01Archive+h02Archive+c01Archive+c02Archive+c03Archive+f04Archive+
-      (fireLevy?'<li>'+(archived.f01?.mode==='personal'
-         ?'Ğ›Ğ¸Ñ‡Ğ½Ñ‹Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„: '+escapeHtml(state.players[archived.f01.filed?.accusedPlayerId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' ($6 Ğ¸ âˆ’1 Influence).'
-         :'ĞĞ±Ñ‰Ğ¸Ğ¹ Ğ¿Ñ€Ğ¾Ñ‚Ğ¸Ğ²Ğ¾Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½Ñ‹Ğ¹ ÑĞ±Ğ¾Ñ€: ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº ($2 Ğ¸ âˆ’1 Influence).')+'</li>':'')+
-      (outcomeRows||(rentalNewspaper||legacyE01Archive||tradeWeekNewspaper||legacyE02Archive||westernAidNewspaper||legacyE03Archive||waterfrontStrikeNewspaper||legacyE04Archive||civicRecognitionNewspaper||legacyE05Archive||reliefFundNewspaper||legacyE06Archive||infantCare||h01Past||h02Past||c01Past||c02Past||c03Past?'':policeAudit?'<li>Ğ¡Ğ»ÑƒĞ¶ĞµĞ±Ğ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ°; Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ°Ñ ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ Ğ²Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ°.</li>':fireAudit?'':'<li>Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ½Ğ¸ĞºÑ‚Ğ¾ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ°Ğ´Ğ°Ğ».</li>'))+'</ul>'+
-      '<p class="news-outcomes">ĞŸÑ€Ğ¸Ğ·Ğ½Ğ°Ğ½Ğ¸Ğµ ÑĞ»ÑƒĞ¶Ğ±: '+(archived.serviceRecognition||[]).map(pid=>state.players[pid]?.name).join(', ')+
-      '</p><button type="button" class="news-copy" id="newsCopyOutcome">ĞšĞ¾Ğ¿Ğ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¸Ñ‚Ğ¾Ğ³Ğ¸ Ğ³Ğ¾Ğ´Ğ°</button></div>'
-      :'<div class="news-scope"><strong>'+(westernAidNewspaper?'Ğ–Ğ•Ğ¢ĞĞĞ« ĞŸĞĞœĞĞ©Ğ˜':waterfrontStrikeNewspaper?'Ğ—ĞĞ‘ĞĞ¡Ğ¢ĞĞ’ĞšĞ Ğ˜ ĞŸĞ•Ğ Ğ•Ğ“ĞĞ’ĞĞ Ğ«':civicRecognitionNewspaper?'ĞŸĞĞ”Ğ”Ğ•Ğ Ğ–ĞšĞ Ğ“ĞĞ ĞĞ”Ğ¡ĞšĞ˜Ğ¥ Ğ¡Ğ›Ğ£Ğ–Ğ‘':reliefFundNewspaper?'Ğ ĞĞ¡ĞŸĞ Ğ•Ğ”Ğ•Ğ›Ğ•ĞĞ˜Ğ• Ğ¡Ğ Ğ•Ğ”Ğ¡Ğ¢Ğ’ Ğ¤ĞĞĞ”Ğ':tradeWeekNewspaper?'Ğ¢ĞĞ Ğ“ĞĞ’Ğ«Ğ• ĞœĞ•Ğ ĞĞŸĞ Ğ˜Ğ¯Ğ¢Ğ˜Ğ¯':rentalNewspaper?'ĞĞ Ğ•ĞĞ”ĞĞ«Ğ• ĞšĞĞĞ¢Ğ ĞĞšĞ¢Ğ«':infantCare?'ĞŸĞ ĞĞ“Ğ ĞĞœĞœĞ ĞŸĞĞ–Ğ•Ğ Ğ¢Ğ’ĞĞ’ĞĞĞ˜Ğ™':'ĞŸÑ€Ğ¾Ğ³Ğ½Ğ¾Ğ· Ğ¿Ğ¾ Ñ‚ĞµĞºÑƒÑ‰ĞµĞ¹ Ğ·Ğ°ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞµ')+'</strong>'+
-      (reliefFundNewspaper?'<small>ĞĞ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ½Ğ° Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°; Ğ½ĞµĞ¼ĞµĞ´Ğ»ĞµĞ½Ğ½Ğ°Ñ Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚Ğ° Ğ·Ğ° Ğ¾Ğ´Ğ¸Ğ½ Ğ¸Ğ· Ğ´Ğ²ÑƒÑ… Ğ²Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚Ğ¾Ğ². ĞĞ²Ñ‚Ğ¾Ğ¼Ğ°Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¾Ğ³Ğ¾ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ñ Ğ¸ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ½Ñ‹Ñ… ÑÑ‚Ñ€Ğ°Ñ…Ğ¾Ğ²Ñ‹Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ½ĞµÑ‚.</small>':
-       civicRecognitionNewspaper?'<small>Ğ’ Ğ³Ğ¾Ğ´ E05 Ğ·ĞµĞ¼Ğ»Ñ Ğ¸ ÑÑ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ğ¹ ÑĞ±Ğ¾Ñ€ Ñ‚Ñ€Ñ‘Ñ… Ğ²Ğ¸Ğ´Ğ¾Ğ² Ğ¿Ğ¾ÑÑ‚Ğ¾Ğ² Ñ€Ğ°Ğ²Ğ½Ñ‹ $0. Ğ’ ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° Ğ¾Ğ´Ğ½Ğ¾ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ğµ +1 Influence Ğ·Ğ° ĞºĞ°Ğ¶Ğ´ÑƒÑ Ğ³Ğ¾Ñ‚Ğ¾Ğ²ÑƒÑ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½ÑƒÑ ÑĞ»ÑƒĞ¶Ğ±Ñƒ; Ğ´ĞµĞ½ÑŒĞ³Ğ¸ Ğ¸ VP Ğ¾Ñ‚ E05 Ğ½Ğµ Ğ²Ñ‹Ğ´Ğ°ÑÑ‚ÑÑ.</small>':
-       waterfrontStrikeNewspaper?'<small>+$2 Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ·Ğ° Ğ¾Ğ¿Ğ»Ğ°Ñ‡ĞµĞ½Ğ½Ñ‹Ğ¹ Ñ€ĞµĞ¹Ñ Ñ Ğ¼Ğ¾Ñ€ÑĞºĞ¾Ğ¹ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¾Ğ¹. ĞŸĞµÑ€ĞµĞ³Ğ¾Ğ²Ğ¾Ñ€Ñ‹ Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ¿Ñ€Ğ¾Ğ²ĞµÑÑ‚Ğ¸ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ·: $5 Ğ¸ Ğ³Ğ»Ğ°Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ·Ğ° +3 VP Ğ¸ +1 Influence. Ğ’ ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° Ğ±ĞµĞ· Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ².</small>':
-       westernAidNewspaper?'<small>Ğ Ğ¾Ğ²Ğ½Ğ¾ Ğ´Ğ²Ğ° Ğ¶ĞµÑ‚Ğ¾Ğ½Ğ° Ğ½Ğ° Ğ³Ğ¾Ğ´; Ğ±ĞµĞ· Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ñ… Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·Ğ¾Ğº, Ğ´Ñ€ÑƒĞ³Ğ¸Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ¸Ğ»Ğ¸ Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚Ñ‹.</small>':
-       tradeWeekNewspaper?'<small>Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ. ĞĞ°Ğ³Ñ€Ğ°Ğ´Ñ‹ ÑÑ€Ğ°Ğ·Ñƒ Ğ¿Ğ¾ÑĞ»Ğµ Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ñ; Ğ¿Ğ°ÑÑĞ¸Ğ²Ğ½Ğ¾Ğ¹ Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚Ñ‹ Ğ½ĞµÑ‚.</small>':
-       rentalNewspaper?'<small>ĞĞ°Ğ³Ñ€Ğ°Ğ´Ğ° Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ·Ğ° Ğ½Ğ¾Ğ²Ñ‹Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ Ğ¶Ğ¸Ğ»ÑŒÑ Ğ² Ğ³Ğ¾Ğ´ E01, Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ° Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ğ°. ĞĞ¸ ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ², Ğ½Ğ¸ Ğ°Ğ²Ñ‚Ğ¾Ğ¼Ğ°Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ñ… Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°.</small>':
-       portFire?'<small>Ğ£Ğ·Ğ»Ñ‹ Ğ¿Ğ¾Ñ€Ñ‚Ğ¾Ğ² Ğ¿ĞµÑ€ĞµÑ€Ğ°ÑĞ¿Ñ€ĞµĞ´ĞµĞ»ĞµĞ½Ñ‹ Ğ¿Ñ€Ğ¸ Ğ¾Ñ‚ĞºÑ€Ñ‹Ñ‚Ğ¸Ğ¸ Ğ²Ñ‹Ğ¿ÑƒÑĞºĞ°; Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° Ğ½Ğ¸Ñ‡ĞµĞ³Ğ¾ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾ Ğ½Ğµ ÑĞ¿Ğ¸ÑÑ‹Ğ²Ğ°ĞµÑ‚ÑÑ.</small>':
-       seaQuarantine?'<small>Ğ§ĞµÑ‚Ñ‹Ñ€Ğµ Ğ¼Ğ¾Ñ€ÑĞºĞ¸Ñ… ÑƒĞ·Ğ»Ğ° Ğ½ĞµĞ´Ğ¾Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ğ»Ğ¸ Ğ¿Ğ¾ Ğ¾Ğ´Ğ½Ğ¾Ğ¼Ñƒ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñƒ Ğ¿Ñ€Ğ¸ Ğ³ĞµĞ½ĞµÑ€Ğ°Ñ†Ğ¸Ğ¸; Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ° ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ½ĞµÑ‚.</small>':
-       infantCare?'<small>ĞĞ²Ñ‚Ğ¾Ğ¼Ğ°Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ¸ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½Ğ¸Ğ¹ Ğ½ĞµÑ‚. ĞĞ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ²Ñ‹Ğ´Ğ°Ñ‘Ñ‚ÑÑ ÑÑ€Ğ°Ğ·Ñƒ Ğ¿Ñ€Ğ¸ Ğ´Ğ¾Ğ±Ñ€Ğ¾Ğ²Ğ¾Ğ»ÑŒĞ½Ğ¾Ğ¼ Ğ²Ğ·Ğ½Ğ¾ÑĞµ.</small>':
-       epidemicNewspaper?'<small>Ğ¨Ñ‚Ñ€Ğ°Ñ„Ñ‹ Ğ¸ Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ¸Ğµ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñ‹ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ÑÑÑ‚ÑÑ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°, ĞµÑĞ»Ğ¸ Ğ¾Ñ‡Ğ°Ğ³ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ. Ğ­ĞºÑĞ¿ĞµĞ´Ğ¸Ñ†Ğ¸Ñ ÑƒÑÑ‚Ñ€Ğ°Ğ½ÑĞµÑ‚ ÑĞ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ Ñ†ĞµĞ»Ğ¸ĞºĞ¾Ğ¼.</small>':
-        horseIllnessNewspaper?'<small>Ğ¢Ğ°Ñ€Ğ¸Ñ„ $2 Ğ·Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒĞµÑ‚ Ğ´Ğ¾ ÑĞ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ¾Ğ¹ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ğ¸ Ğ¸ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ÑĞµÑ‚ÑÑ Ğ² ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğµ Ğ³Ğ¾Ğ´Ñ‹. Ğ“Ğ¾Ğ´Ğ¾Ğ²Ñ‹Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ½ĞµÑ‚.</small>':
-        streetCrimeNewspaper?'<small>ĞĞ´Ğ¸Ğ½ Ğ¶ĞµÑ‚Ğ¾Ğ½. ĞŸĞ¾ĞºĞ° Ğ½Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ´Ñ‘Ğ½ Ñ€ĞµĞ¹Ğ´, Ğ² ĞºĞ¾Ğ½Ñ†Ğµ ĞºĞ°Ğ¶Ğ´Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ° âˆ’$2 Ğ·Ğ° Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ñ Ğ½ĞµĞ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ğ¾Ğ¹ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚ÑŒÑ; Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ñ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ°ĞµÑ‚ Influence Ğ·Ğ° Ñ€ĞµĞ°Ğ»ÑŒĞ½Ğ¾ Ğ·Ğ°Ñ‰Ğ¸Ñ‰Ñ‘Ğ½Ğ½Ñ‹Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ñ‹.</small>':
-        stolenCargoNewspaper?'<small>Ğ˜Ğ· Ğ·Ğ°Ğ¿Ğ°ÑĞ° Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ¾Ñ€Ñ‚Ğ° Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğ¾Ñ‡ĞºÑƒ Ğ¿ĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ñ‹ Ğ´Ğ²Ğ° Ñ„Ğ¸Ğ·Ğ¸Ñ‡ĞµÑĞºĞ¸Ñ… Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ°. ĞŸĞ¾ĞºÑƒĞ¿ĞºĞ° Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ²ÑĞµĞ¹ Ğ¿Ğ°Ñ€Ñ‚Ğ¸ĞµĞ¹, $1; Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ³Ğ¾Ğ´Ğ¾Ğ²Ñ‹Ñ… ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ² Ğ½ĞµÑ‚.</small>':
-        corruptPermitsNewspaper?'<small>Ğ”Ğ¾ Ğ·Ğ°ÑĞ²Ğ¾Ğº City Hall ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚ÑŒ Ğ¾Ğ´Ğ½Ñƒ ÑĞ»ÑƒÑ‡Ğ°Ğ¹Ğ½ÑƒÑ ĞºĞ°Ñ€Ñ‚Ñƒ Ğ¸Ğ· Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğ¹ ĞºĞ¾Ğ»Ğ¾Ğ´Ñ‹ Ğ¸ +1 â˜…, Ğ»Ğ¸Ğ±Ğ¾ Ğ¾Ñ‚ĞºĞ°Ğ·Ğ°Ñ‚ÑŒÑÑ. ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ Ğ´ĞµĞ½ÑŒĞ³Ğ¸ Ğ½Ğµ Ğ½ÑƒĞ¶Ğ½Ñ‹. ĞĞ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ Ğ·Ğ°ÑĞ²ĞºĞ¸/Ğ°ÑƒĞºÑ†Ğ¸Ğ¾Ğ½ Ğ¸ Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„ Ğ½Ğµ Ğ¼ĞµĞ½ÑÑÑ‚ÑÑ.</small>':
-       arson?'<small>Ğ”Ğ²Ğ° Ğ¶ĞµÑ‚Ğ¾Ğ½Ğ° Ğ² Ğ¾Ğ´Ğ½Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ; Ğ¾Ğ½Ğ¸ Ğ¸ÑÑ‡ĞµĞ·Ğ°ÑÑ‚ Ğ½ĞµĞ·Ğ°Ğ²Ğ¸ÑĞ¸Ğ¼Ğ¾ Ğ¿Ğ¾ÑĞ»Ğµ Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ»ÑŒĞ½Ğ¾Ğ¹ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ğ¸.</small>':
-       fireAudit?'<small>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ†ĞµĞ»ÑŒ Ğ¿Ñ€Ğ¸ Ñ€Ğ°Ğ²ĞµĞ½ÑÑ‚Ğ²Ğµ, Ğ·Ğ°Ñ‚ĞµĞ¼ Ğ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ¾ ÑƒÑÑ‚Ñ€Ğ°Ğ½Ğ¸Ñ‚Ğµ Ğ½Ğ°Ñ€ÑƒÑˆĞµĞ½Ğ¸Ñ Ğ¸Ğ»Ğ¸ Ğ²Ğ¾ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒĞ¹Ñ‚ĞµÑÑŒ Ğ½ĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğ¼ Ğ¿Ğ¾Ğ´ĞºÑƒĞ¿Ğ¾Ğ¼.</small>':
-       fireLevy?'<small>Ğ‘ĞµĞ· Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ°ĞºÑ‚Ğ° â€” Ğ¾Ğ±Ñ‰Ğ¸Ğ¹ ÑĞ±Ğ¾Ñ€ Ğ´Ğ»Ñ Ğ²ÑĞµÑ…. Ğ”ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰Ğ¸Ğ¹ Ğ°ĞºÑ‚ â€” ÑˆÑ‚Ñ€Ğ°Ñ„ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ ÑƒĞºĞ°Ğ·Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ.</small>':
-       policeAudit?'<small>Ğ”Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°: $7 Ğ»Ğ¸Ğ±Ğ¾ âˆ’3 ÑˆĞ°Ğ³Ğ° Influence Ğ·Ğ° âˆ’1 â˜…. ĞÑƒĞ¶Ğ½Ğ° Ğ·Ğ¾Ğ½Ğ° Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ğ¸; Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ ÑĞ°Ğ½ĞºÑ†Ğ¸Ğ¸ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ÑÑÑ‚ÑÑ.</small>':
-       '<small>Ğ Ğ°Ğ¹Ğ¾Ğ½Ğ¾Ğ² Ğ¿Ğ¾Ğ´ ÑƒĞ³Ñ€Ğ¾Ğ·Ğ¾Ğ¹: '+group?.exposed+
-      ' Â· Ñ Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ğ¾Ğ¹: '+group?.safe+'. ĞŸÑ€Ğ¾Ğ²ĞµÑ€ĞºĞ° Ğ±ÑƒĞ´ĞµÑ‚ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ¿Ğ¾ÑĞ»Ğµ Ğ²ÑĞµÑ… Ñ…Ğ¾Ğ´Ğ¾Ğ² Ğ³Ğ¾Ğ´Ğ°.</small>')+
-      '<ul class="news-protection-details">'+projections+'</ul>'+e06Panel+e05Panel+e04Panel+e03Panel+e02Panel+e01Panel+c03Panel+c02Panel+c01Panel+h01Panel+h02Panel+fireTargets+f02Panel+f03Panel+h03Panel+h04Panel+f04Panel+'</div>'+
-      (isEmergencyPossible?'<button type="button" class="news-emergency-action" id="newsEmergencyStart">'+
-       'Ğ­ĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹ â†’ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ ($1 + Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ)</button>':'')
-    )+
-    (!archived&&!rentalNewspaper&&!tradeWeekNewspaper&&!westernAidNewspaper&&!waterfrontStrikeNewspaper&&!civicRecognitionNewspaper&&!reliefFundNewspaper&&!policeAudit&&!fireLevy&&!arson&&!portFire&&!seaQuarantine&&!infantCare&&!epidemicNewspaper&&!horseIllnessNewspaper&&!streetCrimeNewspaper&&!stolenCargoNewspaper&&!corruptPermitsNewspaper&&!fireAudit?'<button type="button" class="news-issue-map-action" id="newsIssueMapToggle">'+(newsMapVisible?'Ğ¡ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ·Ğ¾Ğ½Ñ‹ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ':'ĞŸĞ¾ĞºĞ°Ğ·Ğ°Ñ‚ÑŒ Ğ·Ğ¾Ğ½Ñ‹ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ')+'</button>':'')+
-    '<div class="news-archive"><button type="button" class="'+(!archived?'active':'')+
-    '" data-news-current="1">'+(card?'Ğ¢Ğ•ĞšĞ£Ğ©Ğ˜Ğ™ Ğ’Ğ«ĞŸĞ£Ğ¡Ğš':'ĞŸĞĞ¡Ğ›Ğ•Ğ”ĞĞ˜Ğ• Ğ˜Ğ¢ĞĞ“Ğ˜')+'</button>'+remaining+'</div>'+
-    '<small style="display:block;color:#715c41">Ğ“Ğ°Ğ·ĞµÑ‚Ğ½Ñ‹Ğµ ÑÑ‚Ğ°Ñ‚ÑŒĞ¸ â€” Ñ…ÑƒĞ´Ğ¾Ğ¶ĞµÑÑ‚Ğ²ĞµĞ½Ğ½Ñ‹Ğµ Ğ¸Ğ³Ñ€Ğ¾Ğ²Ñ‹Ğµ Ñ‚ĞµĞºÑÑ‚Ñ‹, Ğ½Ğµ Ğ¸ÑÑ‚Ğ¾Ñ€Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ñ†Ğ¸Ñ‚Ğ°Ñ‚Ñ‹.</small>';
 
-  $$('#newsSheetContent [data-e06-choice]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const pid=currentDeveloper(state);
-    const result=chooseE06Relief(state,pid,button.dataset.e06Choice,button.dataset.e06Arrest||null);
-    if(!result.ok){
-      showToast(result.reason==='capital'?'Ğ”Ğ»Ñ Ñ‡ĞµÑÑ‚Ğ½Ğ¾Ğ³Ğ¾ Ğ¿ÑƒÑ‚Ğ¸ Ğ½Ğµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ $6':
-        result.reason==='already-participated'?'Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ²Ñ‹ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ»Ğ¸ Ñ„Ğ¾Ğ½Ğ´':
-        result.reason==='arrest-worker'?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ½ĞµĞ·Ğ°ĞºĞ»ÑÑ‡Ñ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°':
-        'Ğ¤Ğ¾Ğ½Ğ´ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½: '+result.reason);
-      render();return;
-    }
-    showToast(result.record.choice==='honest'
-      ?'Ğ Ğ°Ğ±Ğ¾Ñ‚Ñ‹ Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ñ‹: âˆ’$6, +3 VP, +'+result.record.influenceSteps+' Influence'
-      :result.arrested?'Ğ¡Ñ€ĞµĞ´ÑÑ‚Ğ²Ğ° Ğ¿Ñ€Ğ¸ÑĞ²Ğ¾ĞµĞ½Ñ‹: +$8, Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½'
-        :'Ğ¡Ñ€ĞµĞ´ÑÑ‚Ğ²Ğ° Ğ¿Ñ€Ğ¸ÑĞ²Ğ¾ĞµĞ½Ñ‹: +$8, âˆ’1 Influence, +1 â˜…');
-    render();
-  });
-  $$('#newsSheetContent [data-e04-port]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const result=settleE04Strike(state,currentDeveloper(state),button.dataset.e04Port);
-    if(!result.ok){
-      showToast(result.reason==='capital'?'ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ $5 Ğ½Ğ° Ğ¿ĞµÑ€ĞµĞ³Ğ¾Ğ²Ğ¾Ñ€Ñ‹':
-        result.reason==='worker-range'?'Ğ­Ñ‚Ğ¾Ñ‚ Ğ¿Ğ¾Ñ€Ñ‚ Ğ´Ğ°Ğ»ÑŒÑˆĞµ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ ÑˆĞ°Ğ³Ğ° Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':
-        result.reason==='already-settled'?'Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° ÑƒĞ¶Ğµ ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ°':
-        'Ğ¢Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¸ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² Ğ¿Ğ¾Ñ€Ñ‚Ğ¾Ğ²Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ');render();return;
-    }
-    showToast('Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ° Â· âˆ’$5, +3 VP, +'+result.resolution.influenceSteps+' Influence');
-    render();
-  });
-  $$('#newsSheetContent [data-e03-store-district]').forEach(button=>button.onclick=()=>{
-    const pid=currentDeveloper(state),options=e03WarehouseAidOptions(state,pid);
-    const chosen=options.tokens.find(x=>x.districtId===button.dataset.e03StoreDistrict);
-    const pair=chosen?.pairs[Number(button.dataset.e03StorePair)];
-    if(!pair||deliveryDraft||state.pendingConstruction||state.pendingWorkerAction){
-      showToast('Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ Ğ¸Ğ»Ğ¸ Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğ¹ ÑĞºĞ»Ğ°Ğ´ÑĞºĞ¾Ğ¹ Ğ½Ğ°Ğ±Ğ¾Ñ€');return;
-    }
-    const r=claimE03WarehouseAid(state,pid,chosen.districtId,pair.contributions);
-    showToast(r.ok?'ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ¿ĞµÑ€ĞµĞ´Ğ°Ğ½Ñ‹ Â· +$13, +2 VP, +1 Influence':'ĞĞµĞ»ÑŒĞ·Ñ ÑĞ´Ğ°Ñ‚ÑŒ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹: '+r.reason);
-    render();
-  });
-  $$('#newsSheetContent [data-e02-venue]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const pid=currentDeveloper(state);
-    const r=organizeE02TradeEvent(state,pid,button.dataset.e02Venue);
-    if(!r.ok){showToast(r.reason==='already-organized'?'Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ´ĞµĞ½Ğ¾':
-      r.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ğ´Ğ¾ÑÑ‚Ğ¸Ğ³Ğ°ĞµÑ‚ Ğ¿Ğ»Ğ¾Ñ‰Ğ°Ğ´ĞºĞ¸':
-      'ĞÑƒĞ¶Ğ½Ğ¾ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğµ Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ¾Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ');render();return;}
-    showToast('Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ°Ñ Ğ½ĞµĞ´ĞµĞ»Ñ: +$'+r.event.cash+', +1 VP Â· Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +'+r.event.influenceSteps+' Influence');
-    render();
-  });
-  $$('#newsSheetContent [data-h04-donate]').forEach(button=>button.onclick=()=>{
-    const pid=Number(button.dataset.h04Donate);
-    const result=donateH04(state,pid);
-    showToast(result.ok?'ĞŸĞ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ $10 Â· +4 VP Ğ¸ +2 Influence':
-      result.reason==='already-donated'?'Ğ­Ñ‚Ğ¾Ñ‚ Ğ¸Ğ³Ñ€Ğ¾Ğº ÑƒĞ¶Ğµ Ğ¿Ğ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ»':
-      result.reason==='capital'?'ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ $10':'Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ¿Ğ¾Ğ¶ĞµÑ€Ñ‚Ğ²Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');
-    render();
-  });
-  $$('#newsSheetContent [data-f01-target]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction){
-      showToast('Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ Ğ¿ĞµÑ€ĞµĞ´ Ğ¿Ğ¾Ğ´Ğ°Ñ‡ĞµĞ¹ Ğ°ĞºÑ‚Ğ°');return;
-    }
-    const r=fileF01Notice(state,currentDeveloper(state),button.dataset.f01Target);
-    if(!r.ok){showToast(r.reason==='already-filed'?'ĞĞºÑ‚ ÑƒĞ¶Ğµ Ğ¿Ğ¾Ğ´Ğ°Ğ½ Ğ´Ñ€ÑƒĞ³Ğ¸Ğ¼ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ¾Ğ¼':
-      r.reason==='invalid-target'?'Ğ—Ğ´Ğ°Ğ½Ğ¸Ğµ Ğ±Ğ¾Ğ»ÑŒÑˆĞµ Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´Ğ¸Ñ‚ Ğ´Ğ»Ñ Ğ¾Ğ±Ğ²Ğ¸Ğ½ĞµĞ½Ğ¸Ñ':
-      'Ğ”Ğ»Ñ Ğ°ĞºÑ‚Ğ° Ñ‚Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ ÑĞ²Ğ¾Ñ‘ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ');render();return;}
-    showToast('ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑŠÑĞ²Ğ»ĞµĞ½Ğ¾ Â· Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾');render();
-  });
-  $$('#newsSheetContent [data-c02-return]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const r=returnC02Lot(state,currentDeveloper(state));
-    showToast(r.ok?'Ğ“Ñ€ÑƒĞ· Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‰Ñ‘Ğ½ Â· +1 VP Ğ¸ +1 Influence':
-      r.reason==='capital'?'ĞÑƒĞ¶ĞµĞ½ $1 Ğ´Ğ»Ñ Ğ²Ñ‹ĞºÑƒĞ¿Ğ°':
-      r.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ´Ğ¾Ğ»Ğ¶ĞµĞ½ Ğ±Ñ‹Ñ‚ÑŒ Ğ² Ğ¿Ğ¾Ñ€Ñ‚Ñƒ Ğ¸Ğ»Ğ¸ Ñ€ÑĞ´Ğ¾Ğ¼':
-      r.reason==='already-claimed'?'ĞŸĞ°Ñ€Ñ‚Ğ¸Ñ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾Ğ´Ğ°Ğ½Ğ°':'Ğ’Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‚ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½: '+r.reason);
-    render();
-  });
-  $$('#newsSheetContent [data-c02-keep]').forEach(button=>button.onclick=()=>{
-    const pid=currentDeveloper(state),lot=c02Preview(state);
-    if(!lot?.active||pid==null||deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||
-       !canUseFreeAction(state,pid)||state.lastDeliveryKey===currentDeliveryKey(state,pid)||
-       state.players[pid].capital<1||!state.players[pid].workers.some(w=>!w.jailed)){
-      showToast('Ğ”Ğ»Ñ Ğ¿Ñ€Ğ¸ÑĞ²Ğ¾ĞµĞ½Ğ¸Ñ Ğ½ÑƒĞ¶Ğ½Ğ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°Ñ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ°Ñ Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°');return;
-    }
-    closeNewspaper();startDeliveryFlow(pid);
-    chooseDeliverySource({kind:'stolen',id:lot.portId});
-  });
-  $$('#newsSheetContent [data-c01-raid]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const result=completeC01Raid(state,currentDeveloper(state),button.dataset.c01Raid);
-    showToast(result.ok?'Ğ‘Ğ°Ğ½Ğ´Ñ‹ Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ñ‹ Â· +2 VP Ğ¸ +1 Influence'+newsServiceOwnerAward(result.operation):
-      result.reason==='capital'?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³ Ğ½Ğ° Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚ Ñ€ĞµĞ¹Ğ´Ğ°':
-      result.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ´Ğ¾Ğ»Ğ¶ĞµĞ½ Ğ±Ñ‹Ñ‚ÑŒ Ñ€ÑĞ´Ğ¾Ğ¼ Ñ Ğ¿Ğ¾Ğ»Ğ¸Ñ†ĞµĞ¹ÑĞºĞ¸Ğ¼ ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸ĞµĞ¼':
-      result.reason==='already-completed'?'Ğ ĞµĞ¹Ğ´ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ´Ñ‘Ğ½':
-      'Ğ ĞµĞ¹Ğ´ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½: '+result.reason);
-    render();
-  });
-  $$('#newsSheetContent [data-h02-expedition]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const result=completeH02Expedition(state,currentDeveloper(state),button.dataset.h02Expedition);
-    showToast(result.ok?'Ğ—Ğ°Ñ€Ğ°Ğ·Ğ° ÑƒÑÑ‚Ñ€Ğ°Ğ½ĞµĞ½Ğ° Â· +3 VP Ğ¸ +1 Influence Â· Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ¸ Ğ²Ğ½Ğ¾Ğ²ÑŒ $1/Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´'+newsServiceOwnerAward(result.operation):
-      result.reason==='capital'?'ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ ÑÑ€ĞµĞ´ÑÑ‚Ğ² Ğ½Ğ° ÑĞ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ñ‹Ğ¹ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚':
-      result.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ´Ğ¾Ğ»Ğ¶ĞµĞ½ Ğ½Ğ°Ñ…Ğ¾Ğ´Ğ¸Ñ‚ÑŒÑÑ Ñ€ÑĞ´Ğ¾Ğ¼ Ñ Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ¸Ğ¼ ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸ĞµĞ¼':
-      result.reason==='already-completed'?'Ğ—Ğ°Ñ€Ğ°Ğ·Ğ° ÑƒĞ¶Ğµ ÑƒÑÑ‚Ñ€Ğ°Ğ½ĞµĞ½Ğ°':
-      'Ğ¡Ğ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ğ°Ñ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°: '+result.reason);
-    render();
-  });
-  $$('#newsSheetContent [data-h01-expedition]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const result=completeH01Expedition(state,currentDeveloper(state),button.dataset.h01Expedition);
-    showToast(result.ok?'Ğ­Ğ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ Ğ»Ğ¸ĞºĞ²Ğ¸Ğ´Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ° Â· +2 VP Ğ¸ +1 Influence'+newsServiceOwnerAward(result.operation):
-      result.reason==='capital'?'ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ ÑÑ€ĞµĞ´ÑÑ‚Ğ² Ğ½Ğ° ÑĞ°Ğ½Ğ¸Ñ‚Ğ°Ñ€Ğ½Ñ‹Ğ¹ Ğ¼Ğ°Ñ€ÑˆÑ€ÑƒÑ‚':
-      result.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ´Ğ¾Ğ»Ğ¶ĞµĞ½ Ğ½Ğ°Ñ…Ğ¾Ğ´Ğ¸Ñ‚ÑŒÑÑ Ñ€ÑĞ´Ğ¾Ğ¼ Ñ Ğ¼ĞµĞ´Ğ¸Ñ†Ğ¸Ğ½ÑĞºĞ¸Ğ¼ ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸ĞµĞ¼':
-      result.reason==='already-completed'?'Ğ­Ğ¿Ğ¸Ğ´ĞµĞ¼Ğ¸Ñ ÑƒĞ¶Ğµ ÑƒÑÑ‚Ñ€Ğ°Ğ½ĞµĞ½Ğ°':
-      'Ğ­ĞºÑĞ¿ĞµĞ´Ğ¸Ñ†Ğ¸Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°: '+result.reason);
-    render();
-  });
-  $$('#newsSheetContent [data-f02-kind][data-f02-service]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const result=completeF02Operation(state,currentDeveloper(state),
-      button.dataset.f02Kind,button.dataset.f02Service);
-    if(!result.ok){showToast(result.reason==='already-completed'?'ĞĞ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ ÑƒĞ¶Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ°':
-      result.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾ Ğ¾Ñ‚ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ¹ ÑĞ»ÑƒĞ¶Ğ±Ñ‹':
-      result.reason==='capital'?'ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ Ğ´ĞµĞ½ĞµĞ³ Ğ½Ğ° Ğ²Ñ‹ĞµĞ·Ğ´':
-      'ĞĞ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°');render();return;}
-    showToast((button.dataset.f02Kind==='fire'?'ĞŸĞ¾Ğ¶Ğ°Ñ€ Ğ¿Ğ¾Ñ‚ÑƒÑˆĞµĞ½ Â· +2 VP Ğ¸ +1 Influence':
-      'ĞŸĞ¾Ğ´Ğ¶Ğ¸Ğ³Ğ°Ñ‚ĞµĞ»ÑŒ Ğ¿Ğ¾Ğ¹Ğ¼Ğ°Ğ½ Â· +2 VP Ğ¸ +1 Influence')+newsServiceOwnerAward(result.operationRecord));
-    render();
-  });
-  document.querySelectorAll('#newsSheetContent [data-f04-choose]').forEach(button=>button.onclick=()=>{
-    const result=chooseF04Notice(state,Number(button.dataset.f04Owner),button.dataset.f04Choose);
-    showToast(result.ok?'ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ½Ğ°Ğ·Ğ½Ğ°Ñ‡ĞµĞ½Ğ¾ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ¼Ñƒ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ':'ĞĞµĞ»ÑŒĞ·Ñ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ†ĞµĞ»ÑŒ: '+result.reason);
-    render();
-  });
-  document.querySelectorAll('#newsSheetContent [data-f04-urgent], [data-f04-bribe]').forEach(button=>button.onclick=()=>{
-    if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-      showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-    }
-    const urgent=button.hasAttribute('data-f04-urgent');
-    const pid=Number(urgent?button.dataset.f04Urgent:button.dataset.f04Bribe);
-    const result=resolveF04Notice(state,pid,urgent?'urgent':'bribe',button.dataset.f04Arrest||null);
-    if(!result.ok){
-      showToast(result.reason==='capital'?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³':
-        result.reason==='arrest-worker'?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°':
-        result.reason==='f04-choice'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²ÑĞµ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñ‹ Ğ´Ğ¾Ğ»Ğ¶Ğ½Ñ‹ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ†ĞµĞ»ÑŒ':
-        'ĞŸÑ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ»ÑŒĞ·Ñ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ: '+result.reason);render();return;
-    }
-    showToast(urgent?'ĞĞ°Ñ€ÑƒÑˆĞµĞ½Ğ¸Ñ ÑƒÑÑ‚Ñ€Ğ°Ğ½ĞµĞ½Ñ‹: âˆ’$4, Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ Ğ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾':
-      result.arrested?'Ğ’Ğ·ÑÑ‚ĞºĞ° ÑƒĞ¿Ğ»Ğ°Ñ‡ĞµĞ½Ğ°: Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾, ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸Ğº Ğ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½':
-      'Ğ’Ğ·ÑÑ‚ĞºĞ° ÑƒĞ¿Ğ»Ğ°Ñ‡ĞµĞ½Ğ°: Ğ¿Ñ€ĞµĞ´Ğ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾, Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ +1 â˜…');
-    render();
-  });
-  $('#newsEmergencyStart')?.addEventListener('click',startNewsEmergency);
-  $('#newsIssueMapToggle')?.addEventListener('click',toggleNewspaperMap);
-  $('#newsCopyOutcome')?.addEventListener('click',async()=>{
-    const txt='THE SAN FRANCISCO CALL Â· '+archived.year+' Â· '+archived.title+'\n'+
-      JSON.stringify(archived,null,2);
-    try{await navigator.clipboard.writeText(txt);showToast('Ğ˜Ñ‚Ğ¾Ğ³Ğ¸ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹ ÑĞºĞ¾Ğ¿Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ñ‹');}
-    catch{prompt('Ğ¡ĞºĞ¾Ğ¿Ğ¸Ñ€ÑƒĞ¹Ñ‚Ğµ Ğ¸Ñ‚Ğ¾Ğ³Ğ¸ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹:',txt);}
-  });
-  $$('#newsSheetContent [data-news-archive]').forEach(button=>button.onclick=()=>{
-    newsArchiveIndex=Number(button.dataset.newsArchive);renderNewspaper();
-  });
-  $('#newsSheetContent [data-news-current]')?.addEventListener('click',()=>{
-    newsArchiveIndex=null;renderNewspaper();
-  });
-}
-function newsCardByHistory(id){
-  // Historical cards are in an independent no-side-effect data module.
-  return NEWS_CARDS.find(c=>c.id===id)||null;
-}
+OOŒ
+NÂŸBšYŠVÉÌŒŒ‰Ë	ÌŒŒÉË	ÌŒ	Ë	ÌŒIË	ÌŒ	Ë	ÌŒÌIË	ÌØIË	ÌØ‰Ë	Ì	×Kš[˜ÛY\ÊÜšYÚ[˜[™\œÚ[ÛŠI‰œ\œÙYœ\ÙOOOIÙ˜Y	Ê\\œÙYœ\ÙOIÙXÛ\™IÎÂ™[œİ\™T™\ÙX\˜Úİ]J\œÙY
+NÂ™[œİ\™T™\ÙX\˜ÚX\šÙ]
+\œÙY
+NÂ™[œİ\™T\™\œÚ\X\šÙ]
+\œÙY
+NÂ™[œİ\™S™]ÜÜ\\Š\œÙY
+NÂ™[œİ\™T›Ú™XİX\šÙ]™]šY]Ê\œÙY
+NÂœ™]\›ˆ[š]X[^™S™]ÜĞ[››İ[˜Ù[Y[
+\œÙY
+NÂŸB™[˜İ[Ûˆ\Ó[Øš[J
+^Ü™]\›ˆÚ[™İË›X]ÚYYXJ	ÊX^]ÚY
+K
+X^ZZYÚL
+H[™
+X^]ÚYMŒ
+IÊK›X]Ú\ÎßB™[˜İ[ÛˆÛÜÙS[Øš[PÛÛ^
 
-function applyCrimeChoice(playerId,choice,workerId=null){
-  const result=resolveAnnualCrimeAssessment(state,playerId,choice,workerId);
-  if(result.ok){newsEmergencyMode=false;newsArchiveIndex=null;state.view=(result.finished||result.finalProduction)?'city':'hall';showToast(result.finished?'Ğ¤Ğ°Ğ·Ğ° I Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ°':result.finalProduction?'1906 Â· ĞŸĞ¾ÑĞ»ĞµĞ´Ğ½ĞµĞµ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ²Ğ¾Ğ´ÑÑ‚Ğ²Ğ¾':'Ğ“Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„ ÑƒÑ‡Ñ‚Ñ‘Ğ½; Ğ½Ğ°Ñ‡Ğ°Ğ»ÑÑ ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ³Ğ¾Ğ´');}
-  else if(result.reason==='crime-choice')showToast('Ğ¡Ğ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº: Ğ¾Ğ±ÑĞ·Ğ°Ñ‚ĞµĞ»ÑŒĞ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ°');
-  else if(result.reason==='upkeep-choice')showToast('Ğ¨Ñ‚Ñ€Ğ°Ñ„ ÑƒÑ‡Ñ‚Ñ‘Ğ½. ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ Ğ´ĞµĞ½ĞµĞ³ Ğ½Ğ° Ğ¿Ñ€Ğ¾ÑÑ‚Ğ¾Ğ¹ â€” Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºÑƒ');
-  else showToast('ĞĞµĞ»ÑŒĞ·Ñ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„');
-  render();
-}
-function renderYearTransition(){
-const sheet=$('#yearTransitionSheet'),backdrop=$('#yearTransitionBackdrop');
-if(!sheet||!backdrop)return;
-// Mandatory reward decision is presented immediately after the residential
-// construction completes; the reserved token cannot be taken by another owner.
-const e01Pending=currentE01PendingContract(state);
-if(e01Pending){
-  sheet.hidden=false;backdrop.hidden=false;document.body.classList.add('year-transition-open');
-  const owner=state.players[e01Pending.playerId];
-  const name=projectById(e01Pending.projectId)?.name||e01Pending.projectId;
-  sheet.innerHTML='<div class="year-transition-card e01-rental-choice" data-e01-pending="'+e01Pending.playerId+'">'+
-    '<div class="year-transition-head"><span>THE SAN FRANCISCO CALL Â· E01</span><h2>ĞÑ€ĞµĞ½Ğ´Ğ½Ñ‹Ğ¹ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚</h2></div>'+
-    '<p>'+escapeHtml(owner.name)+' Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ğ» Â«'+escapeHtml(name)+'Â» Ğ¸ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ğ» Ğ¾Ğ´Ğ¸Ğ½ Ğ¸Ğ· Ğ´Ğ²ÑƒÑ… ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚Ğ¾Ğ² Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ¾Ğ´Ğ°Ñ‚ĞµĞ»ĞµĞ¹. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ <b>Ñ€Ğ¾Ğ²Ğ½Ğ¾ Ğ¾Ğ´Ğ½Ñƒ</b> Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñƒ:</p>'+
-    '<div class="crime-payment-options"><button type="button" class="primary-btn" data-e01-choice="cash">ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ +$6</button>'+
-    '<button type="button" class="secondary-btn" data-e01-choice="civic">ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ +1 VP Ğ¸ +1 Influence</button></div>'+
-    '<small>ĞĞ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ½ĞµĞ¼ĞµĞ´Ğ»ĞµĞ½Ğ½Ğ°Ñ. Ğ”Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‡ĞµĞ³Ğ¾ Ğ¸ Ñ€ĞµÑÑƒÑ€ÑÑ‹ Ğ½Ğµ Ñ‚Ñ€ĞµĞ±ÑƒÑÑ‚ÑÑ. Ğ”Ñ€ÑƒĞ³Ğ¸Ğµ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ°.</small></div>';
-  document.querySelectorAll('[data-e01-choice]').forEach(button=>button.onclick=()=>{
-    const result=chooseE01Contract(state,e01Pending.playerId,button.dataset.e01Choice);
-    if(!result.ok){showToast('ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚: '+result.reason);render();return;}
-    showToast(result.record.choice==='cash'?'ĞÑ€ĞµĞ½Ğ´Ğ½Ñ‹Ğ¹ Ğ°Ğ²Ğ°Ğ½Ñ: +$6':
-      'ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚: +1 VP Ğ¸ +'+result.record.influenceSteps+' Influence');
-    render();
-  });
-  return;
-}
-const crime=currentAnnualCrimeAssessment(state);
-const bread=currentBreadProductionChoice(state);
-if(bread){
-  sheet.hidden=false;backdrop.hidden=false;document.body.classList.add('year-transition-open');
-  const owner=state.players[bread.playerId];
-  const final=!!state.finalProductionPrepared,year=final?1906:1899+state.round,first=state.phase==='development';
-  sheet.innerHTML='<div class="year-transition-card bread-production-choice">'
-    +'<div class="year-transition-head"><span>'+year+' Â· ĞĞ‘Ğ¯Ğ—ĞĞ¢Ğ•Ğ›Ğ¬ĞĞ«Ğ™ Ğ’Ğ«ĞŸĞ£Ğ¡Ğš</span><h2>ĞŸĞ°Ñ€Ğ¾Ğ²Ğ°Ñ Ğ¿ĞµĞºĞ°Ñ€Ğ½Ñ</h2></div>'
-    +'<p>'+owner.name+' Â· '+districtById(bread.districtId)?.name+'. '+(final?'ĞŸĞ¾ÑĞ»ĞµĞ´Ğ½ĞµĞµ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ²Ğ¾Ğ´ÑÑ‚Ğ²Ğ¾ Ğ¿ĞµÑ€ĞµĞ´ ĞºĞ°Ñ‚Ğ°ÑÑ‚Ñ€Ğ¾Ñ„Ğ¾Ğ¹. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¾Ğ±ÑŠÑ‘Ğ¼ Ğ·Ğ°Ğ¿Ğ°ÑĞ°.':first?'Ğ—Ğ°Ğ²Ğ¾Ğ´ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½ â€” Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿ĞµÑ€Ğ²Ñ‹Ğ¹ Ğ²Ñ‹Ğ¿ÑƒÑĞº ÑĞµĞ¹Ñ‡Ğ°Ñ.':'ĞĞ°Ñ‡Ğ°Ğ»Ğ¾ Ğ½Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ° â€” Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»Ğ¸Ñ‚Ğµ Ğ¾Ğ±ÑŠÑ‘Ğ¼ Ğ²Ñ‹Ğ¿ÑƒÑĞºĞ° Ğ´Ğ¾ Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ»Ğ¸ Ğ¸ Ğ·Ğ°ÑĞ²Ğ¾Ğº Ğ² Ğ¼ÑÑ€Ğ¸Ğ¸.')+'</p>'
-    +(final?'<p>ĞšĞ°Ğ¶Ğ´Ñ‹Ğ¹ ĞºÑƒĞ±Ğ¸Ğº ÑĞ²ĞµĞ¶ĞµĞ³Ğ¾ Ñ…Ğ»ĞµĞ±Ğ° Ğ¿Ñ€Ğ¸Ğ½ĞµÑÑ‘Ñ‚ <b>+1 VP</b>, ĞµÑĞ»Ğ¸ Ğ¿ĞµĞºĞ°Ñ€Ğ½Ñ Ğ²Ñ‹Ğ¶Ğ¸Ğ²ĞµÑ‚. ĞĞ¾Ğ²Ğ¾Ğ³Ğ¾ ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ñ Ğ¸ Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ğ´Ğ¾Ñ…Ğ¾Ğ´Ğ° Ğ½ĞµÑ‚.</p>':'<p>Ğ’ĞµÑÑŒ Ğ½ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ñ…Ğ»ĞµĞ± Ğ¿Ğ¾Ñ€Ñ‚Ğ¸Ñ‚ÑÑ Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°: <b>âˆ’1 Ğº Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ğ¾Ğ¼Ñƒ Income</b> Ğ·Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ğº Ğ´Ğ¾ Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚Ñ‹. ĞŸĞµÑ€ĞµĞ´ ĞºĞ°Ñ‚Ğ°ÑÑ‚Ñ€Ğ¾Ñ„Ğ¾Ğ¹ 1906 Ğ±ÑƒĞ´ĞµÑ‚ Ğ½Ğ¾Ğ²Ñ‹Ğ¹ Ğ²Ñ‹Ğ¿ÑƒÑĞº Ñ…Ğ»ĞµĞ±Ğ°.</p>')
-    +'<div class="crime-payment-options"><button class="primary-btn" data-bread-output="2">ĞŸÑ€Ğ¾Ğ¸Ğ·Ğ²ĞµÑÑ‚Ğ¸ 2 Ñ…Ğ»ĞµĞ±Ğ°</button><button class="secondary-btn" data-bread-output="4">ĞŸÑ€Ğ¾Ğ¸Ğ·Ğ²ĞµÑÑ‚Ğ¸ 4 Ñ…Ğ»ĞµĞ±Ğ°</button></div>'
-    +'<small>ĞŸÑ€Ğ¾Ğ¿ÑƒÑÑ‚Ğ¸Ñ‚ÑŒ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ²Ğ¾Ğ´ÑÑ‚Ğ²Ğ¾ Ğ½ĞµĞ»ÑŒĞ·Ñ. ĞšÑƒĞ±Ğ¸ĞºĞ¸ Ğ¿Ğ¾ÑÑ‚ÑƒĞ¿Ğ°ÑÑ‚ Ğ½Ğ° Ñ„Ğ°Ğ±Ñ€Ğ¸ĞºÑƒ ÑÑ€Ğ°Ğ·Ñƒ Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ°.</small></div>';
-  document.querySelectorAll('[data-bread-output]').forEach(button=>button.onclick=()=>{
-    const result=chooseBreadProduction(state,bread.id,Number(button.dataset.breadOutput));
-    if(result.ok){showToast('ĞŸÑ€Ğ¾Ğ¸Ğ·Ğ²ĞµĞ´ĞµĞ½Ğ¾ '+result.quantity+' Ñ…Ğ»ĞµĞ±Ğ°');render();}
-    else showToast('ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ¾Ğ±ÑŠÑ‘Ğ¼ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ²Ğ¾Ğ´ÑÑ‚Ğ²Ğ°');
-  });
-  return;
-}
-if(crime){
-  sheet.hidden=false;backdrop.hidden=false;document.body.classList.add('year-transition-open');
-  const player=state.players[crime.playerId],year=1899+state.round;
-  const sanction=crime.canPay?null:arrestSanctionPreview(state,crime.playerId);
-  const arrestWarning=sanction?.ok?'<p class="crime-arrest-warning" data-crime-arrest-warning="true">ĞŸĞ¾ÑĞ»ĞµĞ´ÑÑ‚Ğ²Ğ¸Ğµ Ğ°Ñ€ĞµÑÑ‚Ğ°: '+(sanction.vpPenalty?'Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ğµ Ğ´Ğ¾ 0 Ğ¸ âˆ’3 VP':'âˆ’3 Ñ€ĞµĞ°Ğ»ÑŒĞ½Ñ‹Ñ… ÑˆĞ°Ğ³Ğ° Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ')+(state.round===MAX_ROUNDS?' Â· Ğ² Ñ„Ğ¸Ğ½Ğ°Ğ»Ğµ 1905 ĞµÑ‰Ñ‘ âˆ’5 VP Ğ·Ğ° ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ·Ğ°ĞºĞ»ÑÑ‡Ñ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾':'')+'. ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ ÑĞ±Ñ€Ğ¾ÑĞ¸Ñ‚ÑÑ Ğ´Ğ¾ 0.</p>':'';
-  const buttons=crime.canPay
-    ? '<div class="crime-payment-options">'
-      +(crime.cash?'<button class="primary-btn" data-crime-payment="cash">Ğ—Ğ°Ğ¿Ğ»Ğ°Ñ‚Ğ¸Ñ‚ÑŒ $'+crime.cost+'</button>':'')
-      +(crime.influence?'<button class="secondary-btn" data-crime-payment="influence">âˆ’'+crime.steps+' '+(crime.steps===1?'ÑˆĞ°Ğ³':'ÑˆĞ°Ğ³Ğ°')+' Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ</button>':'')
-      +(crime.mixed?'<button class="secondary-btn" data-crime-payment="mixed">$3 Ğ¸ 1 ÑˆĞ°Ğ³ Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ</button>':'')
-      +'</div>'
-    : '<div class="crime-payment-options">'+crime.unjailed.map(id=>{const w=playerWorkers(state,crime.playerId).find(x=>x.id===id);return '<button class="secondary-btn" data-crime-arrest="'+id+'">ĞÑ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ #'+w.number+(w.used?' Â· ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':'')+'</button>';}).join('')+'</div>';
-  sheet.innerHTML='<div class="year-transition-card crime-assessment-card"><div class="year-transition-head"><span>'+year+' Â· ĞĞ‘Ğ¯Ğ—ĞĞ¢Ğ•Ğ›Ğ¬ĞĞĞ¯ ĞŸĞ ĞĞ’Ğ•Ğ ĞšĞ</span><h2>Ğ“Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„ Â· '+player.name+'</h2></div>'
-   +'<p>ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ: <b>'+('â˜…'.repeat(crime.level))+'</b>. '+(crime.canPay?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¾Ğ´Ğ¸Ğ½ Ğ¿Ğ¾Ğ»Ğ½Ñ‹Ğ¹ Ğ²Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚ Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ñ‹. ĞÑ€ĞµÑÑ‚ Ğ²Ğ¼ĞµÑÑ‚Ğ¾ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ»Ğ°Ñ‚ĞµĞ¶Ğ° Ğ·Ğ°Ğ¿Ñ€ĞµÑ‰Ñ‘Ğ½.':'ĞŸĞ¾Ğ»Ğ½Ğ°Ñ Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ğ° Ğ½ĞµĞ²Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ° â€” Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°. ĞĞ¸ĞºĞ°ĞºĞ¸Ñ… Ñ‡Ğ°ÑÑ‚Ğ¸Ñ‡Ğ½Ñ‹Ñ… Ğ¿Ğ»Ğ°Ñ‚ĞµĞ¶ĞµĞ¹.')+'</p>'
-   +'<div class="upkeep-summary"><div><span>ĞšĞ°Ğ¿Ğ¸Ñ‚Ğ°Ğ»</span><b>$'+player.capital+'</b></div><div><span>Influence</span><b>'+player.influence+'</b></div><div><span>Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ñ… ÑˆĞ°Ğ³Ğ¾Ğ²</span><b>'+crime.availableSteps+'</b></div></div>'
-   +arrestWarning+buttons+'<small class="crime-assessment-note">ĞŸÑ€Ğ¾Ğ²ĞµÑ€ĞºĞ° Ğ¿Ñ€Ğ¾Ğ²Ğ¾Ğ´Ğ¸Ñ‚ÑÑ Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ· Ğ¿Ğ¾ÑĞ»Ğµ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹, Ğ´Ğ¾ Ğ´Ğ¾Ñ…Ğ¾Ğ´Ğ°. ĞŸÑ€Ğ¸ Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ğµ Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ¿Ñ€ĞµĞ¶Ğ½Ğ¸Ğ¼; Ğ¿Ñ€Ğ¸ Ğ°Ñ€ĞµÑÑ‚Ğµ Ğ½ĞµĞ¼ĞµĞ´Ğ»ĞµĞ½Ğ½Ğ¾ ÑĞ±Ñ€Ğ°ÑÑ‹Ğ²Ğ°ĞµÑ‚ÑÑ Ğ´Ğ¾ 0.</small></div>';
-  $$('[data-crime-payment]').forEach(b=>b.onclick=()=>applyCrimeChoice(crime.playerId,b.dataset.crimePayment));
-  $$('[data-crime-arrest]').forEach(b=>b.onclick=()=>applyCrimeChoice(crime.playerId,'arrest',b.dataset.crimeArrest));
-  return;
-}
-const active=state.phase==='upkeep'&&state.yearTransition?.playerId!=null;
-sheet.hidden=!active;backdrop.hidden=!active;
-document.body.classList.toggle('year-transition-open',active);
-if(!active){sheet.innerHTML='<div id="yearTransitionContent"></div>';upkeepSelectedConstructionId=null;return;}
-const pid=state.yearTransition.playerId,p=state.players[pid];
-const builds=unfinishedConstructions(state,pid);
-const due=constructionUpkeepDue(state,pid);
-if(upkeepSelectedConstructionId&&!builds.some(c=>c.id===upkeepSelectedConstructionId))upkeepSelectedConstructionId=null;
-const cards=builds.map(con=>{
-const pr=projectById(con.projectId),d=districtById(con.districtId),prog=constructionProgress(state,con.id);
-const selected=con.id===upkeepSelectedConstructionId;
-return '<article class="upkeep-build '+(selected?'selected':'')+'">'+
-'<button class="upkeep-build-main" data-upkeep-select="'+con.id+'"><span><b>'+pr.name+'</b><small>'+d.name+' Â· '+prog.delivered+'/'+prog.required+' Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ²</small></span><strong>âˆ’$1</strong></button>'+
-'<button class="upkeep-map-btn" data-upkeep-focus="'+con.id+'">ĞĞ° ĞºĞ°Ñ€Ñ‚Ğµ</button></article>';
-}).join('');
-const selected=builds.find(c=>c.id===upkeepSelectedConstructionId);
-const selectedText=selected?'Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ Â«'+(projectById(selected.projectId)?.name||'ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ°')+'Â» Â· Ğ´Ğ¾ÑÑ‚Ğ°Ğ²Ğ»ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ±ÑƒĞ´ÑƒÑ‚ Ğ¿Ğ¾Ñ‚ĞµÑ€ÑĞ½Ñ‹, Ğ¿Ğ»Ğ¾Ñ‰Ğ°Ğ´ĞºĞ° Ğ¾ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ¸Ñ‚ÑÑ.':'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºÑƒ, ĞºĞ¾Ñ‚Ğ¾Ñ€ÑƒÑ Ğ·Ğ°ĞºÑ€Ñ‹Ğ²Ğ°ĞµÑ‚Ğµ Ğ¸Ğ·-Ğ·Ğ° Ğ½ĞµÑ…Ğ²Ğ°Ñ‚ĞºĞ¸ Ğ´ĞµĞ½ĞµĞ³.';
-sheet.innerHTML='<div class="year-transition-card"><div class="year-transition-head"><span>ĞĞĞ§ĞĞ›Ğ ĞĞĞ’ĞĞ“Ğ Ğ“ĞĞ”Ğ</span><h2>ĞŸÑ€Ğ¾ÑÑ‚Ğ¾Ğ¹ Ğ½ĞµĞ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ñ… ÑÑ‚Ñ€Ğ¾ĞµĞº</h2></div>'+
-'<div class="upkeep-summary"><div><span>Ğ˜Ğ³Ñ€Ğ¾Ğº</span><b>'+p.name+'</b></div><div><span>ĞŸĞ¾ÑĞ»Ğµ income</span><b>$'+p.capital+'</b></div><div><span>ĞÑƒĞ¶Ğ½Ğ¾</span><b>$'+due+'</b></div></div>'+
-'<p>Income ÑƒĞ¶Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½. ĞšĞ°Ğ¶Ğ´Ğ°Ñ Ğ½ĞµĞ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ°Ñ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° ÑÑ‚Ğ¾Ğ¸Ñ‚ <b>$1</b>. Ğ”ĞµĞ½ĞµĞ³ Ğ½Ğµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚, Ğ¿Ğ¾ÑÑ‚Ğ¾Ğ¼Ñƒ Ğ½ÑƒĞ¶Ğ½Ğ¾ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ¾Ğ±ÑŠĞµĞºÑ‚; ĞµÑĞ»Ğ¸ Ğ¿Ğ¾ÑĞ»Ğµ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ½ĞµĞ³ Ğ²ÑÑ‘ ĞµÑ‰Ñ‘ Ğ½ĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾, Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€Ğ¸Ñ‚ÑÑ.</p>'+
-'<div class="upkeep-build-list">'+cards+'</div>'+
-'<div class="upkeep-confirm"><span>'+selectedText+'</span><button id="confirmUpkeepClosure" class="danger-btn" '+(selected?'':'disabled')+'>Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½ÑƒÑ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºÑƒ</button></div></div>';
-$$('[data-upkeep-select]').forEach(b=>b.onclick=()=>{upkeepSelectedConstructionId=b.dataset.upkeepSelect;renderYearTransition();});
-$$('[data-upkeep-focus]').forEach(b=>b.onclick=()=>{
-const con=state.constructions.find(x=>x.id===b.dataset.upkeepFocus);if(!con)return;
-upkeepSelectedConstructionId=con.id;focusedConstructionId=con.id;state.selectedDistrictId=con.districtId;state.view='city';
-render();requestAnimationFrame(()=>focusMapOnDistrict(con.districtId));
-});
-$('#confirmUpkeepClosure')?.addEventListener('click',()=>{
-if(!upkeepSelectedConstructionId)return;
-const r=closeConstructionForUpkeep(state,pid,upkeepSelectedConstructionId);
-upkeepSelectedConstructionId=null;focusedConstructionId=null;
-if(r.ok){newsEmergencyMode=false;newsArchiveIndex=null;state.view='hall';showToast('Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ° Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ°. ĞŸÑ€Ğ¾ÑÑ‚Ğ¾Ğ¹ Ğ¾ÑÑ‚Ğ°Ğ²ÑˆĞ¸Ñ…ÑÑ Ğ¾Ğ±ÑŠĞµĞºÑ‚Ğ¾Ğ² Ğ¾Ğ¿Ğ»Ğ°Ñ‡ĞµĞ½; Ğ½Ğ°Ñ‡Ğ°Ğ»ÑÑ Ğ½Ğ¾Ğ²Ñ‹Ğ¹ Ğ³Ğ¾Ğ´.');}
-else if(r.reason==='upkeep-choice')showToast('Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ° Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ°, Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³ Ğ²ÑÑ‘ ĞµÑ‰Ñ‘ Ğ½Ğµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ â€” Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ¾Ğ±ÑŠĞµĞºÑ‚.');
-else showToast('ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºÑƒ');
-render();
-});
-}
+^Û[Øš[PÛÛ^Ü[Y˜[ÙNÜŞ[˜Ó[Øš[PÛÛ^
 
-function renderSailorRecruitment(){
- const sheet=$('#sailorRecruitmentSheet'),backdrop=$('#sailorRecruitmentBackdrop');
- if(!sheet||!backdrop)return;
- const con=currentSailorRecruitment(state),active=!!con;
- sheet.hidden=!active;backdrop.hidden=!active;
- if(!active){sheet.innerHTML='';return;}
- const owner=state.players[con.playerId],district=districtById(con.districtId);
- const stars=normalizeSuspicion(owner.suspicion),available=playerWorkers(state,con.playerId).filter(w=>!w.jailed);
- const caught=stars===3,illegalEnabled=available.length>0;
- const illegalChoices=caught&&illegalEnabled
-   ?'<div class="sailor-arrest-choices"><b>ĞĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ°Ñ Ğ²ĞµÑ€Ğ±Ğ¾Ğ²ĞºĞ° Â· +$6 â†’ Ğ°Ñ€ĞµÑÑ‚</b><small>ĞŸÑ€Ğ¸ â˜…â˜…â˜… Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ, ĞºÑ‚Ğ¾ Ğ¿Ñ€Ğ¸Ğ¼ĞµÑ‚ Ğ²Ğ¸Ğ½Ñƒ. Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚Ğµ $6, Ğ·Ğ°Ñ‚ĞµĞ¼ Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ Ğ¾Ğ±Ğ½ÑƒĞ»Ğ¸Ñ‚ÑÑ Ğ¸ Ğ¿Ñ€Ğ¸Ğ¼ĞµĞ½Ğ¸Ñ‚ÑÑ ÑĞ°Ğ½ĞºÑ†Ğ¸Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°.</small>'
-     +available.map(w=>'<button class="secondary-btn" data-recruit-mode="illegal" data-arrest-worker="'+escapeHtml(w.id)+'">ĞĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ¾ Â· +$6 Â· Ğ°Ñ€ĞµÑÑ‚ #'+w.number+'</button>').join('')+'</div>'
-   :'<button class="secondary-btn" data-recruit-mode="illegal" '+(illegalEnabled?'':'disabled')+'>ĞĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ°Ñ Ğ²ĞµÑ€Ğ±Ğ¾Ğ²ĞºĞ° Â· +$6 / +1 â˜…</button>';
- const note=!illegalEnabled?'ĞĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ²Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½: Ğ²ÑĞµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸ Ğ² Ğ·Ğ°ĞºĞ»ÑÑ‡ĞµĞ½Ğ¸Ğ¸. Ğ—Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ½Ğ°Ğ¹Ğ¼ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½.'
-   :caught?'Ğ¢Ñ€Ğ¸ Ğ·Ğ²ĞµĞ·Ğ´Ñ‹: ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞµ Ğ¿Ñ€ĞµÑÑ‚ÑƒĞ¿Ğ»ĞµĞ½Ğ¸Ğµ Ğ¿Ğ¾ÑĞ»Ğµ Ğ²Ñ‹Ğ¿Ğ»Ğ°Ñ‚Ñ‹ Ğ¿Ñ€Ğ¸Ğ²ĞµĞ´Ñ‘Ñ‚ Ğº Ğ°Ñ€ĞµÑÑ‚Ñƒ. Ğ¡Ğ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ° Ğ²Ñ‹Ğ±Ğ¸Ñ€Ğ°ĞµÑ‚ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†.'
-   :'Ğ¢ĞµĞºÑƒÑ‰ĞµĞµ Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ: '+('â˜…'.repeat(stars)+'â˜†'.repeat(3-stars))+' Â· Ğ½ĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ°Ñ Ğ²ĞµÑ€Ğ±Ğ¾Ğ²ĞºĞ° Ğ´Ğ¾Ğ±Ğ°Ğ²Ğ¸Ñ‚ Ğ¾Ğ´Ğ½Ñƒ Ğ·Ğ²ĞµĞ·Ğ´Ñƒ; Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ğµ Ğ½Ğµ ÑƒĞ¼ĞµĞ½ÑŒÑˆĞ°ĞµÑ‚ÑÑ.';
- sheet.innerHTML='<div class="recruitment-card"><small>ĞŸĞĞ Ğ¢ĞĞ’ĞĞ™ Ğ‘Ğ˜Ğ—ĞĞ•Ğ¡ Â· Ğ’Ğ«Ğ‘ĞĞ  Ğ’Ğ›ĞĞ”Ğ•Ğ›Ğ¬Ğ¦Ğ</small>'+
- '<h2>ĞœĞ°Ñ‚Ñ€Ğ¾ÑÑĞºĞ°Ñ Ğ½Ğ¾Ñ‡Ğ»ĞµĞ¶ĞºĞ°</h2><p><b>'+owner.name+'</b> Â· '+district.name+'</p>'+
- '<p>ĞŸĞ¾ÑĞ»Ğµ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¸ Ğ² Ğ¼ĞµÑÑ‚Ğ½Ğ¾Ğ¼ Ğ¿Ğ¾Ñ€Ñ‚Ñƒ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ† Ğ²Ñ‹Ğ±Ğ¸Ñ€Ğ°ĞµÑ‚ Ğ½Ğ°Ğ¹Ğ¼ ÑĞºĞ¸Ğ¿Ğ°Ğ¶Ğ°. Ğ Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğ¹ Ğ½Ğµ Ñ€Ğ°ÑÑ…Ğ¾Ğ´ÑƒĞµÑ‚ÑÑ.</p>'+
- '<div class="recruitment-actions"><button class="primary-btn" data-recruit-mode="lawful">Ğ—Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ½Ğ°Ğ¹Ğ¼ Â· +$2</button>'+
- illegalChoices+'</div><small class="sailor-risk-note">'+note+'</small></div>';
- $$('[data-recruit-mode]').forEach(b=>b.onclick=()=>{
-   const r=resolveSailorRecruitment(state,con.id,b.dataset.recruitMode,b.dataset.arrestWorker||null);
-   if(!r.ok){showToast(r.reason==='arrest-worker'?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°':r.reason==='no-free-worker'?'ĞĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ°Ñ Ğ²ĞµÑ€Ğ±Ğ¾Ğ²ĞºĞ°: Ğ²ÑĞµ Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ¸ Ğ·Ğ°ĞºĞ»ÑÑ‡ĞµĞ½Ñ‹':'Ğ’ĞµÑ€Ğ±Ğ¾Ğ²ĞºĞ° ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°');return;}
-   showToast('Ğ’ĞµÑ€Ğ±Ğ¾Ğ²ĞºĞ°: +$'+r.capital+(r.arrested?' Â· Ğ°Ñ€ĞµÑÑ‚ Â· Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ â†’ 0':r.mode==='illegal'?' Â· Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ +1 â˜…':''));
-   render();
- });
-}
-function renderReinforcementChoice(){
-  const sheet=$('#reinforcementSheet'),backdrop=$('#reinforcementBackdrop');
-  if(!sheet||!backdrop)return;
-  const pending=(state.pendingReinforcements||[]).length>0;
-  sheet.hidden=!pending;backdrop.hidden=!pending;
-  if(!pending){sheet.innerHTML='';return;}
-  const id=state.pendingReinforcements[0],choice=currentReinforcementChoice(state);
-  const construction=(state.constructions||[]).find(c=>c.id===id);
-  if(!choice?.ok||!construction){
-    sheet.innerHTML='<div class="recruitment-card"><h2>Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ°</h2><p>ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ²Ğ¾ÑÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑŒ Ğ²Ğ°Ñ€Ğ¸Ğ°Ğ½Ñ‚ ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ñ. Ğ¡Ğ¾Ñ…Ñ€Ğ°Ğ½Ñ‘Ğ½Ğ½Ğ°Ñ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ Ñ‚Ñ€ĞµĞ±ÑƒĞµÑ‚ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ¸.</p></div>';
-    return;
-  }
-  const project=projectById(construction.projectId);
-  const owner=state.players[construction.playerId];
-  sheet.innerHTML='<div class="recruitment-card"><small>R02 Â· Ğ¡Ğ•Ğ™Ğ¡ĞœĞĞ¡Ğ¢ĞĞ™ĞšĞĞ• Ğ¡Ğ¢Ğ ĞĞ˜Ğ¢Ğ•Ğ›Ğ¬Ğ¡Ğ¢Ğ’Ğ</small>'+
-    '<h2>Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾</h2><p><b>'+escapeHtml(project?.name||construction.projectId)+'</b> Â· '+
-    escapeHtml(districtById(construction.districtId)?.name||construction.districtId)+
-    ' Â· '+escapeHtml(owner.name)+'</p>'+
-    '<p>ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ´Ğ»Ñ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ ÑƒĞ¶Ğµ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ñ‹. Ğ’Ñ‹Ğ±Ğ¾Ñ€ Ğ¾Ğ±ÑĞ·Ğ°Ñ‚ĞµĞ»ĞµĞ½: Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ·Ğ°Ğ¿Ğ»Ğ°Ñ‚Ğ¸Ñ‚ÑŒ <b>$'+choice.cost+
-    '</b> Ğ¸ ÑĞ½Ğ¸Ğ·Ğ¸Ñ‚ÑŒ Ğ»Ğ¸Ñ‡Ğ½Ñ‹Ğ¹ Ğ¿Ñ€Ğ¸Ñ€Ğ¾ÑÑ‚ Ğ£ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ½Ğ° <b>'+choice.earthquakeReduction+
-    '</b>. ĞŸ Ğ½Ğµ Ğ¼ĞµĞ½ÑĞµÑ‚ÑÑ. Ğ’Ñ‹Ğ±Ğ¾Ñ€ Ğ¾ĞºĞ¾Ğ½Ñ‡Ğ°Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğ¹, Ñ€Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğ¹ Ğ½Ğµ Ñ‚Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ.</p>'+
-    '<div class="recruitment-actions">'+
-    '<button class="primary-btn" data-reinforcement-choice="yes" '+(choice.affordable?'':'disabled')+
-    '>Ğ£ĞºÑ€ĞµĞ¿Ğ¸Ñ‚ÑŒ Â· âˆ’$'+choice.cost+' Â· Ğ£ âˆ’'+choice.earthquakeReduction+'</button>'+
-    '<button class="secondary-btn" data-reinforcement-choice="no">Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ğ±ĞµĞ· ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ñ Â· $0</button></div>'+
-    (!choice.affordable?'<small>ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³ Ğ½Ğ° ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ğµ: Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾.</small>':'')+
-    '</div>';
-  $$('[data-reinforcement-choice]').forEach(button=>button.onclick=()=>{
-    const reinforced=button.dataset.reinforcementChoice==='yes';
-    const result=resolveReinforcementChoice(state,id,reinforced);
-    if(!result.ok){showToast(result.reason==='capital'?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³ Ğ½Ğ° ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ğµ':'Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾: '+result.reason);render();return;}
-    showToast(reinforced?'R02: Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¾ Ğ·Ğ° $'+result.reinforcementCost+' Â· Ğ£ âˆ’'+choice.earthquakeReduction:
-      'Ğ¡Ñ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¾ Ğ±ĞµĞ· ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ñ.');
-    render();
-  });
-}
-function renderNewProjectDecisions(){
- const ws=$('#workforceLinkSheet'),wb=$('#workforceLinkBackdrop');
- const worker=currentWorkforceLink(state);
- if(ws&&wb){ws.hidden=!worker;wb.hidden=!worker;
-  if(worker){const targets=availableWorkforceTargets(state,worker.playerId,worker.districtId,worker.id);
-   ws.innerHTML='<div class="recruitment-card"><small>Ğ¤ĞĞ‘Ğ Ğ˜Ğ§ĞĞ«Ğ™ ĞšĞĞœĞŸĞ›Ğ•ĞšĞ¡ Â· Ğ—ĞĞ’Ğ•Ğ Ğ¨Ğ•ĞĞ</small><h2>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ</h2><p>Ğ Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğ¹ ĞºĞ¾Ñ€Ğ¿ÑƒÑ: '+state.players[worker.playerId].name+' Â· '+districtById(worker.districtId).name+'. ĞŸÑ€Ğ¸Ğ²ÑĞ·ĞºĞ° Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ğ°Ñ, Ğ¾Ğ´Ğ¸Ğ½ ĞºĞ¾Ñ€Ğ¿ÑƒÑ Ğ½Ğ° Ğ¿Ñ€ĞµĞ´Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ. Ğ£Ğ´Ğ²Ğ°Ğ¸Ğ²Ğ°ĞµÑ‚ Ğ´Ğ¾Ñ…Ğ¾Ğ´ Ğ¸ Ğ²Ñ‹Ğ¿ÑƒÑĞº Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ².</p><div class="recruitment-actions">'+targets.map(c=>'<button class="primary-btn" data-workforce-target="'+c.id+'">'+projectById(c.projectId).name+' Â· Ğ´Ğ¾Ñ…Ğ¾Ğ´ $'+((projectById(c.projectId).income||0)+canneryIncomeBonus(state,c))+' â†’ $'+2*((projectById(c.projectId).income||0)+canneryIncomeBonus(state,c))+(INDUSTRIAL_PRODUCTION[c.projectId]?' Â· Ğ²Ñ‹Ğ¿ÑƒÑĞº '+INDUSTRIAL_PRODUCTION[c.projectId].capacity+'â†’'+INDUSTRIAL_PRODUCTION[c.projectId].capacity*2+' '+INDUSTRIAL_PRODUCTION[c.projectId].resource:'')+'</button>').join('')+'</div></div>';
-   $$('[data-workforce-target]').forEach(b=>b.onclick=()=>{const r=resolveWorkforceLink(state,worker.id,b.dataset.workforceTarget);if(!r.ok){showToast('ĞĞµĞ»ÑŒĞ·Ñ Ğ¿Ñ€Ğ¸Ğ²ÑĞ·Ğ°Ñ‚ÑŒ ĞºĞ¾Ğ¼Ğ¿Ğ»ĞµĞºÑ');return;}showToast('ĞĞ¾Ñ‡Ğ½Ğ°Ñ ÑĞ¼ĞµĞ½Ğ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ°: Ğ´Ğ¾Ñ…Ğ¾Ğ´ Ğ¸ Ğ²Ñ‹Ğ¿ÑƒÑĞº Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ² Ã—2');render();});
-  }else ws.innerHTML='';
- }
- const ps=$('#pressCampaignSheet'),pb=$('#pressCampaignBackdrop');
- const tower=currentPressCampaign(state);
- if(ps&&pb){ps.hidden=!tower;pb.hidden=!tower;
-  if(tower){const owner=state.players[tower.playerId];
-   ps.innerHTML='<div class="recruitment-card"><small>THE SAN FRANCISCO CALL Â· Ğ•Ğ–Ğ•Ğ“ĞĞ”ĞĞ«Ğ™ Ğ’Ğ«ĞŸĞ£Ğ¡Ğš</small><h2>Ğ“Ğ°Ğ·ĞµÑ‚Ğ½Ğ°Ñ ĞºĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ñ</h2><p>'+owner.name+' Â· '+districtById(tower.districtId).name+'. Ğ˜Ñ‚Ğ¾Ğ³Ğ¸ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹ Ğ¿Ğ¾Ğ´Ğ²ĞµĞ´ĞµĞ½Ñ‹. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸ Ğ¾Ğ´Ğ¸Ğ½ ÑÑ„Ñ„ĞµĞºÑ‚ Ğ½ĞµĞ±Ğ¾ÑĞºÑ€Ñ‘Ğ±Ğ° Ğ±ĞµĞ· Ñ€Ğ°Ğ±Ğ¾Ñ‡ĞµĞ³Ğ¾.</p><div class="recruitment-actions"><button class="primary-btn" data-press-choice="cash">Ğ ĞµĞºĞ»Ğ°Ğ¼Ğ½Ñ‹Ğ¹ Ğ´Ğ¾Ñ…Ğ¾Ğ´ Â· +$2</button><button class="secondary-btn" data-press-choice="influence" '+(owner.capital>=2?'':'disabled')+'>ĞšĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ñ Â· âˆ’$2 Ğ¸ +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ</button></div>'+
-     (owner.capital<2?'<small>Ğ”Ğ»Ñ Ğ¿Ğ¾Ğ»Ğ¸Ñ‚Ğ¸Ñ‡ĞµÑĞºĞ¾Ğ¹ ĞºĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ğ¸ Ğ½Ğµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ $2.</small>':'')+'</div>';
-   $$('[data-press-choice]').forEach(b=>b.onclick=()=>{
-     const r=resolvePressCampaign(state,tower.id,b.dataset.pressChoice);
-     if(!r.ok){showToast('ĞĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°Ñ Ğ³Ğ°Ğ·ĞµÑ‚Ğ½Ğ°Ñ ĞºĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ñ');return;}
-     if(!currentPressCampaign(state)){
-       const next=cleanupMarket(state);
-       if(next.ok){state.view=(next.finished||next.finalProduction)?'city':'hall';newsEmergencyMode=false;newsArchiveIndex=null;showToast(next.finished?'Ğ¤Ğ°Ğ·Ğ° I Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ°':next.finalProduction?'1906 Â· ĞŸĞ¾ÑĞ»ĞµĞ´Ğ½ĞµĞµ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ²Ğ¾Ğ´ÑÑ‚Ğ²Ğ¾':'Ğ“Ğ¾Ğ´ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½ Â· Ñ€ĞµĞ·ÑƒĞ»ÑŒÑ‚Ğ°Ñ‚Ñ‹ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹ ÑƒÑ‡Ñ‚ĞµĞ½Ñ‹');}
-       else if(next.reason==='crime-choice')showToast('ĞŸÑ€Ğ¾Ğ²ĞµÑ€ĞºĞ° Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ñ: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ñƒ ÑˆÑ‚Ñ€Ğ°Ñ„Ğ° Ğ¸Ğ»Ğ¸ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°');
-        else if(next.reason!=='upkeep-choice'&&next.reason!=='pending-building-choice')showToast('ĞŸĞµÑ€ĞµÑ…Ğ¾Ğ´ Ğ³Ğ¾Ğ´Ğ°: '+next.reason);
-     }
-     render();
-   });
-  }else ps.innerHTML='';
- }
-}
-function renderBakeryReward(){
- const con=currentBakeryReward(state);
- let dialog=$('#bakeryRewardDialog');
- if(!dialog&&con){
-  dialog=document.createElement('dialog');dialog.id='bakeryRewardDialog';dialog.setAttribute('aria-label','ĞŸĞµĞºĞ°Ñ€Ğ½Ñ‹Ğ¹ ÑĞµĞ·Ğ¾Ğ½');
-  dialog.style.cssText='max-width:min(94vw,480px);width:100%;border:0;border-radius:16px;background:transparent;padding:0;max-height:90dvh;overflow:auto';
-  dialog.addEventListener('cancel',e=>e.preventDefault());
-  document.body.append(dialog);
- }
- if(!dialog)return;
- if(!con){if(dialog.open)dialog.close();dialog.replaceChildren();return;}
- dialog.innerHTML='<div class="recruitment-card"><small>ĞŸĞ•ĞšĞĞ ĞĞ«Ğ™ Ğ¡Ğ•Ğ—ĞĞ Â· '+escapeHtml(districtById(con.districtId).name)+'</small><h2>Ğ¡ĞµĞ¼ĞµĞ¹Ğ½Ğ°Ñ Ğ¿ĞµĞºĞ°Ñ€Ğ½Ğ°Ñ Ğ°Ñ€Ñ‚ĞµĞ»ÑŒ</h2><p>Ğ”ĞµÑ€ĞµĞ²Ğ¾ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²Ğ»ĞµĞ½Ğ¾. Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñƒ; ĞºÑƒĞ±Ğ¸Ğº Ğ¾ÑÑ‚Ğ°Ğ½ĞµÑ‚ÑÑ Ğ½Ğ° Ñ‚Ğ°Ğ¹Ğ»Ğµ Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°. Ğ’Ñ‚Ğ¾Ñ€Ğ¾Ğ¹ Ñ€Ğ°Ğ· Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²Ğ»ÑÑ‚ÑŒ Ğ½ĞµĞ»ÑŒĞ·Ñ.</p><div class="recruitment-actions"><button class="primary-btn" data-bakery-reward="cash">+$7</button><button class="secondary-btn" data-bakery-reward="vp">+1 VP</button></div></div>';
- $$('[data-bakery-reward]').forEach(b=>b.onclick=()=>{const r=resolveBakeryReward(state,con.id,b.dataset.bakeryReward);if(!r.ok){showToast('Ğ’Ñ‹Ğ±Ğ¾Ñ€ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñ‹ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}showToast('ĞŸĞµĞºĞ°Ñ€Ğ½Ñ‹Ğ¹ ÑĞµĞ·Ğ¾Ğ½: '+(r.choice==='cash'?'+$7':'+1 VP'));render();});
- if(!dialog.open)dialog.showModal();
-}
-function render(){
-const finale=settleCatastropheFinale(state);
-mapFirstShell?.setCity(state.view==='city');
-const oldPanelScroll=mapFirstShell?.scroll.scrollTop;
-if(newsEmergencyMode&&(state.phase!=='development'||state.developmentComplete||state.activationMainActionUsed))newsEmergencyMode=false;
-ensureProjectMarketPreview(state);
-ensurePartnershipMarket(state);
-maybeAnnounceNewspaper();
-saveState();
-renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderPartnerMarket(document,$('#partnerMarket'),state,{onOpen:openPartnerDrawer});renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderPartnerMarkers();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();renderPartnerCompletionChoice();if($('#partnerDrawer')?.classList.contains('open'))renderPartnerDrawer();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
-if(mapFirstShell){renderMapFirstActions();mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft,{busy:!!(state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft||mapFirstSite?.chooseProject||mapFirstSite?.plotSlot&&!mapFirstSite?.source)});}
-if(state.phase==='bids'&&!botUI?.controlsDecision(state)&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
-catastropheFinaleUI.sync(finale);
-botUI?.refresh();
-}
-function renderTop(){
-$('#roundStat').textContent=state.finished?`${MAX_ROUNDS} / ${MAX_ROUNDS}`:`${state.round} / ${MAX_ROUNDS}`;
-$('#firstStat').textContent=state.players[state.firstPlayer].name;
-$('#phaseStat').textContent=state.phase==='draft'?'Ğ¡Ñ‚Ğ°Ñ€Ñ‚Ğ¾Ğ²Ñ‹Ğ¹ Ğ´Ñ€Ğ°Ñ„Ñ‚':state.phase==='declare'?(c03OfferPlayer(state)!=null?'ĞœÑÑ€Ğ¸Ñ Â· ÑĞ¾Ğ¼Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğµ Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ğ¸Ñ':'ĞœÑÑ€Ğ¸Ñ Â· Ğ·Ğ°ÑĞ²ĞºĞ¸'):state.phase==='bids'?'ĞœÑÑ€Ğ¸Ñ Â· ÑÑ‚Ğ°Ğ²ĞºĞ¸':state.phase==='ready'?'ĞœÑÑ€Ğ¸Ñ Â· Ğ²ÑĞºÑ€Ñ‹Ñ‚Ğ¸Ğµ':state.phase==='development'?'Ğ Ğ°Ğ·Ğ²Ğ¸Ñ‚Ğ¸Ğµ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ğ°':state.phase==='upkeep'?'ĞĞ°Ñ‡Ğ°Ğ»Ğ¾ Ğ³Ğ¾Ğ´Ğ° Â· Ğ¿Ñ€Ğ¾ÑÑ‚Ğ¾Ğ¹':state.phase==='bread-production'?(state.finalProductionPrepared?'1906 Â· ĞŸĞ¾ÑĞ»ĞµĞ´Ğ½ĞµĞµ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ²Ğ¾Ğ´ÑÑ‚Ğ²Ğ¾':'ĞĞ°Ñ‡Ğ°Ğ»Ğ¾ Ğ³Ğ¾Ğ´Ğ° Â· Ğ²Ñ‹Ğ¿ÑƒÑĞº Ñ…Ğ»ĞµĞ±Ğ°'):state.phase==='crime-assessment'?'ĞšĞ¾Ğ½ĞµÑ† Ğ³Ğ¾Ğ´Ğ° Â· Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„':state.catastropheFinale?'1906 Â· Ğ˜Ñ‚Ğ¾Ğ³Ğ¸':'Ğ¢ĞµÑÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½';
-}
-// Original handcuff pictogram, independent of the Flaticon visual reference.
-const arrestedWorkerIcon='<svg class="arrested-worker-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="7.5" height="9.5" rx="3.3"/><rect x="14" y="4" width="7.5" height="9.5" rx="3.3"/><path d="M3.4 10.4h5.7M14.9 10.4h5.7M6.25 13.5v2.9l3.4 2.8 2.35-1.8 2.35 1.8 3.4-2.8v-2.9"/><path d="M9.6 19.2h4.8"/></svg>';
-// D1: derive the compact player indicator from the existing saved C1.1 state.
-function suspicionStars(level){return 'â˜…'.repeat(level)+'â˜†'.repeat(3-level);}
-function suspicionBadge(level,countOnly=false){return '<span class="suspicion-stars" data-suspicion-level="'+level+'" role="img" aria-label="ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ: '+level+' Ğ¸Ğ· 3" title="ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ: '+level+' Ğ¸Ğ· 3 Â· Ğ¿Ğ¾Ğ´Ñ€Ğ¾Ğ±Ğ½Ğ¾ÑÑ‚Ğ¸ Ğ² ĞÑ„Ğ¸ÑĞµ">'+(countOnly?(level?'â˜…':'â˜†')+level:suspicionStars(level))+'</span>';}
-function renderPlayers(){
-  const el=$('#playersBar');el.innerHTML='';
-  const cd=currentDeclarer(state),dev=currentDeveloper(state),overviewPid=state.view==='city'?currentOverviewPlayerId():null,order=turnOrder(state),compact=isMobile();
-  state.players.forEach((p,i)=>{
-    const declareActive=state.phase==='declare'&&(cd===i||c03OfferPlayer(state)===i);
-    const devActive=state.phase==='development'&&dev===i;
-    const overviewActive=state.view==='city'&&overviewPid===i;
-    const pill=document.createElement('button');pill.type='button';
-    pill.className='player-pill '+(compact?'player-pill-compact ':'')+(declareActive||devActive?'active ':'')+(declareActive?'declare-active ':'')+(devActive?'dev-active ':'')+(overviewActive?'overview ':'')+(state.firstPlayer===i?'first':'');
-    pill.dataset.office=i;
-    const debt=(p.loans||[]).length,orderPos=Math.max(0,order.indexOf(p.id))+1,upkeep=constructionUpkeepDue(state,p.id);
-    const workers=playerWorkers(state,p.id),jailed=workers.filter(w=>w.jailed).length,free=p.workersLeft??0;
-    const suspicion=normalizeSuspicion(p.suspicion),stars=suspicionBadge(suspicion,MAP_FIRST_MODE&&state.view==='city'&&compact);
-    const workerPlaces=[...new Set(workers.filter(w=>!w.jailed).map(w=>districtById(w.districtId)?.name).filter(Boolean))];
-    const activeEffect=dev===i&&(state.procurementRemaining||0)>0?'Ğ—Ğ°ĞºÑƒĞ¿ĞºĞ° Ã—'+state.procurementRemaining:'';
-    const hasBureauContract=E614_MODE&&(p.bureauContracts||0)>0;
-    const bureauToken=hasBureauContract?'<span class="bureau-contract-token" data-bureau-contract="1" role="img" aria-label="ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾: 1" title="ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾ Â· Ğ¾Ğ´Ğ¸Ğ½ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº Ğ½Ğ° Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ° $0"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z" fill="#ead9ad" stroke="#75582f" stroke-width="1"/><path d="M10 1.5V5h3M5 7h6M5 9.5h6M5 12h4" fill="none" stroke="#75582f" stroke-width="1" stroke-linecap="round"/></svg></span>':'';
-    const flags=['ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ğ³Ğ¾Ğ´Ğ° #'+orderPos,upkeep?'ĞŸÑ€Ğ¾ÑÑ‚Ğ¾Ğ¹ âˆ’$'+upkeep:'','ĞŸÑ€Ğ¾ĞµĞºÑ‚Ñ‹ '+p.portfolio.length+'/'+HAND_LIMIT,'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸: '+workerPlaces.join(' / '),debt?'ĞšÑ€ĞµĞ´Ğ¸Ñ‚Ñ‹ '+debt:'',(p.bureauContracts||0)>0?'ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚':'',activeEffect].filter(Boolean).join(' Â· ');
-    pill.setAttribute('aria-label',p.name+'. ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ñ…Ğ¾Ğ´Ğ° '+orderPos+'. Ğ”ĞµĞ½ÑŒĞ³Ğ¸ $'+p.capital+'. ĞŸĞ¾Ğ±ĞµĞ´Ğ½Ñ‹Ğµ Ğ¾Ñ‡ĞºĞ¸ '+(p.prestige||0)+'. Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ '+p.influence+'. Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ñ… Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ¾Ğ² '+free+'. ĞÑ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½Ğ¾ '+jailed+'. ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ '+suspicion+' Ğ¸Ğ· 3.'+(hasBureauContract?' ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾: 1.':'')+' ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ¾Ñ„Ğ¸Ñ.');
-    if(compact){
-      pill.innerHTML='<span class="compact-player-head"><span class="compact-order" title="ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ğ³Ğ¾Ğ´Ğ° #'+orderPos+'">#'+orderPos+'</span><span class="player-dot '+p.key+'"></span><span class="compact-player-name">'+p.name+'</span>'+bureauToken+'<span class="compact-player-money">$'+p.capital+'</span></span>'
-        +'<span class="compact-player-stats"><span title="ĞŸĞ¾Ğ±ĞµĞ´Ğ½Ñ‹Ğµ Ğ¾Ñ‡ĞºĞ¸">VP '+(p.prestige||0)+'</span><span title="Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ">Ğ’Ğ» '+p.influence+'</span>'+stars+'</span>'
-        +'<span class="compact-player-workers"><span class="compact-free-worker" title="Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ñ… Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ¾Ğ²: '+free+'">ğŸ‘¤ <b>'+free+'</b></span>'+(jailed?'<span class="compact-jailed-worker" title="ĞÑ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½Ğ¾: '+jailed+'">'+arrestedWorkerIcon+'<b>'+jailed+'</b></span>':'')+'</span>';
-    }else{
-      pill.innerHTML='<span class="turn-order-badge" title="ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ğ·Ğ°Ñ„Ğ¸ĞºÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½ Ğ´Ğ¾ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°">#'+orderPos+'</span><span class="player-dot '+p.key+'"></span><span class="player-main"><span class="player-name">'+p.name+'</span><span class="player-stats"><span>ğŸ‘¤ '+free+'</span>'+(jailed?'<span class="player-jailed-count" title="ĞÑ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½Ğ¾: '+jailed+'">'+arrestedWorkerIcon+jailed+'</span>':'')+'<span>VP '+(p.prestige||0)+'</span><span>Ğ’Ğ» '+p.influence+'</span>'+stars+'<span>+$'+roundIncome(state,p.id)+'</span>'+(upkeep?'<span class="upkeep-mini">âˆ’$'+upkeep+' Ğ¿Ñ€Ğ¾ÑÑ‚Ğ¾Ğ¹</span>':'')+'</span>'+(flags?'<span class="player-flags">'+flags+'</span>':'')+'</span><span class="player-money">'+bureauToken+'$'+p.capital+'</span>';
-    }
-    pill.onclick=()=>{
-      if(state.phase==='draft'){openDraftOffice();return;}
-      inspectedOffice=i;openDrawer('officeDrawer');renderOffice();
-    };
-    el.appendChild(pill);
-  });
-}
-function renderStandardProjects(){
- const el=$('#standardProjects');if(!el)return;
- const pid=currentDeveloper(state),enabled=pid!=null&&canTakeMainAction(state,pid);
- const viewing=state.view==='city'&&state.phase==='development';
- el.hidden=!viewing;
- if(!viewing){el.innerHTML='';return;}
- const cards=STANDARD_PROJECTS.map(p=>{
-   const note=p.id==='std_warehouse'?'Ğ”Ğ¾ 3 Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ² Â· ÑĞºĞ»Ğ°Ğ´Ñ‹ Ğ±ĞµĞ· Ğ»Ğ¸Ğ¼Ğ¸Ñ‚Ğ°':
-    p.id==='std_fire'?'ĞŸ âˆ’'+fireServiceProtection(state,p.id)+' Â· ÑĞ»ÑƒĞ¶Ğ±Ğ° ÑĞ²Ğ¾ĞµĞ³Ğ¾ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ° Â· Ğ·ĞµĞ¼Ğ»Ñ +1':
-    p.id==='std_police'?'ĞŸĞ¾Ğ»Ğ¸Ñ†Ğ¸Ñ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Â· Ğ·ĞµĞ¼Ğ»Ñ +1':'ĞœĞµĞ´Ğ¸Ñ†Ğ¸Ğ½Ğ° Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Â· Ğ·ĞµĞ¼Ğ»Ñ +1';
-   const selected=state.pendingConstruction?.projectId===p.id;
-   const subsidized=isE05CivicSubsidy(state,p.id);
-   return '<article class="standard-project-card typed-project '+(selected?'standard-selected':'')+'" '+projectTypeStyle(p)+'>'
-    +'<div class="standard-project-card-title"><b>'+p.name+'</b><span>ĞŸÑ€Ğ¾ĞµĞºÑ‚ $'+standardProjectFee(state,p.id)+' Â· 1 VP</span></div>'
-    +'<div class="standard-project-resource">'+resourcePills(p.materials)+'</div>'
-    +'<small>'+(subsidized?'E05: Ğ·ĞµĞ¼Ğ»Ñ Ğ¸ Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ $0 Â· Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ Â· ': '')+note+'</small>'
-    +'<button type="button" class="primary-btn standard-project-button" data-standard-build="'+p.id+'" '+(enabled?'':'disabled')+'>Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ€Ğ°Ğ¹Ğ¾Ğ½</button></article>';
- }).join('');
- el.innerHTML='<div class="standard-projects-head"><strong>Ğ¡Ñ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ğµ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ñ‹</strong><span>'+(activeNewspaper(state)?.id==='E05'&&state.newsLastResolvedRound!==state.round?'E05: Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½Ñ‹Ğ¹, ĞºĞ»Ğ¸Ğ½Ğ¸ĞºĞ°, Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ñ â€” Ğ·ĞµĞ¼Ğ»Ñ Ğ¸ ÑĞ±Ğ¾Ñ€ $0; ÑĞºĞ»Ğ°Ğ´ Ğ¾Ğ¿Ğ»Ğ°Ñ‡Ğ¸Ğ²Ğ°ĞµÑ‚ÑÑ' :'Ğ‘ĞµĞ· Ñ‚ĞµĞ½Ğ´ĞµÑ€Ğ° Â· Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ½Ñ‹Ğ¹ ÑĞ±Ğ¾Ñ€ ÑƒĞºĞ°Ğ·Ğ°Ğ½ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğ¾Ñ‡ĞºĞµ + Ğ·ĞµĞ¼Ğ»Ñ + Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹')+'</span></div><div class="standard-projects-grid">'+cards+'</div>';
- el.querySelectorAll('[data-standard-build]').forEach(b=>b.onclick=()=>{if(pid!=null)startConstructionFlow(pid,b.dataset.standardBuild);});
-}
-function renderCityOverview(){
-  // Desktop: the full-width sticky construction overview was covering the map.
-  // Keep project details one click away in the existing Office drawer instead.
-  const btn=$('#cityObjectsShortcut');
-  if(!btn)return;
-  const visible=state.view==='city'&&state.phase!=='draft'&&!isMobile();
-  btn.hidden=!visible;
-  if(!visible)return;
-  const pid=currentOverviewPlayerId(),player=state.players[pid];
-  if(!player){btn.hidden=true;return;}
-  const builds=playerConstructionNeeds(pid);
-  const warehouses=completedWarehouses(state,pid);
-  btn.textContent='Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ¸ '+builds.length+' Â· Ğ¡ĞºĞ»Ğ°Ğ´Ñ‹ '+warehouses.length;
-  btn.setAttribute('aria-label','Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ¸ Ğ¸ ÑĞºĞ»Ğ°Ğ´Ñ‹ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ° '+player.name+': '+builds.length+' ÑÑ‚Ñ€Ğ¾ĞµĞº, '+warehouses.length+' ÑĞºĞ»Ğ°Ğ´Ğ¾Ğ². ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ½ĞµĞ¾Ğ±Ñ…Ğ¾Ğ´Ğ¸Ğ¼Ñ‹Ğµ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ² ĞÑ„Ğ¸ÑĞµ');
-  btn.onclick=()=>{
-    inspectedOffice=pid;
-    openDrawer('officeDrawer');
-    renderOffice();
-    requestAnimationFrame(()=>$('#officeConstructionsTitle')?.scrollIntoView({block:'start'}));
-  };
-}
-function renderMobileObjectStrip(){
-const el=$('#mobileObjectStrip');if(!el)return;
-if(!isMobile()||state.view!=='city'||state.phase==='draft'){
-el.className='mobile-object-strip';el.innerHTML='';return;
-}
-const pid=currentOverviewPlayerId(),p=state.players[pid],activePid=currentDeveloper(state);
-if(!p){el.className='mobile-object-strip';el.innerHTML='';return;}
-const builds=(state.constructions||[]).filter(x=>x.playerId===pid&&x.status==='under-construction');
-const viewingOpponent=activePid!=null&&pid!==activePid;
-const items=[];
-for(const con of builds){
-const pr=projectById(con.projectId),d=districtById(con.districtId),prog=constructionProgress(state,con.id);
-items.push('<button class="mobile-object-chip build construction-needs-chip typed-project type-stripe-compact" '+projectTypeStyle(pr)+' data-mobile-object="'+con.id+'"><b>'+pr.name+'</b><span>'+d.name+' Â· '+prog.delivered+'/'+prog.required+' Â· <strong>'+compactConstructionNeed(con,{prefix:true})+'</strong></span></button>');
-}
-if(!builds.length){el.className='mobile-object-strip';el.innerHTML='';return;}
-el.className='mobile-object-strip active';
-el.innerHTML='<div class="mobile-object-owner"><span class="player-dot '+p.key+'"></span><span><b>'+(viewingOpponent?'ĞŸÑ€Ğ¾ÑĞ¼Ğ¾Ñ‚Ñ€: ':'Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ¸: ')+p.name+'</b><small>'+builds.length+' ÑÑ‚Ñ€Ğ¾ĞµĞº</small></span>'+(viewingOpponent?'<button id="mobileObjectsBack" aria-label="Ğ’ĞµÑ€Ğ½ÑƒÑ‚ÑŒÑÑ Ğº Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ¾Ğ¼Ñƒ Ğ¸Ğ³Ñ€Ğ¾ĞºÑƒ">Ã—</button>':'')+'</div><div class="mobile-object-scroll">'+items.join('')+'</div>';
-$$('[data-mobile-object]').forEach(b=>b.onclick=()=>focusConstruction(b.dataset.mobileObject));
-$('#mobileObjectsBack')?.addEventListener('click',()=>{overviewPlayerId=null;focusedConstructionId=null;renderPlayers();renderCityOverview();renderMobileObjectStrip();});
-}
-function setView(view){state.view=view;mapFirstShell?.setCity(view==='city');$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');saveState();renderContext();renderDistrictCounters();if(E614_MODE&&view==='city')renderE614Workers();}
-function renderViews(){
-setViewSilently(state.view||'hall');
-$('#hallView').classList.toggle('draft-mode',state.phase==='draft');
-const btn=$('#endRoundBtn');
-btn.disabled=state.phase!=='development'||state.finished||!state.developmentComplete;
-const used=(state.players||[]).flatMap(p=>p.workers||[]).filter(w=>w.used).length;
-const progress=state.phase==='development'&&!state.developmentComplete;
-btn.classList.toggle('round-progress-only',progress);
-btn.textContent=progress?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸ '+used+'/'+(state.players.length*WORKERS_PER_PLAYER):state.round===MAX_ROUNDS?'Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ 1905 Â· ĞšĞ°Ñ‚Ğ°ÑÑ‚Ñ€Ğ¾Ñ„Ğ°':'Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ñ‚ĞµÑÑ‚Ğ¾Ğ²Ñ‹Ğ¹ Ñ€Ğ°ÑƒĞ½Ğ´';
-}
-function setViewSilently(view){$$('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#hallView').classList.toggle('active',view==='hall');$('#cityView').classList.toggle('active',view==='city');}
-function renderTenderSteps(){
-const steps=[['draft','0 Ğ”Ñ€Ğ°Ñ„Ñ‚'],['declare','1 Ğ—Ğ°ÑĞ²ĞºĞ¸'],['bids','2 Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ ÑÑ‚Ğ°Ğ²ĞºĞ¸'],['ready','3 Ğ’ÑĞºÑ€Ñ‹Ñ‚Ğ¸Ğµ'],['development','4 Ğ Ğ°Ğ·Ğ²Ğ¸Ñ‚Ğ¸Ğµ']];
-const order={draft:0,declare:1,bids:2,ready:3,development:4,upkeep:5,finished:5};const current=order[state.phase]??0;
-$('#tenderSteps').innerHTML=steps.map(([id,label],idx)=>`<span class="step-chip ${idx===current?'active':idx<current?'done':''}">${label}</span>`).join('');
-const yearOrder=turnOrder(state).map((pid,i)=>`${i+1}. ${state.players[pid].name}`).join(' â†’ ');
-$('#hallInstruction').textContent=state.phase==='draft'?'Ğ Ñ‹Ğ½Ğ¾Ğº Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ² ÑƒĞ¶Ğµ Ğ¾Ñ‚ĞºÑ€Ñ‹Ñ‚. ĞšĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ¿Ñ€Ğ¸Ğ²Ğ°Ñ‚Ğ½Ğ¾ ÑĞ¼Ğ¾Ñ‚Ñ€Ğ¸Ñ‚ 5 ÑÑ‚Ğ°Ñ€Ñ‚Ğ¾Ğ²Ñ‹Ñ… ĞºĞ°Ñ€Ñ‚ Ğ¸ Ğ¾ÑÑ‚Ğ°Ğ²Ğ»ÑĞµÑ‚ 2.':state.phase==='declare'&&c03OfferPlayer(state)!=null?'Ğ“Ğ°Ğ·ĞµÑ‚Ğ° C03 Â· Ğ´Ğ¾ Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ñ… Ğ·Ğ°ÑĞ²Ğ¾Ğº: ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº Ğ¿Ğ¾ Ğ¿Ğ¾Ñ€ÑĞ´ĞºÑƒ Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ²Ğ·ÑÑ‚ÑŒ ÑĞ»ÑƒÑ‡Ğ°Ğ¹Ğ½Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ¸ +1 â˜… Ğ»Ğ¸Ğ±Ğ¾ Ğ¾Ñ‚ĞºĞ°Ğ·Ğ°Ñ‚ÑŒÑÑ. Ğ—Ğ°Ñ‚ĞµĞ¼ City Hall Ğ¿Ñ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ¸Ñ‚ÑÑ Ğ±ĞµĞ· Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğ¹.':state.phase==='declare'?`ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ğ³Ğ¾Ğ´Ğ°: ${yearOrder}. Ğ’ ÑĞ²Ğ¾Ñ Ğ¾Ñ‡ĞµÑ€ĞµĞ´ÑŒ Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ²Ğ·ÑÑ‚ÑŒ Ğ´Ğ¾ 1 Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ Ñ†ĞµĞ»Ğ¸, Ğ·Ğ°Ñ‚ĞµĞ¼ Ğ·Ğ°ÑĞ²Ğ¸Ñ‚ÑŒ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ¸Ğ»Ğ¸ Ğ¿Ğ°ÑĞ¾Ğ²Ğ°Ñ‚ÑŒ.`:state.phase==='bids'?'ĞŸÑ€Ğ¾ĞµĞºÑ‚Ñ‹ ÑƒĞ¶Ğµ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ñ‹. ĞšĞ¾Ğ½ĞºÑƒÑ€Ğ¸Ñ€ÑƒÑÑ‰Ğ¸Ğµ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ¸ Ğ´ĞµĞ»Ğ°ÑÑ‚ ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ¿Ğ¾ Ğ¾Ğ´Ğ½Ğ¾Ğ¼Ñƒ Ğ·Ğ° Ğ·Ğ°Ñ‰Ğ¸Ñ‚Ğ½Ğ¾Ğ¹ ÑˆÑ‚Ğ¾Ñ€ĞºĞ¾Ğ¹.':state.phase==='ready'?'Ğ’ÑĞµ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ ÑÑ‚Ğ°Ğ²ĞºĞ¸ ÑĞ¾Ğ±Ñ€Ğ°Ğ½Ñ‹. Ğ’ÑĞºÑ€Ğ¾Ğ¹Ñ‚Ğµ Ğ¸Ñ… Ğ¾Ğ´Ğ½Ğ¾Ğ²Ñ€ĞµĞ¼ĞµĞ½Ğ½Ğ¾ Ğ¸ Ğ¾Ğ¿Ñ€ĞµĞ´ĞµĞ»Ğ¸Ñ‚Ğµ Ğ¿Ğ¾Ğ±ĞµĞ´Ğ¸Ñ‚ĞµĞ»ĞµĞ¹.':state.phase==='development'?`Ğ¢ĞµĞ½Ğ´ĞµÑ€Ñ‹ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ñ‹. ${state.round<MAX_ROUNDS?'ĞÑ‚ĞºÑ€Ñ‹Ñ‚Ñ‹Ğ¹ Ñ€ÑĞ´ â€” Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ñ‹ Ğ´Ğ»Ñ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¹ Ğ¼ÑÑ€Ğ¸Ğ¸; Ğ°Ñ€Ñ…Ğ¸Ñ‚ĞµĞºÑ‚ÑƒÑ€Ğ½Ğ¾Ğµ Ğ±ÑÑ€Ğ¾ II Ğ¼Ğ¾Ğ¶ĞµÑ‚ ĞºÑƒĞ¿Ğ¸Ñ‚ÑŒ Ğ¸Ñ… ÑƒĞ¶Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ; ĞºÑƒĞ¿Ğ»ĞµĞ½Ğ½Ğ¾Ğµ Ğ¼ĞµÑÑ‚Ğ¾ ÑÑ€Ğ°Ğ·Ñƒ Ğ¿Ğ¾Ğ¿Ğ¾Ğ»Ğ½ÑĞµÑ‚ÑÑ.':'ĞÑ‚ĞºÑ€Ñ‹Ñ‚Ñ‹Ğ¹ Ñ€ÑĞ´ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ°Ñ€Ñ…Ğ¸Ñ‚ĞµĞºÑ‚ÑƒÑ€Ğ½Ğ¾Ğ¼Ñƒ Ğ±ÑÑ€Ğ¾ II Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ğ¸; ĞºÑƒĞ¿Ğ»ĞµĞ½Ğ½Ğ¾Ğµ Ğ¼ĞµÑÑ‚Ğ¾ ÑÑ€Ğ°Ğ·Ñƒ Ğ¿Ğ¾Ğ¿Ğ¾Ğ»Ğ½ÑĞµÑ‚ÑÑ.'} ĞŸĞ¾Ñ€ÑĞ´Ğ¾Ğº Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¹: ${yearOrder}.`:state.phase==='upkeep'?'Income Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½. Ğ¢Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ Ñ€ĞµÑˆĞ¸Ñ‚ÑŒ Ğ¿Ñ€Ğ¾ÑÑ‚Ğ¾Ğ¹ Ğ½ĞµĞ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ñ… ÑÑ‚Ñ€Ğ¾ĞµĞº Ğ¿ĞµÑ€ĞµĞ´ Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ¾Ğ¼ Ğ½Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°.':'Ğ¢ĞµÑÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½.';
-}
-function projectIncomeText(p,con=null){
-  if(p.completionIncomeByCategory)return con?.status==='complete'?'$'+(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):Number.isFinite(p.completionIncomeByCategory.cap)?'$1â€“'+p.completionIncomeByCategory.cap:'$0+ (Ğ¿Ğ¾ Ğ´Ñ€ÑƒĞ³Ğ¸Ğ¼ Ñ‚Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ğ¼ Ğ·Ğ´Ğ°Ğ½Ğ¸ÑĞ¼ Ğ² Ñ€Ğ°Ğ´Ğ¸ÑƒÑĞµ 1)';
-  return '$'+(p.income||0);
-}
-function completedConstructionBaseIncome(pr,con){
-  return (pr.completionIncomeByCategory?(Number.isInteger(con.fixedIncome)?con.fixedIncome:1):(pr.income||0))+herbalPharmacyIncomeBonus(state,con)+researchClinicIncomeBonus(state,con);
-}
-function compactCardIncome(p){
- if(p.completionIncomeByCategory)return '$0+';
- if(p.id==='wagonboarding')return '$1â€“3';
- if(p.id==='cannery')return '$1+';
- if(p.id==='chinese_herbal_pharmacy')return '$1â€“2';
- return '$'+(p.income||0);
-}
-function projectCardRules(p){
-p=projectById(p.id,state)||p;
-if(E614_MODE){
- const rows=[p.benefit?'<div class="card-rule benefit"><span>'+escapeHtml(p.benefit)+'</span></div>':'',
- p.actionText?'<div class="card-rule action"><span>'+escapeHtml(p.actionText)+'</span></div>':''].filter(Boolean);
- return rows.length?'<div class="card-rules">'+rows.join('')+'</div>':'';
-}
-return `<div class="card-rules">
-<div class="card-rule benefit"><b>Ğ”ĞĞĞ¢</b><span>${p.benefit||p.effect||'â€”'}</span></div>
-<div class="card-rule action ${p.actionName==='â€”'?'muted':''}"><b>Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Â· ${p.actionName||'â€”'}</b><span>${p.actionText||'â€”'}</span></div>
-${p.limits?`<div class="card-rule limits"><b>ĞĞ“Ğ ĞĞĞ˜Ğ§Ğ•ĞĞ˜Ğ¯</b><span>${p.limits}</span></div>`:''}
-</div>`;
-}
-function projectCoreCard(p,{topLeft='',topRight='',priceLabel='ÑÑ‚Ğ°Ñ€Ñ‚',priceValue=null,selected=false,extraClass='',extraTop='',footer=''}={}){
-const price=priceValue==null?p.open:priceValue;
-if(E614_MODE)p=projectById(p.id,state)||p;
-const risk=shownProjectRisk(p);
-return `<article class="project-card full-info typed-project ${typeClass(p)} ${selected?'selected':''} ${extraClass}" ${projectTypeStyle(p)}>
-<div class="card-stripe"></div>
-<div class="project-inner">
-<div class="card-top"><span class="slot-mark">${topLeft}</span><span class="age-badge">${topRight}</span></div>
-${extraTop}
-<div class="project-title">${p.name}</div>
-<div class="project-type">${projectTypeLabel(p)}</div>
-<div class="card-value-row"><div class="opening-price">$${price}<small>${priceLabel}</small></div>${E614_MODE?`<span class="card-income">Ğ”Ğ¾Ñ…Ğ¾Ğ´ ${compactCardIncome(p)}/Ğ³Ğ¾Ğ´</span>`:''}<span class="prestige-chip">VP ${p.prestige||0}</span></div>
-<div class="card-section-label">ĞœĞĞ¢Ğ•Ğ Ğ˜ĞĞ›Ğ«</div>
-<div class="card-resource-row">${resourcePills(p.materials)}</div>
-${(!E614_MODE||risk.earthquake||risk.fire)?'<div class="card-section-label risk-label">Ğ Ğ˜Ğ¡Ğš Ğ ĞĞ™ĞĞĞ ĞŸĞĞ¡Ğ›Ğ• Ğ—ĞĞ’Ğ•Ğ Ğ¨Ğ•ĞĞ˜Ğ¯</div>'+projectRiskChips(p):''}
-${(!E614_MODE||p.requires)?'<div class="card-requirement-band"><b>Ğ¢Ğ Ğ•Ğ‘ĞĞ’ĞĞĞ˜Ğ¯</b><div class="requirement-chip-row">'+requirementChips(p)+'</div></div>':''}
-${projectCardRules(p)}
-${footer}
-</div>
-</article>`;
-}
-function compactMarketMaterials(project){
-const counts=deliveryCounts(project?.materials||[]);
-return RESOURCE_ORDER.filter(t=>counts[t]).map(t=>materialShort(t)+(counts[t]>1?counts[t]:'')).join(' ')||'â€”';
-}
-function compactMarketRisk(project){
-const r=shownProjectRisk(project?.id);
-const q=r.earthquake?signedRisk(r.earthquake):'0';
-const f=r.fire?signedRisk(r.fire):'0';
-return 'Ğ£'+q+' Â· ĞŸ'+f;
-}
-function renderMarketOverview(){
-const el=$('#marketOverview');if(!el)return;
-if(!isMobile()||state.view!=='hall'){
-el.className='market-overview';el.innerHTML='';return;
-}
-const rows=(state.market||[]).map((m,slot)=>{
-if(!m)return '<div class="market-overview-item empty"><b>'+(slot+1)+'</b><span>ĞŸÑƒÑÑ‚Ğ¾</span></div>';
-const p=projectById(m.id),price=openingPrice(m),selected=state.selectedMarketUid===m.uid;
-return '<button class="market-overview-item typed-project type-stripe-compact '+(selected?'selected ':'')+(m.age===1?'old ':'')+(m.sold?'sold':'')+'" '+projectTypeStyle(p)+' data-market-overview-slot="'+slot+'">'
-+'<b>'+(slot+1)+'</b><span class="market-overview-name">'+p.name+'</span><strong>$'+price+'</strong>'
-+'<span class="market-overview-mats">'+compactMarketMaterials(p)+'</span>'
-+'<span class="market-overview-risk">'+compactMarketRisk(p)+'</span>'
-+'</button>';
-}).join('');
-el.className='market-overview active';
-el.innerHTML='<div class="market-overview-head"><b>Ğ¡Ğ ĞĞ’ĞĞ˜Ğ¢Ğ¬ Ğ Ğ«ĞĞĞš</b><span>Ñ†ĞµĞ½Ğ° Â· Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Â· Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğµ Ñ€Ğ¸ÑĞºĞ°</span></div>'+rows;
-$$('[data-market-overview-slot]').forEach(b=>b.onclick=()=>{
-const slot=+b.dataset.marketOverviewSlot,m=state.market[slot];if(!m)return;
-state.selectedMarketUid=m.uid;state.selectedProjectId=m.id;
-render();
-requestAnimationFrame(()=>$('#projectMarket')?.children?.[slot]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}));
-});
-}
-function goalRewardText(goal){
-return '+$'+goal.reward.capital+' Â· +'+goal.reward.prestige+' VP'+(goal.reward.influence?' Â· +'+goal.reward.influence+' Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ':'');
-}
-function renderCityGoals(){
-const el=$('#cityGoalMarket');if(!el)return;
-const cd=currentDeclarer(state),player=cd!=null?state.players[cd]:null,already=player?.goalTakenRound===state.round;
-const advance=cd!=null?cityGoalAdvanceOptions(state,cd):null;
-const researchOpened=researchCardState(state,'R06')?.status==='funded';
-const advanceReason=()=>{
- if(!advance)return 'ĞĞµÑ‚ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ¾Ğ¹ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ ÑĞµÑÑĞ¸Ğ¸';
- if(advance.reason==='advance-limit')return 'Ğ›Ğ¸Ğ¼Ğ¸Ñ‚: ÑƒĞ¶Ğµ ĞµÑÑ‚ÑŒ Ğ¾Ğ´Ğ½Ğ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ°Ñ Ñ†ĞµĞ»ÑŒ Ñ Ğ°Ğ²Ğ°Ğ½ÑĞ¾Ğ¼';
- if(advance.reason==='already-taken')return 'Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ñ†ĞµĞ»ÑŒ ÑƒĞ¶Ğµ Ğ²Ğ·ÑÑ‚Ğ°';
- if(advance.reason==='not-city-hall-turn')return 'Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑĞ²Ğ¾Ñ ÑĞµÑÑĞ¸Ñ Ğ¼ÑÑ€Ğ¸Ğ¸';
- return 'ĞĞ²Ğ°Ğ½Ñ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½';
-};
-const report=(state.lastGoalReports||[]).length?'<div class="goal-report-banner"><b>ĞĞ¢Ğ§ĞĞ¢ ĞĞĞ§ĞĞ›Ğ Ğ“ĞĞ”Ğ</b><span>'+state.lastGoalReports.map(r=>state.players[r.playerId].name+' Â· '+cityGoalById(r.goalId)?.name+' â†’ +$'+r.capital+' / +'+r.prestige+' VP'+(r.advanceAmount?' (Ğ°Ğ²Ğ°Ğ½Ñ $'+r.advanceAmount+' Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½ Ñ€Ğ°Ğ½ĞµĞµ)':'')).join(' Â· ')+'</span></div>':'';
-const cards=(state.goalMarket||[]).map((card,slot)=>{
-if(!card)return '<div class="city-goal-card empty"><span>'+(!state.goalDeck?.length&&!state.goalDiscard?.length?'ĞĞµÑ‚ Ğ½Ğ¾Ğ²Ñ‹Ñ… Ñ†ĞµĞ»ĞµĞ¹':'Ğ¦ĞµĞ»ÑŒ Ğ²Ğ·ÑÑ‚Ğ°')+'</span></div>';
-const g=cityGoalById(card.id),ev=player?cityGoalEvaluation(state,player.id,g.id):null,can=state.phase==='declare'&&!!player&&!already;
-const progress=player?(ev.progress+'/'+cityGoalTarget(g.id)):'â€”';
-return '<article class="city-goal-card '+(ev?.complete?'complete-now':'')+'">'
+NßB™[˜İ[ÛˆŞ[˜Ó[Øš[PÛÛ^
 
-+'<div class="goal-face-host" data-goal-face="'+g.id+'"></div>'
-+'<div class="goal-progress"><span>ĞŸÑ€Ğ¾Ğ³Ñ€ĞµÑÑ '+(player?player.name:'')+'</span><strong>'+progress+(ev?.complete?' âœ“':'')+'</strong></div>'
-+'<button class="goal-take-btn" data-goal-slot="'+slot+'" '+(can?'':'disabled')+'>'+(already?'Ğ¦ĞµĞ»ÑŒ ÑƒĞ¶Ğµ Ğ²Ğ·ÑÑ‚Ğ°':can?(researchOpened?'Ğ’Ğ·ÑÑ‚ÑŒ Ñ†ĞµĞ»ÑŒ Ğ±ĞµĞ· Ğ°Ğ²Ğ°Ğ½ÑĞ°':'Ğ’Ğ·ÑÑ‚ÑŒ Ñ†ĞµĞ»ÑŒ'):'Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑĞ²Ğ¾Ñ Ğ·Ğ°ÑĞ²ĞºÑƒ')+'</button>'
-+(researchOpened?'<button type="button" class="goal-take-btn goal-advance-btn" data-goal-advance-slot="'+slot+'" '+
-  (can&&advance?.available&&g.reward.capital>=advance.successReduction?'':'disabled')+
-  '>R06 Â· Ğ’Ğ·ÑÑ‚ÑŒ Ñ Ğ°Ğ²Ğ°Ğ½ÑĞ¾Ğ¼ +$'+(advance?.amount||3)+'</button>'+
-  '<small class="goal-advance-note">'+(advance?.available&&can
-    ?'Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ +$'+advance.amount+'; Ğ¿Ñ€Ğ¸ ÑƒÑĞ¿ĞµÑ…Ğµ Ğ´ĞµĞ½ĞµĞ¶Ğ½Ğ°Ñ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ğ° âˆ’$'+advance.successReduction+
-      ', Ğ¿Ñ€Ğ¸ Ğ¿Ñ€Ğ¾Ğ²Ğ°Ğ»Ğµ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾ âˆ’'+advance.failureVpPenalty+' VP. Ğ›Ğ¸Ğ¼Ğ¸Ñ‚: '+advance.maxActive+' Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ°Ñ Ğ°Ğ²Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ğ°Ñ Ñ†ĞµĞ»ÑŒ.'
-    :advanceReason())+'</small>':'')
-+'</article>';
-}).join('');
-el.innerHTML=report+'<div class="city-goal-head"><div><b>Ğ“ĞĞ ĞĞ”Ğ¡ĞšĞ˜Ğ• Ğ¦Ğ•Ğ›Ğ˜</b><span>Ğ”Ğ¾ 1 Ğ½Ğ¾Ğ²Ğ¾Ğ¹ Ñ†ĞµĞ»Ğ¸ Ğ½Ğ° Ğ¸Ğ³Ñ€Ğ¾ĞºĞ° Ğ·Ğ° City Hall Â· Ğ¾Ñ‚Ñ‡Ñ‘Ñ‚ Ğ² Ğ½Ğ°Ñ‡Ğ°Ğ»Ğµ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°</span></div>'+(player?'<strong>Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ: '+player.name+(already?' Â· Ñ†ĞµĞ»ÑŒ ÑƒĞ¶Ğµ Ğ²Ğ·ÑÑ‚Ğ°':'')+'</strong>':'')+'</div><div class="city-goal-grid">'+cards+'</div>';
-mountGoalCards(el,cityGoalById);
-$$('[data-goal-slot], [data-goal-advance-slot]').forEach(b=>b.onclick=()=>{
-const takeAdvance=b.hasAttribute('data-goal-advance-slot');
-const slot=+(takeAdvance?b.dataset.goalAdvanceSlot:b.dataset.goalSlot);
-const r=claimCityGoal(state,slot,{takeAdvance});
-if(!r.ok){
-  showToast(r.reason==='already-taken'?'Ğ’ ÑÑ‚Ğ¾Ğ¹ City Hall Session Ğ²Ñ‹ ÑƒĞ¶Ğµ Ğ²Ğ·ÑĞ»Ğ¸ Ñ†ĞµĞ»ÑŒ':
-    r.reason==='advance-limit'?'R06: ÑƒĞ¶Ğµ ĞµÑÑ‚ÑŒ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ°Ñ Ñ†ĞµĞ»ÑŒ Ñ Ğ°Ğ²Ğ°Ğ½ÑĞ¾Ğ¼':
-    'Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ ÑÑ‚Ñƒ Ñ†ĞµĞ»ÑŒ Ğ²Ğ·ÑÑ‚ÑŒ Ğ½ĞµĞ»ÑŒĞ·Ñ: '+r.reason);return;
-}
-showToast(takeAdvance?'R06 Â· Ğ°Ğ²Ğ°Ğ½Ñ +$'+r.advanceAmount+' Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½. ĞĞ±ÑĞ·Ğ°Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾ Ğ·Ğ°Ğ¿Ğ¸ÑĞ°Ğ½Ğ¾ Ğ½Ğ° Ñ†ĞµĞ»ÑŒ.':
-  'Ğ¦ĞµĞ»ÑŒ Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚Ğ° Ğ±ĞµĞ· Ğ°Ğ²Ğ°Ğ½ÑĞ° Â· Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ²ÑÑ‘ ĞµÑ‰Ñ‘ Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ·Ğ°ÑĞ²Ğ¸Ñ‚ÑŒ');
-render();
-});
-}
-function renderMarket(){
-const report=$('#projectTenderReport'),last=state.lastProjectTenderResults;
-const showReport=last?.round===state.round&&['development','upkeep','crime-assessment','finished'].includes(state.phase);
-if(report){
- report.hidden=!showReport;
- report.innerHTML=showReport?'<div class="goal-report-banner"><b>Ğ˜Ğ¢ĞĞ“Ğ˜ Ğ¢ĞĞ Ğ“ĞĞ’</b><span>'+
-   (last.results.filter(m=>m.sold&&m.result&&typeof m.result==='object'&&m.result.reason!=='ĞÑ€Ñ…Ğ¸Ñ‚ĞµĞºÑ‚ÑƒÑ€Ğ½Ğ¾Ğµ Ğ±ÑÑ€Ğ¾').map(m=>escapeHtml(state.players[m.result.player]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº')+' Â· '+escapeHtml(projectById(m.id)?.name||m.id)+' Â· $'+m.result.price).join(' Â· ')||'ĞŸÑ€Ğ¾ĞµĞºÑ‚Ñ‹ Ğ½Ğµ ĞºÑƒĞ¿Ğ»ĞµĞ½Ñ‹')+'</span></div>':'';
-}
-const el=$('#projectMarket');el.innerHTML='';const cd=currentDeclarer(state);const already=cd!=null&&state.market.some(x=>x&&x.claims.some(c=>c.player===cd));
-for(let slot=0;slot<5;slot++){
-const m=state.market[slot];
-if(!m){const d=document.createElement('div');d.className='project-card empty full-info';d.innerHTML='<span>ĞŸÑƒÑÑ‚Ğ¾Ğµ Ğ¼ĞµÑÑ‚Ğ¾ Ñ€Ñ‹Ğ½ĞºĞ°</span>';el.appendChild(d);continue;}
-const p=projectById(m.id),price=openingPrice(m),selected=state.selectedMarketUid===m.uid;
-const claims=m.claims.map(c=>`<span class="claim-chip"><span class="claim-dot ${playerColor(c.player)}"></span>${state.players[c.player].name}</span>`).join('');
-const handFull=cd!=null&&(state.players[cd].portfolio||[]).length>=HAND_LIMIT;
-const canClaim=state.phase==='declare'&&cd!=null&&!already&&!m.sold&&!handFull&&state.players[cd].capital>=price;
-const result=m.result&&typeof m.result==='object'?`<div class="result-box">${state.players[m.result.player].name} Â· $${m.result.price}<br>${m.result.reason}</div>`:m.result?`<div class="result-box bad">${m.result}</div>`:'';
-const disabledText=m.sold?'ĞŸÑ€Ğ¾Ğ´Ğ°Ğ½':state.phase==='draft'?'ĞŸĞ¾ÑĞ»Ğµ Ğ´Ñ€Ğ°Ñ„Ñ‚Ğ°':state.phase==='development'?(state.round<MAX_ROUNDS?'Ğ§ĞµÑ€ĞµĞ· Ğ¾Ñ„Ğ¸Ñ II / ÑĞ»ĞµĞ´ÑƒÑÑ‰ÑƒÑ Ğ¼ÑÑ€Ğ¸Ñ':'Ğ§ĞµÑ€ĞµĞ· Ğ¾Ñ„Ğ¸Ñ II'):handFull?'Ğ ÑƒĞºĞ° 5/5':canClaim?'Ğ—Ğ°ÑĞ²Ğ¸Ñ‚ÑŒÑÑ':'ĞĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾';
-const footer=`<div class="claims-row">${claims||'<span class="mini-line">ĞĞµÑ‚ Ğ·Ğ°ÑĞ²Ğ¾Ğº</span>'}</div>${result}<button class="claim-btn ${canClaim?'':'secondary'}" ${canClaim?'':'disabled'} data-slot="${slot}">${disabledText}</button>`;
-const wrap=document.createElement('div');wrap.className='market-card-wrap';
-wrap.innerHTML=projectCoreCard(p,{
-topLeft:`SLOT ${slot+1}`,
-topRight:m.age===1?'LAST CHANCE Â· âˆ’$1':'NEW',
-priceLabel:'opening',
-priceValue:price,
-selected,
-extraClass:`${m.age===1?'old':''} ${m.sold?'sold':''}`,
-footer
-});
-const card=wrap.firstElementChild;
-if(m.age===1)card.querySelector('.age-badge')?.classList.add('last');
-card.onclick=e=>{if(!e.target.closest('button')){state.selectedMarketUid=m.uid;state.selectedProjectId=m.id;if(isMobile())mobileContextOpen=true;render();}};
-card.querySelector('[data-slot]')?.addEventListener('click',e=>{e.stopPropagation();doClaim(slot);});
-el.appendChild(card);
-}
-}
-function openDraftOffice(){
- if(state.phase!=='draft')return;
- inspectedOffice=currentDraftPlayer(state)??state.firstPlayer;
- openDrawer('officeDrawer');renderOffice();
-}
-function renderStarterDraft(){
-const el=$('#starterDraft');if(!el)return;
-if(state.phase!=='draft'){el.classList.remove('active');el.innerHTML='';return;}
-el.classList.add('active');
-const pid=currentDraftPlayer(state),player=state.players[pid];
-const marketStrip=(state.market||[]).filter(Boolean).map((m,i)=>{
-const p=projectById(m.id);
-return `<div class="draft-market-item typed-project type-stripe-compact ${typeClass(p)}" ${projectTypeStyle(p)}><span class="draft-market-slot">M${i+1}</span><b>${p.name}</b><small>$${openingPrice(m)} open Â· +$${projectIncomeText(p)} income Â· ${p.prestige||0} VP</small><div class="draft-market-materials">${resourcePills(p.materials)}</div></div>`;
-}).join('');
-const marketRef=`<div class="draft-market-ref"><div class="draft-market-ref-head"><b>OPEN MARKET</b><span>ĞŸÑƒĞ±Ğ»Ğ¸Ñ‡Ğ½Ñ‹Ğ¹ Ñ€Ñ‹Ğ½Ğ¾Ğº ÑƒĞ¶Ğµ Ğ¾Ñ‚ĞºÑ€Ñ‹Ñ‚ â€” ÑƒÑ‡Ğ¸Ñ‚Ñ‹Ğ²Ğ°Ğ¹Ñ‚Ğµ ĞµĞ³Ğ¾ Ğ¿Ñ€Ğ¸ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğµ ÑÑ‚Ğ°Ñ€Ñ‚Ğ¾Ğ²Ğ¾Ğ¹ ÑÑ‚Ñ€Ğ°Ñ‚ĞµĞ³Ğ¸Ğ¸.</span></div><div class="draft-market-strip">${marketStrip}</div></div>`;
-if(!state.draftRevealed){
-el.innerHTML=`<div class="draft-handoff"><div><span class="draft-kicker">PRIVATE STARTING HAND</span><h3>ĞŸĞµÑ€ĞµĞ´Ğ°Ğ¹Ñ‚Ğµ ÑƒÑÑ‚Ñ€Ğ¾Ğ¹ÑÑ‚Ğ²Ğ¾: ${player.name}</h3><p>${player.name} Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ 5 ÑĞ»ÑƒÑ‡Ğ°Ğ¹Ğ½Ñ‹Ñ… Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ², Ğ¾ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ 2 Ğ¸ ÑĞ±Ñ€Ğ¾ÑĞ¸Ñ‚ 3. Ğ¡Ğ¾Ğ²Ğ¿Ğ°Ğ´Ğ°ÑÑ‰Ğ¸Ğµ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ñ‹ Ğ´Ğ¾Ğ¿ÑƒÑÑ‚Ğ¸Ğ¼Ñ‹. Ğ Ñ‹Ğ½Ğ¾Ğº Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ¾Ğ±Ñ‰ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ¹ Ğ¸Ğ½Ñ„Ğ¾Ñ€Ğ¼Ğ°Ñ†Ğ¸ĞµĞ¹.</p></div><div class="draft-office-buttons"><button class="secondary-btn" data-draft-office>ĞÑ„Ğ¸Ñ Â· Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ</button><button class="primary-btn" id="revealStarterDraft">ĞŸĞ¾ĞºĞ°Ğ·Ğ°Ñ‚ÑŒ 5 ĞºĞ°Ñ€Ñ‚</button></div></div>${marketRef}`;
-$('#revealStarterDraft').onclick=()=>{revealStarterDraft(state);render();};
-el.querySelector('[data-draft-office]').onclick=openDraftOffice;
-return;
-}
-const hand=state.starterDraftHands?.[pid]||[];
-const chosen=state.draftSelection||[];
-const selected=new Set(chosen);
-const cards=hand.map((card,i)=>{
-  const p=projectById(card.id),order=chosen.indexOf(card.uid),isSelected=order>=0;
-  const confirmOnThisCard=isSelected&&chosen.length===STARTER_KEEP&&order===STARTER_KEEP-1;
-  // One invisible full-card hit target: tapping anywhere selects/deselects.
-  // The confirmation button is a separate, higher-layer control INSIDE the 2/2 card.
-  const hit='<button type="button" class="draft-card-hit" data-draft-card="'+card.uid+'" aria-pressed="'+isSelected+'" aria-label="'+(isSelected?'Ğ¡Ğ½ÑÑ‚ÑŒ Ğ²Ñ‹Ğ±Ğ¾Ñ€: ':'Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ ĞºĞ°Ñ€Ñ‚Ñƒ: ')+p.name+'"></button>';
-  const confirm=confirmOnThisCard?'<div class="draft-card-confirm-row"><button type="button" class="draft-inline-confirm" id="confirmStarterDraft">ĞŸĞ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ 2 âœ“</button></div>':'';
-  return projectCoreCard(p,{
-    topLeft:'START '+(i+1),topRight:isSelected?'âœ“ '+(order+1)+'/'+STARTER_KEEP:'Ğ’Ğ«Ğ‘Ğ ĞĞ¢Ğ¬',
-    priceLabel:'starter right',priceValue:0,selected:isSelected,
-    extraClass:'draft-card',extraTop:confirm,footer:hit
-  });
-}).join('');
-el.innerHTML=`<div class="draft-head"><div><span class="draft-kicker">STARTING DRAFT Â· ${player.name}</span><h3>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ 2 ĞºĞ°Ñ€Ñ‚Ñ‹ Ğ¸Ğ· 5</h3><p>ĞĞ°Ğ¶Ğ¼Ğ¸Ñ‚Ğµ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ñƒ Ğ´Ğ»Ñ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ°; Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ¾Ğµ Ğ½Ğ°Ğ¶Ğ°Ñ‚Ğ¸Ğµ Ğ¾Ñ‚Ğ¼ĞµĞ½ÑĞµÑ‚ ĞµĞ³Ğ¾.</p></div><button class="secondary-btn" data-draft-office>ĞÑ„Ğ¸Ñ Â· Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ</button></div>${marketRef}<div class="starter-draft-cards">${cards}</div>`;
-el.querySelector('[data-draft-office]').onclick=openDraftOffice;
-$$('[data-draft-card]').forEach(b=>b.onclick=()=>{
-  const oldCarousel=$('.starter-draft-cards');
-  const oldX=oldCarousel?.scrollLeft||0,oldY=window.scrollY;
-  const r=toggleStarterDraftCard(state,b.dataset.draftCard);
-  if(!r.ok&&r.reason==='keep-limit'){showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ¾Ğ´Ğ½Ğ¾Ğ¹ Ğ¸Ğ· Ğ´Ğ²ÑƒÑ… ĞºĞ°Ñ€Ñ‚');return;}
-  render();
-  // Rebuilding the cards must not send the mobile carousel back to the first card.
-  const carousel=$('.starter-draft-cards');
-  if(carousel)carousel.scrollLeft=oldX;
-  window.scrollTo(0,oldY);
-});
-$('#confirmStarterDraft')?.addEventListener('click',e=>{
-  e.stopPropagation();
-  const r=confirmStarterDraft(state);
-  if(!r.ok){showToast('Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ¾Ğ²Ğ½Ğ¾ 2 ĞºĞ°Ñ€Ñ‚Ñ‹');return;}
-  showToast(r.complete?'Ğ¡Ñ‚Ğ°Ñ€Ñ‚Ğ¾Ğ²Ñ‹Ğ¹ Ğ´Ñ€Ğ°Ñ„Ñ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½':`ĞŸĞµÑ€ĞµĞ´Ğ°Ğ¹Ñ‚Ğµ ÑƒÑÑ‚Ñ€Ğ¾Ğ¹ÑÑ‚Ğ²Ğ¾: ${state.players[r.nextPlayer].name}`);
-  render();
-});
-}
-function renderActionBar(){
-const bar=$('#hallActionBar');
-bar.hidden=state.phase==='draft';
-if(state.phase==='draft'){
-  // No floating selection bar. The 1/2 / 2/2 state and confirmation live on the cards.
-  bar.innerHTML='';
-}else if(state.phase==='declare'&&c03OfferPlayer(state)!=null){
- const pid=c03OfferPlayer(state),offer=c03OfferOptions(state,pid),p=state.players[pid];
- const needArrest=offer.suspicion===3,staff=offer.availableWorkerIds;
- const c03=state.newsC03Offer;
- bar.innerHTML='<div class="c03-offer-panel"><div class="sticky-copy">'+
-   '<strong>THE SAN FRANCISCO CALL Â· C03 Â· '+escapeHtml(p.name)+' ('+(c03.cursor+1)+'/'+c03.order.length+')</strong>'+
-   '<span>Ğ§Ğ¸Ğ½Ğ¾Ğ²Ğ½Ğ¸ĞºĞ¸ Ğ¿Ñ€ĞµĞ´Ğ»Ğ°Ğ³Ğ°ÑÑ‚ ÑĞ¾Ğ¼Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾Ğµ Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ğ¸Ğµ. Ğ¡Ğ»ÑƒÑ‡Ğ°Ğ¹Ğ½Ğ°Ñ ĞºĞ°Ñ€Ñ‚Ğ° Ğ¸Ğ· ĞºĞ¾Ğ»Ğ¾Ğ´Ñ‹ Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾, +1 â˜…. ĞĞ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ñ‹ Ğ¸ Ñ‚Ğ¾Ñ€Ğ³Ğ¸ Ğ²Ğ¿ĞµÑ€ĞµĞ´Ğ¸. Ğ ÑƒĞºĞ° '+p.portfolio.length+'/'+HAND_LIMIT+' Â· ĞºĞ¾Ğ»Ğ¾Ğ´Ğ° '+offer.deckRemaining+'.</span>'+
-   (!offer.canAccept?'<small class="c03-block-reason">'+
-    escapeHtml(offer.blockReason==='hand-limit'?'Ğ ÑƒĞºĞ° Ğ·Ğ°Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ°':
-      offer.blockReason==='empty-deck'?'ĞšĞ¾Ğ»Ğ¾Ğ´Ğ° Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ² Ğ¿ÑƒÑÑ‚Ğ°':
-      offer.blockReason==='no-free-worker'?'Ğ’ÑĞµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸ Ğ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½Ñ‹':offer.blockReason||'Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾')+'</small>':'')+
-   (needArrest&&offer.canAccept?'<label class="c03-arrest-label">â˜…â˜…â˜… Â· ĞšĞ¾Ğ³Ğ¾ Ğ°Ñ€ĞµÑÑ‚ÑƒÑÑ‚ Ğ¿Ğ¾ÑĞ»Ğµ Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ñ ĞºĞ°Ñ€Ñ‚Ñ‹?<select id="c03ArrestChoice"><option value="">Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ</option>'+
-     staff.map(id=>{const w=p.workers.find(w=>w.id===id);return '<option value="'+escapeHtml(id)+'">ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #'+(w?.number||'?')+'</option>';}).join('')+
-     '</select></label>':'')+
-   '</div><div class="sticky-actions c03-offer-actions">'+
-   '<button class="primary-btn" id="c03Accept" '+(!offer.canAccept||needArrest?'disabled':'')+'>ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ ĞºĞ°Ñ€Ñ‚Ñƒ Â· +1 â˜…</button>'+
-   '<button class="secondary-btn" id="c03Decline">ĞÑ‚ĞºĞ°Ğ·Ğ°Ñ‚ÑŒÑÑ Â· Ğ±ĞµĞ· â˜…</button></div></div>';
- const choice=bar.querySelector('#c03ArrestChoice');
- if(choice)choice.onchange=()=>{bar.querySelector('#c03Accept').disabled=!choice.value;};
- bar.querySelector('#c03Accept').onclick=()=>{
-   const workerId=choice?.value||null;
-   const r=acceptC03Offer(state,pid,{arrestWorkerId:workerId});
-   showToast(r.ok?'ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Â«'+(projectById(r.projectId)?.name||r.projectId)+'Â» Â· '+(r.arrested?'Ğ°Ñ€ĞµÑÑ‚':' +1 â˜…'):
-     r.reason==='arrest-worker'?'ĞŸÑ€Ğ¸ â˜…â˜…â˜… Ğ½ĞµĞ¾Ğ±Ñ…Ğ¾Ğ´Ğ¸Ğ¼Ğ¾ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':'ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾: '+r.reason);
-   render();
- };
- bar.querySelector('#c03Decline').onclick=()=>{
-   const r=declineC03Offer(state,pid);
-   showToast(r.ok?'ĞÑ‚ĞºĞ°Ğ· Ğ¾Ñ‚ ÑĞ¾Ğ¼Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾Ğ³Ğ¾ Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞµĞ½Ğ¸Ñ: Ğ±ĞµĞ· Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ñ':'ĞÑ‚ĞºĞ°Ğ· Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');
-   render();
- };
- }else if(state.phase==='declare'){
-const pid=currentDeclarer(state);
-if(pid==null){bar.innerHTML=`<div class="sticky-copy"><strong>Ğ’ÑĞµ Ğ·Ğ°ÑĞ²ĞºĞ¸ ÑĞ´ĞµĞ»Ğ°Ğ½Ñ‹</strong><span>ĞŸĞµÑ€ĞµĞ¹Ğ´Ğ¸Ñ‚Ğµ Ğº Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ñ‹Ğ¼ ÑÑ‚Ğ°Ğ²ĞºĞ°Ğ¼. Ğ•ÑĞ»Ğ¸ ĞºĞ¾Ğ½ĞºÑƒÑ€ĞµĞ½Ñ†Ğ¸Ğ¸ Ğ½ĞµÑ‚, ÑÑ€Ğ°Ğ·Ñƒ Ğº Ğ²ÑĞºÑ€Ñ‹Ñ‚Ğ¸Ñ.</span></div><div class="sticky-actions"><button class="secondary-btn" id="nextTenderStage">ĞŸĞµÑ€ĞµĞ¹Ñ‚Ğ¸ Ğº ÑÑ‚Ğ°Ğ²ĞºĞ°Ğ¼</button></div>`;$('#nextTenderStage').onclick=()=>{beginBidding(state);render();};}
-else {const gp=state.players[pid],goalTaken=gp.goalTakenRound===state.round;bar.innerHTML=`<div class="sticky-copy"><strong>City Hall: ${gp.name} Â· Ñ€ÑƒĞºĞ° ${gp.portfolio.length}/${HAND_LIMIT}</strong><span>${goalTaken?'Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ°Ñ Ñ†ĞµĞ»ÑŒ ÑƒĞ¶Ğµ Ğ²Ğ·ÑÑ‚Ğ°. ':'ĞœĞ¾Ğ¶Ğ½Ğ¾ Ğ²Ğ·ÑÑ‚ÑŒ 1 Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºÑƒÑ Ñ†ĞµĞ»ÑŒ. '}Ğ—Ğ°Ñ‚ĞµĞ¼ Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ¸Ğ»Ğ¸ Ğ¿Ğ°ÑÑƒĞ¹Ñ‚Ğµ.</span></div><div class="sticky-actions"><button class="ghost-btn" id="passTender">ĞŸĞ°Ñ Ğ½Ğ° Ğ¿Ñ€Ğ¾ĞµĞºÑ‚</button></div>`;$('#passTender').onclick=()=>{passDeclaration(state);render();};}
-}else if(state.phase==='bids'){
-const q=currentBidTask(state),pl=q?state.players[q.player]:null;bar.innerHTML=`<div class="sticky-copy"><strong>Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ ÑÑ‚Ğ°Ğ²ĞºĞ¸</strong><span>${pl?`Ğ¡Ğ»ĞµĞ´ÑƒÑÑ‰Ğ°Ñ ÑÑ‚Ğ°Ğ²ĞºĞ°: ${pl.name}`:'Ğ¡Ñ‚Ğ°Ğ²ĞºĞ¸ ÑĞ¾Ğ±Ñ€Ğ°Ğ½Ñ‹'}. Ğ¡ÑƒĞ¼Ğ¼Ñ‹ ÑĞºÑ€Ñ‹Ñ‚Ñ‹ Ğ´Ğ¾ Ğ²ÑĞºÑ€Ñ‹Ñ‚Ğ¸Ñ.</span></div><div class="sticky-actions"><button class="secondary-btn" id="openBidNow">ĞŸÑ€Ğ¾Ğ´Ğ¾Ğ»Ğ¶Ğ¸Ñ‚ÑŒ ÑÑ‚Ğ°Ğ²ĞºĞ¸</button></div>`;$('#openBidNow').onclick=openBidCurtain;
-}else if(state.phase==='ready'){
-bar.innerHTML='<div class="sticky-copy"><strong>Ğ¡Ñ‚Ğ°Ğ²ĞºĞ¸ ÑĞ¾Ğ±Ñ€Ğ°Ğ½Ñ‹</strong><span>ĞŸÑ€Ğ¸ Ñ€Ğ°Ğ²Ğ½Ğ¾Ğ¹ ÑÑƒĞ¼Ğ¼Ğµ Ğ²Ñ‹Ğ¸Ğ³Ñ€Ñ‹Ğ²Ğ°ĞµÑ‚ Ğ±Ğ¾Ğ»ÑŒÑˆĞµĞµ Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ; Ğ·Ğ°Ñ‚ĞµĞ¼ Ğ±Ğ¾Ğ»ĞµĞµ Ñ€Ğ°Ğ½Ğ½ÑÑ Ğ·Ğ°ÑĞ²ĞºĞ°.</span></div><div class="sticky-actions"><button class="primary-btn" id="resolveTender">Ğ’ÑĞºÑ€Ñ‹Ñ‚ÑŒ ÑÑ‚Ğ°Ğ²ĞºĞ¸</button></div>';$('#resolveTender').onclick=()=>{resolveTenders(state);state.view='city';render();};
-}else if(state.phase==='development'){
-if(state.developmentComplete){
-bar.innerHTML='<div class="sticky-copy"><strong>Development Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½</strong><span>Ğ’ÑĞµ Ğ¾ĞºĞ½Ğ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ñ‹.</span></div><div class="sticky-actions"><button class="secondary-btn" id="enterCity">ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ³Ğ¾Ñ€Ğ¾Ğ´</button></div>';$('#enterCity').onclick=()=>{state.view='city';render();};
-}else{
-const dev=currentDeveloper(state),used=state.activationMainActionUsed,service=!used&&state.players[dev].workersLeft===0;
-bar.innerHTML=`<div class="sticky-copy"><strong>${service?'Ğ¡ĞµÑ€Ğ²Ğ¸ÑĞ½Ñ‹Ğ¹ Ñ…Ğ¾Ğ´':'ĞĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ'}: ${state.players[dev].name} Â· ğŸ‘¤ ${state.players[dev].workersLeft}/3 Â· ${WORKERS_PER_PLAYER-developmentSlotsRemaining(state,dev)+1}/3</strong><span>${service?'ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ñ… Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹. ĞœĞ¾Ğ¶Ğ½Ğ¾ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ÑŒ Ğ·Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¸Ğ»Ğ¸ Ğ¿ĞµÑ€ĞµĞ´Ğ°Ñ‚ÑŒ Ñ…Ğ¾Ğ´.':used?'ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾ â€” Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¸Ğ»Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸.':'Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ÑÑ‚ÑŒ Ğ´Ğ¾ Ğ¸Ğ»Ğ¸ Ğ¿Ğ¾ÑĞ»Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ.'}</span></div><div class="sticky-actions"><button class="secondary-btn" id="enterCity">ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ³Ğ¾Ñ€Ğ¾Ğ´</button></div>`;$('#enterCity').onclick=()=>{state.view='city';render();};
-}
-}else if(state.phase==='upkeep'){
-bar.innerHTML='<div class="sticky-copy"><strong>ĞŸĞµÑ€ĞµÑ…Ğ¾Ğ´ Ğ³Ğ¾Ğ´Ğ° Â· Ğ¿Ñ€Ğ¾ÑÑ‚Ğ¾Ğ¹ ÑÑ‚Ñ€Ğ¾ĞµĞº</strong><span>Income ÑƒĞ¶Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½. Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¾Ğ±ÑĞ·Ğ°Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğ¹ Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ°ĞºÑ€Ñ‹Ğ²Ğ°ĞµĞ¼Ğ¾Ğ³Ğ¾ Ğ¾Ğ±ÑŠĞµĞºÑ‚Ğ°.</span></div><div class="sticky-actions"></div>';
-}else{
-bar.innerHTML='<div class="sticky-copy"><strong>Ğ¢ĞµÑÑ‚ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½</strong><span>ĞœĞ¾Ğ¶Ğ½Ğ¾ Ğ¸Ğ·ÑƒÑ‡Ğ¸Ñ‚ÑŒ Ñ€ĞµĞ·ÑƒĞ»ÑŒÑ‚Ğ°Ñ‚Ñ‹ Ğ¸Ğ»Ğ¸ Ğ½Ğ°Ñ‡Ğ°Ñ‚ÑŒ Ğ½Ğ¾Ğ²ÑƒÑ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ.</span></div><div class="sticky-actions"><button class="primary-btn" id="restartBottom">ĞĞ¾Ğ²Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ</button></div>';$('#restartBottom').onclick=newGame;
-}
-}
-function doClaim(slot){
-const res=claimProject(state,slot);
-if(!res.ok&&res.reason==='capital')showToast('ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ ĞºĞ°Ğ¿Ğ¸Ñ‚Ğ°Ğ»Ğ° Ğ´Ğ»Ñ opening price');
-else if(!res.ok&&res.reason==='hand-limit')showToast(`Ğ ÑƒĞºĞ° Ğ·Ğ°Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ°: Ğ»Ğ¸Ğ¼Ğ¸Ñ‚ ${HAND_LIMIT} ĞºĞ°Ñ€Ñ‚`);
-render();
-}
-function openBidCurtain(){
-if(state.phase!=='bids')return;const q=currentBidTask(state);if(!q){render();return;}pendingBidReveal=true;
-const m=state.market[q.slot],p=projectById(m.id),pl=state.players[q.player];
-$('#modalBackdrop').classList.add('open');$('#privacyModal').classList.add('open');
-$('#privacyCard').innerHTML=`<div class="privacy-curtain"><div class="eyebrow">ĞŸĞ•Ğ Ğ•Ğ”ĞĞ™Ğ¢Ğ• Ğ£Ğ¡Ğ¢Ğ ĞĞ™Ğ¡Ğ¢Ğ’Ğ Â· Ğ—ĞĞšĞ Ğ«Ğ¢ĞĞ¯ Ğ¡Ğ¢ĞĞ’ĞšĞ</div><div class="big-player">${pl.name}</div><p>ĞŸĞµÑ€ĞµĞ´Ğ°Ğ¹Ñ‚Ğµ ÑƒÑÑ‚Ñ€Ğ¾Ğ¹ÑÑ‚Ğ²Ğ¾ ÑÑ‚Ğ¾Ğ¼Ñƒ Ğ¸Ğ³Ñ€Ğ¾ĞºÑƒ. Ğ¡Ñ‚Ğ°Ğ²ĞºĞ° Ğ¾ÑÑ‚Ğ°Ğ»ÑŒĞ½Ñ‹Ñ… Ğ½Ğ° ÑĞºÑ€Ğ°Ğ½ Ğ½Ğµ Ğ²Ñ‹Ğ²Ğ¾Ğ´Ğ¸Ñ‚ÑÑ.</p><button class="secondary-btn full" id="revealBidForm">Ğ¯ Ğ³Ğ¾Ñ‚Ğ¾Ğ² ÑĞ´ĞµĞ»Ğ°Ñ‚ÑŒ ÑÑ‚Ğ°Ğ²ĞºÑƒ</button></div>`;
-$('#revealBidForm').onclick=()=>{
-const min=openingPrice(m);
-$('#privacyCard').innerHTML=`<div class="eyebrow">Ğ—ĞĞšĞ Ğ«Ğ¢ĞĞ¯ Ğ¡Ğ¢ĞĞ’ĞšĞ</div><h3>${p.name}</h3><p>Ğ¡Ñ‚Ğ°Ñ€Ñ‚Ğ¾Ğ²Ğ°Ñ Ñ†ĞµĞ½Ğ° <b>$${min}</b> Â· ĞºĞ°Ğ¿Ğ¸Ñ‚Ğ°Ğ» ${pl.name}: <b>$${pl.capital}</b></p><div class="bid-form"><label for="secretBid">Ğ’Ğ°ÑˆĞ° Ğ¼Ğ°ĞºÑĞ¸Ğ¼Ğ°Ğ»ÑŒĞ½Ğ°Ñ ÑÑ‚Ğ°Ğ²ĞºĞ°</label><input class="bid-input" id="secretBid" type="number" inputmode="numeric" min="${min}" max="${pl.capital}" value="${min}"/><div class="modal-actions"><button class="primary-btn" id="submitSecretBid">ĞŸĞ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚ÑŒ Ğ¸ ÑĞºÑ€Ñ‹Ñ‚ÑŒ</button></div></div>`;
-$('#submitSecretBid').onclick=()=>{const v=$('#secretBid').value;const r=submitBid(state,v);if(!r.ok){showToast(`Ğ¡Ñ‚Ğ°Ğ²ĞºĞ° Ğ´Ğ¾Ğ»Ğ¶Ğ½Ğ° Ğ±Ñ‹Ñ‚ÑŒ Ğ¾Ñ‚ $${r.min} Ğ´Ğ¾ $${r.max}`);return;}closePrivacy();pendingBidReveal=false;render();};setTimeout(()=>$('#secretBid')?.focus(),40);
-};
-}
-function closePrivacy(){ $('#privacyModal').classList.remove('open');$('#modalBackdrop').classList.remove('open'); }
-const LEGACY_DISTRICT_POS={
-presidio:[479,177],marina:[735,130],northbeach:[910,140],chinatown:[944,217],
-pacific:[747,231],financial:[1034,303],soma:[1042,480],civic:[835,399],western:[646,352],
-innerrichmond:[436,335],outerrichmond:[243,346],haight:[647,505],innersunset:[479,632],
-sunset:[274,700],mission:[795,644],missionbay:[1106,646],potrero:[1103,822],
-noe:[641,784],bernal:[842,855],park:[358,490],twinpeaks:[480,800]
-};
-const DISTRICT_POS=PHYSICAL_PLAYTEST?PLAYTEST_DISTRICT_POS:LEGACY_DISTRICT_POS;
-const DISTRICT_META_POS=Object.fromEntries(
-Object.entries(DISTRICT_POS).map(([id,[x,y]])=>[id,PHYSICAL_PLAYTEST?panelStatusPosition(id):[x,y+34]])
-);
-function mapNodeTransform(node){
- const [x,y]=PHYSICAL_PLAYTEST?(PLAYTEST_NODE_POS[node.id]||[node.x,node.y]):[node.x,node.y];
- return 'translate('+x+' '+y+')'+(PHYSICAL_PLAYTEST?' scale(.68)':'');
-}
-const TOKEN_OFFSETS=[[-36,-18],[0,-18],[36,-18],[-18,19],[18,19]];
-const WORKER_OFFSETS=[[-48,-48],[-16,-48],[16,-48],[48,-48],[-32,-18],[0,-18],[32,-18],[64,-18],[-64,-18]];
-function renderSupply(){
-const el=$('#resourceSupply');if(!el)return;
-const h03Reduced=activeNewspaper(state)?.id==='H03'&&state.newsH03SupplyRound===state.round;
-const total=LOGISTICS_NODES.reduce((sum,node)=>sum+node.throughput,0)-(h03Reduced?4:0);
-el.innerHTML='<div class="supply-label"><strong>Ğ“ĞĞ ĞĞ”Ğ¡ĞšĞ˜Ğ• ĞŸĞĞ¡Ğ¢ĞĞ’ĞšĞ˜</strong><span>ĞŸĞ¾Ñ€Ñ‚Ñ‹ Ğ¸ Ğ¶/Ğ´: Ğ´ĞµÑˆÑ‘Ğ²Ñ‹Ğ¹ Ğ¾Ğ³Ñ€Ğ°Ğ½Ğ¸Ñ‡ĞµĞ½Ğ½Ñ‹Ğ¹ Ğ·Ğ°Ğ¿Ğ°Ñ Â· 3 Ğ¸ÑÑ‚Ğ¾Ñ€Ğ¸Ñ‡ĞµÑĞºĞ¸Ñ… Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²Ñ‰Ğ¸ĞºĞ°: Ğ´Ğ¾Ñ€Ğ¾Ğ³Ğ¾Ğ¹ Ñ€ĞµÑÑƒÑ€Ñ Ğ²ÑĞµĞ³Ğ´Ğ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Â· Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ğ² Ğ¾Ğ±Ğ¾Ğ¸Ñ… ÑĞ»ÑƒÑ‡Ğ°ÑÑ… Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ°Ñ</span></div><div class="supply-items">'
-+RESOURCE_ORDER.map(type=>'<span class="supply-resource '+materialClass(type)+'"><b>'+materialShort(type)+'</b><span>'+materialLabel(type)+'</span><strong>'+Math.round((LOGISTICS_RESOURCE_WEIGHTS[type]||0)*100)+'%</strong></span>').join('')
-+'<span class="supply-resource city-throughput"><b>'+total+'</b><span>Ğ´ĞµÑˆÑ‘Ğ²Ñ‹Ñ… ĞºÑƒĞ±Ğ¸ĞºĞ¾Ğ² / Ñ€Ğ°ÑƒĞ½Ğ´</span><strong>'+LOGISTICS_NODES.length+' ÑƒĞ·Ğ»Ğ¾Ğ² + '+materialSuppliers(state).length+' Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²Ñ‰Ğ¸ĞºĞ°</strong></span></div>'+
-(researchCardState(state,'R05')?.status==='funded'
- ?'<button type="button" class="secondary-btn research-forecast-shortcut" id="openResearchForecast">R05 Â· ĞŸÑ€Ğ¾Ğ³Ğ½Ğ¾Ğ· Ğ¸ Ğ¿Ğ¾ÑÑ‚ÑƒĞ¿Ğ»ĞµĞ½Ğ¸Ñ</button>':'');
-$('#openResearchForecast')?.addEventListener('click',()=>openResearchDrawer(null,{focusLogistics:true}));
-}
-let partnerDrawerRoute=null;
-const partnerReasons={'contract':'ĞĞµĞ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğ¹ Ğ´Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€','not-open':'ĞšĞ°Ñ€Ñ‚Ğ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°','terminal-used':'Ğ¢ĞµÑ€Ğ¼Ğ¸Ğ½Ğ°Ğ» ÑƒĞ¶Ğµ Ğ·Ğ°Ğ½ÑÑ‚','main-action-unavailable':'ĞÑƒĞ¶Ğ½Ğ¾ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ','worker-range':'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾','permanent-used':'Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ ÑƒĞ¶Ğµ Ğ·Ğ°ĞºĞ»ÑÑ‡Ñ‘Ğ½ Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ñ‹Ğ¹ Ğ´Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€','requirement':'ĞĞµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ¾ ÑƒÑĞ»Ğ¾Ğ²Ğ¸Ğµ Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€Ğ°','finance-used':'Ğ¤Ğ¸Ğ½Ğ°Ğ½ÑĞ¾Ğ²Ñ‹Ğ¹ Ğ´Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€ ÑƒĞ¶Ğµ Ğ·Ğ°ĞºĞ»ÑÑ‡Ğ°Ğ»ÑÑ','port-plan':'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ 1â€“3 ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ñ… Ğ¼ĞµÑÑ‚Ğ° Ğ² Ğ¿Ğ¾Ñ€Ñ‚Ğ°Ñ…','not-active':'ĞŸĞ°Ñ€Ñ‚Ğ½Ñ‘Ñ€ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½','not-active-player':'ĞĞµ Ğ²Ğ°ÑˆĞ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ'};
-function partnerError(result){return partnerReasons[result.reason]||'Ğ”Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½: '+result.reason;}
-function renderPartnerDrawer(){
- const root=$('#partnerContent');if(!root)return;
- renderPartnerMarket(document,root,state,{focusedRoute:partnerDrawerRoute,details:true});
- if(state.view!=='city'||!partnerDrawerRoute||state.phase!=='development')return;
- const pid=currentDeveloper(state);if(pid==null)return;
- for(const article of root.querySelectorAll('[data-partner-card]')){
-  const id=article.dataset.partnerCard;
-  for(const block of article.querySelectorAll('[data-partner-mode]')){
-   const mode=block.dataset.partnerMode,button=document.createElement('button');button.type='button';
-   button.dataset.partnerClaim=id;button.dataset.partnerClaimMode=mode;
-   button.textContent=mode==='oneOff'?'Ğ—Ğ°ĞºĞ»ÑÑ‡Ğ¸Ñ‚ÑŒ Ñ€Ğ°Ğ·Ğ¾Ğ²ÑƒÑ ÑĞ´ĞµĞ»ĞºÑƒ':permanentPartner(state,pid)?'Ğ—Ğ°Ğ¼ĞµĞ½Ğ¸Ñ‚ÑŒ Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€Ğ°':'Ğ—Ğ°ĞºĞ»ÑÑ‡Ğ¸Ñ‚ÑŒ Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€ÑÑ‚Ğ²Ğ¾';
-   const hint=document.createElement('small');let allocation=null;
-   const update=(plan=allocation)=>{allocation=plan;const preview=partnerContractPreview(state,pid,id,mode,allocation);button.disabled=!preview.ok;hint.textContent=preview.ok?'ĞĞ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ.':partnerError(preview);};
-   if(id==='T01'&&mode==='oneOff')renderWoodAllocation(document,block,partnershipPortOptions(state),partnershipDefaultWood(state),update);
-   else update();
-   block.append(button,hint);
-   button.onclick=()=>{const r=claimPartnerContract(state,pid,id,mode,allocation);if(!r.ok){showToast(partnerError(r));renderPartnerDrawer();return;}
-    closeDrawers();showToast('Ğ”Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€ Ğ·Ğ°ĞºĞ»ÑÑ‡Ñ‘Ğ½');state.pendingConstruction=null;state.pendingWorkerAction=null;render();};
-  }
- }
-}
-function openPartnerDrawer(route=null,cardId=null){
- if(deliveryDraft)return;
- ensurePartnershipMarket(state);partnerDrawerRoute=route;
- renderPartnerDrawer();$('#partnerTitle').textContent=route?PARTNER_ROUTES[route].terminal:'ĞŸĞ°Ñ€Ñ‚Ğ½Ñ‘Ñ€Ñ‹';
- openDrawer('partnerDrawer');
- requestAnimationFrame(()=>{if(cardId)$('#partnerContent [data-partner-card="'+CSS.escape(cardId)+'"]')?.scrollIntoView({block:'start'});else $('#partnerDrawer .close-btn')?.focus();});
-}
-function partnerOccupantView(route){
- const occ=partnerOccupied(state,route);if(!occ)return null;
- const colors={blue:'#428bc9',red:'#cf6a5a',green:'#50995c',yellow:'#d8a946',purple:'#9572c8'};
- return {color:colors[state.players[occ.playerId]?.key]||'#bba96b',...occ};
-}
-function renderPartnerOfficePanel(root,pid){
- if(!root)return;root.replaceChildren();
- const partner=permanentPartner(state,pid),pending=partnerOneOffs(state,pid),header=document.createElement('h4');header.textContent='ĞŸĞ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ñ‹Ğ¹ Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€ Â· '+(partner?'1/1':'0/1');root.append(header);
- const text=(message)=>{const p=document.createElement('p');p.textContent=message;root.append(p);};
- if(partner){text(partner.name);text(partner.permanent.text.replace(/\bLumber\b/g,'ĞºÑƒĞ±Ğ¸Ğº Ğ´ĞµÑ€ĞµĞ²Ğ°').replace(/\bSteel\b/g,'ÑÑ‚Ğ°Ğ»ÑŒ'));
-  if(partner.permanent.effect.rewardsBySteel)text(partner.permanent.effect.rewardsBySteel.map(t=>t.steel+' ÑÑ‚Ğ°Ğ»ÑŒ â†’ $'+t.money+(t.vp?' + '+t.vp+' Ğ’ĞŸ':'')).join(' Â· '));
-  if(partner.permanent.effect.frequency==='once-per-game-year')text(partnerAnnualUsed(state,pid,partner.id)?'Ğ˜ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ':'Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ');
-  if(partner.id==='T01'&&partnerMode(state,pid,'T01')==='permanent'&&canUseFreeAction(state,pid)&&!deliveryDraft){
-   const b=document.createElement('button');b.type='button';b.textContent='ĞŸĞ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ÑŒ Ğ¾Ğ±Ñ‰Ğ¸Ğµ Ğ¿Ğ¾Ñ€Ñ‚Ñ‹';b.dataset.partnerWoodActivate='yes';let allocation=null;
-   renderWoodAllocation(document,root,partnershipPortOptions(state),partnershipDefaultWood(state),plan=>{allocation=plan;const n=Object.values(plan).reduce((a,b)=>a+b,0);b.disabled=n<1||n>3;});
-   b.onclick=()=>{const r=usePartnerWood(state,pid,allocation);showToast(r.ok?'ĞŸĞ¾ÑÑ‚Ğ°Ğ²Ğ»ĞµĞ½Ğ¾ Ğ´ĞµÑ€ĞµĞ²Ğ¾':partnerError(r));if(r.ok)render();};root.append(b);
-  }
- }else text('ĞĞµÑ‚ Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€Ğ°. Ğ”Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€ Ğ·Ğ°ĞºĞ»ÑÑ‡Ğ°ÑÑ‚ Ñ‡ĞµÑ€ĞµĞ· Ferry Building Ğ¸Ğ»Ğ¸ Third & Townsend.');
- if(partnerIncomePenalty(state,pid))text('ĞšÑ€ĞµĞ´Ğ¸Ñ‚ ĞÑŒÑ-Ğ™Ğ¾Ñ€ĞºĞ° Â· Income âˆ’'+partnerIncomePenalty(state,pid)+' Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ğ¸.');
- if(pending.length){const h=document.createElement('h4');h.textContent='Ğ Ğ°Ğ·Ğ¾Ğ²Ñ‹Ğµ ÑĞ´ĞµĞ»ĞºĞ¸';root.append(h);for(const d of pending){const c=partnershipCardById(d.cardId);text(c.name+' Â· '+(c.id==='T05'?'Ğ´Ğ¾ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰ĞµĞ³Ğ¾ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ':'Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°')+' Â· '+c.oneOff.text);if(c.oneOff.effect.rewardsBySteel)text(c.oneOff.effect.rewardsBySteel.map(t=>t.steel+' ÑÑ‚Ğ°Ğ»ÑŒ â†’ $'+t.money+(t.vp?' + '+t.vp+' Ğ’ĞŸ':'')).join(' Â· '));}}
-}
-function renderPartnerMarkers(){
- const layer=$('#partnerMapLayer');if(!layer)return;layer.replaceChildren();
- const m=state.partnershipMarket,active=deliveryDraft&&['route','unload'].includes(deliveryDraft.step)?partnerDeliveryTargets(state,deliveryDraft.playerId):[];
- const marker=(id,districtId,label,point,clickable=false)=>{
-  const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');
-  g.setAttribute('transform','translate('+point[0]+' '+point[1]+')');g.setAttribute('class','partner-map-marker');g.dataset.partnerMapMarker=id;
-  const r=document.createElementNS(ns,'rect');r.setAttribute('x','-23');r.setAttribute('y','-9');r.setAttribute('width','46');r.setAttribute('height','18');r.setAttribute('rx','4');r.setAttribute('fill',clickable?'#ffe9a7':'#d7e4c5');r.setAttribute('stroke','#626c4d');r.setAttribute('stroke-width','1.5');
-  const t=document.createElementNS(ns,'text');t.setAttribute('text-anchor','middle');t.setAttribute('y','3.5');t.setAttribute('font-size','9');t.setAttribute('fill','#354a3c');t.textContent=label;
-  const title=document.createElementNS(ns,'title');title.textContent=id.startsWith('partner-grid')?'Ğ­Ğ»ĞµĞºÑ‚Ñ€Ğ¸Ñ„Ğ¸ĞºĞ°Ñ†Ğ¸Ñ Â· '+districtById(districtId)?.name:'Ğ“Ğ°Ğ· Ğ¥Ğ°ÑƒÑ ĞšĞ¾ÑƒĞ² Â· Marina';g.append(r,t,title);
-  if(clickable){g.setAttribute('role','button');g.setAttribute('tabindex','0');g.dataset.partnerDeliveryTarget=id;const open=e=>{e.stopPropagation();openDeliveryTargetFromMap(id);};g.onclick=open;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(e);}};}else g.setAttribute('pointer-events','none');
-  layer.append(g);
- };
- const exportTarget=active.find(t=>t.kind==='partner-export');
- if(m?.gasHouseCove||exportTarget)marker('partner-export:marina','marina',m?.gasHouseCove?'Gas Cove':'Ğ¡Ğ¢ĞĞ›Ğ¬',legacyPhysicalMap.mapPoint(450,40),!!exportTarget);
- const states=new Set([...Object.keys(m?.electrifiedDistricts||{}),...active.filter(t=>t.kind==='partner-grid').map(t=>t.districtId)]);
- for(const districtId of states){
-  const pos=panelStatusPosition(districtId);const t=active.find(t=>t.kind==='partner-grid'&&t.districtId===districtId);
-  marker('partner-grid:'+districtId,districtId,t?'Ğ­Ğ›Ğ•ĞšĞ¢Ğ Ğ':'Ğ¡Ğ•Ğ¢Ğ¬',[pos[0]+22,pos[1]-14],!!t);
- }
-}
-function renderPartnerCompletionChoice(){
- const offer=currentPartnerCompletion(state);let dialog=$('#partnerCompletionDialog');
- if(!offer){if(dialog?.open)dialog.close();return;}
- if(botUI?.controlsDecision(state)){if(dialog?.open)dialog.close();return;}
- if(document.querySelector('dialog[open]:not(#partnerCompletionDialog)'))return;
- if(!dialog){dialog=document.createElement('dialog');dialog.id='partnerCompletionDialog';dialog.setAttribute('aria-label','American Bridge');dialog.style.cssText='max-width:min(94vw,480px);width:100%;border:0;border-radius:16px;background:transparent;padding:0;max-height:90dvh;overflow:auto';dialog.addEventListener('cancel',e=>e.preventDefault());document.body.append(dialog);}
- dialog.innerHTML='<div class="recruitment-card"><small>AMERICAN BRIDGE</small><h2>'+escapeHtml(offer.name)+'</h2><p>Ğ—Ğ´Ğ°Ğ½Ğ¸Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¾ Â· '+offer.steel+' ÑÑ‚Ğ°Ğ»ÑŒ. Ğ˜ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ´Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ¸Ğ»Ğ¸ ÑĞ¾Ñ…Ñ€Ğ°Ğ½Ğ¸Ñ‚ÑŒ Ğ´Ğ»Ñ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¹ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸?</p><div class="recruitment-actions"><button class="primary-btn" data-partner-completion="claim">+$'+offer.money+(offer.vp?' Ğ¸ '+offer.vp+' VP':'')+'</button><button class="secondary-btn" data-partner-completion="skip">ĞŸÑ€Ğ¾Ğ¿ÑƒÑÑ‚Ğ¸Ñ‚ÑŒ</button></div></div>';
- dialog.querySelectorAll('[data-partner-completion]').forEach(b=>b.onclick=()=>{const r=choosePartnerCompletion(state,offer.playerId,offer.constructionId,b.dataset.partnerCompletion==='claim');if(!r.ok){showToast('ĞĞ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°');return;}dialog.close();render();});
- if(!dialog.open)dialog.showModal();
-}
-function renderSupplyNodes(){
-const layer=$('#supplyNodeLayer');if(!layer)return;const supply=state.logisticsSupply||{},pid=currentDeveloper(state),selecting=deliveryDraft?.step==='source'&&deliveryDraft.playerId===pid;
-const closedPort=f03CurrentPortIncident(state)?.portId;
-const card=PHYSICAL_PLAYTEST?'<rect class="playtest-node-back" x="-70" y="-40" width="140" height="116" rx="8"/>':'';
-const districtLabel=n=>PHYSICAL_PLAYTEST?'<text class="playtest-node-district" y="71">'+shortDistrictName(n.districtId)+'</text>':'';
-const nodes=LOGISTICS_NODES.map(n=>{
- const stock=projectedSourceStock(supply[n.id]||[],{kind:'node',id:n.id},deliveryDraft).stock,start=-((stock.length-1)*7);
- const shown=PHYSICAL_PLAYTEST&&stock.length>12?stock.slice(0,11):stock;
- const pips=shown.map((t,i)=>{
-  const row=PHYSICAL_PLAYTEST?Math.floor(i/6):0,nInRow=PHYSICAL_PLAYTEST?Math.min(6,shown.length-row*6):shown.length;
-  const x=PHYSICAL_PLAYTEST?((i%6)-(nInRow-1)/2)*13:start+i*14;
-  return '<circle class="node-resource '+materialClass(t)+'" cx="'+x+'" cy="'+(25+row*11)+'" r="5"/>';
- }).join('')+(PHYSICAL_PLAYTEST&&stock.length>12?'<text class="playtest-node-overflow" x="46" y="39">+'+(stock.length-11)+'</text>':'');
- const ok=selecting&&stock.length,closed=n.id===closedPort;
-return '<g class="supply-node node-'+n.kind+' '+(closed?'f03-port-closed ':'')+(ok?'source-available':'')+'" transform="'+mapNodeTransform(n)+'" data-delivery-node="'+n.id+'"><title>'+n.name+(closed?' Â· ĞŸĞĞ–ĞĞ : Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ¿ĞµÑ€ĞµĞ½Ğ°Ğ¿Ñ€Ğ°Ğ²Ğ»ĞµĞ½Ñ‹ Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°':'')+(PHYSICAL_PLAYTEST?' Â· '+stock.join(', '):'')+'</title>'+card+'<circle class="node-hit" r="36"/><circle class="node-pin" r="20"/><text class="node-code" y="4">'+logisticsKindCode(n.kind)+'</text>'+pips+'<text class="node-name" y="48">'+n.shortName+'</text><text class="node-type" y="61">'+(closed?'ĞŸĞĞ–ĞĞ  Â· ĞĞ•Ğ¢ Ğ“Ğ Ğ£Ğ—ĞĞ’':logisticsKindLabel(n.kind))+'</text>'+(closed?'<text class="f03-fire-label" y="-26">ğŸ”¥ ĞŸĞĞ–ĞĞ </text>':'')+districtLabel(n)+'</g>';}).join('');
-const suppliers=NEUTRAL_MATERIAL_SUPPLIERS.map(n=>'<g class="neutral-supplier-node '+materialClass(n.resource)+' '+(selecting?'source-available':'')+'" transform="'+mapNodeTransform(n)+'" data-delivery-supplier="'+n.id+'"><title>'+n.name+' Â· '+n.historical+' Â· '+materialLabel(n.resource)+' $'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource)+'</title>'+card+'<circle class="node-hit" r="34"/><rect class="supplier-pin" x="-19" y="-19" width="38" height="38" rx="9"/><text class="supplier-code" y="4">'+n.code+'</text><text class="supplier-price" y="28">$'+purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource)+'</text><text class="node-name" y="47">'+n.shortName+'</text><text class="node-type" y="59">'+materialLabel(n.resource)+' Â· Ğ²ÑĞµĞ³Ğ´Ğ°</text>'+districtLabel(n)+'</g>').join('');
-if(E614_MODE){
- const render=e614Components.renderE614Node;
- const extra=MAP_FIRST_MODE&&deliveryDraft?.step==='route'?deliveryPickupSources():[];
- layer.replaceChildren(...LOGISTICS_NODES.map(n=>{
-  const preview=projectedSourceStock(supply[n.id]||[],{kind:'node',id:n.id},deliveryDraft);
-  const options={stock:preview.stock,selecting:selecting&&preview.stock.length>0||extra.some(x=>x.kind==='node'&&x.id===n.id),closed:n.id===closedPort,resourceClass:materialClass,kindLabel:logisticsKindCode(n.kind)};
-  const node=n.id==='southernpacific'?renderRailTerminal(document,n,{...options,onOpen:openPartnerDrawer,occupant:partnerOccupantView('rail')}):render(document,n,options);
-  const source=n.id==='southernpacific'?node.querySelector('[data-delivery-node]'):node;
-  if(preview.count){source.dataset.pendingPickup=String(preview.count);source.querySelector('title').textContent+=' Â· Ğ² Ñ‡ĞµÑ€Ğ½Ğ¾Ğ²Ğ¸ĞºĞµ Ğ²Ğ·ÑÑ‚Ğ¾ '+preview.count;}
-  return node;
- }),
- ...NEUTRAL_MATERIAL_SUPPLIERS.map(n=>render(document,n,{supplier:true,selecting:selecting||extra.some(x=>x.kind==='supplier'&&x.id===n.id),price:purchaseMaterialUnitPrice(state,{kind:'supplier',id:n.id},n.resource),resourceClass:materialClass(n.resource)})),renderFerryTerminal(document,openPartnerDrawer,partnerOccupantView('ferry')));
-}else layer.innerHTML=nodes+suppliers;
-$$('[data-delivery-node]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'node',id:g.dataset.deliveryNode});else if(MAP_FIRST_MODE)mapFirstSourceClick({kind:'node',id:g.dataset.deliveryNode});});
-$$('[data-delivery-supplier]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(deliveryDraft?.step==='source')chooseDeliverySource({kind:'supplier',id:g.dataset.deliverySupplier});else if(MAP_FIRST_MODE)mapFirstSourceClick({kind:'supplier',id:g.dataset.deliverySupplier});});
-}
-function loadDevMapBackground(){
-const image=$('#devMapImage');if(!image)return;
-if(PHYSICAL_PLAYTEST){
- if(E614_MODE){
-  image.setAttribute('href','./maps/SF1906_E6_14_test1.svg?v=district-v8-6');
-  image.removeAttribute('display');
-  image.closest('svg').setAttribute('aria-label','San Francisco 1906 Â· E6.14-test.1');
- }else image.setAttribute('display','none');
- $$('[data-district]').forEach(g=>g.querySelector('path').setAttribute('d',districtPath(g.dataset.district)));
- // Move the unrelated newspaper landmark away from the packed land.
- $('#callBuildingNode')?.setAttribute('transform',E614_MODE?'translate(1465 110) scale(.8)':'translate(1470 42) scale(.8)');
- renderPlaytestComposition();
-}else image.setAttribute('href','./assets/v8-map.webp?v=028');
-}
-function shortDistrictName(id){
-return {presidio:'Presidio',marina:'Marina',northbeach:'N. Beach',chinatown:'Chinatown',pacific:'Pacific',financial:'Financial',civic:'Civic',western:'Western',innerrichmond:'I. Richmond',outerrichmond:'O. Richmond',haight:'Haight',innersunset:'I. Sunset',sunset:'O. Sunset',soma:'SoMa',mission:'Mission',missionbay:'M. Bay',potrero:'Potrero',noe:'Noe',bernal:'Bernal',park:'G.G. Park',twinpeaks:'Twin Peaks'}[id]||districtById(id)?.name||id;
-}
-function renderWorkerDock(){
-const el=$('#workerDock');if(!el)return;
-if(state.phase!=='development'||state.developmentComplete){
-el.classList.remove('active');
-el.innerHTML='';
-return;
-}
-const pid=currentDeveloper(state),p=state.players[pid],workers=playerWorkers(state,pid),selected=activeWorker(state,pid);
-el.classList.add('active');
-const buttons=workers.map(w=>{
-const isSelected=selected?.id===w.id;
-const workerLabel=MAP_FIRST_MODE?' aria-pressed="'+isSelected+'" aria-label="ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ â„–'+w.number+' Â· '+(w.jailed?'Ğ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½':districtById(w.districtId)?.name||w.districtId)+' Â· '+(w.jailed?'Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½':w.used?'Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':isSelected?'Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½':'Ğ³Ğ¾Ñ‚Ğ¾Ğ²')+'" title="ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ â„–'+w.number+' Â· '+(w.jailed?'Ğ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½':districtById(w.districtId)?.name||w.districtId)+' Â· '+(w.jailed?'Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½':w.used?'Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':isSelected?'Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½':'Ğ³Ğ¾Ñ‚Ğ¾Ğ²')+'"':'';
-return `<button class="dock-worker token-${p.key} ${isSelected?'selected':''} ${w.jailed?'used':''} ${w.used?'used':''}" data-dock-worker="${w.id}"${workerLabel} ${w.jailed||(!MAP_FIRST_MODE&&(w.used||state.activationMainActionUsed))?'disabled':''}><span>#${w.number}</span><b>${w.jailed?'Ğ¢Ğ®Ğ Ğ¬ĞœĞ':shortDistrictName(w.districtId)}</b><small>${w.jailed?'ĞĞ Ğ•Ğ¡Ğ¢ Â· '+(1899+w.arrestedRound):w.used?'Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞ':isSelected?'Ğ’Ğ«Ğ‘Ğ ĞĞ':'Ğ“ĞĞ¢ĞĞ’'}</small></button>`;
-}).join('');
-const reach=selected?workerReachableDistricts(state,pid,selected.id).map(shortDistrictName).join(' Â· '):p.workersLeft===0?'Ğ’ÑĞµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ â€” Ğ±Ñ‹ÑÑ‚Ñ€Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¾ÑÑ‚Ğ°ÑÑ‚ÑÑ Ğ² Ğ¼ĞµĞ½Ñ Â«Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹ĞµÂ».':'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ';
-el.innerHTML=`<div class="worker-dock-head"><span class="player-dot ${p.key}"></span><div><b>${p.name} Â· Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸</b><small>${selected?`#${selected.number}: ${districtById(selected.districtId)?.name} Â· ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½${districtHasMarketStreet(selected.districtId)?' Ğ¸Ğ»Ğ¸ Ğ»ÑĞ±Ğ¾Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ²Ğ´Ğ¾Ğ»ÑŒ Market Street':''}`:'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¸Ğ· Ñ‚Ñ€Ñ‘Ñ…. ĞŸĞ¾Ğ·Ğ¸Ñ†Ğ¸Ğ¸ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ÑÑÑ‚ÑÑ Ğ¼ĞµĞ¶Ğ´Ñƒ Ñ€Ğ°ÑƒĞ½Ğ´Ğ°Ğ¼Ğ¸.'}</small></div></div><div class="worker-dock-grid">${buttons}</div><div class="worker-dock-reach"><b>Ğ”Ğ¾ÑÑ‚ÑƒĞ¿:</b> ${reach}</div>`;
-$$('[data-dock-worker]').forEach(b=>b.onclick=()=>{
-const worker=workers.find(w=>w.id===b.dataset.dockWorker);
-if(mapFirstShell&&worker&&(worker.used||state.activationMainActionUsed)){mapFirstShell.focus('worker',worker.id);return;}
-const r=selectWorker(state,pid,b.dataset.dockWorker);
-if(!r.ok){showToast(r.reason==='used'?'Ğ­Ñ‚Ğ¾Ñ‚ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':'ĞĞµĞ»ÑŒĞ·Ñ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ');return;}
-state.pendingConstruction=null;
-state.pendingWorkerAction=null;
-if(MAP_FIRST_MODE){fireActionDraft=null;justiceDraft=null;}
-render();
-mapFirstShell?.focus('worker',b.dataset.dockWorker);
-});
-}
-function syncMapZoom(){
-if(mapFirstShell)return;
-const scroll=$('#cityBoardScroll');if(!scroll)return;
-scroll.classList.toggle('detail',(isMobile()||PHYSICAL_PLAYTEST)&&mobileMapDetail);
-const fit=$('#mapZoomFit'),detail=$('#mapZoomDetail');
-if(fit)fit.classList.toggle('active',!mobileMapDetail);
-if(detail)detail.classList.toggle('active',mobileMapDetail);
-}
+^Â˜ÛÛœİÜ[J[X\š\œİÚ[İ]KšY]ÈOOIØÚ]IÊI‰š\Ó[Øš[J
+I‰›[Øš[PÛÛ^Ü[Â‰
+	ÈØÛÛ^[™[	ÊOË˜Û\ÜÓ\İÙÙÛJ	Û[Øš[K[Ü[‰ËÜ[ŠNÂ™Øİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	ØÛÛ^[Ü[‰ËÜ[ŠNÂŸB™[˜İ[ÛˆØ[Y\^Qš[™Ù\œš[
+Ûİ\˜ÙJ^Â˜ÛÛœİÂšY]ËÙ[XİY\İšXİYÙ[XİY›Ú™XİYÙ[XİYX\šÙ]ZYœ[™[™ĞÛÛœİXİ[Û‹[™[™ÕÛÜšÙ\Xİ[Û‹Xİ]™UÛÜšÙ\’YMŒMÛÜšÙ\”ÜÚ][ÛœËZS™]ÜĞ[››İ[˜Ù[Y[›İ[™‹‹‹™Ø[Y\^BŸO\Ûİ\˜Ù_ßNÂœ™]\›ˆ”ÓÓ‹œİš[™ÚYJØ[Y\^JNÂŸB™[˜İ[ÛˆŞ[˜Õ[™Ğ]ÛŠ
+^Â˜ÛÛœİI
+	Èİ[™Ğ‰ÊNÚYŠXŠ\™]\›Â˜‹™\ØX›Y][™Ò\İÜK›[™İOOLÂ˜‹]O][™Ò\İÜK›[™İÉô'´`´/4-t/t.4`´c4/ô/´`t.ô-t-4/t-t-H4.4,ô`4/´,´/´-H4-4-t.t`t`´,´.4-IÎ‰ô't-t`ˆ4-4-t.t`t`´,´.4.H4-4.ôcÈ4/´`´/4-t/tbÉÎÂŸB™[˜İ[Ûˆ[™QMŒMÛÜšÙ\”ÜÚ][ÛœÊ
+^ÂˆYŠQMŒMÓSÑ_\İ]K™MŒMÛÜšÙ\”ÜÚ][ÛœÊ\™]\›ÂˆÛÛœİÜÚ][ÛœÏ\İ]K™MŒMÛÜšÙ\”ÜÚ][ÛœÎÂˆYŠ\[ÙˆÜÚ][ÛœÈOOIÛØš™Xİ	ß\œ˜^Kš\Ğ\œ˜^JÜÚ][ÛœÊJ^Ù[]Hİ]K™MŒMÛÜšÙ\”ÜÚ][ÛœÎÜ™]\›ßBˆÛÛœİÛÜšÙ\œÏ[™]ÈX\
+İ]Kœ^Y\œË™›]X\
+OœÛÜšÙ\œË™š[\ŠÏOˆ]Ëš˜Z[Y
+K›X\
+ÏO–İËšY×JJJNÂˆÛÛœİØØİ\YY[™]ÈÙ]
+İ]K˜ÛÛœİXİ[ÛœË›X\
+ÏO™MŒMÛÜšÙ\œË›ØØİ\Z[™ÕÛÜšÙ\Šİ]KÊOËšY
+K™š[\Š›ÛÛX[ŠJNÂˆ›ÜŠÛÛœİYÙˆØš™XİšÙ^\ÊÜÚ][ÛœÊJ^ÂˆÛÛœİÏ]ÛÜšÙ\œË™Ù]
+Y
+NÂˆYŠ]ßØØİ\YYš\ÊY
+_YMŒMÛÜšÙ\œËœØ]™YÛÜšÙ\”Ú[
+ÜÚ][ÛœËÊJY[]HÜÚ][ÛœÖÚYNÂˆBŸB™[˜İ[ÛˆØ]™Tİ]J
+^ÂšYŠTÒPĞSÔVUTÕ
+Y[œİ\™Tİ\ÜÚYÛ›Y[Êİ]JNÂœİ]Kœ^Y\œË™›Ü‘XXÚ
+O™[œİ\™SÙ™šXÙJİ]KšY
+JNÂœ[™QMŒMÛÜšÙ\”ÜÚ][ÛœÊ
+NÂ˜ÛÛœİÙ\šX[^™YR”ÓÓ‹œİš[™ÚYJİ]JNÂ˜ÛÛœİš[™Ù\œš[YØ[Y\^Qš[™Ù\œš[
+İ]JNÂšYŠ][™Ğ\Z[™É‰™š[™Ù\œš[OO[\İØ]™Yš[™Ù\œš[
+^Â˜ÛÛœİ[™Ôİ]OR”ÓÓ‹œ\œÙJ\İØ]™YÛ˜\Úİ
+NÂ[™Ôİ]Kœ[™[™ĞÛÛœİXİ[Û[[Â[™Ôİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Â[™Ò\İÜKœ\Ú
+”ÓÓ‹œİš[™ÚYJ[™Ôİ]JJNÂšYŠ[™Ò\İÜK›[™İŒÌ
+][™Ò\İÜKœÚY
 
-/** Research UI is a read-only view of the canonical research registry/state.
- * Every action below delegates its checks, worker use and payouts to game-core.
- * A transient chosen source is NOT another saved research market or hand.
- */
-function researchUiReason(result){
-  switch(result?.reason){
-    case 'research-prerequisite':
-      return 'ĞÑƒĞ¶Ğ½Ğ¾ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ñ… ÑƒÑ‡Ñ€ĞµĞ¶Ğ´ĞµĞ½Ğ¸Ğ¹: '+result.required+' Â· ÑĞµĞ¹Ñ‡Ğ°Ñ '+result.completed;
-    case 'capital':return 'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³: Ğ½ÑƒĞ¶Ğ½Ğ¾ $'+result.cost+', ĞµÑÑ‚ÑŒ $'+result.available;
-    case 'free-action-unavailable':return 'Ğ¤Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½ÑƒÑ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ';
-    case 'main-action-unavailable':return 'ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾';
-    case 'research-unavailable':return 'ĞšĞ°Ñ€Ñ‚Ñƒ ÑƒĞ¶Ğµ Ğ²Ğ·ÑĞ»Ğ¸ Ğ¸Ğ»Ğ¸ Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ»Ğ¸';
-    case 'occupied':return 'ĞĞ°ÑƒÑ‡Ğ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ³Ñ€Ğ°Ğ¼Ğ¼Ğ° ĞºĞ°Ğ¼Ğ¿ÑƒÑĞ° Ğ·Ğ°Ğ½ÑÑ‚Ğ° Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ';
-    case 'worker-range':return 'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾ Ğ¾Ñ‚ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ°';
-    case 'worker':return 'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ';
-    case 'already-funded':return 'Ğ˜ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾';
-    case 'not-research-holder':return 'Ğ˜ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ ÑƒĞ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµÑ‚ Ğ´Ñ€ÑƒĞ³Ğ¾Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº';
-    default:return result?.reason?'Ğ”ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾: '+result.reason:'Ğ”ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾';
-  }
-}
-function researchSourceKey(source){
-  return source?.kind==='civic'?'civic':
-    source?.kind==='building'?'building:'+source.constructionId:null;
-}
-function openResearchDrawer(source=null,{focusLogistics=false,fromOffice=false}={}){
-  researchSourceDraft=source&&researchSourceKey(source)?{...source}:null;
-  openDrawer('researchDrawer');
-  $('#researchOfficeBack').hidden=!fromOffice;
-  renderResearch();
-  if(focusLogistics)requestAnimationFrame(()=>$('#researchLogisticsSection')?.scrollIntoView({block:'start'}));
-  else $('#researchDrawer .close-btn')?.focus();
-}
+NÂŸB›ØØ[İÜ˜YÙKœÙ]][JÕÔQÑWÒÑVKÙ\šX[^™Y
+NÂ›\İØ]™YÛ˜\Úİ\Ù\šX[^™YÂ›\İØ]™Yš[™Ù\œš[Yš[™Ù\œš[ÂœŞ[˜Õ[™Ğ]ÛŠ
+NÂŸB™[˜İ[Ûˆ[™Ó\İØ[YPXİ[ÛŠ
+^Â˜›İROËœ]\ÙJ	ô'´`´/4-t/t,ˆ4,4,´`´/´/4,4`´.4aô-t`t.´.4-H4at/´-4bÈ4/ô`4.4/´`t`´,4/t/´,´.ô-t/tbÉÊNÂšYŠ][™Ò\İÜK›[™İ
+^ÜÚİÕØ\İ
+	ô't-t`ˆ4.4,ô`4/´,´bôaH4-4-t.t`t`´,´.4.H4-4.ôcÈ4/´`´/4-t/tbÉÊNÜ™]\›ßB˜ÛÛœİÛ˜\Úİ][™Ò\İÜKœÜ
 
-/** R05 presentation only: the manifest and arrival receipt come from pure core
- * selectors. Never inspect the still-secret newsDeck or modify the RNG/state. */
-function renderResearchLogistics(){
-  if(researchCardState(state,'R05')?.status!=='funded')return '';
-  const forecast=researchLogisticsForecast(state);
-  const arrival=researchLogisticsArrivalReport(state);
-  const mats=list=>list.length?list.map(type=>escapeHtml(materialShort(type))).join(' Â· '):'â€”';
-  const rows=(supply,prefix)=>LOGISTICS_NODES.map(node=>
-    '<div class="research-manifest-row" data-'+prefix+'-node="'+node.id+'">'+
-    '<b>'+escapeHtml(node.shortName||node.name)+'</b><span>'+mats(supply[node.id]||[])+'</span>'+
-    '<small>'+(supply[node.id]||[]).length+' ĞµĞ´.</small></div>').join('');
-  const adjustment=arrival?.adjustment=== 'H03'?'H03 Â· ĞºĞ°Ñ€Ğ°Ğ½Ñ‚Ğ¸Ğ½: Ğ¾Ñ‚Ğ¼ĞµĞ½ĞµĞ½Ñ‹ Ğ¿Ğ¾ÑĞ»ĞµĞ´Ğ½Ğ¸Ğµ Ğ¼Ğ¾Ñ€ÑĞºĞ¸Ğµ Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸':
-    arrival?.adjustment==='F03'?'F03 Â· Ğ¿Ğ¾Ğ¶Ğ°Ñ€ Ğ² Ğ¿Ğ¾Ñ€Ñ‚Ñƒ: Ğ³Ñ€ÑƒĞ· Ğ¿ĞµÑ€ĞµÑ€Ğ°ÑĞ¿Ñ€ĞµĞ´ĞµĞ»Ñ‘Ğ½':
-    arrival?.adjustment==='C02'?'C02 Â· Ğ¿Ğ¾Ñ…Ğ¸Ñ‰ĞµĞ½Ñ‹ Ğ´Ğ²Ğµ Ñ€ĞµĞ°Ğ»ÑŒĞ½Ñ‹Ğµ ĞµĞ´Ğ¸Ğ½Ğ¸Ñ†Ñ‹ Ğ³Ñ€ÑƒĞ·Ğ°':
-    'Ğ‘ĞµĞ· Ğ³Ğ°Ğ·ĞµÑ‚Ğ½Ñ‹Ñ… Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğ¹ ÑĞ¾ÑÑ‚Ğ°Ğ²Ğ°';
-  const receipt=arrival?'<section class="research-manifest" data-research-arrival>'+
-      '<h5>Ğ¤Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¾Ğµ Ğ¿Ñ€Ğ¸Ğ±Ñ‹Ñ‚Ğ¸Ğµ Â· '+arrival.year+'</h5>'+
-      '<p>Ğ—Ğ°Ñ„Ğ¸ĞºÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾ Ğ´Ğ¾ Ğ»ÑĞ±Ñ‹Ñ… Ğ¿Ğ¾ĞºÑƒĞ¿Ğ¾Ğº Ğ¸Ğ³Ñ€Ğ¾ĞºĞ¾Ğ²; Ğ¿Ğ¾ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğµ Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·ĞºĞ¸ Ğ½Ğµ Ğ¸Ğ·Ğ¼ĞµĞ½ÑÑÑ‚ Ğ¾Ñ‚Ñ‡Ñ‘Ñ‚.</p>'+
-      '<p class="research-adjustment">'+escapeHtml(adjustment)+'</p>'+
-      '<div class="research-manifest-compare"><div><b>Ğ‘Ñ‹Ğ»Ğ¾ Ğ·Ğ°Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾</b>'+
-      rows(arrival.planned,'research-planned')+'</div><div><b>Ğ¤Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸ Ğ¿Ñ€Ğ¸Ğ±Ñ‹Ğ»Ğ¾</b>'+
-      rows(arrival.actual,'research-arrived')+'</div></div></section>':'';
-  const future=forecast?'<section class="research-manifest" data-research-forecast>'+
-      '<h5>ĞŸĞ»Ğ°Ğ½ Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²Ğ¾Ğº Â· '+forecast.year+'</h5>'+
-      '<p>Ğ‘Ğ°Ğ·Ğ¾Ğ²Ñ‹Ğ¹ ÑĞ¾ÑÑ‚Ğ°Ğ² Ğ³Ñ€ÑƒĞ·Ğ¾Ğ² Ğ½Ğ° ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ³Ğ¾Ğ´, Ğ´Ğ¾ ĞµÑ‰Ñ‘ Ğ½ĞµĞ¸Ğ·Ğ²ĞµÑÑ‚Ğ½Ğ¾Ğ¹ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹. Ğ”Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ²ÑĞµĞ¼ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°Ğ¼; ÑÑ‚Ğ¾ Ğ½Ğµ Ğ±Ñ€Ğ¾Ğ½ÑŒ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ².</p>'+
-      '<div class="research-manifest-grid">'+rows(forecast.supply,'research-forecast')+'</div>'+
-      '<small>ĞŸĞ»Ğ°Ğ½ Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ¸Ğ·Ğ¼ĞµĞ½Ğ¸Ñ‚ÑŒÑÑ Ğ¸Ğ·-Ğ·Ğ° ĞºĞ°Ñ€Ğ°Ğ½Ñ‚Ğ¸Ğ½Ğ° (H03), Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ° Ğ² Ğ¿Ğ¾Ñ€Ñ‚Ñƒ (F03) Ğ¸Ğ»Ğ¸ ĞºÑ€Ğ°Ğ¶Ğ¸ (C02). ĞšĞ°ĞºĞ°Ñ Ğ³Ğ°Ğ·ĞµÑ‚Ğ° Ğ¿Ğ¾ÑĞ²Ğ¸Ñ‚ÑÑ, Ğ¿Ñ€Ğ¾Ğ³Ğ½Ğ¾Ğ· Ğ½Ğµ Ñ€Ğ°ÑĞºÑ€Ñ‹Ğ²Ğ°ĞµÑ‚.</small></section>':
-      '<p class="research-note" data-research-no-forecast>'+
-        (state.round>=MAX_ROUNDS?'1905 â€” Ğ¿Ğ¾ÑĞ»ĞµĞ´Ğ½Ğ¸Ğ¹ ÑĞºĞ¾Ğ½Ğ¾Ğ¼Ğ¸Ñ‡ĞµÑĞºĞ¸Ğ¹ Ğ³Ğ¾Ğ´. ĞŸÑ€Ğ¾Ğ³Ğ½Ğ¾Ğ·Ğ° Ğ½Ğ° 1906 Ğ½ĞµÑ‚.':
-        'ĞĞ° ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ³Ğ¾Ğ´ Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚ ÑĞ¾Ñ…Ñ€Ğ°Ğ½Ñ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ ĞºĞ¾Ñ€Ñ€ĞµĞºÑ‚Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€Ğ¾Ğ³Ğ½Ğ¾Ğ·Ğ°.')+'</p>';
-  return '<section class="research-logistics" id="researchLogisticsSection" aria-label="R05 Â· Ğ¿Ñ€Ğ¾Ğ³Ğ½Ğ¾Ğ· Ğ¸ Ñ„Ğ°ĞºÑ‚Ğ¸Ñ‡ĞµÑĞºĞ¸Ğµ Ğ¿Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸">'+
-    '<h4>R05 Â· Ğ¢ĞµĞ»ĞµĞ³Ñ€Ğ°Ñ„Ğ½Ğ°Ñ ĞºĞ¾Ğ¾Ñ€Ğ´Ğ¸Ğ½Ğ°Ñ†Ğ¸Ñ</h4>'+receipt+future+'</section>';
-}
+NÂ[™Ğ\Z[™Ï]YNÂ˜ÛÛœİ™\İÜ™YR”ÓÓ‹œ\œÙJÛ˜\Úİ
+NÂšYŠTÒPĞSÔVUTÕ
+]˜[Y]P›İ[™YØ]™J™\İÜ™Y
+NÂ‹ËÈ[ˆ[››İ[˜Ù[Y[[™XYH™\Ù[Y\ÈYX\ˆ\ÈRHY]Y]K›İ[ˆ[™ØX›H[İ™K‚šYŠ™\İÜ™Yœ›İ[™OO\İ]Kœ›İ[™
+\™\İÜ™YZS™]ÜĞ[››İ[˜Ù[Y[›İ[™SX]›X^
+™\İÜ™YZS™]ÜĞ[››İ[˜Ù[Y[›İ[™İ]KZS™]ÜĞ[››İ[˜Ù[Y[›İ[™
+NÂœİ]O\™\İÜ™YÂ™[]™\Q˜Y[[Ûİ™\šY]Ô^Y\’Y[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÛX\š\œİÚ]O[[Â›[Øš[PÛÛ^Ü[Y˜[ÙNÜ[™[™ĞšY™]™X[Y˜[ÙNÂ›\İØ]™YÛ˜\Úİ\Û˜\ÚİÂ›\İØ]™Yš[™Ù\œš[YØ[Y\^Qš[™Ù\œš[
+İ]JNÂ›ØØ[İÜ˜YÙKœÙ]][JÕÔQÑWÒÑVKÛ˜\Úİ
+NÂ˜ÛÜÙQ˜]Ù\œÊ
+NØÛÜÙS[Øš[PÛÛ^
 
-function renderResearch(){
-  const el=$('#researchContent');if(!el)return;
-  const pid=state.phase==='development'&&!state.developmentComplete
-    ?currentDeveloper(state):null;
-  const player=pid==null?null:state.players[pid];
-  const sources=pid==null?[]:researchAcquisitionSources(state,pid);
-  const chosenKey=researchSourceKey(researchSourceDraft);
-  const selected=sources.find(source=>researchSourceKey(source)===chosenKey)||null;
-  const openIds=researchOpenIds(state),closed=researchClosedCount(state);
-  const totals={available:openIds.length,held:0,funded:0};
-  for(const card of RESEARCH_CARDS){
-    const status=researchCardState(state,card.id)?.status;
-    if(status==='held'||status==='funded')totals[status]++;
-  }
-  const sourceName=source=>source.kind==='civic'?'Civic Center':
-    'ĞŸĞ¾Ğ»Ğ¸Ñ‚ĞµÑ…Ğ½Ğ¸Ñ‡ĞµÑĞºĞ¸Ğ¹ ĞºĞ°Ğ¼Ğ¿ÑƒÑ Â· '+(districtById(source.districtId)?.name||source.districtId);
-  const sourceStatus=source=>{
-    if(source.kind==='building'&&source.occupantId!=null)
-      return 'Ğ—Ğ°Ğ½ÑÑ‚Ğ¾: '+(state.players[source.occupantId]?.name||'Ğ´Ñ€ÑƒĞ³Ğ¾Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº');
-    if(state.activationMainActionUsed)return 'ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾';
-    if(!activeWorker(state,pid))return 'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ';
-    if(!source.available)return 'Ğ’Ğ½Ğµ Ğ´Ğ¾ÑÑĞ³Ğ°ĞµĞ¼Ğ¾ÑÑ‚Ğ¸ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ';
-    return source.kind==='building'&&source.ownerId!==pid&&!E614_MODE
-      ?'Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾ Â· Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +$1 Ğ¸Ğ· Ğ±Ğ°Ğ½ĞºĞ°':'Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾ Â· 1 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ';
-  };
-  const sourcesHtml=pid==null
-    ?'<p class="research-note">ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ğµ Ğ¸ Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ğ² ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½ÑƒÑ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ Development Phase. ĞšĞ°Ñ‚Ğ°Ğ»Ğ¾Ğ³ Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ¸Ğ·ÑƒÑ‡Ğ°Ñ‚ÑŒ Ğ² Ğ»ÑĞ±Ğ¾Ğµ Ğ²Ñ€ĞµĞ¼Ñ.</p>'
-    :'<p class="research-note">Ğ¥Ğ¾Ğ´: <strong>'+escapeHtml(player.name)+'</strong>. ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ğµ Ñ€Ğ°ÑÑ…Ğ¾Ğ´ÑƒĞµÑ‚ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ; Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ â€” Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ğ¾Ğµ Ğ±Ñ‹ÑÑ‚Ñ€Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ, Ğ±ĞµĞ· Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ.</p>'+
-      '<div class="research-sources" aria-label="Ğ’Ñ‹Ğ±Ğ¾Ñ€ Ğ¼ĞµÑÑ‚Ğ° Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ñ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ">'+
-      sources.map(src=>{
-        const key=researchSourceKey(src),active=key===chosenKey;
-        return '<button type="button" class="research-source-btn '+(active?'selected':'')+
-          '" data-research-pick-source="'+escapeHtml(key)+'" aria-pressed="'+(active?'true':'false')+
-          '" '+(src.available?'':'disabled')+'><b>'+escapeHtml(sourceName(src))+'</b>'+
-          '<small>'+escapeHtml(sourceStatus(src))+'</small></button>';
-      }).join('')+'</div>';
-  const cardHtml=card=>{
-    const entry=researchCardState(state,card.id);
-    const owner=entry.holderId==null?null:state.players[entry.holderId];
-    const owned=entry.status==='held'&&entry.holderId===pid;
-    const funding=owned?researchFundingPreview(state,pid,card.id):null;
-    const action=entry.status==='available'
-      ?'<button type="button" class="secondary-btn full" data-research-acquire="'+card.id+
-        '" '+(selected?.available?'':'disabled')+'>ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Â· 1 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ</button>'+
-        (!selected?.available?'<small class="research-action-hint">Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğ¹ Civic Center Ğ¸Ğ»Ğ¸ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½Ğ½Ñ‹Ğ¹ ĞºĞ°Ğ¼Ğ¿ÑƒÑ Ğ²Ñ‹ÑˆĞµ.</small>':'<small class="research-action-hint">Ğ˜ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº: '+escapeHtml(sourceName(selected))+'</small>')
-      :owned
-        ?'<button type="button" class="secondary-btn full" data-research-fund="'+card.id+
-          '" '+(funding?.ok?'':'disabled')+'>Ğ¤Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ Â· $'+card.fundingCost+'</button>'+
-          '<small class="research-action-hint">'+escapeHtml(funding?.ok
-            ?(card.effect?.type==='fire-risk-remediation-once'?'Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ ĞŸ âˆ’1 Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°Ñ…: '+funding.fireRiskChanges.length+'.':'ĞœĞ¾Ğ¶Ğ½Ğ¾ Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ğ¸Ñ‚ÑŒ ÑĞµĞ¹Ñ‡Ğ°Ñ. ĞĞ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ±ÑƒĞ´ĞµÑ‚ Ğ²Ñ‹Ğ´Ğ°Ğ½Ğ° Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ·.'):researchUiReason(funding))+'</small>'
-        :entry.status==='held'
-          ?'<p class="research-action-hint">Ğ—Ğ°Ñ€ĞµĞ·ĞµÑ€Ğ²Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾ Ğ´Ñ€ÑƒĞ³Ğ¸Ğ¼ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ¾Ğ¼, Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†.</p>'
-          :'<p class="research-action-hint">Ğ“Ğ»Ğ¾Ğ±Ğ°Ğ»ÑŒĞ½Ñ‹Ğ¹ ÑÑ„Ñ„ĞµĞºÑ‚ Ğ¾Ñ‚ĞºÑ€Ñ‹Ñ‚ Ğ²ÑĞµĞ¼ Ğ¸Ğ³Ñ€Ğ¾ĞºĞ°Ğ¼. ĞŸĞ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ¾Ğµ Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ½ĞµĞ²Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ¾.</p>';
-    const who=entry.status==='available'?'ĞÑ‚ĞºÑ€Ñ‹Ñ‚Ğ°Ñ ĞºĞ°Ñ€Ñ‚Ğ°':
-      entry.status==='held'?'Ğ£Ğ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµÑ‚ '+(owner?.name||'Ğ½ĞµĞ¸Ğ·Ğ²ĞµÑÑ‚Ğ½Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº'):
-      'ĞŸÑ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾ Â· ÑĞ¿Ğ¾Ğ½ÑĞ¾Ñ€ '+(owner?.name||'Ğ½ĞµĞ¸Ğ·Ğ²ĞµÑÑ‚Ğ½Ñ‹Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº')+' Â· '+(1899+entry.fundedRound)+' Ğ³Ğ¾Ğ´';
-    return '<article class="research-card" data-research-card="'+card.id+'">'+
-      '<div class="research-card-header"><span>'+escapeHtml(card.id)+'</span><small>'+escapeHtml(who)+'</small></div>'+
-      '<h4>'+escapeHtml(card.name)+'</h4>'+
-      '<div class="research-terms"><b>Ğ¤Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ $'+card.fundingCost+
-      '</b><span>Ğ¡Ğ¿Ğ¾Ğ½ÑĞ¾Ñ€Ñƒ +'+(card.sponsorReward?.vp||0)+' VP Â· +'+
-      (card.sponsorReward?.influence||0)+' Influence</span></div>'+
-      '<p><b>Ğ¢Ñ€ĞµĞ±Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Ğ¿Ñ€Ğ¸ Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¸:</b> '+escapeHtml(card.requirementText||'ĞĞµÑ‚.')+'</p>'+
-      '<p><b>Ğ­Ñ„Ñ„ĞµĞºÑ‚:</b> '+escapeHtml(card.effectText||'â€”')+'</p>'+
-      '<div class="research-card-actions">'+action+'</div></article>';
-  };
-  const section=(status,title)=>{
-    const cards=status==='available'?openIds.map(id=>RESEARCH_CARDS.find(card=>card.id===id)).filter(Boolean):RESEARCH_CARDS.filter(card=>researchCardState(state,card.id)?.status===status);
-    return '<section class="research-group" data-research-status="'+status+'">'+
-      '<h4>'+title+' <small>'+cards.length+'</small></h4>'+
-      (cards.length?cards.map(cardHtml).join(''):'<p class="research-note">'+(status==='available'?(closed?'ĞÑ‚ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Ñ€Ğ°Ğ·Ğ¾Ğ±Ñ€Ğ°Ğ½Ñ‹. Ğ¡Ğ»ĞµĞ´ÑƒÑÑ‰Ğ°Ñ Ğ²Ñ‹ĞºĞ»Ğ°Ğ´ĞºĞ° Ğ² Ğ½Ğ°Ñ‡Ğ°Ğ»Ğµ Ğ½Ğ¾Ğ²Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°.':'ĞĞµ Ğ¾ÑÑ‚Ğ°Ğ»Ğ¾ÑÑŒ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ñ… Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¹.'):'ĞĞµÑ‚ ĞºĞ°Ñ€Ñ‚ Ğ² ÑÑ‚Ğ¾Ğ¹ ĞºĞ°Ñ‚ĞµĞ³Ğ¾Ñ€Ğ¸Ğ¸.')+'</p>')+
-      '</section>';
-  };
-  el.innerHTML='<div class="research-overview"><b>ĞÑ‚ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ '+totals.available+'/'+researchMarketLimit(state.players.length)+
-    '</b><span>Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ '+closed+'</span><span>Ğ£Ğ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµĞ¼Ñ‹Ğµ '+totals.held+'</span><span>ĞŸÑ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ '+totals.funded+
-    '</span></div>'+sourcesHtml+
-    '<p class="research-note">ĞÑ‚ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Ğ²Ñ‹ĞºĞ»Ğ°Ğ´Ñ‹Ğ²Ğ°ÑÑ‚ÑÑ Ğ² Ğ½Ğ°Ñ‡Ğ°Ğ»Ğµ Ğ³Ğ¾Ğ´Ğ°. Ğ’Ğ·ÑÑ‚Ñ‹Ğµ ĞºĞ°Ñ€Ñ‚Ñ‹ Ğ½Ğµ Ğ·Ğ°Ğ¼ĞµĞ½ÑÑÑ‚ÑÑ Ğ´Ğ¾ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°; Ğ½ĞµĞ²Ğ·ÑÑ‚Ñ‹Ğµ Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‰Ğ°ÑÑ‚ÑÑ Ğ²Ğ½Ğ¸Ğ· ĞºĞ¾Ğ»Ğ¾Ğ´Ñ‹. Ğ£Ğ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµĞ¼Ñ‹Ğµ ĞºĞ°Ñ€Ñ‚Ñ‹ Ñ…Ñ€Ğ°Ğ½ÑÑ‚ÑÑ Ğ±ĞµĞ· Ğ»Ğ¸Ğ¼Ğ¸Ñ‚Ğ° Ğ¸ Ğ½Ğµ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ¸Ñ€ÑƒÑÑ‚ ÑÑ„Ñ„ĞµĞºÑ‚ Ğ´Ğ¾ Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ. R02 Ğ¿Ñ€ĞµĞ´Ğ»Ğ°Ğ³Ğ°ĞµÑ‚ ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ğµ Ğ¿Ñ€Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğ¸ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ; R06 Ğ¾Ñ‚ĞºÑ€Ñ‹Ğ²Ğ°ĞµÑ‚ Ğ°Ğ²Ğ°Ğ½Ñ Ğ² Ğ¼ÑÑ€Ğ¸Ğ¸.</p>'+renderResearchLogistics()+
-    section('available','ĞÑ‚ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ')+
-    section('held','Ğ£Ğ´ĞµÑ€Ğ¶Ğ¸Ğ²Ğ°ĞµĞ¼Ñ‹Ğµ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ')+
-    section('funded','ĞŸÑ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ');
-  $$('[data-research-pick-source]').forEach(button=>button.onclick=()=>{
-    const source=sources.find(src=>researchSourceKey(src)===button.dataset.researchPickSource);
-    if(!source?.available)return;
-    researchSourceDraft=source.kind==='civic'?{kind:'civic'}:
-      {kind:'building',constructionId:source.constructionId};
-    renderResearch();
-    $$('[data-research-pick-source]').find(b=>b.dataset.researchPickSource===researchSourceKey(researchSourceDraft))?.focus();
-  });
-  $$('[data-research-acquire]').forEach(button=>button.onclick=()=>{
-    const source=sources.find(src=>researchSourceKey(src)===researchSourceKey(researchSourceDraft));
-    if(pid==null||!source?.available){
-      showToast('Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğ¹ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ñ');renderResearch();return;
-    }
-    const result=acquireResearch(state,pid,button.dataset.researchAcquire,
-      source.kind==='civic'?{kind:'civic'}:{kind:'building',constructionId:source.constructionId});
-    if(result.ok){
-      researchSourceDraft=null;
-      showToast('Ğ˜ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¾. Ğ”Ğ»Ñ ÑÑ„Ñ„ĞµĞºÑ‚Ğ° ĞµĞ³Ğ¾ Ğ½ÑƒĞ¶Ğ½Ğ¾ Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ğ¾ Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ.'+
-        (result.ownerReward?' Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ† ĞºĞ°Ğ¼Ğ¿ÑƒÑĞ° Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ°ĞµÑ‚ $'+result.ownerReward+'.':''));
-      render();
-      const next=$$('[data-research-fund]').find(b=>b.dataset.researchFund===result.researchId);
-      (next&&!next.disabled?next:$('#researchDrawer .close-btn'))?.focus();
-    }else{
-      showToast(researchUiReason(result));render();
-    }
-  });
-  $$('[data-research-fund]').forEach(button=>button.onclick=()=>{
-    if(pid==null)return;
-    const result=fundResearch(state,pid,button.dataset.researchFund);
-    if(result.ok){
-      showToast('Ğ˜ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾: âˆ’$'+result.cost+
-        ', +'+result.vp+' VP Â· +' +(result.influence?.steps||0)+' Influence');
-      render();
-      $('#researchDrawer .close-btn')?.focus();
-    }else{showToast(researchUiReason(result));render();}
-  });
-}
+NÂ‰
+	ÈÜš]˜XŞS[Ù[	ÊOË˜Û\ÜÓ\İœ™[[İ™J	ÛÜ[‰ÊNÂ‰
+	ÈÛ[Ù[˜XÚÙ›Ü	ÊOË˜Û\ÜÓ\İœ™[[İ™J	ÛÜ[‰ÊNÂœ™[™\Š
+NÂ[™Ğ\Z[™ÏY˜[ÙNÂœŞ[˜Õ[™Ğ]ÛŠ
+NÂœÚİÕØ\İ
+	ô'ô/´`t.ô-t-4/t-t-H4.4,ô`4/´,´/´-H4-4-t.t`t`´,´.4-H4/´`´/4-t/t-t/t/‰ÊNÂŸB™[˜İ[Ûˆ^Y\ÛÛÜŠY
+^Ü™]\›ˆİ]Kœ^Y\œÖÜYKšÙ^NßB™[˜İ[Ûˆ™Y™\œ™YÙ™šXÙT^Y\Š
+^ÂšYŠİ]Kœ\ÙOOOIÙ]™[ÜY[	É‰˜İ\œ™[]™[Ü\Šİ]JHO[[
+\™]\›ˆİ\œ™[]™[Ü\Šİ]JNÂšYŠİ]Kœ\ÙOOOIÙXÛ\™IÉ‰˜İ\œ™[XÛ\™\Šİ]JHO[[
+\™]\›ˆİ\œ™[XÛ\™\Šİ]JNÂœ™]\›ˆİ]K™š\œİ^Y\ÂŸB™[˜İ[Ûˆ›Ú™Xİ\SX™[
+›Ú™Xİ
+^ØÛÛœİ\\Ï\›Ú™Xİ\\Ê›Ú™Xİ
+Kš›Ú[Š	È0­È	Ê_›Ú™XİË\_	ô'ô`4/´-t.´`‰ÎÜ™]\›ˆ\\ÊÊ›Ú™XİË›\™ÙPZ[[™ÏÉÈ0­È4&´(4(ô'ô't'´%H4%ô%4$4't&4%IÎ‰ÉÊNßB™[˜İ[Ûˆ›Ú™Xİ\PÛÛÜœÊ›Ú™Xİ
+^Ü™]\›ˆØ]YÛÜPÛÛÜœÊ›Ú™Xİ\\Ê›Ú™Xİ
+JNßB™[˜İ[Ûˆ›Ú™Xİ\Tİš\J›Ú™Xİ
+^Ü™]\›ˆØ]YÛÜTİš\J›Ú™Xİ\\Ê›Ú™Xİ
+JNßB™[˜İ[Ûˆ›Ú™Xİ\Tİ[J›Ú™Xİ
+^Ü™]\›ˆ	Üİ[OH‹K]\K\İš\N‰ÊÜ›Ú™Xİ\Tİš\J›Ú™Xİ
+JÉÎËK]\K\š[X\N‰ÊÊ›Ú™Xİ\PÛÛÜœÊ›Ú™Xİ
+VÌ_S’Ó“ÕÓ—ĞĞUQÓÔ–WĞÓÓÔŠJÉÈ‰ÎßB™[˜İ[Ûˆ›Ú™Xİİ™Õ\Tİš\J›Ú™XİŞKÚYZYÚM_J^Â˜ÛÛœİÛÛÜœÏ\›Ú™Xİ\PÛÛÜœÊ›Ú™Xİ
+NÂšYŠXÛÛÜœË›[™İ
+\™]\›ˆ	ÉÎÂ˜ÛÛœİ\]ÚYØÛÛÜœË›[™İÂœ™]\›ˆÛÛÜœË›X\
 
-function renderCityActions(){
-const el=$('#cityActions');if(!el)return;
-if(MAP_FIRST_MODE)mapFirstShell?.mountTurnFooter(null);
-if(state.phase!=='development'){
-el.innerHTML='<div class="city-actions-empty">Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¾Ñ‚ĞºÑ€Ğ¾ÑÑ‚ÑÑ Ğ¿Ğ¾ÑĞ»Ğµ City Hall Session.</div>';
-return;
-}
-if(state.developmentComplete){
-el.innerHTML='<div class="city-turn-complete"><strong>Development Phase Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ°</strong><span>Ğ’ÑĞµ Ğ¾ĞºĞ½Ğ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ñ‹. ĞŸĞ¾Ğ·Ğ¸Ñ†Ğ¸Ğ¸ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ÑÑ‚ÑÑ Ğ½Ğ° ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ñ€Ğ°ÑƒĞ½Ğ´.</span></div>';
-return;
-}
-if(newsPreview(state).f04?.pendingSelections){
-  el.innerHTML='<div class="city-actions-empty" role="status">F04: ÑĞ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ÑĞµĞ¼Ğ¾Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ Ğ´Ğ»Ñ ĞºĞ°Ğ¶Ğ´Ğ¾Ğ³Ğ¾ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ğ° Ñ Ğ½ĞµÑĞºĞ¾Ğ»ÑŒĞºĞ¸Ğ¼Ğ¸ Ñ€Ğ°Ğ²Ğ½Ñ‹Ğ¼Ğ¸ Ñ†ĞµĞ»ÑĞ¼Ğ¸. <button type="button" id="f04ChooseFromCity" class="secondary-btn">ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ³Ğ°Ğ·ĞµÑ‚Ñƒ Ğ¸ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ†ĞµĞ»ÑŒ</button></div>';
-  el.querySelector('#f04ChooseFromCity').onclick=()=>openNewspaper();
-  return;
-}
-const pid=currentDeveloper(state),p=state.players[pid];
-const mainUsed=!!state.activationMainActionUsed;
-const serviceOnly=!mainUsed&&p.workersLeft===0;
-const workerSlot=WORKERS_PER_PLAYER-developmentSlotsRemaining(state,pid)+1;
-const workers=playerWorkers(state,pid);
-const selected=activeWorker(state,pid);
-const reachable=selected?workerReachableDistricts(state,pid,selected.id):[];
-const banks=completedActionSpaces(state,'bank');
-const bureaus=completedActionSpaces(state,'bureau');
-const advertisingAgencies=completedActionSpaces(state,'ad_agency');
-const shops=completedActionSpaces(state,'shops');
-const clubs=completedActionSpaces(state,'club');
-const commissionHouses=completedActionSpaces(state,'commission_house');
-const firehouses=completedActionSpaces(state,'firehouse');
-const justiceHalls=completedActionSpaces(state,'hall_of_justice');
-const researchSources=researchAcquisitionSources(state,pid);
-const researchSourceButtons=researchSources.map(source=>{
- const civic=source.kind==='civic',owner=source.ownerId==null?null:state.players[source.ownerId];
- const label=civic?'Civic Center Â· ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ':'ĞĞ°ÑƒÑ‡Ğ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ³Ñ€Ğ°Ğ¼Ğ¼Ğ° Â· '+(districtById(source.districtId)?.name||source.districtId);
- const where=civic?'ĞĞ±Ñ‰ĞµĞµ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğµ Ğ¿Ñ€Ğ¾ÑÑ‚Ñ€Ğ°Ğ½ÑÑ‚Ğ²Ğ¾':
-   (owner?.name||'Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†')+(source.ownerId===pid?' Â· Ğ²Ğ°Ñˆ ĞºĞ°Ğ¼Ğ¿ÑƒÑ':E614_MODE?' Â· Ñ‡ÑƒĞ¶Ğ¾Ğ¹ ĞºĞ°Ğ¼Ğ¿ÑƒÑ':' Â· Ñ‡ÑƒĞ¶Ğ¾Ğ¹ ĞºĞ°Ğ¼Ğ¿ÑƒÑ: Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +$1');
- const occupier=source.occupantId==null?'':state.players[source.occupantId]?.name||'Ğ˜Ğ³Ñ€Ğ¾Ğº';
- const hint=source.kind==='building'&&source.occupantId!=null?'Ğ—ĞĞĞ¯Ğ¢Ğ Â· '+occupier:
-   mainUsed?'ĞĞ¡ĞĞĞ’ĞĞĞ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ':
-   !selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯':
-   !source.available?'Ğ¡Ğ›Ğ˜Ğ¨ĞšĞĞœ Ğ”ĞĞ›Ğ•ĞšĞ':'Ğ’Ğ«Ğ‘Ğ ĞĞ¢Ğ¬ Ğ˜Ğ¡Ğ¡Ğ›Ğ•Ğ”ĞĞ’ĞĞĞ˜Ğ•';
- const disabled=!source.available;
- return '<button type="button" class="action-space-btn research-source-action '+
-   (source.available?'available-action':'')+'" data-research-open-source="'+source.kind+'"'+
-   (civic?'':' data-campus-research="'+escapeHtml(source.constructionId)+'"')+
-   ' '+(disabled?'disabled':'')+'><b>'+escapeHtml(label)+'</b><span>'+
-   escapeHtml(where)+'</span><strong>'+escapeHtml(hint)+'</strong></button>';
-}).join('');
-const availableProjects=(p.portfolio||[]).length;
-const debt=(p.loans||[]).length;
-const contract=(p.bureauContracts||0)>0;
-const procurement=state.procurementRemaining||0;
-const workerButtons=workers.map(w=>{
-const d=districtById(w.districtId),isSelected=selected?.id===w.id;
-return `<button class="worker-choice token-${p.key} ${isSelected?'selected':''} ${w.jailed||w.used?'used':''}" data-select-worker="${w.id}" ${w.jailed||w.used||mainUsed?'disabled':''}><span>#${w.number}</span><b>${w.jailed?'Ğ¢Ğ®Ğ Ğ¬ĞœĞ':d?.name||w.districtId}</b><small>${w.jailed?'ĞĞ Ğ•Ğ¡Ğ¢ĞĞ’ĞĞ Â· '+(1899+w.arrestedRound):w.used?'Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞ':isSelected?'Ğ’Ğ«Ğ‘Ğ ĞĞ Â· Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´ â‰¤ 1 Ñ€Ğ°Ğ¹Ğ¾Ğ½':'Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½'}</small></button>`;
-}).join('');
-const reachText=selected?reachable.map(id=>districtById(id)?.name).filter(Boolean).join(' Â· '):'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ';
-const actionReach=con=>!!selected&&workerCanReachDistrict(state,pid,con.districtId,selected.id);
-const hasConstruction=(state.constructions||[]).some(x=>x.playerId===pid&&x.status==='under-construction');
-const spaceFree=con=>actionSpaceOccupant(state,con.id)==null;
-const bankAvailable=!mainUsed&&!!selected&&debt<MAX_ACTIVE_LOANS&&banks.some(x=>actionReach(x)&&spaceFree(x));
-const bureauAvailable=!mainUsed&&!!selected&&!contract&&bureaus.some(x=>actionReach(x)&&spaceFree(x));
-const advertisingAvailable=!mainUsed&&!!selected&&p.capital>=ADVERTISING_CAMPAIGN_COST&&advertisingAgencies.some(x=>actionReach(x)&&spaceFree(x));
-const shopsDeliveryReady=shoppingDeliveryAvailable(state,pid);
-const shopsAvailable=!mainUsed&&!!selected&&p.capital>=1&&hasConstruction&&shopsDeliveryReady&&shops.some(x=>actionReach(x)&&spaceFree(x));
-const clubAvailable=!mainUsed&&!!selected&&p.capital>=1&&clubs.some(x=>actionReach(x)&&spaceFree(x));
-const commissionAvailable=!mainUsed&&!!selected&&availableProjects>0&&commissionHouses.some(x=>actionReach(x)&&spaceFree(x));
-const fireAvailable=!mainUsed&&!!selected&&firehouses.some(x=>actionReach(x)&&spaceFree(x));
-const justiceAvailable=!mainUsed&&!!selected&&justiceHalls.some(x=>actionReach(x)&&spaceFree(x));
-const bankButtons=banks.length?banks.map(bank=>{
-const owner=state.players[bank.playerId],d=districtById(bank.districtId),occupiedBy=actionSpaceOccupant(state,bank.id);
-const occupied=occupiedBy!=null,range=actionReach(bank);
-const disabled=mainUsed||!selected||!range||debt>=MAX_ACTIVE_LOANS||occupied;
-const gain=BANK_LOAN_CASH;
-const ownerReward=bank.playerId===pid?'Ğ’Ğ°Ñˆ Bank':E614_MODE?'Ğ§ÑƒĞ¶Ğ¾Ğ¹ Ğ±Ğ°Ğ½Ğº':'Ğ§ÑƒĞ¶Ğ¾Ğ¹ Bank â†’ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +$1 Ğ¸Ğ· Ğ±Ğ°Ğ½ĞºĞ°';
-const usedText=occupied?`Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ Â· ${state.players[occupiedBy].name}`:!selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯':!range?'Ğ¡Ğ›Ğ˜Ğ¨ĞšĞĞœ Ğ”ĞĞ›Ğ•ĞšĞ':debt>=MAX_ACTIVE_LOANS?'ĞœĞĞšĞ¡. 2 ĞšĞ Ğ•Ğ”Ğ˜Ğ¢Ğ':mainUsed?'Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸ.':`+$${gain}`;
-return `<button class="action-space-btn bank ${disabled?'':'available-action'} ${occupied?'occupied':''} ${!range&&selected?'out-of-range':''}" data-bank-action="${bank.id}" ${disabled?'disabled':''}><b>Bank Â· ${owner.name}</b><span>${d.name} Â· ${occupied?`Ğ·Ğ°Ğ½ÑÑ‚ ${state.players[occupiedBy].name}`:ownerReward}</span><strong>${usedText}</strong></button>`;
-}).join(''):'<div class="action-space-locked">Bank ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½</div>';
-const bureauButtons=bureaus.length?bureaus.map(bureau=>{
-const owner=state.players[bureau.playerId],d=districtById(bureau.districtId),occupiedBy=actionSpaceOccupant(state,bureau.id);
-const occupied=occupiedBy!=null,range=actionReach(bureau);
-const disabled=mainUsed||!selected||!range||contract||occupied;
-const ownerReward=bureau.playerId===pid?'Ğ’Ğ°Ñˆ Bureau':E614_MODE?'Ğ§ÑƒĞ¶Ğ¾Ğµ Ğ±ÑÑ€Ğ¾':'Ğ§ÑƒĞ¶Ğ¾Ğµ Bureau â†’ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +$1';
-const usedText=occupied?`Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ Â· ${state.players[occupiedBy].name}`:!selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯':!range?'Ğ¡Ğ›Ğ˜Ğ¨ĞšĞĞœ Ğ”ĞĞ›Ğ•ĞšĞ':contract?'ĞšĞĞĞ¢Ğ ĞĞšĞ¢ Ğ“ĞĞ¢ĞĞ’':mainUsed?'Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸ.':E614_MODE?'ĞšĞĞĞ¢Ğ ĞĞšĞ¢ Â· Ğ—Ğ•ĞœĞ›Ğ¯ $0':'âˆ’$2 land';
-return `<button class="action-space-btn bureau ${disabled?'':'available-action'} ${occupied?'occupied':''} ${!range&&selected?'out-of-range':''}" data-bureau-action="${bureau.id}" ${disabled?'disabled':''}><b>Bureau Â· ${owner.name}</b><span>${d.name} Â· ${occupied?`Ğ·Ğ°Ğ½ÑÑ‚Ğ¾ ${state.players[occupiedBy].name}`:ownerReward}</span><strong>${usedText}</strong></button>`;
-}).join(''):'<div class="action-space-locked">Construction Bureau ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½Ğ¾</div>';
-const advertisingButtons=advertisingAgencies.length?advertisingAgencies.map(agency=>{
-  const owner=state.players[agency.playerId],district=districtById(agency.districtId);
-  const occupiedBy=actionSpaceOccupant(state,agency.id),occupied=occupiedBy!=null,range=actionReach(agency);
-  const disabled=mainUsed||!selected||!range||occupied||p.capital<ADVERTISING_CAMPAIGN_COST;
-  const label=occupied?'Ğ—ĞĞĞ¯Ğ¢Ğ':!selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯':!range?'Ğ¡Ğ›Ğ˜Ğ¨ĞšĞĞœ Ğ”ĞĞ›Ğ•ĞšĞ':mainUsed?'Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸ.':p.capital<ADVERTISING_CAMPAIGN_COST?'ĞĞ£Ğ–ĞĞ« $2':'âˆ’$2 Â· +2 Income';
-  return `<button class="action-space-btn advertising ${disabled?'':'available-action'} ${occupied?'occupied':''} ${!range&&selected?'out-of-range':''}" data-advertising-action="${agency.id}" ${disabled?'disabled':''}><b>ĞĞ³ĞµĞ½Ñ‚ÑÑ‚Ğ²Ğ¾ Â· ${owner.name}</b><span>${district.name}</span><strong>${label}</strong></button>`;
-}).join(''):'<div class="action-space-locked">Ğ ĞµĞºĞ»Ğ°Ğ¼Ğ½Ğ¾Ğµ Ğ°Ğ³ĞµĞ½Ñ‚ÑÑ‚Ğ²Ğ¾ ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½Ğ¾</div>';
-const shopsButtons=shops.length?shops.map(shop=>{
-const owner=state.players[shop.playerId],d=districtById(shop.districtId),occupiedBy=actionSpaceOccupant(state,shop.id);
-const occupied=occupiedBy!=null,range=actionReach(shop);
-const disabled=mainUsed||!selected||!range||occupied||p.capital<1||!hasConstruction||!shopsDeliveryReady;
-const ownerText=E614_MODE?'Ğ—Ğ°ĞºÑƒĞ¿ĞºĞ° $1 Ğ² Ğ±Ğ°Ğ½Ğº':shop.playerId===pid?'$1 procurement cost':'$1 â†’ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ';
-const usedText=occupied?`Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ Â· ${state.players[occupiedBy].name}`:!selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯':!range?'Ğ¡Ğ›Ğ˜Ğ¨ĞšĞĞœ Ğ”ĞĞ›Ğ•ĞšĞ':!hasConstruction?'ĞĞ•Ğ¢ Ğ¡Ğ¢Ğ ĞĞ™ĞšĞ˜':!shopsDeliveryReady?'Ğ’Ğ¡Ğ• Ğ”ĞĞ¡Ğ¢ĞĞ’ĞšĞ˜ Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ«':p.capital<1?'ĞĞ£Ğ–Ğ•Ğ $1':mainUsed?'Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸ.':'ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ°Ñ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Â· 2 Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾';
-return `<button class="action-space-btn shops ${disabled?'':'available-action'} ${occupied?'occupied':''} ${!range&&selected?'out-of-range':''}" data-shops-action="${shop.id}" ${disabled?'disabled':''}><b>Shopping Row Â· ${owner.name}</b><span>${d.name} Â· ${occupied?`Ğ·Ğ°Ğ½ÑÑ‚ ${state.players[occupiedBy].name}`:ownerText}</span><strong>${usedText}</strong></button>`;
-}).join(''):'<div class="action-space-locked">Shopping Row ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½</div>';
-const clubButtons=clubs.length?clubs.map(club=>{
-const owner=state.players[club.playerId],d=districtById(club.districtId),occupiedBy=actionSpaceOccupant(state,club.id);
-const occupied=occupiedBy!=null,range=actionReach(club);
-const disabled=mainUsed||!selected||!range||occupied||p.capital<1;
-const ownerText=E614_MODE?'Ğ£Ğ¶Ğ¸Ğ½ $1 Ğ² Ğ±Ğ°Ğ½Ğº':club.playerId===pid?'ÑƒĞ¶Ğ¸Ğ½ / Ğ¿Ñ€Ğ¸Ñ‘Ğ¼ $1':'$1 â†’ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ';
-const usedText=occupied?`Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ Â· ${state.players[occupiedBy].name}`:!selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯':!range?'Ğ¡Ğ›Ğ˜Ğ¨ĞšĞĞœ Ğ”ĞĞ›Ğ•ĞšĞ':p.capital<1?'ĞĞ£Ğ–Ğ•Ğ $1':mainUsed?'Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸ.':'âˆ’$1 Â· +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ';
-return `<button class="action-space-btn club ${disabled?'':'available-action'} ${occupied?'occupied':''} ${!range&&selected?'out-of-range':''}" data-club-action="${club.id}" ${disabled?'disabled':''}><b>Restaurant & Club Â· ${owner.name}</b><span>${d.name} Â· ${occupied?`Ğ·Ğ°Ğ½ÑÑ‚ ${state.players[occupiedBy].name}`:ownerText}</span><strong>${usedText}</strong></button>`;
-}).join(''):'<div class="action-space-locked">Restaurant & Club ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½</div>';
-const firehouseButtons=firehouses.length?firehouses.map(house=>{
-  const range=actionReach(house),used=!spaceFree(house),enabled=!mainUsed&&!!selected&&range&&!used;
-  const supported=firehouseHasWorkshop(state,house.id);
-  const hint=used?'Ğ—ĞĞĞ¯Ğ¢Ğ':!selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯':!range?'ĞĞ•Ğ”ĞĞ¡Ğ¢Ğ£ĞŸĞĞ«Ğ™ Ğ ĞĞ™ĞĞ':mainUsed?'Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ':supported?'ĞœĞĞ¡Ğ¢Ğ•Ğ Ğ¡ĞšĞ˜Ğ• ĞŸĞĞ”ĞšĞ›Ğ®Ğ§Ğ•ĞĞ«':'Ğ‘ĞĞ—ĞĞ’ĞĞ¯ Ğ¡Ğ›Ğ£Ğ–Ğ‘Ğ';
-  return `<div class="firehouse-choice"><div class="firehouse-choice-title"><b>${districtById(house.districtId)?.name}</b><small>${state.players[house.playerId]?.name} Â· ${hint}</small></div>`
-    +`<div class="firehouse-choice-buttons"><button class="action-space-btn ${enabled?'available-action':''}" data-fire-mode="upgrade" data-firehouse-id="${house.id}" ${enabled?'':'disabled'}>ĞœĞ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ Â· $${supported?1:2}</button>`
-    +`<button class="action-space-btn ${enabled?'available-action':''}" data-fire-mode="inspect" data-firehouse-id="${house.id}" ${enabled?'':'disabled'}>Ğ˜Ğ½ÑĞ¿ĞµĞºÑ†Ğ¸Ñ</button></div></div>`;
-}).join(''):'<div class="action-space-locked">ĞŸĞ¾Ğ¶Ğ°Ñ€Ğ½Ñ‹Ğµ Ñ‡Ğ°ÑÑ‚Ğ¸ ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½Ñ‹</div>';
-if(justiceDraft&&(justiceDraft.pid!==pid||justiceDraft.workerId!==selected?.id||mainUsed
-  ||!justiceHalls.some(h=>h.id===justiceDraft.hallId&&spaceFree(h)&&actionReach(h))))justiceDraft=null;
-const justiceButtons=justiceHalls.length?justiceHalls.map(h=>{
-  const occupied=!spaceFree(h),range=actionReach(h),enabled=!mainUsed&&!!selected&&range&&!occupied;
-  const hint=occupied?'Ğ—ĞĞĞ¯Ğ¢Ğ':!selected?'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• Ğ ĞĞ‘ĞĞ§Ğ•Ğ“Ğ':!range?'Ğ¡Ğ›Ğ˜Ğ¨ĞšĞĞœ Ğ”ĞĞ›Ğ•ĞšĞ':mainUsed?'Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ':'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ';
-  return '<div class="firehouse-choice"><div class="firehouse-choice-title"><b>'+districtById(h.districtId)?.name+'</b><small>'+state.players[h.playerId]?.name+' Â· '+hint+'</small></div>'
-    +'<div class="firehouse-choice-buttons"><button class="action-space-btn" data-justice-mode="register" data-justice-hall="'+h.id+'" '+(enabled?'':'disabled')+'>ĞŸÑ€Ğ°Ğ²Ğ¾ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚Ğ¸ Â· $1</button>'
-    +'<button class="action-space-btn" data-justice-mode="reorganize" data-justice-hall="'+h.id+'" '+(enabled?'':'disabled')+'>Ğ ĞµĞ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ Â· $2</button></div></div>';
-}).join(''):'<div class="action-space-locked">Ğ”Ğ²Ğ¾Ñ€ĞµÑ† Ğ¿Ñ€Ğ°Ğ²Ğ¾ÑÑƒĞ´Ğ¸Ñ ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½</div>';
-let justiceTargetPanel='';
-if(justiceDraft){
-  const j=justiceDraft,options=hallOfJusticeOptions(state,pid,j.hallId);
-  const header='<div class="fire-target-head"><b>'+(j.kind==='register'?'Ğ ĞµĞ³Ğ¸ÑÑ‚Ñ€Ğ°Ñ†Ğ¸Ñ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚Ğ¸ Â· $1':'Ğ¡ÑƒĞ´ĞµĞ±Ğ½Ğ°Ñ Ñ€ĞµĞ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ Â· $2')+'</b><button class="secondary-btn" id="cancelJusticeAction">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button></div>';
-  let picks='';
-  if(j.kind==='register'){
-    picks=options.registrationTargets.map(id=>{
-      const c=state.constructions.find(x=>x.id===id);
-      return '<button class="action-space-btn" data-justice-target="'+id+'" '+(p.capital>=1?'':'disabled')+'>'+projectById(c.projectId).name+' Â· '+districtById(c.districtId)?.name+'</button>';
-    }).join('');
-  }else if(!j.siteId){
-    picks=options.reorganizationTargets.map(id=>{
-      const c=state.constructions.find(x=>x.id===id);
-      return '<button class="action-space-btn" data-justice-site="'+id+'">'+projectById(c.projectId).name+' Â· '+districtById(c.districtId)?.name+'</button>';
-    }).join('');
-  }else{
-    picks=[...new Set(options.unstartedProjects)].map(id=>{
-      const c=state.constructions.find(x=>x.id===j.siteId);
-      return '<button class="action-space-btn" data-justice-project="'+id+'" '+(p.capital>=2?'':'disabled')+'>'+projectById(id).name+' Â· '+districtById(c.districtId)?.name+'</button>';
-    }).join('');
-  }
-  justiceTargetPanel='<div class="fire-target-panel" id="justiceTargetPanel">'+header
-    +'<div class="fire-target-options">'+(picks||'<span>ĞĞµÑ‚ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰Ğ¸Ñ… Ğ¾Ğ±ÑŠĞµĞºÑ‚Ğ¾Ğ² Ğ¸Ğ»Ğ¸ ĞºĞ°Ñ€Ñ‚</span>')+'</div></div>';
-}
-if(fireActionDraft&&(fireActionDraft.pid!==pid||fireActionDraft.workerId!==selected?.id||mainUsed
-  ||!firehouses.some(h=>h.id===fireActionDraft.firehouseId&&spaceFree(h)&&actionReach(h))))fireActionDraft=null;
-let fireTargetPanel='';
-if(fireActionDraft){
-  const house=firehouses.find(h=>h.id===fireActionDraft.firehouseId);
-  const workshop=firehouseHasWorkshop(state,house.id);
-  let choices=[];
-  if(fireActionDraft.kind==='upgrade'){
-    choices=firehouseUpgradeCandidates(state,pid,house.id).map(c=>({id:c.id,
-      label:`${projectById(c.projectId)?.name} Â· ${districtById(c.districtId)?.name} Â· ĞŸ +${constructionFireRisk(c)} â†’ +${constructionFireRisk(c)-1}`,
-      detail:`Ğ¡Ğ²Ğ¾Ñ‘ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ Â· ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ $${workshop?1:2}`,disabled:p.capital<(workshop?1:2)}));
-  }else{
-    choices=firehouseInspectionDistricts(state,house.id).map(id=>{
-      const targets=firehouseInspectionTargets(state,house.id,id);
-      const offenders=targets.map(c=>`${projectById(c.projectId)?.name} (${state.players[c.playerId]?.name}, ĞŸ +${constructionFireRisk(c)})`).join(' Â· ');
-      return {id,label:districtById(id)?.name||id,detail:targets.length?`${targets.length} Ğ¾Ğ±ÑŠĞµĞºÑ‚(Ğ°): ${offenders} Â· $3 Ğ·Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹, âˆ’1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ; Ğ¿Ñ€Ğ¸ Ğ½ĞµÑ…Ğ²Ğ°Ñ‚ĞºĞµ Ğ´ĞµĞ½ĞµĞ³ Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ğ¾Ğµ âˆ’$1 Ğ´Ğ¾Ñ…Ğ¾Ğ´Ğ°`:'ĞĞ°Ñ€ÑƒÑˆĞ¸Ñ‚ĞµĞ»ĞµĞ¹ ĞŸ +2 Ğ¸Ğ»Ğ¸ Ğ²Ñ‹ÑˆĞµ Ğ½ĞµÑ‚',disabled:!targets.length};
-    });
-  }
-  fireTargetPanel=`<div class="fire-target-panel" id="fireTargetPanel"><div class="fire-target-head"><b>${fireActionDraft.kind==='upgrade'?'Ğ”Ğ¾Ğ±Ñ€Ğ¾Ğ²Ğ¾Ğ»ÑŒĞ½Ğ°Ñ Ğ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ':'ĞŸÑ€Ğ¸Ğ½ÑƒĞ´Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ°Ñ Ğ¸Ğ½ÑĞ¿ĞµĞºÑ†Ğ¸Ñ'}</b><button class="secondary-btn" id="cancelFireAction">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button></div>`
-    +`<div class="fire-target-options">${choices.map(c=>`<button class="action-space-btn ${c.disabled?'':'available-action'}" data-fire-target="${c.id}" ${c.disabled?'disabled':''}><b>${c.label}</b><span>${c.detail}</span></button>`).join('')||'<span>ĞŸĞ¾Ğ´Ñ…Ğ¾Ğ´ÑÑ‰Ğ¸Ñ… Ğ¾Ğ±ÑŠĞµĞºÑ‚Ğ¾Ğ² Ğ½ĞµÑ‚</span>'}</div></div>`;
-}
-const buildDisabled=(!MAP_FIRST_MODE&&availableProjects===0)||mainUsed||!selected;
-const moveDisabled=mainUsed||!selected;
-const deliveryDisabled=!canUseFreeAction(state,pid)||state.lastDeliveryKey===currentDeliveryKey(state,pid);
-const paidHire=paidReplacementOptions(state,pid);
-const hireReady=paidHire.ok&&paidHire.active&&paidHire.affordable&&paidHire.eligible.length>0;
-el.innerHTML=`<div class="turn-banner player-${p.key} ${mainUsed?'main-used':''}"><span class="player-dot ${p.key}"></span><div><small>${serviceOnly?'Ğ¡Ğ•Ğ Ğ’Ğ˜Ğ¡ĞĞĞ• ĞĞšĞĞ':'ĞĞšĞ¢Ğ˜Ğ’ĞĞ¦Ğ˜Ğ¯'} ${workerSlot}/3</small><strong>${p.name}</strong><span>ğŸ‘¤ ${p.workersLeft}/3 Â· VP ${p.prestige||0} Â· ĞŸÑ€Ğ¾ĞµĞºÑ‚Ñ‹ ${availableProjects} Â· ĞšÑ€ĞµĞ´Ğ¸Ñ‚Ñ‹ ${debt}/${MAX_ACTIVE_LOANS}${contract?' Â· ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚':''}${procurement?` Â· Ğ—Ğ°ĞºÑƒĞ¿ĞºĞ° ${procurement}`:''}</span></div><span class="activation-state">${serviceOnly?'ĞĞ•Ğ¢ Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞ«Ğ¥ Ğ ĞĞ‘ĞĞ¢ĞĞ˜ĞšĞĞ’':mainUsed?'ĞĞ¡ĞĞĞ’ĞĞĞ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ• Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ':selected?`ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¬ #${selected.number} Ğ“ĞĞ¢ĞĞ’`:'Ğ’Ğ«Ğ‘Ğ•Ğ Ğ˜Ğ¢Ğ• ĞŸĞ Ğ•Ğ”Ğ¡Ğ¢ĞĞ’Ğ˜Ğ¢Ğ•Ğ›Ğ¯'}</span></div>
-${serviceOnly?'<div class="service-turn-hint">Ğ Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ¾Ğ² Ğ½ĞµÑ‚. Ğ’Ñ‹ Ğ¼Ğ¾Ğ¶ĞµÑ‚Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ÑŒ Ğ·Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğµ Ğ±Ñ‹ÑÑ‚Ñ€Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¸Ğ»Ğ¸ Ğ¿ĞµÑ€ĞµĞ´Ğ°Ñ‚ÑŒ Ñ…Ğ¾Ğ´. ĞĞ¾Ğ²Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ±ĞµĞ· Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸ĞºĞ° Ğ½Ğµ Ğ¿Ğ¾ÑĞ²Ğ»ÑĞµÑ‚ÑÑ.'+(hireReady?' Ğ”Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ½Ğ°Ñ‘Ğ¼ Ğ·Ğ° $7: Ğ¾Ñ‚ĞºÑ€Ğ¾Ğ¹Ñ‚Ğµ ĞÑ„Ğ¸Ñ Ñ‡ĞµÑ€ĞµĞ· Â«Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹ĞµÂ» Ğ´Ğ¾ Ğ¿Ñ€Ğ¾Ğ¿ÑƒÑĞºĞ° Ğ¾ÑÑ‚Ğ°Ğ²ÑˆĞ¸Ñ…ÑÑ Ñ…Ğ¾Ğ´Ğ¾Ğ².':'')+'</div>':`<div class="worker-selector"><div class="worker-selector-head"><b>3 REPRESENTATIVES Â· Ğ¿Ğ¾Ğ·Ğ¸Ñ†Ğ¸Ğ¸ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ÑÑÑ‚ÑÑ Ğ¼ĞµĞ¶Ğ´Ñƒ Ñ€Ğ°ÑƒĞ½Ğ´Ğ°Ğ¼Ğ¸</b><span>Ğ”ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ: Ñ‚ĞµĞºÑƒÑ‰Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ¸Ğ»Ğ¸ 1 ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹. ĞŸĞ¾ÑĞ»Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ñ‚Ğ°Ğ¼.</span></div><div class="worker-choice-row">${workerButtons}</div><div class="worker-reach"><b>Ğ”Ğ¾ÑÑ‚ÑƒĞ¿ Ğ·Ğ° ÑÑ‚Ñƒ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ:</b> ${reachText}</div></div>`}
-<div class="action-legend"><b>${serviceOnly?'Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞ«Ğ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ¯ Ğ˜ ĞŸĞĞ¡':mainUsed?'Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞ«Ğ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ¯ / Ğ—ĞĞ’Ğ•Ğ Ğ¨Ğ•ĞĞ˜Ğ• ĞĞšĞ¢Ğ˜Ğ’ĞĞ¦Ğ˜Ğ˜':'ĞĞ¡ĞĞĞ’ĞĞĞ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ•'}</b><span>${serviceOnly?'Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°, Ğ¿ĞµĞºĞ°Ñ€Ğ½Ñ Ğ¸ Ğ´Ñ€ÑƒĞ³Ğ¸Ğµ Ğ·Ğ°ĞºĞ¾Ğ½Ğ½Ñ‹Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ ÑĞµĞ¹Ñ‡Ğ°Ñ.':procurement?`Ğ—Ğ°ĞºÑƒĞ¿ĞºĞ°: ĞµÑ‰Ñ‘ ${procurement} Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½. Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ° Ğ¿Ñ€Ğ¸ ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¹ Ğ¿Ğ¾ĞºÑƒĞ¿ĞºĞµ`:mainUsed?'Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ğ´Ğ¾ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸':selected?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸Ğ»Ğ¸ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚Ğµ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ':'Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ÑŒ Ğ¸ Ğ´Ğ¾ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ° Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ'}</span><em>Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞ«Ğ•: Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Â· Ğ”Ğ¾ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° Ğ²Ğ°Ğ³Ğ¾Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ğ°Ğ½ÑĞ¸Ğ¾Ğ½Ğ° Â· Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ ÑĞ¾ ÑĞºĞ»Ğ°Ğ´Ğ°</em>${E614_MODE?'<span class="visitor-rule">ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² Ñ‡ÑƒĞ¶Ğ¾Ğ¼ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğ¸: Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +$1 Ğ¸Ğ· Ğ±Ğ°Ğ½ĞºĞ°.</span>':''}</div>
-${mainUsed?'<button class="end-activation-btn" id="actionEndActivation">Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ â†’ ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº</button>':serviceOnly?'<div class="service-turn-actions"><button class="end-activation-btn" id="actionEndActivation">ĞŸĞ°Ñ Â· ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº</button><button class="secondary-btn" id="actionPassRemaining">'+(hireReady?'ĞŸÑ€Ğ¾Ğ¿ÑƒÑÑ‚Ğ¸Ñ‚ÑŒ Ğ½Ğ°Ğ¹Ğ¼ Â· Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ñ…Ğ¾Ğ´Ñ‹':'Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ğ¼Ğ¾Ğ¸ Ñ…Ğ¾Ğ´Ñ‹ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ³Ğ¾Ğ´Ğ°')+'</button></div>':''}
-<div class="city-action-grid ${mainUsed?'main-action-used':''} ${serviceOnly?'service-only':''}">
-<button class="city-action-card build ${buildDisabled?'':'action-available'}" id="actionBuild" ${buildDisabled?'disabled':''}><b>ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾</b><span>${!MAP_FIRST_MODE&&availableProjects===0?'ĞĞµÑ‚ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ°':mainUsed?'ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':!selected?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':'Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ² Ğ¾Ñ„Ğ¸ÑĞµ'}</span><strong>${buildDisabled?'ĞĞ•Ğ”ĞĞ¡Ğ¢Ğ£ĞŸĞĞ':'Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´ â‰¤ 1 Ñ€Ğ°Ğ¹Ğ¾Ğ½ Â· 1 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ'}</strong></button>
-<button class="city-action-card movement ${moveDisabled?'':'action-available'}" id="actionMoveWorker" ${moveDisabled?'disabled':''}><b>ĞŸĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ğµ</b><span>ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ: Ğ¿ĞµÑ€ĞµĞ¹Ñ‚Ğ¸ Ñ€Ğ¾Ğ²Ğ½Ğ¾ Ğ² 1 ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½, Ğ±ĞµĞ· Ğ´Ğ¾Ñ…Ğ¾Ğ´Ğ°</span><strong>${moveDisabled?'ĞĞ•Ğ”ĞĞ¡Ğ¢Ğ£ĞŸĞĞ':'Ğ’Ğ«Ğ‘Ğ ĞĞ¢Ğ¬ Ğ¡ĞĞ¡Ğ•Ğ”ĞĞ˜Ğ™ Ğ ĞĞ™ĞĞ'}</strong></button>
-<button class="city-action-card delivery ${deliveryDisabled?'':'free-action-available'}" id="actionDelivery" ${deliveryDisabled?'disabled':''}><b>Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Â· Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞĞ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ•</b><span>${E614_MODE?'Ğ”Ğ¾ 3 ĞºÑƒĞ±Ğ¸ĞºĞ¾Ğ² Â· Ğ½Ğ°Ğ¹Ğ¼ $1 Ğ·Ğ° Ñ€ĞµĞ¹Ñ Â· +$1 Ğ·Ğ° Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½ÑƒÑ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºÑƒ':'ĞĞµÑĞºĞ¾Ğ»ÑŒĞºĞ¾ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¾Ğ² Ğ¿Ğ¾ Ğ¿ÑƒÑ‚Ğ¸ (+$1 Ğ·Ğ° Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½ÑƒÑ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºÑƒ)'}</span><strong>${deliveryDisabled?'ĞĞ•Ğ”ĞĞ¡Ğ¢Ğ£ĞŸĞĞ':'ĞĞĞ§ĞĞ¢Ğ¬'}</strong></button>
-<div class="city-action-card partner-action-card"><b>ĞŸĞ°Ñ€Ñ‚Ğ½Ñ‘Ñ€Ñ‹</b><span>Ğ”Ğ²Ğ° Ñ‚ĞµÑ€Ğ¼Ğ¸Ğ½Ğ°Ğ»Ğ° Â· Ğ¾Ğ´Ğ½Ğ¾ Ğ¼ĞµÑÑ‚Ğ¾ Ğ½Ğ° ĞºĞ°Ğ¶Ğ´Ñ‹Ğ¹ Ğ³Ğ¾Ğ´</span><button type="button" class="secondary-btn full" data-open-partner-terminal="ferry">Ferry Building Â· Ğ¼Ğ¾Ñ€ÑĞºĞ¸Ğµ</button><button type="button" class="secondary-btn full" data-open-partner-terminal="rail">Third &amp; Townsend Â· Ğ–Ğ”</button><div id="partnerCityPanel" class="partner-office-panel"></div></div>
-<div class="city-action-card research-action-card"><b>Ğ˜ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Â· Civic Center / ĞºĞ°Ğ¼Ğ¿ÑƒÑ</b><span>ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ğµ â€” Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ. Ğ¤Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ â€” Ğ±Ñ‹ÑÑ‚Ñ€Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½ÑƒÑ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ.</span><div class="action-space-list">${researchSourceButtons}</div><button type="button" class="secondary-btn full" id="openResearchCatalog">ĞšĞ°Ñ‚Ğ°Ğ»Ğ¾Ğ³ Ğ¸ Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ R01â€“R09</button></div>
- <div class="city-action-card bank-card ${bankAvailable?'action-available':''}"><b>Ğ‘Ğ°Ğ½ĞºĞ¾Ğ²ÑĞºĞ¸Ğ¹ ĞºÑ€ĞµĞ´Ğ¸Ñ‚</b><span>+$5 Â· Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ñ‹Ğ¹ âˆ’1 Income Â· 1 Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ Ğ·Ğ° Ğ³Ğ¾Ğ´</span><div class="action-space-list">${bankButtons}</div></div>
-<div class="city-action-card bureau-card ${bureauAvailable?'action-available':''}"><b>Ğ¡Ñ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾Ğµ Ğ±ÑÑ€Ğ¾</b><span>${E614_MODE?'1 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ â†’ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚: Ğ¾Ğ´Ğ¸Ğ½ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº Ğ½Ğ° Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ° $0. Ğ¡Ğ¾Ñ…Ñ€Ğ°Ğ½ÑĞµÑ‚ÑÑ Ğ¼ĞµĞ¶Ğ´Ñƒ Ğ³Ğ¾Ğ´Ğ°Ğ¼Ğ¸; Ğ¿Ğ¾ĞºĞ° ĞµÑÑ‚ÑŒ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚, Ğ±ÑÑ€Ğ¾ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾.':'ĞÑƒĞ¶Ğ½Ğ¾ Ğ´Ğ¾Ğ±Ñ€Ğ°Ñ‚ÑŒÑÑ Ğ´Ğ¾ Bureau Â· 1 use / round'}</span><div class="action-space-list">${bureauButtons}</div></div>
-<div class="city-action-card ${advertisingAvailable?'action-available':''}"><b>Ğ ĞµĞºĞ»Ğ°Ğ¼Ğ½Ğ¾Ğµ Ğ°Ğ³ĞµĞ½Ñ‚ÑÑ‚Ğ²Ğ¾</b><span>$2 â†’ +2 Income</span><div class="action-space-list">${advertisingButtons}</div></div>
- <div class="city-action-card shops-card ${shopsAvailable?'action-available':''}"><b>Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ğ¹ Ñ€ÑĞ´ Â· Ğ—Ğ°ĞºÑƒĞ¿ĞºĞ°</b><span>$1 â†’ Ğ´Ğ¾ 2 ÑÑ‚Ñ€Ğ¾Ğ¹Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ² Ğ¿Ğ¾ $0 Ğ¸Ğ· Ğ»ÑĞ±Ñ‹Ñ… Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ñ… Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¾Ğ²; Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·ĞºĞ° Ğ¾Ğ¿Ğ»Ğ°Ñ‡Ğ¸Ğ²Ğ°ĞµÑ‚ÑÑ</span><div class="action-space-list">${shopsButtons}</div></div>
-<div class="city-action-card club-card ${clubAvailable?'action-available':''}"><b>Ğ ĞµÑÑ‚Ğ¾Ñ€Ğ°Ğ½ Ğ¸ ĞºĞ»ÑƒĞ±</b><span>ĞÑƒĞ¶Ğ½Ğ¾ Ğ´Ğ¾Ğ±Ñ€Ğ°Ñ‚ÑŒÑÑ Ğ´Ğ¾ ĞºĞ»ÑƒĞ±Ğ° Â· âˆ’$1 â†’ +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ</span><div class="action-space-list">${clubButtons}</div></div>
-<div class="city-action-card ${fireAvailable?'action-available':''}"><b>ğŸš’ ĞŸĞ¾Ğ¶Ğ°Ñ€Ğ½Ğ°Ñ ÑĞ»ÑƒĞ¶Ğ±Ğ°</b><span>1 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Â· Ğ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ ÑĞ²Ğ¾ĞµĞ³Ğ¾ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ¸Ğ»Ğ¸ Ğ¸Ğ½ÑĞ¿ĞµĞºÑ†Ğ¸Ñ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ° Â· ÑĞ²Ğ¾Ğ¹ Ğ¸ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ñ‹</span><div class="action-space-list firehouse-list">${firehouseButtons}</div>${fireTargetPanel}</div>
-<div class="city-action-card ${justiceAvailable?'action-available':''}"><b>âš– Ğ”Ğ²Ğ¾Ñ€ĞµÑ† Ğ¿Ñ€Ğ°Ğ²Ğ¾ÑÑƒĞ´Ğ¸Ñ</b><span>Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ: Ğ¿Ñ€Ğ°Ğ²Ğ¾ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚Ğ¸ Ğ¸Ğ»Ğ¸ Ñ€ĞµĞ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸</span><div class="action-space-list firehouse-list">${justiceButtons}</div>${justiceTargetPanel}</div>
-<div class="city-action-card ${commissionAvailable?'action-available':''}"><b>Ğ”Ğ¾Ğ¼ Ğ±Ñ€Ğ¾ĞºĞµÑ€Ğ¾Ğ²</b><span>ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ: Ğ¿ĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ñ‚ÑŒ Ğ½ĞµĞ½Ğ°Ñ‡Ğ°Ñ‚Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ·Ğ° $4</span><button class="secondary-btn full" id="actionCommission" ${commissionAvailable?'':'disabled'}>${commissionHouses.length?'Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ² Ğ¾Ñ„Ğ¸ÑĞµ':'Ğ”Ğ¾Ğ¼ Ğ±Ñ€Ğ¾ĞºĞµÑ€Ğ¾Ğ² ĞµÑ‰Ñ‘ Ğ½Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½'}</button></div>
-</div>`;
-$$('[data-select-worker]').forEach(b=>b.onclick=()=>{
-const r=selectWorker(state,pid,b.dataset.selectWorker);
-if(!r.ok){showToast(r.reason==='used'?'Ğ­Ñ‚Ğ¾Ñ‚ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':'ĞĞµĞ»ÑŒĞ·Ñ Ğ²Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ ÑÑ‚Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ');return;}
-state.pendingConstruction=null;state.pendingWorkerAction=null;fireActionDraft=null;justiceDraft=null;render();
-});
-renderPartnerOfficePanel($('#partnerCityPanel'),pid);
-$$('[data-open-partner-terminal]').forEach(b=>b.onclick=()=>openPartnerDrawer(b.dataset.openPartnerTerminal));
-$$('[data-research-open-source]').forEach(button=>button.onclick=()=>{
- const source=researchSources.find(s=>s.kind===button.dataset.researchOpenSource&&
-   (s.kind==='civic'||String(s.constructionId)===button.dataset.campusResearch));
- if(!source?.available){showToast('Ğ­Ñ‚Ğ¾ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ñ‚ĞµĞ»ÑŒÑĞºĞ¾Ğµ Ğ¿Ñ€Ğ¾ÑÑ‚Ñ€Ğ°Ğ½ÑÑ‚Ğ²Ğ¾ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');return;}
- openResearchDrawer(source.kind==='civic'?{kind:'civic'}:
-   {kind:'building',constructionId:source.constructionId});
-});
-$('#openResearchCatalog')?.addEventListener('click',()=>openResearchDrawer());
-const build=$('#actionBuild');if(build&&!buildDisabled)build.onclick=()=>{if(MAP_FIRST_MODE){mapFirstSite={chooseProject:true};focusedConstructionId=null;renderContext();mapFirstShell.show('details',{reset:true});return;}inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();};
-const deliveryBtn=$('#actionDelivery');if(deliveryBtn&&!deliveryDisabled)deliveryBtn.onclick=()=>startDeliveryFlow(pid);
-const commissionBtn=$('#actionCommission');if(commissionBtn&&!commissionBtn.disabled)commissionBtn.onclick=()=>{inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();selectOfficeTabletSector('projects');};
-const move=$('#actionMoveWorker');if(move&&!moveDisabled)move.onclick=()=>{
-deliveryDraft=null;
-state.pendingConstruction=null;
-state.pendingWorkerAction={type:'moveWorker',playerId:pid};
-if(MAP_FIRST_MODE){mapFirstSite=null;focusedConstructionId=null;mapFirstShell.show('actions',{reset:true});}
-state.view='city';
-closeDrawers();closeMobileContext();
-render();
-showToast('ĞŸĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ğµ: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ. Ğ”ĞµĞ½ĞµĞ³ ÑÑ‚Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ½Ğµ Ğ¿Ñ€Ğ¸Ğ½Ğ¾ÑĞ¸Ñ‚.');
-};
-const finishActivation=(skipRemainingService=false)=>{
-deliveryDraft=null;fireActionDraft=null;justiceDraft=null;
-const r=endActivation(state,pid,{skipRemainingService});
-if(!r.ok){showToast(r.reason==='main-action-required'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° ÑĞ´ĞµĞ»Ğ°Ğ¹Ñ‚Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ':
-  r.reason==='pending-building-choice'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ñ€Ğ°Ğ·Ñ€ĞµÑˆĞ¸Ñ‚Ğµ Ğ¾Ğ±ÑĞ·Ğ°Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ğ¹ Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ':
-  r.reason==='reinforcement-choice'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ğµ R02 Ğ¸Ğ»Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºÑƒ Ğ±ĞµĞ· Ğ½ĞµĞ³Ğ¾':
-  'ĞĞµĞ»ÑŒĞ·Ñ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ');return;}
-overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;
-closeDrawers();closeMobileContext();
-showToast(r.complete?'Ğ’ÑĞµ Ğ¾ĞºĞ½Ğ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ñ‹':`Ğ¥Ğ¾Ğ´: ${state.players[r.nextPlayer].name}`);
-render();
-};
-const end=$('#actionEndActivation');if(end)end.onclick=()=>finishActivation(false);
-const passAll=$('#actionPassRemaining');if(passAll)passAll.onclick=()=>finishActivation(true);
-$$('[data-justice-mode]').forEach(b=>b.onclick=()=>{
-  justiceDraft={pid,workerId:activeWorker(state,pid)?.id,hallId:b.dataset.justiceHall,kind:b.dataset.justiceMode,siteId:null};
-  renderCityActions();
-  if(MAP_FIRST_MODE){mapFirstShell.show('actions',{reset:true});renderMapFirstActions();}else $('#justiceTargetPanel')?.scrollIntoView({block:'nearest'});
-});
-$('#cancelJusticeAction')?.addEventListener('click',()=>{justiceDraft=null;renderCityActions();if(MAP_FIRST_MODE)renderMapFirstActions();});
-$$('[data-justice-site]').forEach(b=>b.onclick=()=>{if(justiceDraft){justiceDraft.siteId=b.dataset.justiceSite;renderCityActions();if(MAP_FIRST_MODE)renderMapFirstActions();}});
-const finishJustice=(targetId,newProject=null)=>{
-  const j=justiceDraft;if(!j)return;
-  const result=useHallOfJustice(state,pid,j.hallId,j.kind,targetId,newProject);
-  if(!result.ok){
-    showToast(result.reason==='replacement-requirements'?result.reasons.join(' Â· '):result.reason==='capital'?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³':'Ğ¡ÑƒĞ´ĞµĞ±Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾: '+result.reason);
-    return;
-  }
-  justiceDraft=null;
-  showToast(result.kind==='register'?'ĞŸÑ€Ğ°Ğ²Ğ¾ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚Ğ¸ Ğ·Ğ°Ñ€ĞµĞ³Ğ¸ÑÑ‚Ñ€Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾: 1 VP Ğ¿Ğ¾ÑĞ»Ğµ ĞºĞ°Ñ‚Ğ°ÑÑ‚Ñ€Ğ¾Ñ„Ñ‹.':'ĞŸÑ€Ğ¾ĞµĞºÑ‚ Ñ€ĞµĞ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ¾Ğ²Ğ°Ğ½'+(result.completed?' Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½':'')+'.');
-  render();
-};
-$$('[data-justice-target]').forEach(b=>b.onclick=()=>finishJustice(b.dataset.justiceTarget));
-$$('[data-justice-project]').forEach(b=>b.onclick=()=>finishJustice(justiceDraft?.siteId,b.dataset.justiceProject));
-$$('[data-fire-mode]').forEach(b=>b.onclick=()=>{
-  fireActionDraft={pid,workerId:activeWorker(state,pid)?.id,firehouseId:b.dataset.firehouseId,kind:b.dataset.fireMode};
-  renderCityActions();
-  if(MAP_FIRST_MODE){mapFirstShell.show('actions',{reset:true});renderMapFirstActions();}else $('#fireTargetPanel')?.scrollIntoView({block:'nearest',behavior:'smooth'});
-});
-$('#cancelFireAction')?.addEventListener('click',()=>{fireActionDraft=null;renderCityActions();if(MAP_FIRST_MODE)renderMapFirstActions();});
-$$('[data-fire-target]').forEach(b=>b.onclick=()=>{
-  const draft=fireActionDraft;if(!draft)return;
-  const result=useFirehouseAction(state,pid,draft.firehouseId,draft.kind,b.dataset.fireTarget);
-  if(!result.ok){showToast(result.reason==='capital'?'ĞĞµĞ´Ğ¾ÑÑ‚Ğ°Ñ‚Ğ¾Ñ‡Ğ½Ğ¾ Ğ´ĞµĞ½ĞµĞ³':result.reason==='occupied'?'Ğ­Ñ‚Ñƒ Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½ÑƒÑ Ñ‡Ğ°ÑÑ‚ÑŒ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ»Ğ¸':result.reason==='no-violations'?'ĞĞ°Ñ€ÑƒÑˆĞµĞ½Ğ¸Ğ¹ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Ğ½ĞµÑ‚':'ĞŸĞ¾Ğ¶Ğ°Ñ€Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');renderCityActions();return;}
-  fireActionDraft=null;
-  const affected=result.impacts.map(x=>`${state.players[x.playerId]?.name}: $${x.paid}/${x.cost}, Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ ${x.influenceDelta}, ÑˆÑ‚Ñ€Ğ°Ñ„ Ğ´Ğ¾Ñ…Ğ¾Ğ´Ğ° ${x.incomePenalty}`).join('; ');
-  showToast(`${result.kind==='inspect'?'Ğ˜Ğ½ÑĞ¿ĞµĞºÑ†Ğ¸Ñ':'ĞœĞ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ'}: ${result.targets.length} Ğ¾Ğ±ÑŠĞµĞºÑ‚(Ğ°), ĞŸ ${result.fireBefore}â†’${result.fireAfter}. ${affected}`);
-  render();
-});
-$$('[data-bank-action]').forEach(b=>b.onclick=()=>{
-const r=takeBankLoan(state,pid,b.dataset.bankAction);
-if(!r.ok){showToast(r.reason==='worker-range'?'Ğ’Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾':r.reason==='worker'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':r.reason==='occupied'?'Ğ­Ñ‚Ğ¾Ñ‚ Bank ÑƒĞ¶Ğµ Ğ·Ğ°Ğ½ÑÑ‚ Ğ² ÑÑ‚Ğ¾Ğ¼ Ñ€Ğ°ÑƒĞ½Ğ´Ğµ':r.reason==='max-loans'?'Ğ£Ğ¶Ğµ Ğ²Ğ·ÑÑ‚Ğ¾ 2 ĞºÑ€ĞµĞ´Ğ¸Ñ‚Ğ° Ğ·Ğ° Ğ¸Ğ³Ñ€Ñƒ':'Bank ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}
-showToast(`Bank Loan +$${r.received}. ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #${r.worker.number} Ñ‚ĞµĞ¿ĞµÑ€ÑŒ Ğ² ${districtById(r.worker.districtId)?.name}.`);render();
-});
-$$('[data-bureau-action]').forEach(b=>b.onclick=()=>{
-const r=takeBureauContract(state,pid,b.dataset.bureauAction);
-if(!r.ok){showToast(r.reason==='worker-range'?'Ğ’Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾':r.reason==='worker'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':r.reason==='occupied'?'Ğ­Ñ‚Ğ¾ Bureau ÑƒĞ¶Ğµ Ğ·Ğ°Ğ½ÑÑ‚Ğ¾ Ğ² ÑÑ‚Ğ¾Ğ¼ Ñ€Ğ°ÑƒĞ½Ğ´Ğµ':r.reason==='has-contract'?'ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ ÑƒĞ¶Ğµ ĞµÑÑ‚ÑŒ':'Bureau ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');return;}
-showToast(`${E614_MODE?'ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾ Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½: Ğ¾Ğ´Ğ¸Ğ½ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº Ğ½Ğ° Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ° $0.':'Construction Contract Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½.'} ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #${r.worker.number} Ñ‚ĞµĞ¿ĞµÑ€ÑŒ Ğ² ${districtById(r.worker.districtId)?.name}.`);render();
-});
-$$('[data-advertising-action]').forEach(b=>b.onclick=()=>{
- const result=useAdvertisingAgency(state,pid,b.dataset.advertisingAction);
- if(!result.ok){showToast(result.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾ Ğ¾Ñ‚ Ğ°Ğ³ĞµĞ½Ñ‚ÑÑ‚Ğ²Ğ°':result.reason==='occupied'?'ĞĞ³ĞµĞ½Ñ‚ÑÑ‚Ğ²Ğ¾ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':result.reason==='capital'?'ĞÑƒĞ¶Ğ½Ñ‹ $2':'Ğ ĞµĞºĞ»Ğ°Ğ¼Ğ½Ğ°Ñ ĞºĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°');return;}
- showToast('Ğ ĞµĞºĞ»Ğ°Ğ¼Ğ½Ğ°Ñ ĞºĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ñ: âˆ’$2 Â· +2 Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ğ¾Ğ³Ğ¾ Income');render();
-});
-$$('[data-shops-action]').forEach(b=>b.onclick=()=>{
-const r=useShoppingProcurement(state,pid,b.dataset.shopsAction);
-if(!r.ok){showToast(r.reason==='worker-range'?'Ğ’Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾':r.reason==='worker'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':r.reason==='occupied'?'Ğ­Ñ‚Ğ¾Ñ‚ Shopping Row ÑƒĞ¶Ğµ Ğ·Ğ°Ğ½ÑÑ‚':r.reason==='capital'?'ĞÑƒĞ¶ĞµĞ½ $1':r.reason==='no-construction'?'ĞĞµÑ‚ Ğ½ĞµĞ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ¹ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸':r.reason==='no-delivery-left'?'Ğ’ÑĞµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğµ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ² ÑÑ‚Ğ¾Ğ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ñ‹':'Procurement Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}
-showToast(`Procurement Ğ°ĞºÑ‚Ğ¸Ğ²Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½. ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #${r.worker.number} Ñ‚ĞµĞ¿ĞµÑ€ÑŒ Ğ² ${districtById(r.worker.districtId)?.name}.`);render();
-});
-$$('[data-club-action]').forEach(b=>b.onclick=()=>{
-const r=useSocialClub(state,pid,b.dataset.clubAction);
-if(!r.ok){showToast(r.reason==='worker-range'?'Ğ’Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾':r.reason==='worker'?'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ':r.reason==='occupied'?'Ğ­Ñ‚Ğ¾Ñ‚ Club ÑƒĞ¶Ğµ Ğ·Ğ°Ğ½ÑÑ‚':r.reason==='capital'?'ĞÑƒĞ¶ĞµĞ½ $1 Ğ½Ğ° ÑƒĞ¶Ğ¸Ğ½ / Ğ¿Ñ€Ğ¸Ñ‘Ğ¼':'Club ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}
-showToast(`Ğ£Ğ¶Ğ¸Ğ½ Ğ¸ ÑĞ²ÑĞ·Ğ¸: âˆ’$1 Â· +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ. ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #${r.worker.number} Ñ‚ĞµĞ¿ĞµÑ€ÑŒ Ğ² ${districtById(r.worker.districtId)?.name}.`);render();
-});
-}
-function openActiveFreeActions(){
-const pid=currentDeveloper(state);if(pid==null)return;
-inspectedOffice=pid;openDrawer('officeDrawer');renderOffice();
-if(isMobile())selectOfficeTabletSector('staff');else requestAnimationFrame(()=>$('#officeContent .office-activation')?.scrollIntoView({block:'start'}));
-}
-function renderMobileActionDock(){
-const el=$('#mobileActionDock');if(!el)return;
-const pid=currentDeveloper(state);
-const selected=pid!=null?activeWorker(state,pid):null;
-const blocked=MAP_FIRST_MODE||!isMobile()||state.view!=='city'||state.phase!=='development'||state.developmentComplete
-||(deliveryDraft&&deliveryDraft.step!=='source')||state.pendingConstruction||state.pendingWorkerAction||pid==null;
-document.body.classList.toggle('mobile-turn-dock-active',!blocked);
-if(blocked){el.className='mobile-action-dock';el.innerHTML='';return;}
-if(newsPreview(state).f04?.pendingSelections){
-  el.className='mobile-action-dock active persistent-turn-dock';
-  el.innerHTML='<div class="mobile-action-buttons"><button type="button" id="mobileF04Choice" class="mobile-action-shortcut primary">F04 Â· Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ Ğ² Ğ³Ğ°Ğ·ĞµÑ‚Ğµ</button></div>';
-  el.querySelector('#mobileF04Choice').onclick=()=>openNewspaper();
-  return;
-}
-if(deliveryDraft?.step==='source'){
-  el.className='mobile-action-dock active persistent-turn-dock delivery-source-top';
-  el.setAttribute('aria-label','Ğ’Ñ‹Ğ±Ğ¾Ñ€ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ° Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ');
-  el.innerHTML='<div class="mobile-action-buttons"><button type="button" class="mobile-action-shortcut primary" data-mobile-action="cancel-delivery">â† ĞÑ‚Ğ¼ĞµĞ½Ğ¸Ñ‚ÑŒ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ</button></div>';
-  el.querySelector('[data-mobile-action="cancel-delivery"]').onclick=cancelDeliveryFlow;
-  return;
-}
-const p=state.players[pid],mainUsed=!!state.activationMainActionUsed,serviceOnly=!mainUsed&&p.workersLeft===0;
-const paidHire=paidReplacementOptions(state,pid);
-const hireReady=paidHire.ok&&paidHire.active&&paidHire.affordable&&paidHire.eligible.length>0;
-const button=(id,label,disabled=false,cls='')=>'<button class="mobile-action-shortcut '+cls+'" data-mobile-action="'+id+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
-let html=button('delivery','ğŸšš Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°',!canUseFreeAction(state,pid)||state.lastDeliveryKey===currentDeliveryKey(state,pid),'free')
-+button('free','Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ',false,'secondary')
-+(serviceOnly?button('service-pass',hireReady?'âœ“ Ğ‘ĞµĞ· Ğ½Ğ°Ğ¹Ğ¼Ğ°':'âœ“ Ğ’ÑĞµ Ğ¼Ğ¾Ğ¸ Ñ…Ğ¾Ğ´Ñ‹',false,'primary'):mainUsed?button('end','âœ“ Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ',false,'primary'):button('main','ĞÑĞ½Ğ¾Ğ²Ğ½Ñ‹Ğµ',false,'primary'));
-el.className='mobile-action-dock active persistent-turn-dock';
-el.setAttribute('aria-label',p.name+' Â· '+(serviceOnly?'ÑĞµÑ€Ğ²Ğ¸ÑĞ½Ğ¾Ğµ Ğ¾ĞºĞ½Ğ¾ '+(WORKERS_PER_PLAYER-developmentSlotsRemaining(state,pid)+1)+'/3':mainUsed?'Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':selected?'Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #'+selected.number:'Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ')+' Â· Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ');
-el.innerHTML='<div class="mobile-action-buttons">'+html+'</div>';
-if(hireReady)el.querySelector('[data-mobile-action="service-pass"]')?.setAttribute('aria-label','ĞŸÑ€Ğ¾Ğ¿ÑƒÑÑ‚Ğ¸Ñ‚ÑŒ Ğ¾ÑÑ‚Ğ°Ğ²ÑˆĞ¸ĞµÑÑ Ñ…Ğ¾Ğ´Ñ‹ Ğ¸ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğ¹ Ğ½Ğ°Ñ‘Ğ¼ Ğ·Ğ° $7');
-$$('[data-mobile-action]').forEach(b=>b.onclick=()=>{
-const action=b.dataset.mobileAction;
-if(action==='delivery')startDeliveryFlow(pid);
-else if(action==='free')openActiveFreeActions();
-else if(action==='end')$('#actionEndActivation')?.click();
-else if(action==='service-pass')$('#actionPassRemaining')?.click();
-else{
-$('#cityActions')?.scrollIntoView({behavior:'smooth',block:'start'});
-$('#cityActions')?.classList.add('ux-focus');
-setTimeout(()=>$('#cityActions')?.classList.remove('ux-focus'),900);
-}
-});
-}
-// Temporary placement over the current map. Stage 4 replaces only geometry.
-function renderDistrictCounters(){
- const layer=$('#districtCounterLayer'),legend=$('#districtCounterLegend');
- if(!layer||!legend)return;
- legend.hidden=!PHYSICAL_PLAYTEST;
- if(!PHYSICAL_PLAYTEST){layer.replaceChildren();return;}
- if(state.view!=='city')return;
- if(E614_MODE){
-  layer.replaceChildren(...DISTRICTS.filter(d=>d.buildable!==false).map(d=>{
-   const g=e614Components.renderE614Counters(document,d.id,d.name,districtCounterValues(state,d.id));
-   g.addEventListener('click',e=>{e.stopPropagation();handleMapDistrictClick(d.id);});
-   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();handleMapDistrictClick(d.id);}});
-   return g;
-  }));
-  layer.dataset.marginCount='0';
-  legend.querySelector('small').textContent='0 = Ğ¿ÑƒÑÑ‚Ğ¾Ğµ Ğ¼ĞµÑÑ‚Ğ¾ Â· Ğ½Ğ°Ğ¶Ğ¼Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ¸Ğ»Ğ¸ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº';
-  return;
- }
- const placements=DISTRICTS.filter(d=>d.buildable!==false).map(d=>panelCounterPlacement(d.id));
- layer.replaceChildren(...placements.map(placement=>{
-  const group=renderDistrictCounterGroup(document,{
-   id:placement.id,name:shortDistrictName(placement.id),values:districtCounterValues(state,placement.id),placement
-  });
-  const label=group.querySelector('.district-counter-name');
-  label.classList.add('playtest-counter-label');
-  label.setAttribute('role','button');label.setAttribute('tabindex','0');
-  label.setAttribute('aria-label','Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ€Ğ°Ğ¹Ğ¾Ğ½ '+districtById(placement.id).name);
-  label.addEventListener('click',e=>{e.stopPropagation();handleMapDistrictClick(placement.id);});
-  label.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();handleMapDistrictClick(placement.id);}});
-  return group;
- }));
- const marginCount=placements.filter(p=>p.external).length;
- layer.dataset.marginCount=String(marginCount);
- legend.querySelector('small').textContent='0 = Ğ¿ÑƒÑÑ‚Ğ¾Ğµ Ğ¼ĞµÑÑ‚Ğ¾ Â· Ğ½Ğ°Ğ¶Ğ¼Ğ¸Ñ‚Ğµ Ğ½Ğ°Ğ·Ğ²Ğ°Ğ½Ğ¸Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ° Ğ¸Ğ»Ğ¸ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº Â· '+marginCount+' Ğ³Ñ€ÑƒĞ¿Ğ¿Ñ‹ Ğ²Ñ‹Ğ½ĞµÑĞµĞ½Ñ‹';
-}
-function renderPlaytestComposition(){
- const layer=$('#playtestCompositionLayer');if(!layer||!PHYSICAL_PLAYTEST)return;
- const path=(p,anchor,box,cls)=>{
-  const [x,y]=linkStart(p.x,p.y,box,anchor);
-  return '<path class="'+cls+'" d="M '+x+' '+y+' L '+anchor[0]+' '+anchor[1]+'"/><circle class="'+cls+'-end" cx="'+anchor[0]+'" cy="'+anchor[1]+'" r="2.2"/>';
- };
- let html='<defs><clipPath id="playtest-worker-footprint" clipPathUnits="userSpaceOnUse"><circle r="18.4" cx="0" cy="0"/></clipPath></defs>';
- if(E614_MODE){layer.innerHTML=html;return;}
- for(const p of PANEL_LINKS){
-  const [x,y]=PLAYTEST_DISTRICT_POS[p.id];html+=path(p,[x,y-11],panelBox(p),'playtest-panel-link');
- }
- for(const n of NODE_LINKS){
-  const [x,y]=PLAYTEST_DISTRICT_POS[n.districtId];
-  html+=path(n,[x,y-11],nodeBox(n),'playtest-node-link');
- }
- for(const p of Object.values(PANELS)){
-  const b=panelBox(p);
-  html+='<rect class="playtest-panel-back '+(p.external?'external':'local')+'" data-panel-envelope="'+p.id+'" x="'+b.x+'" y="'+b.y+'" width="'+b.width+'" height="'+b.height+'" rx="5"/>';
- }
- layer.innerHTML=html;
-}
-function placePlaytestEvent(marker,districtId,kind,x,y,legacyParent){
- if(!PHYSICAL_PLAYTEST){legacyParent.append(marker);return;}
- const [tx,ty]=panelEventPosition(districtId,kind);
- marker.setAttribute('transform','translate('+tx+' '+ty+') scale('+PANEL_EVENT_SCALE+') translate('+(-x)+' '+(-y)+')');
- marker.setAttribute('data-playtest-event-district',districtId);
- marker.setAttribute('data-playtest-event-kind',kind);
- // E03 retains its own existing click handler and higher layer.
- (kind==='e03'?legacyParent:$('#playtestEventLayer')).append(marker);
-}
-function renderPlotSlots(){
- const layer=$('#plotSlotLayer');if(!layer)return;
- if(!PHYSICAL_PLAYTEST){layer.replaceChildren();return;}
- const live=(state.constructions||[]).filter(c=>!['abandoned','redeveloped'].includes(c.status));
- const occupied=new Set(live.map(c=>c.districtId+'-'+c.plotSlot));
- const pending=state.pendingConstruction;
- layer.innerHTML=PLOTS.map(slot=>{
-   const full=occupied.has(slot.id);
-   const selected=pending?.plotDistrictId===slot.districtId&&pending.plotSlot===slot.ordinal;
-   const selectable=!full&&!deliveryDraft&&(!!pending||(MAP_FIRST_MODE&&state.phase==='development'&&!state.developmentComplete&&!state.pendingWorkerAction));
-   const check=MAP_FIRST_MODE&&pending&&!full?constructionEligibility(state,pending.playerId,pending.projectId,slot.districtId,{plotSlot:slot.ordinal}):null;
-   const availability=check?(check.ok?' map-first-plot-ok':playerWorkers(state,pending.playerId).some(w=>!w.used&&!w.jailed&&constructionEligibility({...state,activeWorkerId:w.id},pending.playerId,pending.projectId,slot.districtId,{plotSlot:slot.ordinal}).ok)?' map-first-plot-other':' map-first-plot-blocked'):'';
-   const picked=MAP_FIRST_MODE&&mapFirstSite?.districtId===slot.districtId&&mapFirstSite?.plotSlot===slot.ordinal;
-   return '<g class="plot-slot '+(full?'occupied':'empty')+(selected||picked?' selected':'')+(selectable?' selectable':'')+availability+
-    '" data-plot-slot="'+slot.id+'" data-plot-district="'+slot.districtId+'" data-plot-ordinal="'+slot.ordinal+'">'+
-    '<polygon points="'+plotPoints(slot)+'"/><title>'+districtById(slot.districtId).name+' Â· ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº '+slot.ordinal+'</title></g>';
- }).join('');
- $$('[data-plot-slot].selectable').forEach(g=>g.onclick=e=>{
-  e.stopPropagation();
-  handleMapDistrictClick(g.dataset.plotDistrict,Number(g.dataset.plotOrdinal));
- });
-}
-function renderCity(){
-const board=$('.city-board');if(board)board.classList.toggle('risk-mode',riskViewActive);
-const riskBtn=$('#riskViewBtn');if(riskBtn){riskBtn.classList.toggle('active',riskViewActive);riskBtn.setAttribute('aria-pressed',riskViewActive?'true':'false');}
-const pending=state.pendingConstruction;
-const workerAction=state.pendingWorkerAction;
-const devPid=currentDeveloper(state);
-const selectedWorker=devPid!=null?activeWorker(state,devPid):null;
-const reachableIds=new Set(selectedWorker?workerReachableDistricts(state,devPid,selectedWorker.id):[]);
-const deliveryMode=deliveryDraft?.playerId===devPid?deliveryDraft:null;
-const mode=$('#constructionMode');
-if(state.phase!=='development'){
-mode.innerHTML='<div><strong>Ğ¡Ñ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾ Ğ¿Ğ¾ĞºĞ° Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¾</strong><span>Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ City Hall Session.</span></div>';
-mode.className='construction-mode muted';
-}else if(deliveryMode){
-mode.className='construction-mode hidden';
-mode.innerHTML='';
-}else if(workerAction?.type==='moveWorker'){
-const pl=state.players[workerAction.playerId],w=activeWorker(state,workerAction.playerId);
-mode.className='construction-mode active movement-mode';
-mode.innerHTML=`<div><strong>${pl.name}: ĞŸĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ğµ</strong><span>ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #${w?.number}: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¾Ğ´Ğ¸Ğ½ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½. Ğ Ğ°ÑÑ…Ğ¾Ğ´ÑƒĞµÑ‚ÑÑ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ, Ğ´ĞµĞ½ÑŒĞ³Ğ¸ Ğ½Ğµ Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ÑÑÑ‚ÑÑ.</span></div><button class="ghost-btn" id="cancelWorkerAction">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button>`;
-$('#cancelWorkerAction').onclick=()=>{state.pendingWorkerAction=null;mobileContextOpen=false;render();};
-}else if(pending){
-const pl=state.players[pending.playerId],pr=projectById(pending.projectId);
-mode.className='construction-mode active';
-mode.innerHTML=`<div><strong>${pl.name}: ${pr.name}</strong><span>${pr.standard?'Ğ¡Ñ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ±ĞµĞ· Ñ‚ĞµĞ½Ğ´ĞµÑ€Ğ° Â· 1 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ, Ğ¿Ğ¾ĞºÑƒĞ¿ĞºĞ° Ğ·ĞµĞ¼Ğ»Ğ¸ Ğ¸ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° 3 Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ².':'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½. Ğ•ÑĞ»Ğ¸ Ñ‚Ğ°Ğ¼ ĞµÑÑ‚ÑŒ Ğ²Ğ°Ñˆ Ğ²Ğ°Ğ³Ğ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ğ°Ğ½ÑĞ¸Ğ¾Ğ½, Ğ¼Ğ¾Ğ¶Ğ½Ğ¾ Ğ¿ĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ÑŒ ĞµĞ³Ğ¾ Ğ±ĞµĞ· Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ¾Ğ¹ Ğ¿Ğ¾ĞºÑƒĞ¿ĞºĞ¸ Ğ·ĞµĞ¼Ğ»Ğ¸, Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ² 1/2/3 Lumber. Ğ¢Ñ€ĞµĞ±ÑƒĞµÑ‚ÑÑ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‡ĞµĞ³Ğ¾.'}</span></div><button class="ghost-btn" id="cancelConstruction">ĞÑ‚Ğ¼ĞµĞ½Ğ°</button>`;
-$('#cancelConstruction').onclick=()=>{state.pendingConstruction=null;mobileContextOpen=false;if(MAP_FIRST_MODE){mapFirstSite=null;mapFirstShell.show('actions',{reset:true});}render();};
-}else if(state.developmentComplete){
-mode.className='construction-mode complete';
-mode.innerHTML='<div><strong>Ğ’ÑĞµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ñ‹</strong><span>Development Phase Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ°.</span></div>';
-}else{
-mode.className='construction-mode hidden';
-mode.innerHTML='';
-}
-$$('[data-district]').forEach(g=>{
-const id=g.dataset.district;
-const disaster=state.catastropheFinale?.simulation.nodes[id];
-g.classList.toggle('finale-lost-district',!!(disaster&&(disaster.burning||disaster.quake==='destroyed')));
-g.classList.toggle('finale-damaged-district',!!(disaster&&!disaster.burning&&disaster.quake==='damaged'));
-g.classList.toggle('selected',state.selectedDistrictId===id);
-g.classList.remove('build-ok','build-blocked','build-dim','worker-reachable','worker-unreachable','worker-origin','move-target','delivery-route','delivery-current','delivery-next','delivery-blocked','risk-watch','risk-warning','risk-critical');
-if(deliveryMode?.step==='route'){
-const route=deliveryMode.route||[],last=route[route.length-1],next=new Set(deliveryNeighbors(last));
-if(route.includes(id))g.classList.add('delivery-route');
-if(id===last)g.classList.add('delivery-current');
-if(next.has(id))g.classList.add('delivery-next');
-else if(!route.includes(id))g.classList.add('delivery-blocked');
-}else if(deliveryMode?.step==='unload'){
-if((deliveryMode.route||[]).includes(id))g.classList.add('delivery-route');
-else g.classList.add('delivery-blocked');
-}else if(!deliveryMode&&selectedWorker&&!state.activationMainActionUsed){
-if(id===selectedWorker.districtId)g.classList.add('worker-origin');
-if(reachableIds.has(id))g.classList.add('worker-reachable');
-else g.classList.add('worker-unreachable');
-}
-if(workerAction?.type==='moveWorker'&&reachableIds.has(id)&&id!==selectedWorker?.districtId)g.classList.add('move-target');
-if(pending){
-if(reachableIds.has(id)){
-const check=constructionEligibility(state,pending.playerId,pending.projectId,id);
-g.classList.add(canBuildOrRedevelop(pending,id)?'build-ok':'build-blocked');
-}else{
-g.classList.add('build-dim');
-}
-}
-if(riskViewActive){
-const risk=districtRisk(state,id);
-const maxLevel=Math.max(risk?.earthquake?.level||0,risk?.fire?.level||0);
-if(maxLevel===3)g.classList.add('risk-critical');
-else if(maxLevel===2)g.classList.add('risk-warning');
-else if(maxLevel===1)g.classList.add('risk-watch');
-}
-});
-const meta=$('#districtMetaLayer');
-if(meta){
-meta.innerHTML=DISTRICTS.map(d=>{
-const ds=state.districts[d.id],used=districtConstructionCount(state,d.id),[x,y]=DISTRICT_META_POS[d.id]||DISTRICT_POS[d.id],a=districtAccess(state,d.id);
-const pendingCheck=pending?canBuildOrRedevelop(pending,d.id):false;
-const movementLegal=workerAction?.type==='moveWorker'?reachableIds.has(d.id)&&d.id!==selectedWorker?.districtId:null;
-const risk=d.buildable===false?null:districtRisk(state,d.id);
-const maxLevel=Math.max(risk?.earthquake?.level||0,risk?.fire?.level||0);
-const riskClass=riskViewActive?(maxLevel===3?' risk-critical':maxLevel===2?' risk-warning':maxLevel===1?' risk-watch':' risk-safe'):'';
-const klass=(d.passable===false?'district-meta special closed':d.buildable===false?'district-meta special passage':
-pending?(reachableIds.has(d.id)?(pendingCheck?'district-meta eligible':'district-meta blocked'):'district-meta dimmed')
-:workerAction?.type==='moveWorker'?(movementLegal?'district-meta eligible':'district-meta blocked')
-:'district-meta')+riskClass;
-const tags=[a.rail?'RL':'',a.port?'PT':'',a.fire?'FIRE':'',a.clinic?'CL':'',a.police?'POL':''].filter(Boolean).join('Â·');
-const normal=d.passable===false?'CLOSED':d.buildable===false?'PASSAGE Â· NO BUILD':`${PHYSICAL_PLAYTEST?'':'LAND '+ds.landValue+' Â· '}${used}/${ds.sites}${tags?` Â· ${tags}`:''}`;
-const label=!PHYSICAL_PLAYTEST&&riskViewActive&&risk?`Ğ£ ${riskDisplay(risk.earthquake.raw,{compact:true})} Â· ĞŸ ${riskDisplay(risk.fire.raw,{compact:true})}`:normal;
-if(PHYSICAL_PLAYTEST){
- const special=d.buildable===false;
- const status=special?(d.passable===false?'CLOSED':'PASSAGE Â· NO BUILD'):used+'/'+ds.sites+(tags?' Â· '+tags:'');
- // Explicit hit surface: legacy .district-meta disables pointer events.
- // Text is optically centred in its reserved row, not inherited from the
- // raster map's baseline/font styling.
- const hitY=E614_MODE?y-5:special?y-17:y-5,hitHeight=E614_MODE?10:special?22:10;
- const clipId="playtest-label-"+d.id;
- const bounds=`x="${x-(E614_MODE?13:42)}" y="${hitY}" width="${E614_MODE?26:84}" height="${hitHeight}"`;
- return `<g class="playtest-district-summary" data-playtest-district-label="${d.id}" role="button" tabindex="0" aria-label="Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ€Ğ°Ğ¹Ğ¾Ğ½ ${d.name}" clip-path="url(#${clipId})"><defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect ${bounds}/></clipPath></defs><rect class="playtest-label-hit" ${bounds} rx="2"/>${special&&!E614_MODE?`<text class="playtest-special-name" x="${x}" y="${y-10}">${shortDistrictName(d.id)}</text>`:''}<text class="${klass}" x="${x}" y="${y}"${!E614_MODE&&status.length>16?' textLength="80" lengthAdjust="spacingAndGlyphs"':''}>${E614_MODE?(special?(d.passable===false?'Ã—':'â†”'):used+'/'+ds.sites):status}</text><title>${d.name} Â· ${status}</title></g>`;
-}
-return `<text class="${klass}" x="${x}" y="${y}">${label}</text>`;
-}).join('');
-if(PHYSICAL_PLAYTEST)meta.querySelectorAll('[data-playtest-district-label]').forEach(g=>{
- g.addEventListener('click',e=>{e.stopPropagation();handleMapDistrictClick(g.dataset.playtestDistrictLabel);});
- g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();handleMapDistrictClick(g.dataset.playtestDistrictLabel);}});
-});
-}
-renderPlotSlots();
-const workerLayer=$('#workerLayer');
-if(workerLayer&&!E614_MODE){
-const grouped={};
-state.players.forEach(p=>playerWorkers(state,p.id).filter(w=>!w.jailed).forEach(w=>(grouped[w.districtId] ||= []).push({p,w})));
-let workerHtml='';
-Object.entries(grouped).forEach(([districtId,items])=>{
-const [cx,cy]=DISTRICT_POS[districtId]||[0,0];
-items.forEach(({p,w},i)=>{
-const [dx,dy]=WORKER_OFFSETS[i]||[0,-42-i*22];
-const [wx,wy]=PHYSICAL_PLAYTEST?panelWorkerPosition(districtId,i,items.length):[cx+dx,cy+dy];
-const isSelected=state.activeWorkerId===w.id&&currentDeveloper(state)===p.id;
-const selectable=state.phase==='development'&&!state.developmentComplete&&currentDeveloper(state)===p.id&&!w.used&&!state.activationMainActionUsed;
-workerHtml+=`<g class="worker-token token-${p.key} ${w.used?'used':''} ${isSelected?'selected':''} ${selectable?'selectable':''}" transform="translate(${wx} ${wy})${PHYSICAL_PLAYTEST?' scale('+PANEL_WORKER_SCALE+')':''}" data-worker-token="${w.id}" data-worker-player="${p.id}"${PHYSICAL_PLAYTEST?' clip-path="url(#playtest-worker-footprint)"':''}><circle r="16"/><text y="${PHYSICAL_PLAYTEST?0:4}"${PHYSICAL_PLAYTEST?' dominant-baseline="central"':''}>${w.number}</text><title>${p.name} Â· Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #${w.number} Â· ${districtById(w.districtId)?.name}${w.used?' Â· Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':''}</title></g>`;
-});
-});
-workerLayer.innerHTML=workerHtml;
-$$('[data-worker-token]').forEach(g=>g.onclick=()=>{
-const workerPlayer=Number(g.dataset.workerPlayer);
-if(deliveryDraft)return;
-if(state.phase!=='development'||currentDeveloper(state)!==workerPlayer)return;
-const r=selectWorker(state,workerPlayer,g.dataset.workerToken);
-if(!r.ok)return;
-state.pendingConstruction=null;state.pendingWorkerAction=null;render();
-});
-}
-const layer=$('#constructionLayer');
-if(layer){
-const byDistrict={};(state.constructions||[]).filter(x=>!['abandoned','redeveloped'].includes(x.status)).forEach(x=>(byDistrict[x.districtId] ||= []).push(x));
-let html='';
-Object.entries(byDistrict).forEach(([districtId,list])=>{
-const [cx,cy]=DISTRICT_POS[districtId]||[0,0];
-list.forEach((con,i)=>{
-const [dx,dy]=TOKEN_OFFSETS[i]||[0,34+i*12];
-const plot=PHYSICAL_PLAYTEST?plotByOrdinal(districtId,con.plotSlot):null;
-const tokenTransform=plot?'translate('+plot.x+' '+plot.y+')':'translate('+(cx+dx)+' '+(cy+dy+30)+')';
-const pl=state.players[con.playerId],pr=projectById(con.projectId),prog=constructionProgress(state,con.id);
-const complete=con.status==='complete',isWarehouse=complete&&isWarehouseConstruction(con);
-const isProducer=complete&&!!INDUSTRIAL_PRODUCTION[con.projectId];
-const isContrabandSource=complete&&contrabandSourceCapacity(pr)>0&&contrabandInventory(con).length>0;
-const isBeerSource=complete&&pinkInventory(con).length>0;
-const focusClass=focusedConstructionId===con.id?'focus-pulse':'';
-const whSource=deliveryMode?.step==='source'&&isWarehouse&&con.playerId===deliveryMode.playerId&&warehouseInventory(con).length?` data-delivery-warehouse="${con.id}"`:``;
-const companySource=deliveryMode?.step==='source'&&complete&&pr.supply?.unlimited?` data-delivery-company="${con.id}"`:``;
-const plantSource=deliveryMode?.step==='source'&&isProducer&&industrialInventory(con).length?` data-delivery-industry="${con.id}"`:``;
-const beerSource=deliveryMode?.step==='source'&&isBeerSource?` data-delivery-goods="${con.id}"`:``;
-const contrabandSource=deliveryMode?.step==='source'&&isContrabandSource?` data-delivery-contraband="${con.id}"`:``;
-const dropAvailable=(deliveryMode?.step==='unload'&&(isMobile()||MAP_FIRST_MODE)||MAP_FIRST_MODE&&deliveryMode?.step==='route'&&con.districtId===deliveryDraft.route.at(-1))&&deliveryTargetAcceptsAny(con);
-const pickupAvailable=MAP_FIRST_MODE&&deliveryMode?.step==='route'&&deliveryPickupSources().some(x=>x.id===con.id);
-const dropAttr=dropAvailable?` data-delivery-drop-target="${con.id}"`:``;
-const interactionHit=whSource||plantSource||beerSource||contrabandSource||companySource
-?'<rect class="construction-source-hit" x="-44" y="-32" width="88" height="64" rx="16"/>'
-:dropAvailable?'<rect class="construction-drop-hit" x="-46" y="-34" width="92" height="68" rx="17"/>':'';
-if(plot){
- const pickupPreview=projectedPickupConstruction(con,deliveryMode);
- const preview=projectedDeliveryTarget(state,pickupPreview.construction,deliveryMode?.drops||[]);
- const v=gameTileView(state,preview.construction);
- const tile=renderGameTile(document,v,{namespace:'game-map',diameter:DIGITAL_TILE_DIAMETER,clip:true});
- if(preview.count){
-  const base=renderGameTile(document,gameTileView(state,pickupPreview.construction),{namespace:'delivery-preview-base',diameter:DIGITAL_TILE_DIAMETER,clip:true});
-  flagProjectedPieces(base,tile);
- }
- const group=document.createElementNS('http://www.w3.org/2000/svg','g');
- group.setAttribute('class','game-construction-token '+(complete?'complete':'under')+' '+(whSource||plantSource||beerSource||contrabandSource||companySource||pickupAvailable?'source-available':'')+' '+(dropAvailable?'delivery-drop-available':'')+' '+(deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':'')+' '+focusClass);
- group.setAttribute('transform',tokenTransform);
- group.setAttribute('data-construction-token',con.id);
- const damage=state.catastropheFinale?.simulation.nodes[con.districtId];
- if(damage&&(damage.burning||damage.quake==='destroyed'))group.classList.add('finale-lost-tile');
- if(whSource)group.setAttribute('data-delivery-warehouse',con.id);
- if(plantSource)group.setAttribute('data-delivery-industry',con.id);
- if(companySource)group.setAttribute('data-delivery-company',con.id);
- if(beerSource)group.setAttribute('data-delivery-goods',con.id);
- if(contrabandSource)group.setAttribute('data-delivery-contraband',con.id);
- if(dropAvailable)group.setAttribute('data-delivery-drop-target',con.id);
- const hit=document.createElementNS('http://www.w3.org/2000/svg','polygon');
- hit.setAttribute('points',plot.vertices.map(p=>(p.x-plot.x)+','+(p.y-plot.y)).join(' '));
- hit.setAttribute('class','game-tile-hit');group.append(hit,tile);
- if(pickupPreview.count)group.dataset.pendingPickup=String(pickupPreview.count);
- if(con.projectId==='bakery'&&con.bakeryUsedRound===state.round)group.dataset.bakeryUsed='true';
- if(preview.count){
-  group.dataset.pendingDelivery=String(preview.count);
-  appendPendingExtra(group,preview.extra,DIGITAL_TILE_DIAMETER);
- }
- const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=v.name+' Â· '+tileDetailText(v)+(pickupPreview.count?' Â· Ğ’ Ñ‡ĞµÑ€Ğ½Ğ¾Ğ²Ğ¸ĞºĞµ Ğ²Ğ·ÑÑ‚Ğ¾: '+pickupPreview.count:'')+(con.projectId==='bakery'&&con.bakeryUsedRound===state.round?' Â· Ğ¡ĞµĞ·Ğ¾Ğ½ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½, ĞºÑƒĞ±Ğ¸Ğº Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°':'')+(preview.count?' Â· Ğ—Ğ°Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾ Ğº Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞµ: '+preview.count+' (Ñ€ĞµĞ¹Ñ Ğ½Ğµ Ğ¿Ğ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´Ñ‘Ğ½)':'');group.append(title);
- html+=group.outerHTML;
- return;
-}
-let content='';
-if(isWarehouse||isProducer||isBeerSource||isContrabandSource){
-const inv=isWarehouse?warehouseInventory(con):isProducer?industrialInventory(con):isBeerSource?pinkInventory(con):contrabandInventory(con),cnt=deliveryCounts(inv);
-const capacity=isWarehouse?warehouseStorageCapacity(con):isProducer?industrialProductionCapacity(state,con):isContrabandSource?contrabandSourceCapacity(pr):isBeerSource?pinkProducerCapacity(con):2;
-content=`<rect x="-31" y="-19" width="62" height="38" rx="10"/>${projectSvgTypeStripe(pr,{x:-29,y:-18,width:58,height:5})}<text class="warehouse-token-title" y="-4">${isContrabandSource?'ĞšĞĞ':isBeerSource?(con.projectId===FARM_PROJECT_ID?'Ğ¤Ğ•Ğ ĞœĞ':con.projectId===FISHERY_PROJECT_ID?'Ğ Ğ«Ğ‘Ğ':con.projectId===DISTILLERY_PROJECT_ID?'Ğ¡ĞŸĞ˜Ğ Ğ¢':con.projectId===BREAD_FACTORY_ID?'Ğ¥Ğ›Ğ•Ğ‘':'ĞŸĞ˜Ğ’'):isWarehouse?'Ğ¡ĞšĞ›':'Ğ—ĞĞ’'} ${inv.length}/${capacity}</text><text class="warehouse-token-stock" y="10">${isContrabandSource?'ĞšĞ½'+(cnt.Contraband||0):isBeerSource?materialShort(pinkProducerInfo(con.projectId).cargo)+inv.length:'Ğ”'+(cnt.Lumber||0)+' Ğš'+(cnt.Masonry||0)+' Ğ¡'+(cnt.Steel||0)}</text>`;
-}else{
-const label=complete?'âœ“':`${prog.delivered}/${prog.required}`;
-const showNeed=!!deliveryMode&&!complete;
-const needText=showNeed?compactConstructionNeed(con):'';
-content=showNeed
-?`<rect x="-36" y="-21" width="72" height="44" rx="10"/>${projectSvgTypeStripe(pr,{x:-34,y:-20,width:68,height:5})}<text y="-2">${label}</text><text class="construction-need-text" y="13">${needText}</text>`
-:`<rect x="-29" y="-16" width="58" height="32" rx="10"/>${projectSvgTypeStripe(pr,{x:-27,y:-15,width:54,height:5})}<text y="4">${label}</text>`;
-}
-const title=complete
-?(isWarehouse?`${pl.name}: Ğ¡ĞºĞ»Ğ°Ğ´ Â· ${materialCountText(warehouseInventory(con))}`:isProducer?`${pl.name}: ${pr.name} Â· Ğ·Ğ°Ğ¿Ğ°Ñ ${materialCountText(industrialInventory(con))}`:`${pl.name}: ${pr.name} Â· Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾`)
-:`${pl.name}: ${pr.name} Â· ${prog.delivered}/${prog.required} Â· ${missingConstructionMaterials(con).join(', ')}`;
-html+=`<g class="construction-token ${complete?'complete':'under'} token-${pl.key} ${whSource||plantSource||beerSource||contrabandSource||companySource?'source-available':''} ${dropAvailable?'delivery-drop-available':''} ${deliveryDraft?.focusTargetId===con.id?'delivery-drop-focused':''} ${focusClass}" transform="${tokenTransform}" data-construction-token="${con.id}"${whSource}${plantSource}${beerSource}${contrabandSource}${companySource}${dropAttr}>${interactionHit}${content}<title>${title}</title></g>`;
-});
-});
-layer.innerHTML=html;
-if(PHYSICAL_PLAYTEST){
- // Reuse the laboratory row aligner. The tiny board rendering uses the
- // local SVG bbox rather than repeatedly resizing the full board viewport.
- for(const root of layer.querySelectorAll('[data-reviewed-layout]'))alignReviewedRows(root,r=>Array.from(r.querySelectorAll('[data-align-row]'),n=>{
-  const b=n.getBBox();return {id:n.dataset.layoutBlock,box:{x:b.x,y:b.y,w:b.width,h:b.height}};
- }));
-}
-$$('[data-construction-token]').forEach(g=>g.onclick=e=>{
-if(['route','unload'].includes(deliveryDraft?.step)&&g.dataset.deliveryDropTarget){
-e.stopPropagation();openDeliveryTargetFromMap(g.dataset.deliveryDropTarget);return;
-}
-if(deliveryDraft){
- if(MAP_FIRST_MODE&&deliveryDraft.step==='route'){
-  e.stopPropagation();
-  const sources=deliveryPickupSources().filter(x=>x.id===g.dataset.constructionToken);
-  if(sources.length){deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;if(sources.length===1)chooseExtraPickup(sources[0].kind,sources[0].id);else{deliveryDraft.pickupSource=null;deliveryDraft.pickupOpen=true;render();}}
-  else showToast('Ğ­Ñ‚Ğ¾Ñ‚ Ğ¾Ğ±ÑŠĞµĞºÑ‚ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ´Ğ»Ñ Ğ´Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¸ Ğ½Ğ° Ñ‚ĞµĞºÑƒÑ‰ĞµĞ¹ Ğ¾ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞµ.');
- }return;
-}
-e.stopPropagation();
-if(MAP_FIRST_MODE&&mapFirstDraftTarget('building',g.dataset.constructionToken))return;
-if(MAP_FIRST_MODE&&state.pendingConstruction){
- const con=state.constructions.find(c=>c.id===g.dataset.constructionToken);
- if(con?.projectId==='wagonboarding'&&con.status==='complete'&&con.playerId===state.pendingConstruction.playerId){
-   mapFirstSite={districtId:con.districtId,redevelopId:con.id,plotSlot:con.plotSlot};
-   state.selectedDistrictId=con.districtId;state.pendingConstruction.plotDistrictId=null;state.pendingConstruction.plotSlot=null;
-   focusedConstructionId=con.id;render();mapFirstShell.show('details',{reset:true});return;
- }
-}
-if(MAP_FIRST_MODE)mapFirstSite=null;
-focusConstruction(g.dataset.constructionToken,{fromList:false});
-});
-$$('[data-delivery-warehouse]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'warehouse',id:g.dataset.deliveryWarehouse});});
-$$('[data-delivery-company]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'supplier',id:g.dataset.deliveryCompany});});
-$$('[data-delivery-industry]').forEach(g=>g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'industry',id:g.dataset.deliveryIndustry});});
-$$('[data-delivery-goods],[data-delivery-contraband]').forEach(g=>g.onclick=e=>{e.stopPropagation();if(g.dataset.deliveryGoods&&g.dataset.deliveryContraband){deliveryDraft.sourceChoiceId=g.dataset.deliveryGoods;deliveryDraft.listOpen=true;render();return;}chooseDeliverySource(g.dataset.deliveryGoods?{kind:'goods',id:g.dataset.deliveryGoods}:{kind:'contraband',id:g.dataset.deliveryContraband});});
-}
-if(E614_MODE)renderE614Workers();
-renderDeliveryRouteOverlay();
-}
-function renderE614Workers(){
- const layer=$('#workerLayer');if(!layer)return;
- const svg=layer.ownerSVGElement;
- // Unlike the physical board, SVG paint order could otherwise bury a
- // manually moved representative under a counter. Leave all tiles intact.
- if(svg.lastElementChild!==layer)svg.append(layer);
- layer.replaceChildren();
- const targeting=!!(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction);
- layer.classList.toggle('e614-worker-pass-through',targeting);
- const {occupyingWorker,initialWorkerPoint,savedWorkerPoint,workerTransform,bindWorkerDrag}=e614Workers;
- const locked=new Map(),legacy=[];
- const tiles=new Map(Array.from(document.querySelectorAll('#constructionLayer [data-construction-token]'),el=>[el.dataset.constructionToken,el]));
- for(const c of state.constructions){
-  const pid=actionSpaceOccupant(state,c.id),tile=tiles.get(c.id);
-  if(pid==null||!tile||c.status!=='complete'||!state.players[pid])continue;
-  const marker=tile.querySelector('[data-live-piece="action-marker"]');
-  const plot=plotByOrdinal(c.districtId,c.plotSlot);if(!plot)continue;
-  let home=[plot.x,plot.y];
-  if(marker){
-   // Anchor to the real printed action cell, including the tile's rotation.
-   const r=marker.getBBox(),m=marker.getCTM(),l=layer.getCTM();
-   if(m&&l)try{
-    const p=new DOMPoint(r.x+r.width/2,r.y+r.height/2).matrixTransform(m).matrixTransform(l.inverse());
-    if(Number.isFinite(p.x)&&Number.isFinite(p.y))home=[p.x,p.y];
-   }catch{}
-   marker.setAttribute('visibility','hidden');
-  }
-  const actual=occupyingWorker(state,c);
-  if(actual)locked.set(actual.id,{home,construction:c});
-  else legacy.push({p:state.players[pid],home,construction:c});
- }
- for(const route of Object.keys(PARTNER_ROUTES)){
-  const occ=partnerOccupied(state,route),slot=TERMINAL_DRAFT[route].worker;
-  if(!occ)continue;
-  const w=state.players[occ.playerId]?.workers.find(w=>w.id===occ.workerId&&!w.jailed&&w.used&&w.districtId===PARTNER_ROUTES[route].districtId);
-  if(w)locked.set(w.id,{home:legacyPhysicalMap.mapPoint(slot.x+slot.w/2,slot.y+slot.h/2),terminalRoute:route});
- }
- function makeToken({p,w,home,construction,terminalRoute}){
-  const anchored=!!construction||!!terminalRoute,districtId=construction?.districtId||w.districtId;
-  const selectable=!!w&&state.phase==='development'&&!state.developmentComplete&&currentDeveloper(state)===p.id&&!w.used&&!state.activationMainActionUsed;
-  const selected=w&&state.activeWorkerId===w.id&&currentDeveloper(state)===p.id;
-  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
-  const cls='worker-token e614-worker token-'+p.key+(w?.used||anchored?' used':'')+(selected?' selected':'')+(selectable?' selectable':'');
-  g.setAttribute('class',cls);g.setAttribute('transform',workerTransform(home));
-  g.dataset.workerPlayer=p.id;g.dataset.workerDistrict=districtId;
-  if(w)g.dataset.workerToken=w.id;
-  if(anchored){
-   if(construction)g.dataset.workerBuilding=construction.id;else g.dataset.workerTerminal=terminalRoute;
-   if(!w)g.dataset.legacyOccupiedWorker='true';
-  }
-  const desc=p.name+' Â· '+(w?'Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #'+w.number:'Ğ·Ğ°Ğ½ÑÑ‚Ğ¾ (Ğ½Ğ¾Ğ¼ĞµÑ€ Ğ½Ğµ Ğ·Ğ°Ğ¿Ğ¸ÑĞ°Ğ½)')+' Â· '+districtById(districtId)?.name
-    +(anchored?' Â· Ğ¾Ñ‚Ğ²ĞµĞ´Ğ¸Ñ‚Ğµ Ğ´Ğ»Ñ Ñ‡Ñ‚ĞµĞ½Ğ¸Ñ Ñ‚Ğ°Ğ¹Ğ»Ğ°, Ğ¾Ñ‚Ğ¿ÑƒÑÑ‚Ğ¸Ñ‚Ğµ Ğ´Ğ»Ñ Ğ²Ğ¾Ğ·Ğ²Ñ€Ğ°Ñ‚Ğ°':' Â· Ğ¿ĞµÑ€ĞµÑ‚Ğ°Ñ‰Ğ¸Ñ‚Ğµ Ğ²Ğ½ÑƒÑ‚Ñ€Ğ¸ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°');
-  g.setAttribute('aria-label',desc);if(selectable){g.setAttribute('role','button');g.setAttribute('tabindex','0');}
-  const circle=document.createElementNS(g.namespaceURI,'circle');circle.setAttribute('r','16');
-  const label=document.createElementNS(g.namespaceURI,'text');label.setAttribute('dominant-baseline','central');label.setAttribute('y','0');label.textContent=w?w.number:'â€¢';
-  const title=document.createElementNS(g.namespaceURI,'title');title.textContent=desc;
-  g.append(circle,label,title);layer.append(g);
-  bindWorkerDrag(g,{home,districtId,anchored,canDrag:()=>!targeting,
-   onDrop:point=>{
-    if(!w||anchored)return;
-    state.e614WorkerPositions=state.e614WorkerPositions||{};
-    state.e614WorkerPositions[w.id]={districtId,point};saveState();
-   },
-   onActivate:()=>{
-    if(terminalRoute){openPartnerDrawer(terminalRoute);return;}
-    if(!selectable)return;
-    const r=selectWorker(state,p.id,w.id);if(!r.ok)return;
-    state.pendingConstruction=null;state.pendingWorkerAction=null;if(MAP_FIRST_MODE){fireActionDraft=null;justiceDraft=null;}render();
-   }
-  });
- }
- const groups={};
- state.players.forEach(p=>playerWorkers(state,p.id).filter(w=>!w.jailed).forEach(w=>(groups[w.districtId] ||= []).push({p,w})));
- for(const [districtId,items] of Object.entries(groups)){
-  const free=items.filter(({w})=>!locked.has(w.id));
-  const placed=free.map(({w})=>savedWorkerPoint(state.e614WorkerPositions,w)).filter(Boolean);
-  for(const [i,{p,w}] of free.entries()){
-   const saved=savedWorkerPoint(state.e614WorkerPositions,w);
-   const home=saved||initialWorkerPoint(districtId,i,free.length,placed);
-   if(!saved)placed.push(home);
-   makeToken({p,w,home});
-  }
-  for(const {p,w} of items)if(locked.has(w.id))makeToken({p,w,...locked.get(w.id)});
- }
- for(const item of legacy)makeToken(item);
-}
-function startConstructionFlow(playerId,projectId,site=null){
-deliveryDraft=null;
-const pl=state.players[playerId],pr=projectById(projectId);
-if(state.phase!=='development'){showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ñ‚ĞµĞ½Ğ´ĞµÑ€Ñ‹');return;}
-if(!canTakeMainAction(state,playerId)){showToast(activeWorker(state,playerId)?'Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ»ÑŒĞ·Ñ Ğ½Ğ°Ñ‡Ğ°Ñ‚ÑŒ Ğ½Ğ¾Ğ²Ğ¾Ğµ main action':'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¸Ğ· 3 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹');return;}
-if(!isStandardProject(projectId)&&!pl.portfolio.includes(projectId)){showToast('ĞŸÑ€Ğ¾ĞµĞºÑ‚ ÑƒĞ¶Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}
-state.pendingWorkerAction=null;
-state.pendingConstruction={playerId,projectId,useBureauContract:false};
-if(MAP_FIRST_MODE){mapFirstSite=site;fireActionDraft=null;justiceDraft=null;focusedConstructionId=null;if(site){state.selectedDistrictId=site.districtId;state.pendingConstruction.plotSlot=site.redevelopId?null:site.plotSlot;state.pendingConstruction.plotDistrictId=site.redevelopId?null:site.districtId;}}
-state.view='city';state.selectedDistrictId=state.selectedDistrictId||'civic';
-mobileContextOpen=false;closeDrawers();render();
-mapFirstShell?.show(site?'details':'actions',{reset:true});
-showToast(`Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ´Ğ»Ñ Â«${pr.name}Â»`);
-}
-function confirmConstructionInDistrict(redevelopId=null){
-const pending=state.pendingConstruction;if(!pending)return;
-const plotSlot=PHYSICAL_PLAYTEST&&!redevelopId&&pending.plotDistrictId===state.selectedDistrictId?pending.plotSlot:null;
-const r=beginConstruction(state,pending.playerId,pending.projectId,state.selectedDistrictId,{redevelopId,plotSlot,useBureauContract:pending.useBureauContract===true});
-if(!r.ok){showToast(r.reasons?.[0]||'ĞĞµĞ»ÑŒĞ·Ñ Ğ½Ğ°Ñ‡Ğ°Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾ Ğ·Ğ´ĞµÑÑŒ');render();return;}
-mobileContextOpen=false;
-if(MAP_FIRST_MODE){mapFirstSite=null;focusedConstructionId=null;mapFirstShell.show('actions',{reset:true});}
-const land=E614_MODE&&r.bureauDiscount>0?`Ğ—ĞµĞ¼Ğ»Ñ: $0 (ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾)${r.standardFee?' Â· ÑĞ±Ğ¾Ñ€ Ğ·Ğ° Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ $'+r.standardFee:''}`:r.e05Subsidy?'E05: Ğ·ĞµĞ¼Ğ»Ñ $0 + Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ½Ñ‹Ğ¹ ÑĞ±Ğ¾Ñ€ $0':r.standardFee?`Ğ·ĞµĞ¼Ğ»Ñ $${r.landCost} + Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ $${r.standardFee} = $${r.cost}`:r.bureauDiscount>0?`Ğ·ĞµĞ¼Ğ»Ñ $${r.landCost} Â· contract âˆ’$${r.bureauDiscount}`:`Ğ·ĞµĞ¼Ğ»Ñ $${r.landCost}`;
-showToast(`ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ: ${r.redevelopment?'Ğ¿ĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° Â· Lumber Ã—'+r.redeemedLumber:'ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° Ğ½Ğ°Ñ‡Ğ°Ñ‚Ğ°'} Â· ${land}${r.completedImmediately?' Â· ÑÑ€Ğ°Ğ·Ñƒ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¾':''}. Worker #${r.worker?.number} Ñ‚ĞµĞ¿ĞµÑ€ÑŒ Ğ² ${districtById(state.selectedDistrictId)?.name}.`);
-render();
-}
-function confirmMoveWorkerInDistrict(targetDistrictId=state.selectedDistrictId){
- const pending=state.pendingWorkerAction;
- if(!pending||pending.type!=='moveWorker')return;
- const worker=activeWorker(state,pending.playerId);
- if(!worker){showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ');return;}
- if(targetDistrictId===worker.districtId){showToast('Ğ”Ğ»Ñ Ğ¿ĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ñ Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½, Ğ½Ğµ Ñ‚ĞµĞºÑƒÑ‰Ğ¸Ğ¹');return;}
- if(!workerCanReachDistrict(state,pending.playerId,targetDistrictId,worker.id)){showToast('Ğ­Ñ‚Ğ¾Ñ‚ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ·Ğ° Ğ¾Ğ´Ğ¸Ğ½ ÑˆĞ°Ğ³');return;}
- const from=worker.districtId;
- const r=moveWorker(state,pending.playerId,targetDistrictId);
- if(!r.ok){showToast(r.reason==='worker-range'?'Ğ­Ñ‚Ğ¾Ñ‚ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ·Ğ° Ğ¾Ğ´Ğ¸Ğ½ ÑˆĞ°Ğ³':'ĞŸĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');return;}
- state.pendingWorkerAction=null;
- state.selectedDistrictId=targetDistrictId;
- mobileContextOpen=false;
- showToast(`ĞŸĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ğµ Â· #${r.worker.number}: ${districtById(from)?.name||from} â†’ ${districtById(targetDistrictId)?.name||targetDistrictId} Â· Ğ±ĞµĞ· Ğ´Ğ¾Ñ…Ğ¾Ğ´Ğ°`);
- render();
-}
-function redevelopmentOptions(pending,districtId){
- return (state.constructions||[]).filter(c=>c.playerId===pending.playerId&&c.projectId==='wagonboarding'&&c.status==='complete'&&c.districtId===districtId)
-   .map(con=>({con,check:constructionEligibility(state,pending.playerId,pending.projectId,districtId,{redevelopId:con.id})}));
-}
-function canBuildOrRedevelop(pending,districtId){
- return constructionEligibility(state,pending.playerId,pending.projectId,districtId).ok||redevelopmentOptions(pending,districtId).some(x=>x.check.ok);
-}
-// UX 2: contextual projection of the existing UI and read-only core selectors.
-// Buttons for existing actions delegate to the already wired canonical buttons;
-// drafts and confirmation continue through the same handlers as the legacy UI.
-function mapFirstSourceClick(source){
- if(deliveryDraft?.step==='route'){
-  if(deliveryPickupSources().some(x=>x.kind===source.kind&&x.id===source.id)){
-   deliveryDraft.routeDropOpen=false;deliveryDraft.focusTargetId=null;chooseExtraPickup(source.kind,source.id);
-  }else showToast('ĞŸĞ¾Ğ³Ñ€ÑƒĞ·ĞºĞ° Ğ²Ğ¾Ğ·Ğ¼Ğ¾Ğ¶Ğ½Ğ° Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ½Ğ° Ñ‚ĞµĞºÑƒÑ‰ĞµĞ¹ Ğ¾ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞµ.');
-  return;
- }
- if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction)return;
- const node=[...LOGISTICS_NODES,...NEUTRAL_MATERIAL_SUPPLIERS].find(n=>n.id===source.id);
- if(!node)return;
- focusedConstructionId=null;state.selectedDistrictId=node.districtId;
- mapFirstSite={source};render();mapFirstShell.show('details',{reset:true});
-}
-function mapFirstButton(label,action,{disabled=false,secondary=false,title=''}={}){
- const b=document.createElement('button');b.type='button';b.className=secondary?'secondary-btn full':'primary-btn full';b.textContent=label;b.disabled=disabled;
- if(title)b.title=title;
- b.onclick=action;return b;
-}
-function mapFirstProjects(site,pid){
- const section=document.createElement('section');section.className='map-first-project-picker';
- const heading=document.createElement('h3');
- heading.textContent=site.districtId?districtById(site.districtId).name+(site.redevelopId?' Â· Ğ¿ĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ°':' Â· ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº '+site.plotSlot):'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚';
- const row=document.createElement('div');row.className='map-first-context-heading';
- row.append(heading,mapFirstButton('ĞÑ‚Ğ¼ĞµĞ½Ğ°',()=>{mapFirstSite=null;render();mapFirstShell.show('actions',{reset:true});},{secondary:true}));
- section.append(row);
- const selected=activeWorker(state,pid);
- const projects=[...new Set([...(state.players[pid]?.portfolio||[]),...STANDARD_PROJECTS.map(p=>p.id)])];
- const candidates=playerWorkers(state,pid).filter(w=>!w.used&&!w.jailed);
- for(const id of projects){
-  const pr=projectById(id,state);if(!pr)continue;
-  const opts={plotSlot:site.redevelopId?null:site.plotSlot,redevelopId:site.redevelopId||null};
-  const check=site.districtId?constructionEligibility(state,pid,id,site.districtId,opts):null;
-  const alt=check&&!check.ok?candidates.find(w=>constructionEligibility({...state,activeWorkerId:w.id},pid,id,site.districtId,opts).ok&&canTakeMainAction({...state,activeWorkerId:w.id},pid)):null;
-  const enabled=check?((check.ok&&canTakeMainAction(state,pid))||!!alt):canTakeMainAction(state,pid);
-  const card=document.createElement('div');card.className='map-first-project-choice';
-  const label=document.createElement('b');label.textContent=pr.name;
-  const meta=document.createElement('small');meta.textContent=pr.standard?'Ğ‘ĞµĞ· Ñ‚ĞµĞ½Ğ´ĞµÑ€Ğ° Â· '+standardProjectFee(state,id)+'$ Ğ·Ğ° Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ':(pr.prestige||0)+' VP Â· '+compactCardIncome(pr);
-  const materials=document.createElement('div');materials.className='project-material-line';materials.innerHTML=resourcePills(pr.materials||[]);
-  const note=document.createElement('small');note.textContent=check?(check.bureauDiscountAvailable?'Ğ—ĞµĞ¼Ğ»Ñ $'+check.baseCost+' Ğ¸Ğ»Ğ¸ $0 Ñ Ğ´Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€Ğ¾Ğ¼ Â· ':'Ğ—ĞµĞ¼Ğ»Ñ $'+check.landCost+' Â· ')+(check.standardFee?'Ğ¡Ğ±Ğ¾Ñ€ $'+check.standardFee+' Â· ':'')+'Ğ˜Ñ‚Ğ¾Ğ³Ğ¾ Ğ¾Ñ‚ $'+check.cost:pr.standard?'Ğ—ĞµĞ¼Ğ»Ñ Ğ¿Ğ¾ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ñƒ':'';
-  const button=mapFirstButton('',()=>{
-   if(alt){const r=selectWorker(state,pid,alt.id);if(!r.ok){showToast('ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');return;}}
-   startConstructionFlow(pid,id,site.districtId?{...site}:null);
-  },{disabled:!enabled});
-  button.dataset.mapFirstProject=id;
-  button.className='map-first-project-select';
-  button.append(label,materials,meta);
-  if(note.textContent)button.append(note);
-  if(alt){const worker=document.createElement('small');worker.textContent='ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #'+alt.number;button.append(worker);}
-  if(!enabled){const reason=document.createElement('small');reason.className='map-first-blocked-reason';reason.textContent=check?.reasons.join(' Â· ')||'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ¸ ÑĞ²Ğ¾Ñ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ.';button.append(reason);}
-  card.append(button);
-  section.append(card);
- }
- return section;
-}
-function renderMapFirstContext(){
- const panel=$('#contextPanel');if(!panel||!mapFirstShell||state.view!=='city')return;
- panel.querySelectorAll('.map-first-context-top').forEach(n=>n.remove());mapFirstShell.clearContextFooter();
- if(deliveryDraft)return;
- const pid=currentDeveloper(state),p=pid==null?null:state.players[pid];
- const d=districtById(state.selectedDistrictId);
- const selected=pid==null?null:activeWorker(state,pid);
- const top=document.createElement('section');top.className='map-first-context-top';
- const heading=label=>{const el=document.createElement('h3');el.textContent=label;top.append(el);};
- const note=label=>{const el=document.createElement('p');el.className='map-first-note';el.textContent=label;top.append(el);};
- const sourceButton=(source,label='ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºÑƒ Ğ¾Ñ‚ÑÑĞ´Ğ°')=>{
-  if(pid==null)return;
-  const info=deliverySourceInfo(state,pid,source);if(!info)return;
-  const ready=canUseFreeAction(state,pid)&&state.lastDeliveryKey!==currentDeliveryKey(state,pid)&&!state.pendingConstruction&&!state.pendingWorkerAction&&!fireActionDraft&&!justiceDraft;
-  const b=mapFirstButton(label,()=>startDeliveryFlow(pid,source),{disabled:!ready||!info.inventory?.length});
-  b.dataset.mapFirstSource=source.id;top.append(b);
-  if(!ready)note('Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ğ² ÑÑ‚Ğ¾Ğ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸ Ğ¸Ğ»Ğ¸ ÑĞ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ.');
- };
- // Same canonical buttons, including their disabled state and explanatory text.
- const proxy=(selector,label)=>{
-  const original=$('#cityActions')?.querySelector(selector);
-  if(!original)return;
-  const hint=original.querySelector('strong')?.textContent||original.closest('.firehouse-choice')?.querySelector('small')?.textContent||'';
-  const b=mapFirstButton(label,()=>{const live=$('#cityActions')?.querySelector(selector);if(live&&!live.disabled){live.click();}},{disabled:original.disabled,title:hint});
-  b.dataset.mapFirstAction=selector;top.append(b);
-  if(original.disabled&&hint)note(hint);
- };
- const attr=(name,value)=>'['+name+'="'+CSS.escape(String(value))+'"]';
- const con=state.constructions.find(c=>c.id===focusedConstructionId&&c.districtId===d?.id&&!['abandoned','redeveloped'].includes(c.status));
- if(state.pendingConstruction){
-  const pending=state.pendingConstruction,pr=projectById(pending.projectId,state);
-  // Only an exact plot or the actual existing building is a map-first construction target.
-  const site=mapFirstSite?.districtId===d?.id?mapFirstSite:null;
-  heading(pr.name+(site?.plotSlot?' Â· '+d.name+' â„–'+site.plotSlot:' Â· Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº'));
-  const titleRow=document.createElement('div');titleRow.className='map-first-context-heading';
-  titleRow.append(top.firstElementChild);
-  const cancel=mapFirstButton('ĞÑ‚Ğ¼ĞµĞ½Ğ°',()=>{$('#cancelConstruction')?.click();},{secondary:true});
-  cancel.setAttribute('aria-label','ĞÑ‚Ğ¼ĞµĞ½Ğ¸Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾');titleRow.append(cancel);top.append(titleRow);
-  if(!site){
-   note('Ğ—ĞµĞ»Ñ‘Ğ½Ñ‹Ğµ ÑƒÑ‡Ğ°ÑÑ‚ĞºĞ¸ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ¼Ñƒ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ, ÑĞ½Ñ‚Ğ°Ñ€Ğ½Ñ‹Ğµ â€” Ğ´Ñ€ÑƒĞ³Ğ¾Ğ¼Ñƒ, ÑĞµÑ€Ñ‹Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹.');
-   const plots=PLOTS.filter(x=>x.districtId===d?.id&&!state.constructions.some(c=>c.districtId===x.districtId&&c.plotSlot===x.ordinal&&!['abandoned','redeveloped'].includes(c.status)));
-   for(const plot of plots){
-    const b=mapFirstButton('Ğ£Ñ‡Ğ°ÑÑ‚Ğ¾Ğº '+plot.ordinal,()=>{handleMapDistrictClick(plot.districtId,plot.ordinal);mapFirstShell.focus('plot',plot.id);},{secondary:true});top.append(b);
-   }
-   const confirm=panel.querySelector('#confirmConstruction');if(confirm)confirm.hidden=true;
-   panel.querySelectorAll('[data-redevelop-wagon]').forEach(b=>b.hidden=true);
-  }else{
-   const opts={plotSlot:site.redevelopId?null:site.plotSlot,redevelopId:site.redevelopId||null,useBureauContract:pending.useBureauContract===true};
-   const check=constructionEligibility(state,pending.playerId,pending.projectId,site.districtId,opts);
-   const other=playerWorkers(state,pending.playerId).filter(w=>w.id!==selected?.id&&!w.used&&!w.jailed&&constructionEligibility({...state,activeWorkerId:w.id},pending.playerId,pending.projectId,site.districtId,opts).ok&&canTakeMainAction({...state,activeWorkerId:w.id},pending.playerId));
-   if(!check.ok&&other.length)for(const w of other){
-    const b=mapFirstButton('Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ #'+w.number,()=>{if(selectWorker(state,pending.playerId,w.id).ok){render();mapFirstShell.show('details',{reset:true});}},{secondary:true});
-    b.dataset.mapFirstAlternativeWorker=w.id;top.append(b);
-   }
-   const footer=document.createElement('div');footer.className='map-first-construction-footer';
-   const cost=document.createElement('div');cost.className='map-first-price-lines';
-   for(const text of [check.bureauDiscount?'Ğ—ĞµĞ¼Ğ»Ñ: $0 (ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾)':'Ğ—ĞµĞ¼Ğ»Ñ: $'+check.landCost,'Ğ¡Ğ±Ğ¾Ñ€ Ğ·Ğ° Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ: $'+check.standardFee,'Ğ˜Ñ‚Ğ¾Ğ³Ğ¾ $'+check.cost]){const span=document.createElement('span');span.textContent=text;cost.append(span);}
-   if(check.bureauDiscountAvailable>0){
-    const label=document.createElement('label');label.className='map-first-bureau-choice';
-    label.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;font-weight:600;cursor:pointer';
-    const input=document.createElement('input');input.type='checkbox';input.id='useBureauContract';input.checked=pending.useBureauContract===true;
-    input.style.cssText='width:18px;height:18px;flex-shrink:0;accent-color:#795c37';
-    input.onchange=()=>{pending.useBureauContract=input.checked;render();};
-    const desc=document.createElement('span');desc.textContent='Ğ˜ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ´Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€ (âˆ’$'+check.bureauDiscountAvailable+')';
-    label.append(input,desc);footer.append(label);
-   }
-   footer.append(cost);
-   const actual=site.redevelopId?panel.querySelector(attr('data-redevelop-wagon',site.redevelopId)):panel.querySelector('#confirmConstruction');
-   if(actual){actual.hidden=true;}
-   const legacyConfirm=panel.querySelector('#confirmConstruction');if(legacyConfirm)legacyConfirm.hidden=true;
-   // Core beginConstruction is still the sole submit path.
-   const confirm=mapFirstButton(site.redevelopId?'ĞŸĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ÑŒ':'ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾',()=>confirmConstructionInDistrict(site.redevelopId||null),{disabled:!check.ok||!canTakeMainAction(state,pending.playerId)});
-   confirm.dataset.mapFirstConfirmBuild='true';footer.append(confirm);
-   if(!check.ok)note(check.reasons.join(' Â· '));
-   mapFirstShell.mountContextFooter(footer);
-   const material=document.createElement('div');material.className='project-material-line';material.innerHTML=resourcePills(pr.materials||[]);top.append(material);
-   note((selected?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #'+selected.number:'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ')+(site.redevelopId?' Â· Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾ Ğ´ĞµÑ€ĞµĞ²Ğ°: '+check.redeemedLumber:''));
-   if(pr.requires){const req=document.createElement('div');req.className='map-first-build-requirements';req.innerHTML='<b>Ğ¢Ñ€ĞµĞ±Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ</b><div class="requirement-chip-row">'+requirementChips(pr)+'</div>';top.append(req);}
-   const risk=document.createElement('div');risk.className='map-first-build-risk';risk.innerHTML=constructionRiskPreviewHtml(site.districtId,pr.id,site.redevelopId||null);if(risk.firstElementChild)top.append(risk);
-   if(check.e05Subsidy)note('E05 Â· Ğ³Ğ¾Ñ€Ğ¾Ğ´ Ğ¾Ğ¿Ğ»Ğ°Ñ‡Ğ¸Ğ²Ğ°ĞµÑ‚ Ğ·ĞµĞ¼Ğ»Ñ Ğ¸ Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ');
-   // Only the chosen redevelopment, not adjacent alternatives, can be confirmed here.
-   panel.querySelectorAll('[data-redevelop-wagon]').forEach(b=>b.hidden=true);
-  }
-  panel.prepend(top);return;
- }
- if(mapFirstSite?.source){
-  const source=mapFirstSite.source,info=pid!=null?deliverySourceInfo(state,pid,source):null;
-  const n=[...LOGISTICS_NODES,...NEUTRAL_MATERIAL_SUPPLIERS].find(n=>n.id===source.id);
-  heading(info?.name||n?.name||'Ğ˜ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸Ğº');
-  note(d?.name||'');
-  if(info){const inv=document.createElement('div');inv.className='project-material-line';inv.innerHTML=resourcePills(info.unlimited?[n.resource]:info.inventory||[]);top.append(inv);if(info.unlimited)note('Ğ’ÑĞµĞ³Ğ´Ğ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');}
-  sourceButton(source);panel.prepend(top);return;
- }
- if(mapFirstSite&&(mapFirstSite.chooseProject||mapFirstSite.districtId===d?.id)&&pid!=null){
-  panel.prepend(mapFirstProjects(mapFirstSite,pid));return;
- }
- if(con){
-  const pr=projectById(con.projectId,state);
-  // The existing live physical face is the first thing shown on a normal
-  // building tap. Move that exact node, not a second render or a disclosure.
-  // Pending construction/route/special-action branches keep their own flow.
-  const inspector=panel.querySelector('.game-tile-inspector');
-  if(inspector&&!state.pendingWorkerAction){
-   top.classList.add('map-first-building-preview');
-   top.dataset.previewBuilding=con.id;
-   const face=inspector.querySelector(':scope > svg');
-   if(face){const meta=inspector.querySelector(':scope > .game-tile-inspector-meta');if(meta)meta.after(face);else inspector.prepend(face);}
-   top.append(inspector);
-  }
-  const summary=panel.querySelector('.focused-object-detail');
-  if(summary)top.append(summary);
-  else heading(pr.name);
-  if(pr.effect)note(pr.effect);
-  if(con.status==='under-construction'){
-   if(con.playerId===pid){
-    const ready=canUseFreeAction(state,pid)&&state.lastDeliveryKey!==currentDeliveryKey(state,pid)&&!state.pendingWorkerAction;
-    top.append(mapFirstButton('Ğ”Ğ¾ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ÑŒ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹',()=>startDeliveryFlow(pid),{disabled:!ready}));
-    // Free completion reuses its canonical core handler, which checks all requirements.
-    const complete=()=>{inspectedOffice=pid;renderOffice();const button=$('#officeContent')?.querySelector(attr('data-complete-build',con.id));if(button){button.click();}else showToast('ĞŸĞ¾Ğ»Ğ½Ğ¾Ğ³Ğ¾ Ğ½Ğ°Ğ±Ğ¾Ñ€Ğ° Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ² Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚.');};
-    const stored=canCompleteConstruction(state,con.id);
-    if(stored.ok)top.append(mapFirstButton('Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ ÑĞ¾ ÑĞºĞ»Ğ°Ğ´Ğ°',complete,{disabled:!canUseFreeAction(state,pid)}));
-   }
-  }else if(con.status==='complete'){
-   const defs={bank:['data-bank-action','Ğ’Ğ·ÑÑ‚ÑŒ ĞºÑ€ĞµĞ´Ğ¸Ñ‚ Â· +$5'],bureau:['data-bureau-action','ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ½Ğ° Ğ·ĞµĞ¼Ğ»Ñ'],ad_agency:['data-advertising-action','Ğ ĞµĞºĞ»Ğ°Ğ¼Ğ° Â· $2 â†’ +2 Income'],shops:['data-shops-action','Ğ—Ğ°ĞºÑƒĞ¿ĞºĞ° Â· $1'],club:['data-club-action','ĞŸÑ€Ğ¸Ñ‘Ğ¼ Â· $1 â†’ +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ'],polytechnic_campus:['data-campus-research','ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ']};
-   if(defs[con.projectId]){const [key,label]=defs[con.projectId];proxy(attr(key,con.id),label);}
-   if(con.projectId==='firehouse'){
-    proxy(attr('data-firehouse-id',con.id)+'[data-fire-mode="upgrade"]','ĞŸĞ¾Ğ¶Ğ°Ñ€Ğ½Ğ°Ñ Ğ¼Ğ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ');
-    proxy(attr('data-firehouse-id',con.id)+'[data-fire-mode="inspect"]','Ğ˜Ğ½ÑĞ¿ĞµĞºÑ†Ğ¸Ñ');
-   }
-   if(con.projectId==='hall_of_justice'){
-    proxy(attr('data-justice-hall',con.id)+'[data-justice-mode="register"]','ĞŸÑ€Ğ°Ğ²Ğ¾ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚Ğ¸ Â· $1');
-    proxy(attr('data-justice-hall',con.id)+'[data-justice-mode="reorganize"]','Ğ ĞµĞ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ Â· $2');
-   }
-   if(con.projectId==='commission_house'&&pid!=null){
-    const enabled=canTakeMainAction(state,pid)&&actionSpaceOccupant(state,con.id)==null&&workerCanReachDistrict(state,pid,con.districtId,selected?.id);
-    for(const [i,id] of p.portfolio.entries())top.append(mapFirstButton('ĞŸÑ€Ğ¾Ğ´Ğ°Ñ‚ÑŒ Â«'+projectById(id,state).name+'Â» Â· +$4',()=>{
-      const r=useCommissionHouse(state,pid,con.id,i);showToast(r.ok?'ĞŸÑ€Ğ¾ĞµĞºÑ‚ Ğ¿ĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ½: +$4 Â· Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':'ĞŸĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ğ° Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°: '+r.reason);render();
-    },{disabled:!enabled}));
-    if(!p.portfolio.length)note('ĞĞµÑ‚ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ° Ğ´Ğ»Ñ Ğ¿ĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ğ¸.');
-   }
-   if(con.playerId===pid){
-    const clickOffice=selector=>{inspectedOffice=pid;renderOffice();const el=$('#officeContent')?.querySelector(selector);if(el&&!el.disabled)el.click();else showToast('Ğ”ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');};
-    if(con.projectId==='wagonboarding'){
-     const enabled=canUseFreeAction(state,pid)&&(con.wagonLevel||1)<3&&con.wagonUpgradedRound!==state.round&&p.capital>=2;
-     top.append(mapFirstButton('ĞŸÑ€Ğ¸ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ÑŒ Ğ²Ğ°Ğ³Ğ¾Ğ½ Â· $2',()=>clickOffice(attr('data-upgrade-wagon',con.id)),{disabled:!enabled,secondary:true}));
-    }
-    if(con.projectId==='bakery'){
-     if(con.bakeryUsedRound===state.round)note('Ğ¡ĞµĞ·Ğ¾Ğ½ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½ Â· ĞºÑƒĞ±Ğ¸Ğº Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°.');
-     const enabled=canUseFreeAction(state,pid)&&bakeryFuelSources(state,pid,con.id).length>0&&con.bakeryUsedRound!==state.round;
-     for(const [choice,label] of [['cash','Ğ”ĞµÑ€ĞµĞ²Ğ¾ â†’ $7'],['vp','Ğ”ĞµÑ€ĞµĞ²Ğ¾ â†’ +1 VP']])top.append(mapFirstButton(label,()=>clickOffice(attr('data-bakery-id',con.id)+attr('data-bakery-choice',choice)),{disabled:!enabled,secondary:true}));
-    }
-   }
-   if(con.projectId==='wagonboarding'&&con.playerId===pid){
-    top.append(mapFirstButton('Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ´Ğ»Ñ Ğ¿ĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸',()=>{mapFirstSite={districtId:con.districtId,plotSlot:con.plotSlot,redevelopId:con.id};renderContext();mapFirstShell.show('details',{reset:true});},{disabled:!p?.portfolio.length||state.activationMainActionUsed}));
-   }
-   if(pid!=null){
-    const sources=[['supplier',pr.supply?.unlimited],['warehouse',isWarehouseConstruction(con)&&con.playerId===pid],['industry',!!INDUSTRIAL_PRODUCTION[con.projectId]],['goods',!!pinkProducerInfo(con.projectId)],['contraband',contrabandSourceCapacity(pr)>0]];
-    for(const [kind,yes] of sources)if(yes&&deliverySourceInfo(state,pid,{kind,id:con.id})?.inventory?.length)sourceButton({kind,id:con.id},kind==='goods'?'Ğ—Ğ°Ğ±Ñ€Ğ°Ñ‚ÑŒ Ñ€Ğ¾Ğ·Ğ¾Ğ²Ñ‹Ğµ Ñ‚Ğ¾Ğ²Ğ°Ñ€Ñ‹ Â· Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°':kind==='contraband'?'Ğ—Ğ°Ğ±Ñ€Ğ°Ñ‚ÑŒ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°Ğ±Ğ°Ğ½Ğ´Ñƒ Â· Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°':'Ğ—Ğ°Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ³Ñ€ÑƒĞ· Â· Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°');
-   }
-  }
-  if(inspector&&top.classList.contains('map-first-building-preview')){
-   const buttons=[...top.children].filter(el=>el.matches('button'));
-   if(buttons.length){
-    const actions=document.createElement('div');actions.className='map-first-building-actions';
-    actions.dataset.count=String(buttons.length);actions.append(...buttons);
-    // Keep common available actions in the existing fixed footer: the
-    // image fits the remaining scroll viewport and no extra tap is needed.
-    // Long lists and used-main-action views retain the single scrolling panel
-    // and the usual end-activation footer.
-    if(buttons.length<=2&&buttons.some(b=>!b.disabled)&&!state.activationMainActionUsed)mapFirstShell.mountContextFooter(actions);
-    else inspector.after(actions);
-   }
-  }
-  panel.prepend(top);return;
- }
- if(pid!=null&&d){
-  heading(d.name);
-  if(d.id==='civic')proxy('[data-research-open-source="civic"]','ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚ÑŒ Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ');
-  if(selected&&d.id!==selected.districtId&&canTakeMainAction(state,pid)&&workerCanReachDistrict(state,pid,d.id,selected.id)){
-   top.append(mapFirstButton('ĞŸĞµÑ€ĞµĞ¼ĞµÑÑ‚Ğ¸Ñ‚ÑŒ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ #'+selected.number+' ÑÑĞ´Ğ°',()=>{
-    state.pendingWorkerAction={type:'moveWorker',playerId:pid};confirmMoveWorkerInDistrict(d.id);mapFirstShell.show('actions',{reset:true});
-   },{secondary:true}));
-  }
-  if(top.childElementCount>1)panel.prepend(top);
- }
-}
-function mapFirstDraftTarget(kind,id){
- if(!fireActionDraft&&!justiceDraft)return false;
- const match=kind==='district'&&fireActionDraft?.kind==='inspect'?'data-fire-target':kind==='building'&&fireActionDraft?.kind==='upgrade'?'data-fire-target':kind==='building'&&justiceDraft?.kind==='register'?'data-justice-target':kind==='building'&&justiceDraft?.kind==='reorganize'&&!justiceDraft.siteId?'data-justice-site':null;
- const b=match?$('#cityActions')?.querySelector('['+match+'="'+CSS.escape(String(id))+'"]'):null;
- if(!b||b.disabled){showToast('Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½ÑƒÑ Ñ†ĞµĞ»ÑŒ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ĞµĞµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ.');return true;}
- mapFirstShell.show('actions');
- const list=mapFirstShell.scroll;
- list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-10;
- b.focus({preventScroll:true});
- b.classList.add('map-first-selected-target');
- showToast('Ğ¦ĞµĞ»ÑŒ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ°. ĞŸĞ¾Ğ´Ñ‚Ğ²ĞµÑ€Ğ´Ğ¸Ñ‚Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² Ğ¿Ğ°Ğ½ĞµĞ»Ğ¸.');
- return true;
-}
-function renderMapFirstActions(){
- if(!mapFirstShell||state.view!=='city')return;
- const root=$('#cityActions'),grid=root?.querySelector('.city-action-grid');
- mapFirstShell.mountTurnFooter(null);
- if(!grid)return;
- // Keep the original bound DOM nodes. Display only one set of primary actions.
- const draft=root.querySelector('#fireTargetPanel, #justiceTargetPanel');
- if(draft)root.prepend(draft);
- root.classList.toggle('map-first-special-choice',!!draft);
- document.querySelectorAll('.map-first-action-target').forEach(n=>n.classList.remove('map-first-action-target'));
- if(draft){
-  for(const b of draft.querySelectorAll('button:not(:disabled)')){
-   const id=b.dataset.fireTarget||b.dataset.justiceTarget||b.dataset.justiceSite;if(!id)continue;
-   const attr=fireActionDraft?.kind==='inspect'?'data-counter-district':'data-construction-token';
-   document.querySelector('.city-board ['+attr+'="'+CSS.escape(id)+'"]')?.classList.add('map-first-action-target');
-  }
- }
- if(!grid.querySelector('.map-first-action-directory')){
-  const extra=[...grid.children].filter(x=>!['actionBuild','actionMoveWorker','actionDelivery'].includes(x.id));
-  const list=document.createElement('details');list.className='map-first-action-directory';
-  const summary=document.createElement('summary');summary.textContent='Ğ’ÑĞµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ Ğ¸ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ';list.append(summary,...extra);grid.append(list);
- }
- const pid=currentDeveloper(state),p=state.players[pid],selected=activeWorker(state,pid);
- const mainUsed=state.activationMainActionUsed,serviceOnly=!mainUsed&&p.workersLeft===0;
- const banner=root.querySelector('.turn-banner');
- if(banner){
-  banner.classList.add('map-first-turn-status');
-  const status=serviceOnly?'ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ñ… Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹':mainUsed?'ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ¾':selected?'â„–'+selected.number+' Â· '+shortDistrictName(selected.districtId):'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ';
-  banner.textContent='ĞĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ '+(WORKERS_PER_PLAYER-developmentSlotsRemaining(state,pid)+1)+'/3 Â· '+status;
- }
- const quick=(id,label,hint,disabledHint)=>{
-  const b=root.querySelector('#'+id);if(!b)return;
-  b.classList.add('map-first-quick-action');b.querySelector('b').textContent=label;
-  const sub=b.querySelector('span');sub.textContent=b.disabled?disabledHint:hint;
-  b.querySelector('strong')?.remove();
- };
- quick('actionBuild','Ğ¡Ñ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾','Ğ’Ñ‹Ğ±Ñ€Ğ°Ñ‚ÑŒ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ¸Ğ»Ğ¸ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº','ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ');
- quick('actionMoveWorker','ĞŸĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ğµ','ĞĞ° ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½','ĞĞµÑ‚ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ');
- quick('actionDelivery','Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ°','3 ĞºÑƒĞ±Ğ¸ĞºĞ° Â· Ğ½Ğ°Ğ¹Ğ¼ $1',state.lastDeliveryKey===currentDeliveryKey(state,pid)?'Ğ ĞµĞ¹Ñ ÑƒĞ¶Ğµ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½':'ĞĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° ÑĞµĞ¹Ñ‡Ğ°Ñ');
- grid.classList.toggle('map-first-free-only',mainUsed||serviceOnly);
- const free=root.querySelector('#mapFirstFreeActions')||mapFirstButton('Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ',openActiveFreeActions,{secondary:true});
- free.id='mapFirstFreeActions';free.classList.add('map-first-quick-action');grid.insertBefore(free,grid.querySelector('.map-first-action-directory'));
- const legend=root.querySelector('.action-legend');
- if(legend){
-  legend.hidden=!state.procurementRemaining;
-  if(state.procurementRemaining)legend.textContent='Ğ—Ğ°ĞºÑƒĞ¿ĞºĞ°: ĞµÑ‰Ñ‘ '+state.procurementRemaining+' Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½. Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ°';
- }
- const finish=root.querySelector('.service-turn-actions')||root.querySelector('#actionEndActivation');
- if(finish){
-  const next=finish.matches('#actionEndActivation')?finish:finish.querySelector('#actionEndActivation');
-  next.textContent=serviceOnly?'ĞŸĞ°Ñ Â· ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¹ Ğ¸Ğ³Ñ€Ğ¾Ğº':'Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ â†’';
-  if(serviceOnly){const pass=finish.querySelector('#actionPassRemaining');if(pass)pass.textContent=pass.textContent.includes('Ğ½Ğ°Ğ¹Ğ¼')?'Ğ‘ĞµĞ· Ğ½Ğ°Ğ¹Ğ¼Ğ° Â· Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ñ…Ğ¾Ğ´Ñ‹':'Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Ğ¼Ğ¾Ğ¸ Ñ…Ğ¾Ğ´Ñ‹';}
-  mapFirstShell.mountTurnFooter(finish);
- }
- if(state.pendingConstruction||state.pendingWorkerAction){
-  const mode=$('#constructionMode');if(mode&&mode.classList.contains('active'))root.before(mode);
- }
-}
-// Object-first: don't delete or duplicate district data. Move its actual
-// inspector nodes into a disclosure; event actions and exact construction
-// eligibility/risk remain in the visible contextual flow.
-function compactMapFirstContext(panel){
- const top=panel.querySelector(':scope > .map-first-context-top, :scope > .map-first-project-picker');
- if(!top)return;
- const extra=document.createElement('details');extra.className='map-first-context-more';
- const label=document.createElement('summary');label.textContent='Ğ Ğ°Ğ¹Ğ¾Ğ½ Ğ¸ Ğ¿Ğ¾Ğ´Ñ€Ğ¾Ğ±Ğ½Ğ¾ÑÑ‚Ğ¸';extra.append(label);
- for(const child of [...panel.children]){
-  if(child===top||child.matches('.context-close,.e02-context-panel,.e04-context-panel'))continue;
-  if(child.matches('.construction-confirm')&&state.pendingConstruction){child.hidden=true;continue;}
-  extra.append(child);
- }
- if(extra.childElementCount>1)panel.append(extra);
-}
+ËJOO‰Ï™XİÛ\ÜÏH˜ÛÛœİXİ[Û‹]\KXØ\ˆH‰ÊÊ
+ÚJœ\
+JÉÈˆOH‰ÊŞJÉÈˆÚYH‰ÊÜ\
+ÉÈˆZYÚH‰ÊÚZYÚ
+ÉÈˆš[H‰ÊØÊÉÈ‹Ï‰ÊKš›Ú[Š	ÉÊNÂŸB™[˜İ[Ûˆ\PÛ\ÜÊ›Ú™XİÜ•\J^Â˜ÛÛœİ\\Ï]\[Ùˆ›Ú™XİÜ•\OOOIÜİš[™ÉÏÖÜ›Ú™XİÜ•\WNœ›Ú™Xİ\\Ê›Ú™XİÜ•\JNÂ˜ÛÛœİ\O]\\ÖÌ_›Ú™XİÜ•\OË\_	ÉÎÂœ™]\›ˆ\OOOIô%´.4.ô/´-Iß\OOOIô%´.4.ôc4dIÏÉİ\KZİ\Ú[™ÉÎ‚\OOOIô$t.4-ô/t-t`Iß\OOOIô&´/´/4/4-t`4a´.4cÉÏÉİ\KXÛÛ[Y\˜ÙIÎ‚\OOOIô'ô`4/´/4bôb4.ô-t/t/t/´-Iß\OOOIô'ô`4/´/4bôb4.ô-t/t/t/´`t`´c	ÏÉİ\KZ[™\İIÎ‚\OOOIô(´/´`4,ô/´,´/´-Iß\OOOIô&ô/´,ô.4`t`´.4.´,	ÏÉİ\K[ÙÚ\İXÜÉÎ‚\OOOIô'´,tbt-t`t`´,´-t/t/t/´-Iß\OOOIô$ô/´`4/´-4`t.´,4cÈ4`t.ô`ô-´,t,	ÏÉİ\KXÚ]šXÉÎ‰İ\KZ[™œ˜IÎÂŸB˜ÛÛœİ‘TÓÕTÑWÓÔ‘TVÉÓ[X™\‰Ë	ÓX\ÛÛœIË	ÔİY[	×NÂ˜ÛÛœİĞT‘Ó×ÓÔ‘TVË‹‹”‘TÓÕTÑWÓÔ‘T‹‹‹”S’×ÑÓÓÑËÓÓ•PS‘ĞĞT‘Ó×NÂ™[˜İ[ÛˆX]\šX[X™[
+
+^Ü™]\›ˆÓ[X™\‰ô%4-t`4-t,´/‰ËX\ÛÛœN‰ô&´,4/4-t/tc	ËİY[‰ô(t`´,4.ôc	Ë™Y\‰ô'ô.4,´/‰Ëœ™XY‰ô)t.ô-t,IË˜\›T›ÙXÙN‰ô)4-t`4/4-t`4`t.´.4-H4`´/´,´,4`4bÉËš\Ú›ÙXÙN‰ô(4bô,t/tbô-H4`´/´,´,4`4bÉËÜ\š]Ô›ÙXÙN‰ô(t/ô.4`4`´/tbô-H4/t,4/ô.4`´.´.	ËÛÛ˜X˜[™‰ô&´/´/t`´`4,4,t,4/t-4,	ßVŞ_ßB™[˜İ[ÛˆX]\šX[ÚÜ
+
+^Ü™]\›ˆÓ[X™\‰ô%	ËX\ÛÛœN‰ô&‰ËİY[‰ô(IË™Y\‰ô(	Ëœ™XY‰ô)IË˜\›T›ÙXÙN‰ô$	Ëš\Ú›ÙXÙN‰ô(4bÉËÜ\š]Ô›ÙXÙN‰ô(t/ÉËÛÛ˜X˜[™‰ô&´/IßVŞ_	ÏÉÎßB™[˜İ[ÛˆX]\šX[Û\ÜÊ
+^Ü™]\›ˆÓ[X™\‰Û[X™\‰ËX\ÛÛœN‰ÛX\ÛÛœIËİY[‰ÜİY[	Ë™Y\‰ÙÛÛÙÉËœ™XY‰ÙÛÛÙÉË˜\›T›ÙXÙN‰ÙÛÛÙÉËš\Ú›ÙXÙN‰ÙÛÛÙÉËÜ\š]Ô›ÙXÙN‰ÙÛÛÙÉËÛÛ˜X˜[™‰ØÛÛ˜X˜[™	ßVŞ_	ÉÎßB™[˜İ[ÛˆÙÚ\İXÜÒÚ[™X™[
+Ú[™
+^Âœ™]\›ˆÜÜ‰ô'ô/´`4`‰Ë˜Z[‰ô%‹ô-4`t`´,4/ta´.4cÉË	Ü˜Z[\Ü	Î‰ô'ô/´`4`ˆ
+È4-‹ô-	Ë	Ú[™\İšX[\˜Z[\Ü	Î‰ô'ô/´`4`ˆ
+È4-‹ô-0­È4/ô`4/´/4bôb4.ô-t/t/tbô.IßVÚÚ[™_Ú[™ÂŸB™[˜İ[ÛˆÙÚ\İXÜÒÚ[™ÛÙJÚ[™
+^Âœ™]\›ˆÜÜ‰ô'ÉË˜Z[‰ô%´%	Ë	Ü˜Z[\Ü	Î‰ô'Êô%‰Ë	Ú[™\İšX[\˜Z[\Ü	Î‰ô'Êô%‰ßVÚÚ[™_	ÏÉÎÂŸB™[˜İ[ÛˆÙÚ\İXÜÔ›Ùš[U^
+›ÙJ^Â˜ÛÛœİÏ[›ÙOËÙZYÚßÑÒTÕPÔ×Ô‘TÓÕTÑWÕÑRQÒÎÂœ™]\›ˆ	ô%	ÊÓX]œ›İ[™
 
-function renderContext(){
-const panel=$('#contextPanel');
-const close=isMobile()?'<button class="context-close" id="contextClose" aria-label="Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ¿Ğ¾Ğ´Ñ€Ğ¾Ğ±Ğ½Ğ¾ÑÑ‚Ğ¸">Ã—</button>':'';
-if(state.view==='hall'){
-const m=state.market.find(x=>x&&x.uid===state.selectedMarketUid)||state.market.find(Boolean);
-if(!m){panel.innerHTML=close+'<div class="empty-state">ĞĞ° Ñ€Ñ‹Ğ½ĞºĞµ Ğ½ĞµÑ‚ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ°.</div>';wireContextClose();return;}
-const p=projectById(m.id,state),claims=m.claims.map(c=>state.players[c.player].name).join(', ')||'Ğ½ĞµÑ‚';
-panel.innerHTML=`${close}<div class="detail-type-stripe" ${projectTypeStyle(p)}></div><div class="detail-type">${projectTypeLabel(p)}</div><h3>${p.name}</h3><div class="detail-price">$${openingPrice(m)} <span style="font-size:11px;color:#84786a">opening</span></div><div class="project-vp-callout"><b>+${p.prestige||0} VP</b> Ğ¿Ğ¾ÑĞ»Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ</div><div class="detail-section"><div class="detail-label">ĞœĞ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹</div><div class="project-material-line">${resourcePills(p.materials)}</div></div>${E614_MODE?'<div class="detail-section"><div class="detail-label">Ğ“Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ Ğ´Ğ¾Ñ…Ğ¾Ğ´</div><div class="detail-text">'+compactCardIncome(p)+'</div></div>':''}${(!E614_MODE||shownProjectRisk(p).earthquake||shownProjectRisk(p).fire)?'<div class="detail-section"><div class="detail-label">Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ Ğ½Ğ° Ñ€Ğ¸ÑĞº Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°</div>'+projectRiskChips(p)+'</div>':''}${(!E614_MODE||p.requires)?'<div class="detail-section"><div class="detail-label">Ğ£ÑĞ»Ğ¾Ğ²Ğ¸Ñ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ°</div><div class="detail-text">'+escapeHtml(p.requires)+'</div></div>':''}${(!E614_MODE||p.effect)?'<div class="detail-section"><div class="detail-label">ĞŸĞ¾ÑĞ»Ğµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸</div><div class="detail-text">'+escapeHtml(p.effect)+'</div></div>':''}<div class="detail-section"><div class="detail-label">Ğ¢ĞµĞ½Ğ´ĞµÑ€</div><div class="detail-text">Ğ—Ğ°ÑĞ²ĞºĞ¸: ${claims}<br>${m.age===1?'ĞŸĞ¾ÑĞ»ĞµĞ´Ğ½Ğ¸Ğ¹ ÑˆĞ°Ğ½Ñ Â· ÑĞºĞ¸Ğ´ĞºĞ° $1':'ĞĞ¾Ğ²Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚'}${m.result&&typeof m.result==='object'?`<br><b>Ğ ĞµĞ·ÑƒĞ»ÑŒÑ‚Ğ°Ñ‚: ${state.players[m.result.player].name} Ğ·Ğ° $${m.result.price}</b>`:m.result?'<br>'+escapeHtml(m.result):''}</div></div>`;
-}else{
-const d=districtById(state.selectedDistrictId)||DISTRICTS.find(x=>x.id==='civic')||DISTRICTS[0],ds=state.districts[d.id],access=districtAccess(state,d.id);
-const used=districtConstructionCount(state,d.id),free=d.buildable===false?0:Math.max(0,ds.sites-used);
-const builtHere=(state.constructions||[]).filter(x=>x.districtId===d.id&&!['abandoned','redeveloped'].includes(x.status));
-const focusedHere=builtHere.find(x=>x.id===focusedConstructionId);
-let focusedHtml='';
-if(focusedHere){
-const fp=projectById(focusedHere.projectId),owner=state.players[focusedHere.playerId];
-if(focusedHere.status==='under-construction'){
-const prog=constructionProgress(state,focusedHere.id),missing=missingConstructionMaterials(focusedHere);
-focusedHtml=`<div class="focused-object-detail"><div class="focused-object-title"><span class="player-dot ${owner.key}"></span><span><b>${fp.name}</b><small>${owner.name} Â· ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° ${prog.delivered}/${prog.required}</small></span></div><div class="project-material-line">${resourcePills(fp.materials,focusedHere.materialsDelivered||[])}</div><div class="focused-object-note">${missing.length?'ĞÑƒĞ¶Ğ½Ğ¾: '+missing.join(', '):'Ğ’ÑĞµ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²Ğ»ĞµĞ½Ñ‹'}</div></div>`;
-}else if(isWarehouseConstruction(focusedHere)){
-const inv=warehouseInventory(focusedHere);
-focusedHtml=`<div class="focused-object-detail warehouse"><div class="focused-object-title"><span class="player-dot ${owner.key}"></span><span><b>Ğ¡ĞºĞ»Ğ°Ğ´</b><small>${owner.name} Â· ${d.name} Â· ${inv.length}/${warehouseStorageCapacity(focusedHere)}</small></span></div><div class="focused-object-note">ĞĞ° ÑĞºĞ»Ğ°Ğ´Ğµ: ${materialCountText(inv)}</div></div>`;
-}else{
-focusedHtml=`<div class="focused-object-detail"><div class="focused-object-title"><span class="player-dot ${owner.key}"></span><span><b>${fp.name}</b><small>${owner.name} Â· Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾</small></span></div><div class="focused-object-note">VP +${fp.prestige||0} Â· Ğ”Ğ¾Ñ…Ğ¾Ğ´ +${completedConstructionBaseIncome(fp,focusedHere)+(focusedHere.projectId==='wagonboarding'?(focusedHere.wagonLevel||1)-1:0)+canneryIncomeBonus(state,focusedHere)+workforceIncomeBonus(state,focusedHere)} / Ñ€Ğ°ÑƒĞ½Ğ´</div></div>`;
-}
-}
-const fireSource=serviceSourceText(access.fireSources),clinicSource=serviceSourceText(access.clinicSources);
-const accessHtml=`<div class="access-grid">${accessChip('RAIL',access.rail)}${accessChip('PORT',access.port)}${accessChip('FIRE',access.fire)}${accessChip('CLINIC',access.clinic)}${accessChip('POLICE',access.police)}</div>${fireSource?`<div class="access-source">Fire Protection: ${fireSource}</div>`:''}${clinicSource?`<div class="access-source">Clinic access: ${clinicSource}</div>`:''}`;
-if(PHYSICAL_PLAYTEST&&focusedHere){
- const v=gameTileView(state,focusedHere);
- const info=document.createElement('div');info.className='game-tile-inspector';
- const caption=document.createElement('b');caption.textContent=tileLayoutKind(v.projectId)==='reviewed'?'Ğ£Ñ‚Ğ²ĞµÑ€Ğ¶Ğ´Ñ‘Ğ½Ğ½Ñ‹Ğ¹ Ğ¼Ğ°ĞºĞµÑ‚ Â· Ñ‚ĞµĞºÑƒÑ‰Ğ°Ñ ÑÑ‚Ğ¾Ñ€Ğ¾Ğ½Ğ°':'Ğ’Ñ€ĞµĞ¼ĞµĞ½Ğ½Ñ‹Ğ¹ Ğ¼Ğ°ĞºĞµÑ‚ Â· Ñ‚ĞµĞºÑƒÑ‰Ğ°Ñ ÑÑ‚Ğ¾Ñ€Ğ¾Ğ½Ğ°';
- const image=document.createElementNS('http://www.w3.org/2000/svg','svg');
- image.setAttribute('viewBox','-26 -26 52 52');image.setAttribute('role','img');
- image.setAttribute('aria-label',v.name+' Â· '+tileDetailText(v));
- image.append(renderGameTile(document,v,{diameter:50,namespace:'game-inspect',inspection:MAP_FIRST_MODE}));
- const desc=document.createElement('p');desc.textContent=tileDetailText(v);
- const rules=document.createElement('p');rules.textContent=focusedHere.status==='under-construction'?(v.catalog.requires||v.live.requirements||''):(v.catalog.effect||'');
- if(MAP_FIRST_MODE){
-  // Separate reading orientation from physical ownership. The action
-  // label and occupancy are visible above the tile even on small screens.
-  const meta=document.createElement('div');meta.className='game-tile-inspector-meta';
-  const player=state.players[focusedHere.playerId];
-  const ownerLabel=document.createElement('div');ownerLabel.className='game-tile-owner';
-  ownerLabel.dataset.playerId=String(player.id);
-  ownerLabel.innerHTML='<span class="player-dot '+player.key+'"></span><b>Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†: '+escapeHtml(player.name)+'</b><span>'+escapeHtml(d.name)+'</span>';
-  meta.append(ownerLabel);
-  if(v.live.hasAction){
-   info.classList.add('game-tile-inspector-has-action');
-   const row=document.createElement('div');row.className='game-tile-action-status';
-   const label=document.createElement('b');label.textContent=v.catalog.actionName&&v.catalog.actionName!=='â€”'?v.catalog.actionName:'ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ';
-   const occupied=actionSpaceOccupant(state,focusedHere.id),actor=occupied==null?null:state.players[occupied];
-   const status=document.createElement('span');status.className='game-tile-action-occupant';
-   if(actor){status.dataset.occupantId=String(actor.id);status.innerHTML='<span class="player-dot '+actor.key+'"></span>Ğ—Ğ°Ğ½ÑÑ‚Ğ¾: '+escapeHtml(actor.name);}
-   else{status.textContent='Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾';status.classList.add('free');}
-   row.append(label,status);meta.append(row);
-  }
-  info.append(meta,image,caption,desc);
- }else info.append(caption,image,desc);
- if(rules.textContent&&!(MAP_FIRST_MODE&&focusedHere.status==='complete'))info.append(rules);
- if((!E614_MODE||MAP_FIRST_MODE&&v.live.hasAction)&&focusedHere.status==='complete'&&v.catalog.actionText&&v.catalog.actionText!=='â€”'){
-  const action=document.createElement('p');action.textContent=v.catalog.actionText;info.append(action);
- }
- focusedHtml+=info.outerHTML;
-}
-let workerActionHtml='';
-if(state.pendingWorkerAction?.type==='moveWorker'){
-const pid=state.pendingWorkerAction.playerId,w=activeWorker(state,pid);
-const canMove=!!w&&d.id!==w.districtId&&workerCanReachDistrict(state,pid,d.id,w.id);
-workerActionHtml=`<div class="construction-confirm ${canMove?'ok':'blocked'}"><div class="detail-label">ĞŸĞµÑ€ĞµĞ¼ĞµÑ‰ĞµĞ½Ğ¸Ğµ Â· Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ</div><strong>ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #${w?.number||'â€”'} Â· Ğ±ĞµĞ· Ğ´Ğ¾Ñ…Ğ¾Ğ´Ğ°</strong><div class="detail-text">${canMove?`ĞŸĞµÑ€ĞµĞ¹Ğ´Ñ‘Ñ‚ Ğ² ${d.name} Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ.`:d.id===w?.districtId?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑĞ¾ÑĞµĞ´Ğ½Ğ¸Ğ¹ Ñ€Ğ°Ğ¹Ğ¾Ğ½, Ğ½Ğµ Ñ‚ĞµĞºÑƒÑ‰Ğ¸Ğ¹.':'Ğ¡Ğ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾ Ğ¸Ğ»Ğ¸ Ñ€Ğ°Ğ¹Ğ¾Ğ½ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚ Ğ´Ğ»Ñ Ğ´Ğ²Ğ¸Ğ¶ĞµĞ½Ğ¸Ñ.'}</div>${canMove?'<button class="primary-btn full" id="confirmMoveWorker">ĞŸĞµÑ€ĞµĞ¼ĞµÑÑ‚Ğ¸Ñ‚ÑŒÑÑ ÑÑĞ´Ğ°</button>':''}</div>`;
-}
-let constructionHtml='';
-if(state.pendingConstruction){
-const pending=state.pendingConstruction,pl=state.players[pending.playerId],pr=projectById(pending.projectId,state),check=constructionEligibility(state,pending.playerId,pending.projectId,d.id,{plotSlot:PHYSICAL_PLAYTEST&&pending.plotDistrictId===d.id?pending.plotSlot:null,useBureauContract:pending.useBureauContract===true});
-const redeemHtml=redevelopmentOptions(pending,d.id).map(({con,check:rc})=>'<div class="redevelop-option"><b>ĞŸĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ÑŒ Â«Ğ’Ğ¸ÑÑ‚Ğ°-Ğ´ĞµĞ»ÑŒ-ĞœĞ°Ñ€Â» Â· ÑƒÑ€Ğ¾Ğ²ĞµĞ½ÑŒ '+(con.wagonLevel||1)+'</b><small>Ğ‘ĞµĞ· Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€Ğ½Ğ¾Ğ¹ Ğ¿Ğ¾ĞºÑƒĞ¿ĞºĞ¸ Ğ·ĞµĞ¼Ğ»Ğ¸ Â· Lumber Ã—'+rc.redeemedLumber+' Â· 1 Ñ€Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğ¹</small><button class="primary-btn full" data-redevelop-wagon="'+con.id+'" '+(rc.ok?'':'disabled')+'>ĞŸĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ÑŒ Ğ½Ğ° ÑÑ‚Ğ¾Ğ¼ ÑƒÑ‡Ğ°ÑÑ‚ĞºĞµ</button>'+(rc.ok?'':'<small>'+rc.reasons.join(' Â· ')+'</small>')+(PHYSICAL_PLAYTEST&&rc.ok?constructionRiskPreviewHtml(d.id,pr.id,con.id):'')+'</div>').join('');
-const landPriceLine=check.e05Subsidy?'<span class="e05-discount-note">E05 Â· Ğ³Ğ¾Ñ€Ğ¾Ğ´ Ğ¾Ğ¿Ğ»Ğ°Ñ‡Ğ¸Ğ²Ğ°ĞµÑ‚ Ğ·ĞµĞ¼Ğ»Ñ Ğ¸ Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ</span><span>Ğ—ĞµĞ¼Ğ»Ñ <b>$0</b></span><span>Ğ¡Ñ‚Ğ°Ğ½Ğ´Ğ°Ñ€Ñ‚Ğ½Ñ‹Ğ¹ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ <b>$0</b></span>':check.bureauDiscount>0?(E614_MODE?'<span class="bureau-land-waiver">Ğ—ĞµĞ¼Ğ»Ñ: $0 (ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾)</span>':`<span>Ğ—ĞµĞ¼Ğ»Ñ <b>$${check.baseCost} â†’ $${check.landCost}</b></span><span>Contract <b>âˆ’$${check.bureauDiscount}</b></span>`):`<span>Ğ—ĞµĞ¼Ğ»Ñ <b>$${check.landCost}</b></span>`;
-const priceLine=landPriceLine+(check.standardFee?`<span>${E614_MODE?'Ğ¡Ğ±Ğ¾Ñ€ Ğ·Ğ° Ğ¾Ñ„Ğ¾Ñ€Ğ¼Ğ»ĞµĞ½Ğ¸Ğµ:':'ĞŸÑ€Ğ¾ĞµĞºÑ‚'} <b>$${check.standardFee}</b></span><span>Ğ˜Ñ‚Ğ¾Ğ³Ğ¾ <b>$${check.cost}</b></span>`:check.e05Subsidy?'<span>Ğ˜Ñ‚Ğ¾Ğ³Ğ¾ <b>$0</b></span><span>ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ <b>1</b></span>':'<span>ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ <b>1</b></span>');
-constructionHtml=`<div class="construction-confirm ${check.ok?'ok':'blocked'}"><div class="detail-label">ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾${PHYSICAL_PLAYTEST&&check.plotSlot?' Â· ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº '+check.plotSlot:''}</div><strong>${pl.name} Â· ${pr.name}</strong>${redeemHtml}${(!E614_MODE||pr.requires)?'<div class="context-requirements"><b>Ğ¢Ñ€ĞµĞ±Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ</b><div class="requirement-chip-row">'+requirementChips(pr)+'</div></div>':''}${constructionRiskPreviewHtml(d.id,pr.id)}<div class="construction-cost">${priceLine}</div>${check.ok?'<button class="primary-btn full" id="confirmConstruction">ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾</button>':`<div class="eligibility-errors">${check.reasons.map(x=>`<div>â€¢ ${x}</div>`).join('')}</div>`}</div>`;
-}
-const objects=builtHere.length?builtHere.map(x=>{
-const pr=projectById(x.projectId),prog=constructionProgress(state,x.id),pl=state.players[x.playerId];
-const land=x.projectId==='factory'&&x.status==='complete'?' Â· Land âˆ’1':['firehouse','clinic','police','publicworks','streetcar','std_fire','std_police','std_clinic'].includes(x.projectId)&&x.status==='complete'?' Â· Land +1':'';
-const contrabandSlots=x.status==='complete'&&contrabandSourceCapacity(x.projectId)?' Â· ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°Ğ±Ğ°Ğ½Ğ´Ğ° '+contrabandInventory(x).length+'/'+contrabandSourceCapacity(x.projectId):'';
-const goodsSlots=x.status==='complete'&&goodsBuyerCapacity(x.projectId)?' Â· Ğ Ğ¾Ğ·Ğ¾Ğ²Ñ‹Ğµ '+goodsBuyerUsed(state,x)+'/'+goodsBuyerCapacity(x.projectId):x.status==='complete'&&pinkProducerInfo(x.projectId)?' Â· '+pinkCargoLabel(pinkProducerInfo(x.projectId).cargo)+' '+pinkInventory(x).length+'/'+pinkProducerCapacity(x):'';
-return `<div class="mini-construction typed-project type-stripe-compact ${x.status==='complete'?'done':''}" ${projectTypeStyle(pr)}><span class="player-dot ${pl.key}"></span><span><b>${pr.name}</b><small>${pl.name} Â· ${x.status==='complete'?`Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾ Â· VP +${pr.prestige||0} Â· Ğ”Ğ¾Ñ…Ğ¾Ğ´ +$${completedConstructionBaseIncome(pr,x)+(x.projectId==='wagonboarding'?(x.wagonLevel||1)-1:0)+canneryIncomeBonus(state,x)+workforceIncomeBonus(state,x)}${land}${goodsSlots}${contrabandSlots}`:`Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ ${prog.delivered}/${prog.required}`}</small></span><button class="mini-open" data-open-construction="${x.id}">ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ</button></div>`;
-}).join(''):'ĞŸĞ¾ĞºĞ° Ğ½ĞµÑ‚.';
+Ë“[X™\Ÿ
+JŒL
+JÉÉH0­È4&ˆ	ÊÓX]œ›İ[™
 
-const tradeDev=currentDeveloper(state);
-const tradeOpts=activeNewspaper(state)?.id==='E02'&&tradeDev!=null?e02TradeOptions(state,tradeDev):null;
-const tradeVenues=(tradeOpts?.venues||[]).filter(v=>v.districtId===d.id);
-const tradeHtml=tradeVenues.length
-  ?'<div class="detail-section e02-context-panel"><div class="detail-label">Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ°Ñ Ğ½ĞµĞ´ĞµĞ»Ñ E02 Â· '+tradeVenues[0].tradeCount+' Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ñ‹Ñ…</div>'+
-    '<div class="detail-text">ĞĞ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ; Ğ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ‚Ğ¾Ñ€Ñƒ Ğ´ĞµĞ½ĞµĞ¶Ğ½Ğ°Ñ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ğ° Ğ¸ +1 VP, Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ğ¾Ğ¹ Ğ¿Ğ»Ğ¾Ñ‰Ğ°Ğ´ĞºĞ¸ +1 Influence.</div>'+
-    tradeVenues.map(v=>'<button type="button" class="primary-btn full e02-context-btn" data-e02-context-venue="'+
-      escapeHtml(String(v.constructionId))+'" '+(v.available?'':'disabled')+'>'+
-      escapeHtml(projectById(v.projectId)?.name||v.projectId)+' Â· '+escapeHtml(state.players[v.ownerId]?.name||'Ğ’Ğ»Ğ°Ğ´ĞµĞ»ĞµÑ†')+
-      ' Â· $'+v.cash+(v.reachable?'':' Â· Ğ²Ğ½Ğµ Ñ€Ğ°Ğ´Ğ¸ÑƒÑĞ°')+'</button>').join('')+
-    (tradeOpts.used?'<small>Ğ’Ñ‹ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ»Ğ¸ Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ.</small>':
-      !tradeOpts.actionAvailable?'<small>ĞÑƒĞ¶ĞµĞ½ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¸ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ.</small>':'')+'</div>'
-  :'';
+Ë“X\ÛÛœ_
+JŒL
+JÉÉH0­È4(H	ÊÓX]œ›İ[™
 
-const e04Dev=currentDeveloper(state);
-const e04Opts=activeNewspaper(state)?.id==='E04'&&e04Dev!=null
-  ?e04SettlementOptions(state,e04Dev):null;
-const e04Port=e04Opts?.districts.find(port=>port.districtId===d.id);
-const e04Html=e04Port&&e04Opts?.issueOpen
-  ?'<div class="detail-section e04-context-panel"><div class="detail-label">Ğ—Ğ°Ğ±Ğ°ÑÑ‚Ğ¾Ğ²ĞºĞ° E04 Â· Ğ¿ĞµÑ€ĞµĞ³Ğ¾Ğ²Ğ¾Ñ€Ñ‹ Ğ² Ğ¿Ğ¾Ñ€Ñ‚Ñƒ</div>'+
-    '<div class="detail-text">'+(e04Opts.settled?'ĞšĞ¾Ğ½Ñ„Ğ»Ğ¸ĞºÑ‚ ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½; Ğ¿Ğ¾Ñ€Ñ‚Ğ¾Ğ²Ğ°Ñ Ğ½Ğ°Ğ´Ğ±Ğ°Ğ²ĞºĞ° ÑĞ½ÑÑ‚Ğ°.':
-    'Ğ—Ğ° $5 Ğ¸ Ğ¾Ğ´Ğ½Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¿Ğ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚Ğµ +3 VP Ğ¸ +1 Influence. ĞĞ°Ğ´Ğ±Ğ°Ğ²ĞºĞ° +$2 Ğ·Ğ° Ğ¼Ğ¾Ñ€ÑĞºĞ¾Ğ¹ Ñ€ĞµĞ¹Ñ Ğ¸ÑÑ‡ĞµĞ·Ğ½ĞµÑ‚ Ğ´Ğ»Ñ Ğ²ÑĞµÑ….')+'</div>'+
-    '<button type="button" class="primary-btn full" data-e04-context-port="'+escapeHtml(d.id)+'" '+
-    (e04Port.available?'':'disabled')+'>ĞŸĞ¾Ğ¼Ğ¾Ñ‡ÑŒ ÑĞµĞ¼ÑŒÑĞ¼ Ğ´Ğ¾ĞºĞµÑ€Ğ¾Ğ² Ğ¸ ÑƒÑ€ĞµĞ³ÑƒĞ»Ğ¸Ñ€Ğ¾Ğ²Ğ°Ñ‚ÑŒ</button>'+
-    (e04Opts.settled?'<small>ĞŸĞ¾Ğ²Ñ‚Ğ¾Ñ€Ğ¸Ñ‚ÑŒ Ğ¿ĞµÑ€ĞµĞ³Ğ¾Ğ²Ğ¾Ñ€Ñ‹ Ğ½ĞµĞ»ÑŒĞ·Ñ.</small>':
-    !e04Opts.funded?'<small>ĞÑƒĞ¶Ğ½Ğ¾ $5.</small>':
-    !e04Port.reachable?'<small>Ğ’Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾.</small>':'')+
-    '</div>':'';
-const neighborNames=districtNeighbors(d.id).map(id=>districtById(id)?.name).filter(Boolean).join(', ');
-const statsHtml=d.buildable===false
-?`<div class="district-stats special-stats"><div><span>Ğ¡Ğ¢ĞĞ¢Ğ£Ğ¡</span><strong>${d.passable===false?'CLOSED':'PASSAGE'}</strong></div><div><span>Ğ¡Ğ¢Ğ ĞĞ˜Ğ¢Ğ¬</span><strong>ĞĞ•Ğ¢</strong></div><div><span>ĞŸĞ•Ğ Ğ•Ğ”Ğ’Ğ˜Ğ–Ğ•ĞĞ˜Ğ•</span><strong>${d.passable===false?'ĞĞ•Ğ¢':'Ğ”Ğ'}</strong></div></div>`
-:`<div class="district-stats"><div><span>LAND VALUE</span><strong>${ds.landValue}</strong></div><div><span>ĞŸĞ›ĞĞ©ĞĞ”ĞšĞ˜</span><strong>${used} / ${ds.sites}</strong></div><div><span>Ğ¡Ğ’ĞĞ‘ĞĞ”ĞĞ</span><strong>${free}</strong></div></div>`;
-const riskPanelHtml=d.buildable===false?'':districtRiskPanelHtml(d.id);
-const soilClass=districtSoilClass(d.id);
-const soilLabel=soilClass==='poor'?'ĞĞµĞ±Ğ»Ğ°Ğ³Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ½Ñ‹Ğ¹ Ğ³Ñ€ÑƒĞ½Ñ‚':soilClass==='stable'?'Ğ£ÑÑ‚Ğ¾Ğ¹Ñ‡Ğ¸Ğ²Ñ‹Ğ¹ Ğ³Ñ€ÑƒĞ½Ñ‚':'ĞĞ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ / ÑĞ¼ĞµÑˆĞ°Ğ½Ğ½Ñ‹Ğµ Ğ³Ñ€ÑƒĞ½Ñ‚Ñ‹';
-const marketStreetNote=districtHasMarketStreet(d.id)?'<div class="access-source"><b>Market Street:</b> Ğ³ĞµĞ¾Ğ³Ñ€Ğ°Ñ„Ğ¸Ñ‡ĞµÑĞºĞ°Ñ Ğ¾Ñ‚Ğ¼ĞµÑ‚ĞºĞ° Ğ¼Ğ°Ğ³Ğ¸ÑÑ‚Ñ€Ğ°Ğ»Ğ¸ Ğ´Ğ»Ñ Ñ‚Ñ€ĞµĞ±Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¹ Ğ±ÑƒĞ´ÑƒÑ‰Ğ¸Ñ… Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ²; Ğ½Ğµ ÑƒÑĞºĞ¾Ñ€ÑĞµÑ‚ Ğ¿ĞµÑ€ĞµĞ´Ğ²Ğ¸Ğ¶ĞµĞ½Ğ¸Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹.</div>':'';
-panel.innerHTML=`${close}<div class="detail-type">${d.buildable===false?'SPECIAL AREA':'DISTRICT'}</div><h3>${d.name}</h3>${statsHtml}${constructionHtml}${mapFirstShell?focusedHtml+riskPanelHtml:riskPanelHtml+focusedHtml}${tradeHtml}${e04Html}<div class="detail-section"><div class="detail-label">Ğ”Ğ¾ÑÑ‚ÑƒĞ¿ Ğ¸ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ ÑĞ»ÑƒĞ¶Ğ±Ñ‹</div>${d.buildable===false?'':accessHtml}${marketStreetNote}<div class="access-neighbors">Ğ¡Ğ¾ÑĞµĞ´Ğ½Ğ¸Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğµ Ğ·Ğ¾Ğ½Ñ‹: ${neighborNames||'Ğ½ĞµÑ‚'}</div></div><div class="detail-section"><div class="detail-label">Ğ“Ñ€ÑƒĞ½Ñ‚ Ğ¸ Ñ…Ğ°Ñ€Ğ°ĞºÑ‚ĞµÑ€ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°</div><div class="detail-text"><b>${soilLabel}</b> Â· ${d.hint}</div></div>${workerActionHtml}<div class="detail-section"><div class="detail-label">ĞĞ±ÑŠĞµĞºÑ‚Ñ‹ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ</div><div class="detail-text">${objects}</div></div><div class="district-placeholder"><b>v0.43A:</b> Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ñ‹Ğµ ÑƒĞ»Ğ¸Ñ†Ñ‹ Ğ±Ğ¾Ğ»ÑŒÑˆĞµ Ğ½Ğµ ÑĞ²Ğ»ÑÑÑ‚ÑÑ Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ñ‹Ğ¼ Ğ¸Ğ³Ñ€Ğ¾Ğ²Ñ‹Ğ¼ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ¾Ğ¼. Market Street â€” Ğ³ĞµĞ¾Ğ³Ñ€Ğ°Ñ„Ğ¸Ñ‡ĞµÑĞºĞ¾Ğµ ÑĞ²Ğ¾Ğ¹ÑÑ‚Ğ²Ğ¾, Ğ° Ğ½Ğµ Ñ‚Ñ€Ğ°Ğ½ÑĞ¿Ğ¾Ñ€Ñ‚Ğ½Ğ°Ñ ÑĞ²ÑĞ·ÑŒ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹; Rail/Port Ğ·Ğ°Ğ´Ğ°Ğ½Ñ‹ ĞºĞ°Ñ€Ñ‚Ğ¾Ğ¹.</div>`;
-const detailFace=panel.querySelector('.game-tile-inspector [data-reviewed-layout]');
-if(detailFace)alignReviewedRows(detailFace,measureTileBlocks);
-const confirmMove=$('#confirmMoveWorker');if(confirmMove)confirmMove.onclick=()=>confirmMoveWorkerInDistrict(d.id);
-const confirm=$('#confirmConstruction');if(confirm)confirm.onclick=()=>confirmConstructionInDistrict();
-$$('[data-e04-context-port]').forEach(button=>button.onclick=()=>{
-  if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-    showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-  }
-  const result=settleE04Strike(state,currentDeveloper(state),button.dataset.e04ContextPort);
-  showToast(result.ok?'ĞŸĞµÑ€ĞµĞ³Ğ¾Ğ²Ğ¾Ñ€Ñ‹ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ñ‹: âˆ’$5, +3 VP Ğ¸ +'+result.resolution.influenceSteps+' Influence':
-    result.reason==='capital'?'ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ $5':result.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ´Ğ°Ğ»ÑŒÑˆĞµ Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°':
-    'ĞÑƒĞ¶Ğ½Ğ¾ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² Ğ¿Ğ¾Ñ€Ñ‚Ğ¾Ğ²Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ');
-  render();
-});
-$$('[data-e02-context-venue]').forEach(button=>button.onclick=()=>{
-  if(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft){
-    showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ¸Ğ»Ğ¸ Ğ¾Ñ‚Ğ¼ĞµĞ½Ğ¸Ñ‚Ğµ Ñ‚ĞµĞºÑƒÑ‰ÑƒÑ Ğ¾Ğ¿ĞµÑ€Ğ°Ñ†Ğ¸Ñ');return;
-  }
-  const r=organizeE02TradeEvent(state,currentDeveloper(state),button.dataset.e02ContextVenue);
-  if(!r.ok){showToast(r.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğµ Ğ´Ğ¾ÑÑ‚Ğ¸Ğ³Ğ°ĞµÑ‚ ÑÑ‚Ğ¾Ğ³Ğ¾ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°':
-    r.reason==='already-organized'?'ĞœĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ´ĞµĞ½Ğ¾':
-    'ĞÑƒĞ¶Ğ½Ğ¾ ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ğ¾Ğµ Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ¾Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ğµ');render();return;}
-  showToast('Ğ¢Ğ¾Ñ€Ğ³Ğ¾Ğ²Ğ¾Ğµ Ğ¼ĞµÑ€Ğ¾Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ: +$'+r.event.cash+' Ğ¸ +1 VP; Ğ²Ğ»Ğ°Ğ´ĞµĞ»ÑŒÑ†Ñƒ +'+r.event.influenceSteps+' Influence');
-  render();
-});
-$$('[data-redevelop-wagon]').forEach(b=>b.onclick=()=>confirmConstructionInDistrict(b.dataset.redevelopWagon));
-$$('[data-open-construction]').forEach(b=>b.onclick=()=>{const con=state.constructions.find(x=>x.id===b.dataset.openConstruction);if(!con)return;if(mapFirstShell){focusConstruction(con.id);return;}inspectedOffice=con.playerId;closeMobileContext();openDrawer('officeDrawer');renderOffice();});
-}
-if(mapFirstShell&&state.view==='city'){$$('[data-open-construction]').forEach(b=>b.textContent='ĞĞ° ĞºĞ°Ñ€Ñ‚Ğµ');renderMapFirstContext();compactMapFirstContext(panel);}
-wireContextClose();
-}
-function wireContextClose(){const b=$('#contextClose');if(b)b.onclick=closeMobileContext;}
-function renderOffice(){
-if(state.phase==='draft'){
-  // Public planning reference only: never render private starting hands,
-  // other player portfolios or active office actions while drafting.
-  const pid=currentDraftPlayer(state)??state.firstPlayer;
-  $('#officeTitle').textContent='ĞÑ„Ğ¸Ñ Â· Ğ¿Ğ»Ğ°Ğ½Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ';
-  $('#officeContent').innerHTML='<div data-office-group="planning" class="office-mini-note">Ğ¡Ñ€Ğ°Ğ²Ğ½Ğ¸Ñ‚Ğµ Ñ‚Ñ€ĞµĞ±Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Ğ¾Ñ‚Ğ´ĞµĞ»Ğ¾Ğ² Ğ¿ĞµÑ€ĞµĞ´ Ğ²Ñ‹Ğ±Ğ¾Ñ€Ğ¾Ğ¼ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ². ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ğµ Ğ¾Ğ¿Ñ‹Ñ‚Ğ° Ğ¸ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ñ€ÑƒĞºĞ¾Ğ²Ğ¾Ğ´Ğ¸Ñ‚ĞµĞ»Ñ Ğ½Ğ°Ñ‡Ğ½ÑƒÑ‚ÑÑ Ğ¿Ğ¾ÑĞ»Ğµ Ğ´Ñ€Ğ°Ñ„Ñ‚Ğ°, Ğ½Ğ° ÑÑ‚Ğ°Ğ¿Ğµ Ñ€Ğ°Ğ·Ğ²Ğ¸Ñ‚Ğ¸Ñ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ğ°.</div><div id="companyOfficeRoot" data-office-group="company"></div>';
-  renderCompanyOffice($('#companyOfficeRoot'),state,pid,{refresh:render,notify:showToast,startDelivery:()=>{},busy:true,planning:true});
-  mountOfficeTablet($('#officeContent'),{state,pid,planning:true,mobile:isMobile()});
-  return;
-}
-const p=state.players[inspectedOffice]||state.players[0];$('#officeTitle').textContent=`ĞÑ„Ğ¸Ñ Â· ${p.name}`;
-const activePlayerId=currentDeveloper(state);
-const isActive=state.phase==='development'&&!state.developmentComplete&&activePlayerId===p.id;
-const active=(state.constructions||[]).filter(x=>x.playerId===p.id&&!['abandoned','redeveloped'].includes(x.status));
-const upkeep=constructionUpkeepDue(state,p.id);
-const loans=p.loans||[],interest=loanInterest(state,p.id);
-const procurement=isActive?(state.procurementRemaining||0):0;
-const fireFine=p.fireIncomePenalty||0;
-const breadFine=p.breadIncomePenalty||0;
-const available=p.portfolio.map((id,handIndex)=>{
-const pr=projectById(id),isTurn=canTakeMainAction(state,p.id);
-const buttonText=state.phase!=='development'?'ĞŸĞ¾ÑĞ»Ğµ Ñ‚ĞµĞ½Ğ´ĞµÑ€Ğ¾Ğ²':!isActive?'ĞĞµ Ğ²Ğ°ÑˆĞ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ':state.activationMainActionUsed?'ĞÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':'ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾';
-const commissionHouses=(state.constructions||[]).filter(c=>c.projectId==='commission_house'&&c.status==='complete');
-const selected=activeWorker(state,p.id);
-const accessibleHouse=commissionHouses.find(c=>selected&&actionSpaceOccupant(state,c.id)==null&&workerCanReachDistrict(state,p.id,c.districtId,selected.id));
-const canSell=isTurn&&!!accessibleHouse;
-const sale=commissionHouses.length
-  ?`<button class="secondary-btn full" data-sell-project-index="${handIndex}" data-sell-house="${accessibleHouse?.id||''}" ${canSell?'':'disabled'}>${canSell?'ĞŸÑ€Ğ¾Ğ´Ğ°Ñ‚ÑŒ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚ Ğ·Ğ° $4':!isActive?'ĞŸĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ğ°: Ñ‡ÑƒĞ¶Ğ°Ñ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ':!selected?'Ğ’Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ´Ğ»Ñ Ğ¿ĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ğ¸':'Ğ”Ğ¾Ğ¼ Ğ±Ñ€Ğ¾ĞºĞµÑ€Ğ¾Ğ² Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½'}</button>`
-  :'';
-const footer=`<button class="secondary-btn full hand-build-btn" data-start-project="${id}" data-player="${p.id}" ${isTurn?'':'disabled'}>${buttonText}</button>`+sale;
-return projectCoreCard(pr,{topLeft:`HAND ${handIndex+1}/${HAND_LIMIT}`,topRight:'IN HAND',priceLabel:'base open',priceValue:pr.open,extraClass:'hand-card',footer});
-}).join('');
-const activeHtml=active.map(con=>{
-const pr=projectById(con.projectId,state),d=districtById(con.districtId),prog=constructionProgress(state,con.id);
-if(con.status==='complete'){
-const fireMarker=con.fireSafetyModernized?'<div class="warehouse-support">ğŸ›¡ ĞŸĞĞ–ĞĞ ĞĞĞ¯ ĞœĞĞ”Ğ•Ğ ĞĞ˜Ğ—ĞĞ¦Ğ˜Ğ¯ Â· Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ñ‹Ğ¹ Ğ¶ĞµÑ‚Ğ¾Ğ½ Â· Ğ²ĞºĞ»Ğ°Ğ´ ĞŸ âˆ’1</div>':'';
-const wh=isWarehouseConstruction(con)?`<div class="warehouse-note">${E614_MODE?'':'Ğ¡ĞºĞ»Ğ°Ğ´ Â· '}Ğ¥Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ğµ <b>${warehouseInventory(con).length}/${warehouseStorageCapacity(con)}</b>${E614_MODE?'':' Â· Ğ¼Ğ¾Ğ¶ĞµÑ‚ Ğ±Ñ‹Ñ‚ÑŒ Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¾Ğ¼/Ñ‚Ğ¾Ñ‡ĞºĞ¾Ğ¹ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ¸ ÑĞ½Ğ°Ğ±Ğ¶Ğ°Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸ Ğ² ÑÑ‚Ğ¾Ğ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ.'}</div>`:'';
-let actionNote='';
-if(['bank','bureau','ad_agency','shops','club','commission_house','firehouse','hall_of_justice'].includes(con.projectId)){
-const occupant=actionSpaceOccupant(state,con.id);
-const labels={bank:'Bank Loan',bureau:E614_MODE?'ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾ Â· Ğ¾Ğ´Ğ¸Ğ½ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº Ğ½Ğ° Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ° $0':'Construction Contract âˆ’$2 land',ad_agency:'Ğ ĞµĞºĞ»Ğ°Ğ¼Ğ½Ğ°Ñ ĞºĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ñ Â· $2 â†’ +2 Income',shops:'Procurement: $1 â†’ Ğ´Ğ¾ 2 ÑÑ‚Ñ€Ğ¾Ğ¹Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ² Ğ¿Ğ¾ $0 Ğ¸Ğ· Ğ»ÑĞ±Ñ‹Ñ… Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ñ… Ğ¸ÑÑ‚Ğ¾Ñ‡Ğ½Ğ¸ĞºĞ¾Ğ²; Ğ¿ĞµÑ€ĞµĞ²Ğ¾Ğ·ĞºĞ° Ğ¾Ğ¿Ğ»Ğ°Ñ‡Ğ¸Ğ²Ğ°ĞµÑ‚ÑÑ',club:'Networking Dinner: âˆ’$1 â†’ +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ',commission_house:'ĞŸĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ğ° Ğ½ĞµĞ½Ğ°Ñ‡Ğ°Ñ‚Ğ¾Ğ³Ğ¾ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ° Ğ·Ğ° $4 (Ñ‡ĞµÑ€ĞµĞ· ĞºĞ°Ñ€Ñ‚Ñƒ Ğ² Ğ¾Ñ„Ğ¸ÑĞµ)',hall_of_justice:'ĞŸÑ€Ğ°Ğ²Ğ¾ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚Ğ¸ ($1) / Ğ ĞµĞ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ ($2)',firehouse:'ĞœĞ¾Ğ´ĞµÑ€Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ / Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½Ğ°Ñ Ğ¸Ğ½ÑĞ¿ĞµĞºÑ†Ğ¸Ñ (Ğ² Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸ÑÑ… Ğ³Ğ¾Ñ€Ğ¾Ğ´Ğ°)'};
-actionNote=`<div class="action-building-note ${occupant!=null?'used':''}">Ğ¯Ñ‡ĞµĞ¹ĞºĞ° Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ: ${E614_MODE?'':labels[con.projectId]+' Â· '}${occupant!=null?`Ğ˜Ğ¡ĞŸĞĞ›Ğ¬Ğ—ĞĞ’ĞĞĞ Ğ’ Ğ­Ğ¢ĞĞœ Ğ ĞĞ£ĞĞ”Ğ• Â· ${state.players[occupant].name}`:'Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾ Ğ² ÑÑ‚Ğ¾Ğ¼ Ñ€Ğ°ÑƒĞ½Ğ´Ğµ'}</div>`;
-}else if(!E614_MODE&&['firehouse','clinic','police','publicworks','streetcar','std_fire','std_police','std_clinic'].includes(con.projectId)){
-actionNote=con.projectId==='streetcar'?'<div class="land-building-note">ĞÑ€Ñ…Ğ¸Ğ²Ğ½Ñ‹Ğ¹ Ğ¾Ğ±ÑŠĞµĞºÑ‚ Ğ¸Ğ· Ğ¿Ñ€ĞµĞ¶Ğ½ĞµĞ³Ğ¾ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ¸Ñ. ĞŸÑ€Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğ¸ Ğ¿Ğ¾Ğ²Ñ‹ÑĞ¸Ğ» ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ Ğ·ĞµĞ¼Ğ»Ğ¸ Ğ½Ğ° $1; Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ñ‹Ñ… Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´Ğ¾Ğ² Ğ½Ğµ Ğ´Ğ°Ñ‘Ñ‚.</div>':'<div class="land-building-note">ĞŸĞ¾ÑĞ»Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ ÑÑ‚Ğ¾Ñ‚ Ğ¾Ğ±ÑŠĞµĞºÑ‚ Ğ¿Ğ¾Ğ²Ñ‹ÑĞ¸Ğ» ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ Ğ·ĞµĞ¼Ğ»Ğ¸ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ° Ğ½Ğ° $1.</div>';
-}else if(!E614_MODE&&con.projectId==='factory'){
-actionNote='<div class="factory-building-note">ĞŸĞ¾ÑĞ»Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ Ñ„Ğ°Ğ±Ñ€Ğ¸ĞºĞ° ÑĞ½Ğ¸Ğ·Ğ¸Ğ»Ğ° ÑÑ‚Ğ¾Ğ¸Ğ¼Ğ¾ÑÑ‚ÑŒ Ğ·ĞµĞ¼Ğ»Ğ¸ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ° Ğ½Ğ° $1.</div>';
-}
-return `<div class="portfolio-card construction-card completed typed-project" ${projectTypeStyle(pr)}><div class="construction-card-head"><span><strong>${pr.name}</strong><small>${d.name}</small></span><span class="status-badge done">Ğ“ĞĞ¢ĞĞ’Ğ</span></div><div class="project-material-line large">${resourcePills(pr.materials,con.materialsDelivered)}</div><div class="completed-effect"><b>+${(pr.prestige||0)+(con.schoolHousingVpAwarded||0)} VP</b> Â· Ğ”Ğ¾Ñ…Ğ¾Ğ´ +${completedConstructionBaseIncome(pr,con)+canneryIncomeBonus(state,con)+(con.projectId==='wagonboarding'?(con.wagonLevel||1)-1:0)+workforceIncomeBonus(state,con)} / Ğ³Ğ¾Ğ´${pr.effect?' Â· '+pr.effect:''}${con.cottageBonusAwarded?' Â· Ğ¾ÑĞ²Ğ¾ĞµĞ½Ğ¸Ğµ +$'+con.cottageBonusAwarded:''}${con.schoolHousingVpAwarded?' Â· ÑˆĞºĞ¾Ğ»Ğ° +'+con.schoolHousingVpAwarded+' VP Ğ·Ğ° ÑĞ¾ÑĞµĞ´Ğ½ĞµĞµ Ğ¶Ğ¸Ğ»ÑŒÑ‘':''}</div>${con.projectId==='workers_complex'?'<div class="warehouse-support">ĞĞ¾Ñ‡Ğ½Ğ°Ñ ÑĞ¼ĞµĞ½Ğ°: '+(con.linkedIndustryId?(projectById(state.constructions.find(x=>x.id===con.linkedIndustryId)?.projectId)?.name||'Ğ¿Ñ€ĞµĞ´Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ğµ')+' Â· ÑƒĞ´Ğ²Ğ¾ĞµĞ½Ñ‹ Ğ´Ğ¾Ñ…Ğ¾Ğ´ Ğ¸ Ğ²Ñ‹Ğ¿ÑƒÑĞº Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ²':'Ğ¾Ğ¶Ğ¸Ğ´Ğ°ĞµÑ‚ÑÑ Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ¿Ñ€ĞµĞ´Ğ¿Ñ€Ğ¸ÑÑ‚Ğ¸Ñ')+'</div>':''}${con.projectId==='press_tower'?'<div class="warehouse-support">Ğ“Ğ°Ğ·ĞµÑ‚Ğ½Ğ°Ñ ĞºĞ°Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ñ: '+(con.pressCampaignRound===state.round?'Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ°':'ÑÑ€Ğ°Ğ±Ğ°Ñ‚Ñ‹Ğ²Ğ°ĞµÑ‚ Ğ¿Ñ€Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğ¸ ĞµĞ¶ĞµĞ³Ğ¾Ğ´Ğ½Ğ¾Ğ³Ğ¾ Ğ³Ğ°Ğ·ĞµÑ‚Ğ½Ğ¾Ğ³Ğ¾ Ğ²Ñ‹Ğ¿ÑƒÑĞºĞ°')+(E614_MODE?'':' Â· +$2 Ğ¸Ğ»Ğ¸ âˆ’$2 / +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ')+'</div>':''}${con.projectId==='bakery'?'<div class="warehouse-support">ğŸ¥– ĞŸĞµĞºĞ°Ñ€Ğ½Ñ‹Ğ¹ ÑĞµĞ·Ğ¾Ğ½: '+(con.bakeryUsedRound===state.round?'Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½':'Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ¿Ñ€Ğ¸ Ğ½Ğ°Ğ»Ğ¸Ñ‡Ğ¸Ğ¸ Ğ”ĞµÑ€ĞµĞ²Ğ°')+' Â· Ğ² Ğ¿ĞµĞºĞ°Ñ€Ğ½Ğµ '+bakeryInventory(con).length+'/1 Â· Ğ² Ğ¼ĞµÑÑ‚Ğ½Ğ¾Ğ¼ ÑĞºĞ»Ğ°Ğ´Ğµ '+completedWarehouses(state,p.id,con.districtId).reduce((n,w)=>n+warehouseInventory(w).filter(t=>t==='Lumber').length,0)+' Ğ”ĞµÑ€ĞµĞ²Ğ¾</div>':''}${!E614_MODE&&con.projectId==='orphanage'?'<div class="warehouse-support">ğŸ› ĞŸÑ€Ğ¸ÑÑ‚: +1 Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ Ğ¿Ñ€Ğ¸ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğ¸ Â· +4 VP Ğ¿Ğ¾ÑĞ»Ğµ ĞºĞ°Ñ‚Ğ°ÑÑ‚Ñ€Ğ¾Ñ„Ñ‹ 1906 Ğ¿Ñ€Ğ¸ Ğ²Ñ‹Ğ¶Ğ¸Ğ²Ğ°Ğ½Ğ¸Ğ¸ (Ğ¤Ğ°Ğ·Ğ° II Ğ¾Ñ‚Ğ´ĞµĞ»ÑŒĞ½Ğ¾)</div>':''}${con.projectId==='sailorlodging'?'<div class="warehouse-support">Ğ’ĞµÑ€Ğ±Ğ¾Ğ²ĞºĞ°: '+(con.sailorRecruitmentRound===state.round?'Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ°':'Ğ¾Ğ¶Ğ¸Ğ´Ğ°ĞµÑ‚ Ğ¿Ğ¾Ğ³Ñ€ÑƒĞ·ĞºĞ¸ Ğ² Ğ¼ĞµÑÑ‚Ğ½Ğ¾Ğ¼ Ğ¿Ğ¾Ñ€Ñ‚Ñƒ')+(E614_MODE?'':' Â· Ğ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ¾ +$2 Ğ¸Ğ»Ğ¸ Ğ½ĞµĞ·Ğ°ĞºĞ¾Ğ½Ğ½Ğ¾ +$6 Ğ¸ +1 â˜… (Ğ½Ğ° â˜…â˜…â˜… â€” Ğ°Ñ€ĞµÑÑ‚)')+'</div>':''}${wh}${INDUSTRIAL_PRODUCTION[con.projectId]?'<div class="warehouse-support">Ğ—Ğ°Ğ¿Ğ°Ñ Ğ·Ğ°Ğ²Ğ¾Ğ´Ğ°: <b>'+industrialInventory(con).length+'/'+industrialProductionCapacity(state,con)+'</b>'+(E614_MODE?'':' Â· Ğ²Ñ‹Ğ²Ğ¾Ğ· Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğ¹ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¾Ğ¹ Â· Ğ¿Ğ¾Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ğ¸Ğµ Ğ² ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¼ Ğ³Ğ¾Ğ´Ñƒ')+'</div>':''}${fireMarker}${con.propertyTitleRegistered?'<div class="warehouse-support">âš– ĞŸÑ€Ğ°Ğ²Ğ¾ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾ÑÑ‚Ğ¸ Â· 1 Ğ¸Ñ‚Ğ¾Ğ³Ğ¾Ğ²Ñ‹Ğ¹ VP Ğ´Ğ°Ğ¶Ğµ Ğ¿Ñ€Ğ¸ ÑƒĞ½Ğ¸Ñ‡Ñ‚Ğ¾Ğ¶ĞµĞ½Ğ¸Ğ¸ Ğ² 1906</div>':''}${actionNote}</div>`;
-}
-const finish=canCompleteConstruction(state,con.id);
-const remainingMaterials=missingConstructionMaterials(con);
-const remainingText=(remainingMaterials.length?'ĞÑÑ‚Ğ°Ğ»Ğ¾ÑÑŒ Ğ¿Ñ€Ğ¸Ğ²ĞµĞ·Ñ‚Ğ¸: '+remainingMaterials.join(', '):'Ğ’ÑĞµ Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ñ‹ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²Ğ»ĞµĞ½Ñ‹')+(!hasRequiredConstructionWarehouse(state,con)?' Â· Ğ”Ğ»Ñ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ñ Ğ½ÑƒĞ¶ĞµĞ½ ÑĞ²Ğ¾Ğ¹ Ğ³Ğ¾Ñ‚Ğ¾Ğ²Ñ‹Ğ¹ ÑĞºĞ»Ğ°Ğ´ Ğ·Ğ´ĞµÑÑŒ':'');
-const warehouses=completedWarehouses(state,p.id,con.districtId);
-const stored=warehouses.reduce((sum,w)=>sum+warehouseInventory(w).length,0);
-const warehouseLine=warehouses.length
-?`<div class="warehouse-support">ĞŸĞ¾Ğ´Ğ´ĞµÑ€Ğ¶ĞºĞ° ÑĞºĞ»Ğ°Ğ´Ğ°: <b>${stored}/${warehouses.reduce((a,w)=>a+warehouseStorageCapacity(w),0)}</b> Ñ…Ñ€Ğ°Ğ½Ğ¸Ñ‚ÑÑ Ğ² ${d.name}</div>`
-:'';
-const finishBtn=isActive&&finish.ok
-?`<button class="primary-btn full complete-storage-btn" data-complete-build="${con.id}">${finish.warehouseUse>0?"Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ Â· Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ÑŒ Warehouse":"Ğ—Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚ÑŒ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾"}</button>`
-:'';
-return `<div class="portfolio-card construction-card active-build typed-project" ${projectTypeStyle(pr)}><div class="construction-card-head"><span><strong>${pr.name}</strong><small>${d.name}</small></span><span class="status-badge">${prog.delivered}/${prog.required}</span></div><div class="project-material-line large">${resourcePills(pr.materials,con.materialsDelivered)}</div><div class="construction-need-label">${remainingText}</div><div class="site-capacity"><span>${E614_MODE?'ĞĞ° ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞµ':'Staging'}</span><b>${prog.delivered} / ${CONSTRUCTION_STAGING_CAPACITY}</b>${E614_MODE?'':'<small>Ğ ĞµÑÑƒÑ€ÑÑ‹ Ğ¿Ñ€Ğ¸Ğ²Ğ¾Ğ·ÑÑ‚ÑÑ Ñ‡ĞµÑ€ĞµĞ· Delivery</small>'}</div>${E614_MODE?'':'<div class="upkeep-note">ĞŸÑ€Ğ¾ÑÑ‚Ğ¾Ğ¹: <b>âˆ’$'+CONSTRUCTION_UPKEEP_COST+'</b> Ğ¿Ğ¾ÑĞ»Ğµ income Ğ¿Ñ€Ğ¸ Ğ¿ĞµÑ€ĞµÑ…Ğ¾Ğ´Ğµ Ğ³Ğ¾Ğ´Ğ°, Ğ¿Ğ¾ĞºĞ° Ğ¾Ğ±ÑŠĞµĞºÑ‚ Ğ½Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½.</div>'}${warehouseLine}${con.justiceReorganized?'<div class="warehouse-support">âš– Ğ¡ÑƒĞ´ĞµĞ±Ğ½Ğ°Ñ Ñ€ĞµĞ¾Ñ€Ğ³Ğ°Ğ½Ğ¸Ğ·Ğ°Ñ†Ğ¸Ñ Ğ¿Ñ€Ğ¾Ğ²ĞµĞ´ĞµĞ½Ğ°</div>':''}${finishBtn}</div>`;
-}).join('');
-const contract=(p.bureauContracts||0)>0?(E614_MODE?'<span class="contract-chip">ĞšĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚ Ğ±ÑÑ€Ğ¾ Ã—1 Â· Ğ¾Ğ´Ğ¸Ğ½ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ ÑƒÑ‡Ğ°ÑÑ‚Ğ¾Ğº Ğ½Ğ° Ğ²Ñ‹Ğ±Ğ¾Ñ€ Ğ·Ğ° $0 Â· Ğ½Ğµ ÑĞ³Ğ¾Ñ€Ğ°ĞµÑ‚</span>':'<span class="contract-chip">Construction Contract Â· âˆ’$2 next paid land</span>'):(E614_MODE?'<span class="contract-chip empty">ĞĞµÑ‚ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ°ĞºÑ‚Ğ° Ğ±ÑÑ€Ğ¾</span>':'<span class="contract-chip empty">No Construction Contract</span>');
-const procurementChip=procurement?`<span class="procurement-chip">Procurement Â· ${procurement} material${procurement===1?'':'s'} at $0</span>`:'';
-const activationNote=isActive
-?`<div class="office-activation active"><b>ĞĞšĞ¢Ğ˜Ğ’ĞĞ¦Ğ˜Ğ¯ ${p.name}</b><span>Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° / Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ ÑĞ¾ ÑĞºĞ»Ğ°Ğ´Ğ° Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ğ´Ğ¾ Ğ¸ Ğ¿Ğ¾ÑĞ»Ğµ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ. Ğ¥Ğ¾Ğ´ Ğ½Ğµ Ğ¿ĞµÑ€ĞµĞ¹Ğ´Ñ‘Ñ‚ Ğ´Ğ°Ğ»ÑŒÑˆĞµ, Ğ¿Ğ¾ĞºĞ° Ğ²Ñ‹ Ğ½Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞ¸Ñ‚Ğµ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ.</span></div>`
-:state.phase==='development'&&!state.developmentComplete
-?`<div class="office-activation locked"><b>Ğ¢ĞĞ›Ğ¬ĞšĞ ĞŸĞ ĞĞ¡ĞœĞĞ¢Ğ </b><span>Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ: ${state.players[activePlayerId].name}. Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° / Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ½Ğ¾Ğ¼Ñƒ Ğ¸Ğ³Ñ€Ğ¾ĞºÑƒ.</span></div>`
-:'';
-const goalHtml=(p.goals||[]).length?(p.goals||[]).map(entry=>{
-const g=cityGoalById(entry.id),ev=cityGoalEvaluation(state,p.id,entry),target=cityGoalTarget(entry.id);
-const status=entry.status==='completed'?'Ğ’Ğ«ĞŸĞĞ›ĞĞ•ĞĞ':entry.status==='failed'?'ĞŸĞ ĞĞ’ĞĞ›Ğ•ĞĞ':ev.complete?'Ğ“ĞĞ¢ĞĞ’Ğ Ğš ĞĞ¢Ğ§ĞĞ¢Ğ£':'ĞĞšĞ¢Ğ˜Ğ’ĞĞ';
-const advanced=Number.isInteger(entry.advanceAmount)&&entry.advanceAmount>0;
-const advanceTerms=RESEARCH_CARDS.find(card=>card.effect?.type==='city-goal-advance-option')?.effect;
-const reducedReward=advanced?advanceTerms?.onSuccessMoneyRewardReduction??entry.advanceAmount:0;
-const additionalPenalty=advanced?advanceTerms?.onFailureAdditionalVpPenalty??0:0;
-const funds=advanced?' Â· R06: Ğ°Ğ²Ğ°Ğ½Ñ $'+entry.advanceAmount+' ÑƒĞ¶Ğµ Ğ²Ñ‹Ğ´Ğ°Ğ½; Ğ¿Ñ€Ğ¸ ÑƒÑĞ¿ĞµÑ…Ğµ Ğ´ĞµĞ½ĞµĞ¶Ğ½Ğ°Ñ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ğ° $'+
-  Math.max(0,g.reward.capital-reducedReward)+'; Ğ¿Ñ€Ğ¸ Ğ¿Ñ€Ğ¾Ğ²Ğ°Ğ»Ğµ Ğ´Ğ¾Ğ¿Ğ¾Ğ»Ğ½Ğ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾ âˆ’'+additionalPenalty+' VP':'';
-return '<article class="office-goal office-goal-physical '+entry.status+' '+(ev.complete?'ready':'')+'"><div class="goal-face-host" data-goal-face="'+g.id+'"></div><div class="office-goal-status"><strong>'+status+'</strong><span>ĞŸÑ€Ğ¾Ğ³Ñ€ĞµÑÑ '+ev.progress+'/'+target+(ev.complete?' âœ“':'')+'</span></div>'+(funds?'<small class="goal-advance-note">'+funds.slice(3)+'</small>':'')+'</article>';
-}).join(''):'<div class="empty-state compact">Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ñ… Ñ†ĞµĞ»ĞµĞ¹ Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚.</div>';
-const wagonActions=active.filter(con=>con.projectId==='wagonboarding'&&con.status==='complete').map(con=>{
- const level=con.wagonLevel||1,done=con.wagonUpgradedRound===state.round,enabled=isActive&&level<3&&!done&&p.capital>=2;
- const stateText=level>=3?'ĞœĞĞšĞ¡Ğ˜ĞœĞ£Ğœ III':done?'Ğ£Ğ›Ğ£Ğ§Ğ¨Ğ•ĞĞ Ğ’ Ğ­Ğ¢ĞĞœ Ğ“ĞĞ”Ğ£':!isActive?'Ğ¢ĞĞ›Ğ¬ĞšĞ Ğ’ Ğ¡Ğ’ĞĞ® ĞĞšĞ¢Ğ˜Ğ’ĞĞ¦Ğ˜Ğ®':p.capital<2?'ĞĞ£Ğ–ĞĞ« $2':'ĞŸĞ Ğ˜Ğ¡Ğ¢Ğ ĞĞ˜Ğ¢Ğ¬ Ğ’ĞĞ“ĞĞ Â· âˆ’$2';
- return '<div class="wagon-upgrade-row"><div><b>Ğ’Ğ¸ÑÑ‚Ğ°-Ğ´ĞµĞ»ÑŒ-ĞœĞ°Ñ€ Â· '+(districtById(con.districtId)?.name||'')+'</b><small>Ğ£Ñ€Ğ¾Ğ²ĞµĞ½ÑŒ '+level+'/3 Â· Ğ´Ğ¾Ñ…Ğ¾Ğ´ +$'+level+'/Ğ³Ğ¾Ğ´ Â· Ñ€Ğ¸ÑĞº ĞŸ+'+level+' Â· Ğ¿ĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ°: Lumber Ã—'+level+'</small></div><button class="secondary-btn" data-upgrade-wagon="'+con.id+'" '+(enabled?'':'disabled')+'>'+stateText+'</button></div>';
- }).join('');
-const wagonQuick=wagonActions?'<div class="wagon-upgrades"><b>ğŸš‹ Ğ’Ğ°Ğ³Ğ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ğ°Ğ½ÑĞ¸Ğ¾Ğ½ Â· Ğ±Ñ‹ÑÑ‚Ñ€Ğ¾Ğµ ÑƒĞ»ÑƒÑ‡ÑˆĞµĞ½Ğ¸Ğµ</b><small>Ğ‘ĞµĞ· Ñ€Ğ°Ğ±Ğ¾Ñ‡ĞµĞ³Ğ¾. ĞĞ´Ğ¸Ğ½ Ñ€Ğ°Ğ· Ğ·Ğ° Ğ³Ğ¾Ğ´ Ğ½Ğ° Ğ¿Ğ°Ğ½ÑĞ¸Ğ¾Ğ½, Ğ² ÑĞ²Ğ¾ĞµĞ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸; Ğ¿ĞµÑ€ĞµÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ° â€” Ñ‡ĞµÑ€ĞµĞ· Ğ¾Ğ±Ñ‹Ñ‡Ğ½Ğ¾Ğµ ÑÑ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾.</small>'+wagonActions+'</div>':'';
-const bakeryRows=active.filter(c=>c.projectId==='bakery'&&c.status==='complete').map(con=>{
- const sources=bakeryFuelSources(state,p.id,con.id),used=con.bakeryUsedRound===state.round;
- const available=!!sources.length&&!used&&isActive&&canUseFreeAction(state,p.id);
- const status=used?'Ğ¡ĞµĞ·Ğ¾Ğ½ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½':!isActive?'Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑĞ²Ğ¾Ñ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ':sources.length?'ĞœĞ¾Ğ¶Ğ½Ğ¾ Ğ¿ĞµÑ€ĞµÑ€Ğ°Ğ±Ğ¾Ñ‚Ğ°Ñ‚ÑŒ 1 Ğ”ĞµÑ€ĞµĞ²Ğ¾':'ĞÑƒĞ¶Ğ½Ğ¾ 1 Ğ”ĞµÑ€ĞµĞ²Ğ¾ Ğ² Ğ¿ĞµĞºĞ°Ñ€Ğ½Ğµ Ğ¸Ğ»Ğ¸ Ğ¼ĞµÑÑ‚Ğ½Ğ¾Ğ¼ ÑĞºĞ»Ğ°Ğ´Ğµ';
- return '<div class="wagon-upgrade-row bakery-action-row"><div><b>'+districtById(con.districtId).name+' Â· Ğ¿ĞµĞºĞ°Ñ€Ğ½Ñ</b><small>Ğ”ĞµÑ€ĞµĞ²Ğ¾ Ğ² Ğ¿ĞµĞºĞ°Ñ€Ğ½Ğµ: '+bakeryDisplayInventory(state,con).length+'/1 Â· '+status+'</small></div><div class="bakery-buttons"><button class="secondary-btn" data-bakery-id="'+con.id+'" data-bakery-choice="cash" '+(available?'':'disabled')+'>1 Ğ” â†’ $7</button><button class="secondary-btn" data-bakery-id="'+con.id+'" data-bakery-choice="vp" '+(available?'':'disabled')+'>1 Ğ” â†’ +1 VP</button></div></div>';
-}).join('');
-const bakeryQuick=bakeryRows?'<div class="wagon-upgrades bakery-actions"><b>ğŸ¥– ĞŸĞµĞºĞ°Ñ€Ğ½Ñ‹Ğ¹ ÑĞµĞ·Ğ¾Ğ½ Â· Ğ±Ñ‹ÑÑ‚Ñ€Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ</b><small>Ğ Ğ°Ğ· Ğ² Ğ³Ğ¾Ğ´ Ğ½Ğ° Ğ¿ĞµĞºĞ°Ñ€Ğ½Ñ. ĞŸĞ¾ÑĞ»Ğµ Ğ´Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ¸ Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ñƒ ÑÑ€Ğ°Ğ·Ñƒ; ĞºÑƒĞ±Ğ¸Ğº Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°. ĞœĞ¾Ğ¶Ğ½Ğ¾ Ğ²Ğ·ÑÑ‚ÑŒ Ğ´ĞµÑ€ĞµĞ²Ğ¾ Ğ¸Ğ· ÑĞ²Ğ¾ĞµĞ³Ğ¾ ÑĞºĞ»Ğ°Ğ´Ğ° Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ¶Ğµ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ. Ğ‘ĞµĞ· Ñ€Ğ°Ğ±Ğ¾Ñ‡ĞµĞ³Ğ¾.</small>'+bakeryRows+'</div>':'';
-const caseOptions=legalCaseOptions(state,p.id);
-const caseUsed=caseOptions.ok&&caseOptions.used;
-const caseVisible=caseOptions.ok&&(caseOptions.level>0||caseUsed);
-const suspicionLevelNow=normalizeSuspicion(p.suspicion);
- const fineText=suspicionLevelNow<2?'Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„ Ğ¾Ñ‚ÑÑƒÑ‚ÑÑ‚Ğ²ÑƒĞµÑ‚':suspicionLevelNow===2
-  ?'Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°: $3 Ğ¸Ğ»Ğ¸ âˆ’1 ÑˆĞ°Ğ³ Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ'
-  :'Ğ² ĞºĞ¾Ğ½Ñ†Ğµ Ğ³Ğ¾Ğ´Ğ°: $6, âˆ’2 ÑˆĞ°Ğ³Ğ° Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ Ğ»Ğ¸Ğ±Ğ¾ $3 Ğ¸ âˆ’1 ÑˆĞ°Ğ³ Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ';
- const suspicionInfo='<span class="office-suspicion-details" data-office-suspicion="'+suspicionLevelNow+'">ĞŸĞ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ <b>'+suspicionStars(suspicionLevelNow)+'</b> Â· '+fineText+(suspicionLevelNow>=2?'; ĞµÑĞ»Ğ¸ Ğ½Ğ¸ Ğ¾Ğ´Ğ¸Ğ½ Ğ¿Ğ¾Ğ»Ğ½Ñ‹Ğ¹ Ğ¿Ğ»Ğ°Ñ‚Ñ‘Ğ¶ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ â€” Ğ°Ñ€ĞµÑÑ‚':'')+'. ĞŸĞ¾ÑĞ»Ğµ Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ñ‹ Ğ·Ğ²Ñ‘Ğ·Ğ´Ñ‹ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ÑÑÑ‚ÑÑ.</span>';
- const caseStatus=caseUsed?'Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':
-  !caseOptions.policeAccess?'ĞÑƒĞ¶ĞµĞ½ ÑĞ²Ğ¾Ğ¹ Ğ½ĞµĞ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ² Ğ·Ğ¾Ğ½Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ğ¾Ğ¹ Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ğ¸ (Ñ‡ÑƒĞ¶Ğ°Ñ Ñ‚Ğ¾Ğ¶Ğµ Ğ¿Ğ¾Ğ´Ñ…Ğ¾Ğ´Ğ¸Ñ‚)':
-  caseOptions.active?'Ğ‘Ñ‹ÑÑ‚Ñ€Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Â· Ğ¾Ğ´Ğ¸Ğ½ Ñ€Ğ°Ğ· Ğ² Ğ³Ğ¾Ğ´ Â· âˆ’1 Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ':'Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾ Ğ² ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ñ‹Ğ¹ Ñ…Ğ¾Ğ´';
-const caseInfo=caseVisible?'<div class="wagon-upgrades legal-case-actions"><b>âš– ĞŸĞ¾Ğ»Ğ¸Ñ†Ğ¸Ñ Â· Ğ£Ğ»Ğ°Ğ´Ğ¸Ñ‚ÑŒ Ğ´ĞµĞ»Ğ¾ Â· '+('â˜…'.repeat(caseOptions.level)||'â˜†â˜†â˜†')+'</b><small>'+caseStatus+'</small>'+(caseUsed?'':'<div class="legal-case-buttons"><button type="button" class="secondary-btn" data-legal-case="cash" '+(caseOptions.cash?'':'disabled')+'>âˆ’$'+caseOptions.capitalCost+' Â· âˆ’1 â˜…</button><button type="button" class="secondary-btn" data-legal-case="influence" '+(caseOptions.influence?'':'disabled')+'>âˆ’'+caseOptions.influenceCost+' ÑˆĞ°Ğ³Ğ° Ğ’Ğ» Â· âˆ’1 â˜…</button></div>')+'</div>':'';
-// D3.1: keep the full roster in this Office; no new map, player-HUD or floating layer.
-const roster=workerRosterPreview(state,p.id);
-const rosterHtml=roster.ok?'<section class="office-staff-roster" aria-label="Ğ¨Ñ‚Ğ°Ñ‚ Ğ¸ ÑÑ€Ğ¾ĞºĞ¸ Ğ·Ğ°ĞºĞ»ÑÑ‡ĞµĞ½Ğ¸Ñ">'
-  +'<div class="office-staff-head"><b>Ğ¨Ñ‚Ğ°Ñ‚ Â· 3 Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ</b><small>Ğ“Ğ¾Ñ‚Ğ¾Ğ²Ñ‹ '+roster.ready+' Â· Ğ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½Ñ‹ '+roster.jailed+' Â· Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ñ‹ '+roster.used+'</small></div>'
-  +roster.workers.map(w=>{
-    const location=districtById(w.districtId)?.name||w.districtId||'Civic Center';
-    const title=w.jailed?'Ğ’ Ğ·Ğ°ĞºĞ»ÑÑ‡ĞµĞ½Ğ¸Ğ¸':w.replacementKind==='paid'?'ĞĞ¾Ğ²Ñ‹Ğ¹ Â· Ğ½Ğ°Ñ‘Ğ¼ Ğ·Ğ° $7':w.replacementKind==='free'?'ĞĞ¾Ğ²Ñ‹Ğ¹ Â· Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾':w.used?'Ğ”ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':'Ğ“Ğ¾Ñ‚Ğ¾Ğ²';
-    let detail;
-    if(w.jailed){
-      const arrest=w.arrestYear===null?'Ğ“Ğ¾Ğ´ Ğ°Ñ€ĞµÑÑ‚Ğ° Ğ½ĞµĞ¸Ğ·Ğ²ĞµÑÑ‚ĞµĞ½':'ĞÑ€ĞµÑÑ‚ '+w.arrestYear;
-      const paid=w.paidYear===null?'Ğ¿Ğ»Ğ°Ñ‚Ğ½Ñ‹Ğ¹ Ğ½Ğ°Ñ‘Ğ¼ Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ¤Ğ°Ğ·Ñ‹ I Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½':'Ğ½Ğ°Ñ‘Ğ¼ Ğ·Ğ° $7: '+w.paidYear+' Ğ¿Ğ¾ÑĞ»Ğµ Ğ¼ÑÑ€Ğ¸Ğ¸';
-      const free=w.freeYear===null?'Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾Ğ¹ Ğ·Ğ°Ğ¼ĞµĞ½Ñ‹ Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ¤Ğ°Ğ·Ñ‹ I Ğ½ĞµÑ‚':'Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ°Ñ Ğ·Ğ°Ğ¼ĞµĞ½Ğ°: Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ¾ '+w.freeYear;
-      detail=arrest+' Â· '+paid+' Â· '+free;
-    }else if(w.replacementKind){
-      detail=(w.replacementKind==='paid'?'Ğ—Ğ°Ğ¼ĞµĞ½Ñ‘Ğ½ Ğ·Ğ° $7':'Ğ¨Ñ‚Ğ°Ñ‚ Ğ¿Ğ¾Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½ Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾')
-        +' Ğ² '+w.replacementYear+' Â· ÑĞµĞ¹Ñ‡Ğ°Ñ: '+location+' Â· '+(w.used?'Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':'Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸Ğº Ğ½Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½');
-    }else{
-      detail='Ğ¡ĞµĞ¹Ñ‡Ğ°Ñ: '+location+' Â· '+(w.used?'Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½Ğ¾':'Ñ€Ğ°Ğ±Ğ¾Ñ‚Ğ½Ğ¸Ğº Ğ½Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½');
-    }
-    return '<div class="office-staff-row '+(w.jailed?'jailed':w.replacementKind?'replaced':'regular')+'" data-office-worker="'+escapeHtml(w.id)+'" data-office-worker-status="'+w.status+'">'
-      +'<span class="office-staff-number">#'+w.number+'</span><span class="office-staff-main"><b>'+title+'</b><small>'+detail+'</small></span></div>';
-  }).join('')+'</section>':'';
-// D2: reuse the existing Office / mobile "Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ" drawer for paid hires.
-const hireOptions=paidReplacementOptions(state,p.id);
-const hireInfo=hireOptions.ok&&hireOptions.jailed.length
- ?'<section class="paid-replacement-actions" aria-label="ĞĞ°Ñ‘Ğ¼ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ¾Ğ²"><b>ĞĞ°Ñ‘Ğ¼ Ğ½Ğ¾Ğ²Ğ¾Ğ³Ğ¾ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ° Â· $7</b><small>Ğ¡Ğ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² ÑĞ²Ğ¾Ğ¹ Ñ…Ğ¾Ğ´, Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¼ Ğ³Ğ¾Ğ´Ñƒ Ğ¿Ğ¾ÑĞ»Ğµ Ğ°Ñ€ĞµÑÑ‚Ğ° Ğ¸ Ğ¿Ğ¾ÑĞ»Ğµ Ğ¼ÑÑ€Ğ¸Ğ¸. ĞĞ¾Ğ²Ñ‹Ğ¹ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¿Ñ€Ğ¸Ñ…Ğ¾Ğ´Ğ¸Ñ‚ Ğ² Civic Center; Ğ¿Ñ€ĞµĞ¶Ğ½Ğ¸Ğ¹ Ğ¾ÑÑƒĞ¶Ğ´Ñ‘Ğ½Ğ½Ñ‹Ğ¹ Ğ¸ÑĞºĞ»ÑÑ‡Ğ°ĞµÑ‚ÑÑ Ğ¸Ğ· ÑˆÑ‚Ğ°Ñ‚Ğ° Ğ¸ Ğ¸Ğ· Ñ„Ğ¸Ğ½Ğ°Ğ»ÑŒĞ½Ğ¾Ğ³Ğ¾ ÑˆÑ‚Ñ€Ğ°Ñ„Ğ°.</small>'
-  +hireOptions.jailed.map(w=>{
-    const ready=w.eligible&&hireOptions.active&&hireOptions.affordable;
-    const year=1899+w.arrestedRound;
-    const remainingSlots=developmentSlotsRemaining(state,p.id);
-    const status=!w.eligible?(w.arrestedRound>=MAX_ROUNDS?'Ğ’ Ğ¤Ğ°Ğ·Ğµ I Ğ½Ğ°Ñ‘Ğ¼ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½':state.round>w.arrestedRound+1?'ĞŸĞµÑ€Ğ¸Ğ¾Ğ´ Ğ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾Ğ³Ğ¾ Ğ½Ğ°Ğ¹Ğ¼Ğ° Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½':'ĞĞ°Ñ‘Ğ¼ Ñ '+(year+1)+' Ğ³Ğ¾Ğ´Ğ°, Ğ¿Ğ¾ÑĞ»Ğµ Ğ¼ÑÑ€Ğ¸Ğ¸')
-      :!hireOptions.active?'Ğ¢Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½ÑƒÑ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ğ°'
-      :!hireOptions.affordable?'ĞÑƒĞ¶Ğ½Ğ¾ $7'
-      :state.activationMainActionUsed?(remainingSlots>1?'ĞĞ¾Ğ²Ñ‹Ğ¹ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸Ğº Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒĞµÑ‚ Ğ² ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¼ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ¼ Ğ¾ĞºĞ½Ğµ':'ĞĞ¾Ğ²Ğ¾Ğ³Ğ¾ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğ³Ğ¾ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ ÑƒĞ¶Ğµ Ğ½Ğµ Ğ±ÑƒĞ´ĞµÑ‚'):'ĞœĞ¾Ğ¶Ğ½Ğ¾ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ñ‚ÑŒ Ğ¾ÑĞ½Ğ¾Ğ²Ğ½Ğ¾Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ² ÑÑ‚Ğ¾Ğ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸';
-    return '<div class="paid-replacement-row"><span><b>ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ #'+w.number+'</b><small>ĞÑ€ĞµÑÑ‚ '+year+' Â· '+status+'</small></span>'
-      +'<button type="button" class="secondary-btn" data-hire-worker="'+escapeHtml(w.id)+'" '+(ready?'':'disabled')+'>ĞĞ°Ğ½ÑÑ‚ÑŒ Â· $7</button></div>';
-  }).join('')+'</section>'
- :'';
-const researchOfficeLink='<button type="button" class="secondary-btn full office-research-link" id="officeResearchBtn">Ğ˜ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ Â· Ğ¾Ñ‚ĞºÑ€Ñ‹Ñ‚Ñ‹Ğµ, Ğ¼Ğ¾Ğ¸ Ğ¸ Ğ¿Ñ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ½Ñ‹Ğµ</button>';
-const mapObjectsBtn=active.length
-?`<button class="secondary-btn full office-map-objects" id="showOfficeObjectsMap">ĞŸĞ¾ĞºĞ°Ğ·Ğ°Ñ‚ÑŒ Ğ¾Ğ±ÑŠĞµĞºÑ‚Ñ‹ ${p.name} Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ</button>`
-:`<button class="secondary-btn full office-map-objects" disabled>ĞĞ±ÑŠĞµĞºÑ‚Ğ¾Ğ² Ğ½Ğ° ĞºĞ°Ñ€Ñ‚Ğµ Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚</button>`;
-const myResearch=RESEARCH_CARDS.filter(c=>researchCardState(state,c.id)?.holderId===p.id);
-const researchMobileHtml=isMobile()?'<div class="office-research-owned"><h4>Ğ˜ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ñ ĞºĞ¾Ğ¼Ğ¿Ğ°Ğ½Ğ¸Ğ¸</h4>'+(myResearch.length?myResearch.map(c=>{const r=researchCardState(state,c.id);return '<article class="office-research-mini"><b>'+escapeHtml(c.name)+'</b><small>'+(r.status==='funded'?'ĞŸÑ€Ğ¾Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¾ Â· ÑÑ„Ñ„ĞµĞºÑ‚ Ğ¾Ñ‚ĞºÑ€Ñ‹Ñ‚ Ğ²ÑĞµĞ¼':'ĞŸĞ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¾ Â· Ñ„Ğ¸Ğ½Ğ°Ğ½ÑĞ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğµ $'+c.fundingCost)+'</small></article>';}).join(''):'<p>ĞŸĞ¾ĞºĞ° Ğ½ĞµÑ‚ Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ½Ñ‹Ñ… Ğ¸ÑÑĞ»ĞµĞ´Ğ¾Ğ²Ğ°Ğ½Ğ¸Ğ¹.</p>')+'</div>':'';
-$('#officeContent').innerHTML=`<div class="office-tabs">${state.players.map((x,i)=>`<button class="office-tab ${i===inspectedOffice?'active':''}" data-office-tab="${i}">${x.name}</button>`).join('')}</div><div id="companyOfficeRoot" data-office-group="company"></div><div class="office-sector-group" data-office-group="staff">${activationNote}${rosterHtml}${caseInfo}${hireInfo}</div><div class="office-sector-group" data-office-group="buildings">${mapObjectsBtn}</div><div class="office-sector-group partner-office-panel" data-office-group="partners" id="partnerOfficePanel"></div><div class="office-sector-group" data-office-group="research">${researchMobileHtml}${researchOfficeLink}</div><div class="office-sector-group" data-office-group="staff">${wagonQuick}${bakeryQuick}</div><div class="office-sector-group" data-office-group="finances"><div class="office-summary four"><div class="office-stat"><span>ĞšĞ°Ğ¿Ğ¸Ñ‚Ğ°Ğ»</span><strong>$${p.capital}</strong></div><div class="office-stat"><span>VP</span><strong>${p.prestige||0}</strong></div><div class="office-stat"><span>Ğ’Ğ»Ğ¸ÑĞ½Ğ¸Ğµ / Ğ¿Ğ¾Ñ€ÑĞ´Ğ¾Ğº</span><strong>${p.influence} Â· #${Math.max(0,turnOrder(state).indexOf(p.id))+1}</strong></div><div class="office-stat"><span>Income / Ğ¿Ñ€Ğ¾ÑÑ‚Ğ¾Ğ¹</span><strong>+$${roundIncome(state,p.id)} / âˆ’$${upkeep}${fireFine?' Â· Ğ¿Ğ¾Ğ¶Ğ°Ñ€Ğ½Ñ‹Ğ¹ ÑˆÑ‚Ñ€Ğ°Ñ„ âˆ’$'+fireFine+'/Ğ³Ğ¾Ğ´':''}${breadFine?' Â· Ğ¿Ğ¾Ñ€Ñ‡Ğ° Ñ…Ğ»ĞµĞ±Ğ°: Ğ¿Ğ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ñ‹Ğ¹ Income âˆ’'+breadFine:''}</strong></div></div><div class="office-mini-note">ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ğ¸: <b>${p.workersLeft??0}/3</b> Â· Ğ ÑƒĞºĞ°: <b>${p.portfolio.length}/${HAND_LIMIT}</b> Â· Ğ”Ğ¾ÑÑ‚Ğ°Ğ²ĞºĞ° / Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ ÑĞ¾ ÑĞºĞ»Ğ°Ğ´Ğ° = ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ñ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ²Ğ¾ Ğ²Ñ€ĞµĞ¼Ñ ÑĞ¾Ğ±ÑÑ‚Ğ²ĞµĞ½Ğ½Ğ¾Ğ¹ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ğ¸.${suspicionInfo}</div><div class="loan-panel"><div class="loan-head"><span><b>ĞšĞ Ğ•Ğ”Ğ˜Ğ¢Ğ« ${loans.length}/${MAX_ACTIVE_LOANS}</b><small>ĞŸĞ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ñ‹Ğ¹ Income âˆ’${interest}/Ğ³Ğ¾Ğ´</small></span></div></div><div class="contract-line">${contract}${procurementChip}</div></div><div class="office-sector-group" data-office-group="goals"><div class="detail-label">Ğ“Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¸Ğµ Ñ†ĞµĞ»Ğ¸</div><div class="office-goals">${goalHtml}</div></div><div class="office-sector-group" data-office-group="projects"><div class="detail-label office-subhead">Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ğµ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ñ‹ Â· ${p.portfolio.length}/${HAND_LIMIT}</div>${p.portfolio.length>1?'<small class="office-project-swipe">Ğ›Ğ¸ÑÑ‚Ğ°Ğ¹Ñ‚Ğµ ĞºĞ°Ñ€Ñ‚Ñ‹ Ğ²Ğ»ĞµĞ²Ğ¾ Ğ¸ Ğ²Ğ¿Ñ€Ğ°Ğ²Ğ¾</small>':''}<div class="office-project-hand" style="margin-top:7px">${available||'<div class="empty-state">ĞĞµÑ‚ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ñ… Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ¾Ğ². ĞŸĞ¾Ğ»ÑƒÑ‡Ğ¸Ñ‚Ğµ Ğ¸Ñ… Ğ½Ğ° ÑĞµÑÑĞ¸Ğ¸ Ğ¼ÑÑ€Ğ¸Ğ¸.</div>'}</div></div><div class="office-sector-group" data-office-group="buildings"><div class="detail-label office-subhead" id="officeConstructionsTitle">Ğ¡Ñ‚Ñ€Ğ¾Ğ¹ĞºĞ¸ Ğ¸ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ</div><div style="margin-top:7px">${activeHtml||'<div class="empty-state compact">ĞĞ±ÑŠĞµĞºÑ‚Ğ¾Ğ² Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚.</div>'}</div></div><div class="office-sector-group" data-office-group="goals"><div class="district-placeholder"><b>v0.44:</b> City Hall Goals ÑƒÑ‡Ğ¸Ñ‚Ñ‹Ğ²Ğ°ÑÑ‚ Ğ²ÑĞµ Ğ¿Ğ¾ÑÑ‚Ñ€Ğ¾ĞµĞ½Ğ½Ñ‹Ğµ Ğ·Ğ´Ğ°Ğ½Ğ¸Ñ, Ğ²ĞºĞ»ÑÑ‡Ğ°Ñ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½Ğ½Ñ‹Ğµ Ğ´Ğ¾ Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ñ Ñ†ĞµĞ»Ğ¸, Ğ±ĞµĞ· Ğ´Ğ¾Ğ¿Ğ»Ğ°Ñ‚Ñ‹. ĞÑ‚Ñ‡Ñ‘Ñ‚ Ğ¸ Ğ½Ğ°Ğ³Ñ€Ğ°Ğ´Ğ° â€” Ğ² ÑĞ»ĞµĞ´ÑƒÑÑ‰ĞµĞ¹ City Hall Session.</div></div>`;
-mountGoalCards($('#officeContent'),cityGoalById);
-if(mapFirstShell){
-  [...$('#officeContent').querySelectorAll('.construction-card')].forEach((card,index)=>{
-    const con=active[index];if(!con)return;
-    const link=document.createElement('button');link.type='button';link.className='secondary-btn full map-first-object-link';link.dataset.officeMapObject=con.id;link.textContent='ĞĞ° ĞºĞ°Ñ€Ñ‚Ğµ';
-    link.onclick=()=>{closeDrawers();focusConstruction(con.id);};card.append(link);
-  });
-}
-renderCompanyOffice($('#companyOfficeRoot'),state,p.id,{refresh:render,notify:showToast,startDelivery:pid=>startDeliveryFlow(pid,null,true),busy:!!(deliveryDraft||state.pendingConstruction||state.pendingWorkerAction)});
-renderPartnerOfficePanel($('#partnerOfficePanel'),p.id);
-mountOfficeTablet($('#officeContent'),{state,pid:p.id,mobile:isMobile(),researchCount:myResearch.length,activeResearch:myResearch.filter(c=>researchCardState(state,c.id)?.status==='held').length,income:roundIncome(state,p.id),upkeep});
-$$('[data-office-tab]').forEach(b=>b.onclick=()=>{inspectedOffice=+b.dataset.officeTab;renderOffice();});
-$$('[data-hire-worker]').forEach(b=>b.onclick=()=>{
- const result=hireReplacementWorker(state,p.id,b.dataset.hireWorker);
- if(!result.ok){
-   showToast(result.reason==='capital'?'ĞÑƒĞ¶Ğ½Ğ¾ $7':result.reason==='same-year'?'ĞĞ°Ğ¹Ğ¼ Ğ² Ğ³Ğ¾Ğ´ Ğ°Ñ€ĞµÑÑ‚Ğ° Ğ·Ğ°Ğ¿Ñ€ĞµÑ‰Ñ‘Ğ½':result.reason==='not-active-turn'?'ĞĞ°Ñ‘Ğ¼ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ² ÑĞ²Ğ¾Ñ Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ğ°':'Ğ­Ñ‚Ğ¾Ñ‚ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸Ğº ĞµÑ‰Ñ‘ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½ Ğ´Ğ»Ñ Ğ½Ğ°Ğ¹Ğ¼Ğ°');
-   render();return;
- }
- showToast('ĞĞ¾Ğ²Ñ‹Ğ¹ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸Ğº #'+state.players[p.id].workers.find(w=>w.id===result.workerId)?.number+' Ğ½Ğ°Ğ½ÑÑ‚ Ğ·Ğ° $7 Â· Civic Center');
- render();
-});
-$$('[data-legal-case]').forEach(b=>b.onclick=()=>{
- const result=settleLegalCase(state,p.id,b.dataset.legalCase);
- if(!result.ok){
-   const message=result.reason==='capital'?'ĞÑƒĞ¶Ğ½Ñ‹ '+caseOptions.capitalCost+' Ğ´Ğ¾Ğ»Ğ»Ğ°Ñ€Ğ¾Ğ²':
-     result.reason==='influence'?'ĞÑƒĞ¶Ğ½Ñ‹ '+caseOptions.influenceCost+' Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹Ñ… ÑˆĞ°Ğ³Ğ° Ğ²Ğ»Ğ¸ÑĞ½Ğ¸Ñ':
-     result.reason==='no-police-access'?'ĞĞµÑ‚ Ğ½ĞµĞ°Ñ€ĞµÑÑ‚Ğ¾Ğ²Ğ°Ğ½Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ² Ğ·Ğ¾Ğ½Ğµ Ğ¿Ğ¾Ğ»Ğ¸Ñ†Ğ¸Ğ¸':
-     result.reason==='already-used'?'Ğ’ ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ ÑƒĞ¶Ğµ ÑƒĞ»Ğ°Ğ¶Ğ¸Ğ²Ğ°Ğ»Ğ¸ Ğ´ĞµĞ»Ğ¾':'Ğ”ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾';
-   showToast(message);return;
- }
- showToast('Ğ”ĞµĞ»Ğ¾ ÑƒĞ»Ğ°Ğ¶ĞµĞ½Ğ¾ Â· Ğ¿Ğ¾Ğ´Ğ¾Ğ·Ñ€ĞµĞ½Ğ¸Ğµ âˆ’1');render();
-});
-$('#showOfficeObjectsMap')?.addEventListener('click',()=>showObjectsOnMap(p.id));
-$('#officeResearchBtn')?.addEventListener('click',()=>openResearchDrawer(null,{fromOffice:isMobile()}));
-$$('[data-start-project]').forEach(b=>b.onclick=()=>startConstructionFlow(+b.dataset.player,b.dataset.startProject));
-document.querySelectorAll('[data-bakery-choice]').forEach(b=>b.onclick=()=>{
- const r=activateBakery(state,p.id,b.dataset.bakeryId,b.dataset.bakeryChoice);
- if(!r.ok){showToast(r.reason==='lumber'?'ĞŸÑ€Ğ¸Ğ²ĞµĞ·Ğ¸Ñ‚Ğµ Ğ”ĞµÑ€ĞµĞ²Ğ¾ Ğ² Ğ¿ĞµĞºĞ°Ñ€Ğ½Ñ Ğ¸Ğ»Ğ¸ ÑĞ²Ğ¾Ğ¹ ÑĞºĞ»Ğ°Ğ´':r.reason==='already-used'?'ĞŸĞµĞºĞ°Ñ€Ğ½Ñ‹Ğ¹ ÑĞµĞ·Ğ¾Ğ½ ÑƒĞ¶Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆÑ‘Ğ½':'Ğ”ĞµĞ¹ÑÑ‚Ğ²Ğ¸Ğµ Ğ¿ĞµĞºĞ°Ñ€Ğ½Ğ¸ ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');render();return;}
- showToast('ĞŸĞµĞºĞ°Ñ€Ğ½Ñ‹Ğ¹ ÑĞµĞ·Ğ¾Ğ½: '+(r.choice==='cash'?'+$7':'+1 VP')+' Â· ĞºÑƒĞ±Ğ¸Ğº Ğ¾ÑÑ‚Ğ°Ñ‘Ñ‚ÑÑ Ğ´Ğ¾ ĞºĞ¾Ğ½Ñ†Ğ° Ğ³Ğ¾Ğ´Ğ°');render();
-});
-document.querySelectorAll('[data-upgrade-wagon]').forEach(b=>b.onclick=()=>{
- const r=upgradeWagonBoarding(state,p.id,b.dataset.upgradeWagon);
- if(!r.ok){showToast(r.reason==='already-upgraded'?'Ğ­Ñ‚Ğ¾Ñ‚ Ğ¿Ğ°Ğ½ÑĞ¸Ğ¾Ğ½ ÑƒĞ¶Ğµ ÑƒĞ»ÑƒÑ‡ÑˆĞ°Ğ»ÑÑ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ':r.reason==='capital'?'ĞÑƒĞ¶Ğ½Ñ‹ $2':r.reason==='max-level'?'Ğ”Ğ¾ÑÑ‚Ğ¸Ğ³Ğ½ÑƒÑ‚ III ÑƒÑ€Ğ¾Ğ²ĞµĞ½ÑŒ':'Ğ£Ğ»ÑƒÑ‡ÑˆĞµĞ½Ğ¸Ğµ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾');return;}
- showToast('Ğ’Ğ°Ğ³Ğ¾Ğ½Ğ½Ñ‹Ğ¹ Ğ¿Ğ°Ğ½ÑĞ¸Ğ¾Ğ½: ÑƒÑ€Ğ¾Ğ²ĞµĞ½ÑŒ '+r.level+' Â· âˆ’$2, Ğ±ĞµĞ· Ñ€Ğ°Ğ±Ğ¾Ñ‡ĞµĞ³Ğ¾');render();
-});
-$$('[data-sell-project-index]').forEach(b=>b.onclick=()=>{
-  const r=useCommissionHouse(state,p.id,b.dataset.sellHouse,Number(b.dataset.sellProjectIndex));
-  if(!r.ok){showToast(r.reason==='worker-range'?'ĞŸÑ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ»Ğ¸ÑˆĞºĞ¾Ğ¼ Ğ´Ğ°Ğ»ĞµĞºĞ¾ Ğ¾Ñ‚ Ğ”Ğ¾Ğ¼Ğ° Ğ±Ñ€Ğ¾ĞºĞµÑ€Ğ¾Ğ²':r.reason==='occupied'?'Ğ”Ğ¾Ğ¼ Ğ±Ñ€Ğ¾ĞºĞµÑ€Ğ¾Ğ² ÑƒĞ¶Ğµ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½ Ğ² ÑÑ‚Ğ¾Ğ¼ Ğ³Ğ¾Ğ´Ñƒ':r.reason==='no-project'?'ĞĞµÑ‚ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾Ğ³Ğ¾ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ğ°':'ĞŸĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ¶Ğ° ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ°');return;}
-  showToast('ĞŸÑ€Ğ¾ĞµĞºÑ‚ Ğ¿ĞµÑ€ĞµĞ¿Ñ€Ğ¾Ğ´Ğ°Ğ½: +$4 Â· Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·Ğ¾Ğ²Ğ°Ğ½');
-  render();
-});
-$$('[data-complete-build]').forEach(b=>b.onclick=()=>{const r=completeConstructionFromStorage(state,b.dataset.completeBuild);if(!r.ok){if(r.reason==='reinforcement-choice-required'){showToast('R02: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑƒĞºÑ€ĞµĞ¿Ğ»ĞµĞ½Ğ¸Ğµ Ğ¸Ğ»Ğ¸ Ğ±ĞµÑĞ¿Ğ»Ğ°Ñ‚Ğ½Ğ¾Ğµ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¸Ğµ');render();return;}showToast(r.reason==='not-active-player'?'ĞĞµ Ğ²Ğ°ÑˆĞ° Ğ°ĞºÑ‚Ğ¸Ğ²Ğ°Ñ†Ğ¸Ñ':'ĞĞ° ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞµ Ğ¸ Warehouse Ğ¿Ğ¾ĞºĞ° Ğ½ĞµÑ‚ Ğ¿Ğ¾Ğ»Ğ½Ğ¾Ğ³Ğ¾ Ğ½Ğ°Ğ±Ğ¾Ñ€Ğ° Ğ¼Ğ°Ñ‚ĞµÑ€Ğ¸Ğ°Ğ»Ğ¾Ğ²');return;}showToast('Ğ¡Ñ‚Ñ€Ğ¾Ğ¸Ñ‚ĞµĞ»ÑŒÑÑ‚Ğ²Ğ¾ Ğ·Ğ°Ğ²ĞµÑ€ÑˆĞµĞ½Ğ¾ Ğ¸Ğ· Warehouse');render();});
-}
-function renderLog(){const el=$('#gameLog');el.innerHTML=state.log.map(x=>`<div class="${x.cls||''}">${escapeHtml(x.msg)}</div>`).join('');el.scrollTop=el.scrollHeight;}
-function renderDebug(){
-const players=state.players.map((p,i)=>`<div class="debug-player"><div class="debug-head"><span>${p.name}</span><span>${p.capital} Â· VP ${p.prestige||0} Â· +${roundIncome(state,p.id)}${debugIncomeAdjustment(state,p.id)?' (Ñ‚ĞµÑÑ‚ '+(debugIncomeAdjustment(state,p.id)>0?'+':'')+debugIncomeAdjustment(state,p.id)+')':''} Â· Inf ${p.influence} Â· ğŸ‘¤ ${p.workersLeft??0}</span></div><div class="debug-actions"><button class="mini-btn" data-money="${i}" data-delta="5">+$5</button><button class="mini-btn" data-money="${i}" data-delta="-5">âˆ’$5</button><button class="mini-btn" data-money="${i}" data-delta="1">+$1</button><button class="mini-btn" data-money="${i}" data-delta="-1">âˆ’$1</button><button class="mini-btn" data-debug-income="${i}" data-delta="1" title="ĞŸĞ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ğ¾ ÑƒĞ²ĞµĞ»Ğ¸Ñ‡Ğ¸Ñ‚ÑŒ Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ Ğ´Ğ¾Ñ…Ğ¾Ğ´ Ğ½Ğ° $1">Income +1</button><button class="mini-btn" data-debug-income="${i}" data-delta="-1" title="ĞŸĞ¾ÑÑ‚Ğ¾ÑĞ½Ğ½Ğ¾ ÑƒĞ¼ĞµĞ½ÑŒÑˆĞ¸Ñ‚ÑŒ Ğ³Ğ¾Ğ´Ğ¾Ğ²Ğ¾Ğ¹ Ğ´Ğ¾Ñ…Ğ¾Ğ´ Ğ½Ğ° $1" ${roundIncome(state,p.id)===0?'disabled':''}>Income âˆ’1</button><button class="mini-btn" data-inf="${i}" data-delta="1">Inf +1</button><button class="mini-btn" data-inf="${i}" data-delta="-1">Inf âˆ’1</button><button class="mini-btn" data-workers="${i}">ğŸ‘¤ = 3</button><button class="mini-btn" data-debug-office-partner="${i}">Ğ¢ĞµÑÑ‚: Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€</button><button class="mini-btn" data-debug-suspicion="${i}" data-delta="1">â˜… +1</button><button class="mini-btn" data-debug-suspicion="${i}" data-delta="-1">â˜… âˆ’1</button>${state.phase==='development'&&currentDeveloper(state)===p.id?`<button class="mini-btn" data-b2-jail-all="${i}">Ğ¢ĞµÑÑ‚ B2: Ğ²ÑĞµ Ğ² Ñ‚ÑÑ€ÑŒĞ¼Ğµ</button>`:''}</div></div>`).join('');
-const lands=DISTRICTS.map(d=>`<div class="debug-land"><span>${d.name}</span><div><button class="mini-btn" data-land="${d.id}" data-delta="-1">âˆ’</button><b>${state.districts[d.id].landValue}</b><button class="mini-btn" data-land="${d.id}" data-delta="1">+</button></div></div>`).join('');
-$('#debugPlayers').innerHTML=players+`<div class="debug-section-title">Land Value</div>${lands}`;
-$$('[data-money]').forEach(b=>b.onclick=()=>{const p=state.players[+b.dataset.money];p.capital=Math.max(0,p.capital+(+b.dataset.delta));render();});
-$$('[data-debug-office-partner]').forEach(b=>b.onclick=()=>{const id=+b.dataset.debugOfficePartner;if(grantDebugPartner(state,id)){state.log.push({msg:state.players[id].name+': Ğ²Ñ‹Ğ´Ğ°Ğ½Ğ° Ñ‚ĞµÑÑ‚Ğ¾Ğ²Ğ°Ñ ĞºĞ°Ñ€Ñ‚Ğ¾Ñ‡ĞºĞ° Ğ¿Ğ°Ñ€Ñ‚Ğ½Ñ‘Ñ€ÑÑ‚Ğ²Ğ° (Ğ±ĞµĞ· Ñ€ĞµĞ°Ğ»ÑŒĞ½Ğ¾Ğ³Ğ¾ Ğ´Ğ¾Ğ³Ğ¾Ğ²Ğ¾Ñ€Ğ°).',cls:'accent'});render();}});
-$$('[data-debug-income]').forEach(b=>b.onclick=()=>{const p=state.players[+b.dataset.debugIncome],delta=+b.dataset.delta;if(delta<0&&roundIncome(state,p.id)===0)return;p.debugIncomeAdjustment=debugIncomeAdjustment(state,p.id)+delta;render();});
-$$('[data-inf]').forEach(b=>b.onclick=()=>{moveInfluence(state,+b.dataset.inf,+b.dataset.delta);render();});
-$$('[data-debug-suspicion]').forEach(b=>b.onclick=()=>{changeSuspicion(state,+b.dataset.debugSuspicion,+b.dataset.delta);render();});
-$$('[data-workers]').forEach(b=>b.onclick=()=>{const pid=+b.dataset.workers;state.players[pid].workersLeft=3;if(state.phase==='development'){state.developmentComplete=false;if(currentDeveloper(state)==null){state.developmentPlayer=pid;state.activationMainActionUsed=false;}}render();});
-$$('[data-b2-jail-all]').forEach(b=>b.onclick=()=>{const pid=+b.dataset.b2JailAll;if(state.phase!=='development'||currentDeveloper(state)!==pid)return;for(const w of playerWorkers(state,pid)){if(!w.jailed)jailWorker(state,pid,w.id);}showToast('Ğ¢ĞµÑÑ‚ĞµÑ€ B2: ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ¸ Ğ¿Ğ¾Ğ´ ÑÑ‚Ñ€Ğ°Ğ¶ĞµĞ¹ Ğ±ĞµĞ· ÑˆÑ‚Ñ€Ğ°Ñ„Ğ¾Ğ². Ğ¡ĞµÑ€Ğ²Ğ¸ÑĞ½Ñ‹Ğ¹ Ñ…Ğ¾Ğ´ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½.');render();});
-$$('[data-land]').forEach(b=>b.onclick=()=>{const id=b.dataset.land;setLandValue(state,id,state.districts[id].landValue+(+b.dataset.delta));render();});
-}
-function openDrawer(id){closeMobileContext();closeDrawers();if(id==='officeDrawer')resetOfficeTablet();document.body.classList.add('drawer-open');$('#drawerBackdrop').classList.add('open');$('#'+id).classList.add('open');}
-function closeDrawers(){const researchWasOpen=$('#researchDrawer')?.classList.contains('open');document.body.classList.remove('drawer-open');$('#drawerBackdrop').classList.remove('open');$$('.drawer').forEach(d=>d.classList.remove('open'));if(researchWasOpen)$('#researchBtn')?.focus();}
-function newGame(){if(!confirm(MAP_FIRST_MODE?'ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ Ğ½Ğ¾Ğ²ÑƒÑ Ğ¾Ñ„Ğ¸ÑĞ½ÑƒÑ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ? Ğ˜ÑÑ…Ğ¾Ğ´Ğ½Ñ‹Ğ¹ BOT 2 Ğ¾ÑÑ‚Ğ°Ğ½ĞµÑ‚ÑÑ Ğ±ĞµĞ· Ğ¸Ğ·Ğ¼ĞµĞ½ĞµĞ½Ğ¸Ğ¹.':PHYSICAL_PLAYTEST?'ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ Ğ½Ğ¾Ğ²Ñ‹Ğ¹ Ñ„Ğ¸Ğ·Ğ¸Ñ‡ĞµÑĞºĞ¸Ğ¹ Ğ¿Ğ»ĞµĞ¹Ñ‚ĞµÑÑ‚? ĞĞ±Ñ‹Ñ‡Ğ½Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ Ğ½Ğµ Ğ¸Ğ·Ğ¼ĞµĞ½Ğ¸Ñ‚ÑÑ.':'ĞĞ°Ñ‡Ğ°Ñ‚ÑŒ Ğ½Ğ¾Ğ²ÑƒÑ Ñ‚ĞµÑÑ‚Ğ¾Ğ²ÑƒÑ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ?'))return;researchSourceDraft=null;deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;riskViewActive=false;newsMapVisible=false;newsEmergencyMode=false;newsSheetOpen=false;newsAnnouncementReading=false;newsArchiveIndex=null;$('#annualNewsDialog')?.close();upkeepSelectedConstructionId=null;botUI?.pause('ĞĞ¾Ğ²Ğ°Ñ Ğ¿Ğ°Ñ€Ñ‚Ğ¸Ñ');state=freshGameState();inspectedOffice=0;undoHistory=[];lastSavedSnapshot=JSON.stringify(state);lastSavedFingerprint=gameplayFingerprint(state);localStorage.removeItem(STORAGE_KEY);LEGACY_STORAGE_KEYS.forEach(k=>localStorage.removeItem(k));closeDrawers();closeMobileContext();render();}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$$('.nav-btn[data-view]').forEach(b=>b.onclick=()=>{mobileContextOpen=false;state.view=b.dataset.view;render();});
-$('#officeBtn').onclick=()=>{if(state.phase==='draft'){openDraftOffice();return;}inspectedOffice=preferredOfficePlayer();openDrawer('officeDrawer');renderOffice();};
-$('#researchBtn').onclick=()=>openResearchDrawer();
-$('#researchOfficeBack').onclick=()=>{openDrawer('officeDrawer');renderOffice();selectOfficeTabletSector('research');};
-$('#logBtn').onclick=()=>openDrawer('logDrawer');
-$('#settingsBtn').onclick=()=>openDrawer('settingsDrawer');
-$('#newsOpenBtn').onclick=()=>openNewspaper();
-$('#newsTopBtn').onclick=()=>openNewspaper();
-$('#annualNewsContinue').onclick=()=>$('#annualNewsDialog').close();
-$('#annualNewsRead').onclick=()=>{newsAnnouncementReading=true;$('#annualNewsDialog').close();openNewspaper();};
-$('#annualNewsDialog').addEventListener('close',()=>botUI.refresh());
-$('#newsCloseBtn').onclick=closeNewspaper;
-$('#newsBackdrop').onclick=closeNewspaper;
-$('#newsMapBtn').onclick=toggleNewspaperMap;
-$('#newsEmergencyCancel').onclick=()=>{newsEmergencyMode=false;render();};
-$('#newsEmergencyCancelMobile').onclick=()=>{newsEmergencyMode=false;render();};
-const callNode=$('#callBuildingNode');
-if(callNode){
-  callNode.addEventListener('click',()=>openNewspaper());
-  callNode.addEventListener('keydown',event=>{
-    if(event.key==='Enter'||event.key===' '){event.preventDefault();openNewspaper();}
-  });
-}
-document.addEventListener('keydown',event=>{
-  if($('#rulesDialog').open)return;
-  if(event.key==='Escape'&&($('#researchDrawer')?.classList.contains('open')||$('#partnerDrawer')?.classList.contains('open')))closeDrawers();
-   else if(event.key==='Escape'&&newsSheetOpen)closeNewspaper();
-  else if(event.key==='Escape'&&newsEmergencyMode){newsEmergencyMode=false;render();}
-});
-$('#undoBtn').onclick=undoLastGameAction;
-const rulesGuide=mountRulesGuide($('#rulesDialog'),{getState:()=>state,onClose:()=>botUI.refresh()});
-$('#helpBtn').onclick=()=>rulesGuide.open();
-$('#drawerBackdrop').onclick=closeDrawers;
-$('#contextBackdrop').onclick=closeMobileContext;$$('[data-close-drawer]').forEach(b=>b.onclick=closeDrawers);
-$('#modalBackdrop').onclick=()=>{};
-$('#newGameBtn').onclick=newGame;
-$('#copyLogBtn').onclick=async()=>{const text=state.log.map(x=>x.msg).join('\n');try{await navigator.clipboard.writeText(text);showToast('Ğ›Ğ¾Ğ³ ÑĞºĞ¾Ğ¿Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½');}catch{prompt('Ğ¡ĞºĞ¾Ğ¿Ğ¸Ñ€ÑƒĞ¹Ñ‚Ğµ Ğ»Ğ¾Ğ³:',text);}};
-$('#endRoundBtn').onclick=()=>{
-deliveryDraft=null;overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;state.pendingConstruction=null;state.pendingWorkerAction=null;mobileContextOpen=false;
-const r=cleanupMarket(state);
-if(!r.ok){
-if(r.reason==='development-not-complete')showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ¸ÑĞ¿Ğ¾Ğ»ÑŒĞ·ÑƒĞ¹Ñ‚Ğµ Ğ²ÑĞµÑ… Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»ĞµĞ¹');
-else if(r.reason==='upkeep-choice')showToast('Income Ğ½Ğ°Ñ‡Ğ¸ÑĞ»ĞµĞ½. ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ Ğ´ĞµĞ½ĞµĞ³ Ğ½Ğ° Ğ¿Ñ€Ğ¾ÑÑ‚Ğ¾Ğ¹ â€” Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑÑ‚Ñ€Ğ¾Ğ¹ĞºÑƒ Ğ´Ğ»Ñ Ğ·Ğ°ĞºÑ€Ñ‹Ñ‚Ğ¸Ñ.');
- else if(r.reason==='crime-choice')showToast('Ğ“Ğ¾Ğ´Ğ¾Ğ²Ğ°Ñ ĞºÑ€Ğ¸Ğ¼Ğ¸Ğ½Ğ°Ğ»ÑŒĞ½Ğ°Ñ Ğ¿Ñ€Ğ¾Ğ²ĞµÑ€ĞºĞ°: Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ¿Ğ¾Ğ»Ğ½Ñ‹Ğ¹ Ğ¿Ğ»Ğ°Ñ‚Ñ‘Ğ¶ Ğ¸Ğ»Ğ¸ ÑĞ¾Ñ‚Ñ€ÑƒĞ´Ğ½Ğ¸ĞºĞ° Ğ´Ğ»Ñ Ğ°Ñ€ĞµÑÑ‚Ğ°.');
- else if(r.reason==='pending-press-campaign')showToast('ĞŸĞ¾ÑĞ»Ğµ Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹ Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ ÑÑ„Ñ„ĞµĞºÑ‚ Ğ³Ğ°Ğ·ĞµÑ‚Ğ½Ğ¾Ğ³Ğ¾ Ğ½ĞµĞ±Ğ¾ÑĞºÑ€Ñ‘Ğ±Ğ°.');
- else if(r.reason==='pending-building-choice')showToast('Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ¿Ñ€Ğ¸Ğ²ÑĞ¶Ğ¸Ñ‚Ğµ Ñ€Ğ°Ğ±Ğ¾Ñ‡Ğ¸Ğ¹ ĞºĞ¾Ñ€Ğ¿ÑƒÑ Ğº Ñ„Ğ°Ğ±Ñ€Ğ¸ĞºĞµ Ğ¸Ğ»Ğ¸ ĞºĞ¾Ğ½ÑĞµÑ€Ğ²Ğ½Ğ¾Ğ¼Ñƒ Ğ·Ğ°Ğ²Ğ¾Ğ´Ñƒ.');
-else showToast('ĞŸĞµÑ€ĞµÑ…Ğ¾Ğ´ Ğ³Ğ¾Ğ´Ğ° ÑĞµĞ¹Ñ‡Ğ°Ñ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½');
-render();return;
-}
-newsEmergencyMode=false;newsArchiveIndex=null;state.view=(r.finished||r.finalProduction)?'city':'hall';render();
-showToast(r.finished?'Ğ˜Ñ‚Ğ¾Ğ³Ğ¾Ğ²Ñ‹Ğ¹ Ğ²Ñ‹Ğ¿ÑƒÑĞº Ğ³Ğ°Ğ·ĞµÑ‚Ñ‹ Ğ³Ğ¾Ñ‚Ğ¾Ğ²':r.finalProduction?'1906 Â· ĞŸĞ¾ÑĞ»ĞµĞ´Ğ½ĞµĞµ Ğ¿Ñ€Ğ¾Ğ¸Ğ·Ğ²Ğ¾Ğ´ÑÑ‚Ğ²Ğ¾':'ĞĞ¾Ğ²Ñ‹Ğ¹ Ğ³Ğ¾Ğ´ Ğ½Ğ°Ñ‡Ğ°Ğ»ÑÑ Â· Ğ¿Ğ¾Ñ€ÑĞ´Ğ¾Ğº Ñ…Ğ¾Ğ´Ğ° Ğ¿ĞµÑ€ĞµÑÑ‡Ğ¸Ñ‚Ğ°Ğ½ Ğ¿Ğ¾ Influence');
-};
-const riskViewBtn=$('#riskViewBtn');if(riskViewBtn)riskViewBtn.onclick=()=>{riskViewActive=!riskViewActive;render();showToast(riskViewActive?'Ğ ĞµĞ¶Ğ¸Ğ¼ Ñ€Ğ¸ÑĞºĞ°: Ğ£ / ĞŸ Ğ¿Ğ¾ Ğ²ÑĞµĞ¼ Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğ°Ğ¼':'ĞĞ±Ñ‹Ñ‡Ğ½Ñ‹Ğ¹ Ğ²Ğ¸Ğ´ ĞºĞ°Ñ€Ñ‚Ñ‹');};
-const mapFit=$('#mapZoomFit');if(mapFit)mapFit.onclick=()=>{mobileMapDetail=false;syncMapZoom();renderDistrictCounters();};
-const mapDetail=$('#mapZoomDetail');if(mapDetail)mapDetail.onclick=()=>{mobileMapDetail=true;syncMapZoom();renderDistrictCounters();};
-function handleMapDistrictClick(id,plotSlot=null){
-if(newsEmergencyMode){
-  const pid=currentDeveloper(state);
-  if(pid==null){newsEmergencyMode=false;showToast('Ğ­ĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹ Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ñ‹ Ñ‚Ğ¾Ğ»ÑŒĞºĞ¾ Ğ²Ğ¾ Ğ²Ñ€ĞµĞ¼Ñ Ñ€Ğ°Ğ·Ğ²Ğ¸Ñ‚Ğ¸Ñ Ğ³Ğ¾Ñ€Ğ¾Ğ´Ğ°');render();return;}
-  const r=takeNewspaperEmergency(state,pid,id);
-  if(!r.ok){
-    const errors={'worker-range':'Ğ”ĞµĞ¹ÑÑ‚Ğ²ÑƒĞ¹Ñ‚Ğµ Ğ² Ñ€Ğ°Ğ¹Ğ¾Ğ½Ğµ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ Ğ¸Ğ»Ğ¸ ÑĞ¾ÑĞµĞ´Ğ½ĞµĞ¼',
-      'select-active-worker':'Ğ¡Ğ½Ğ°Ñ‡Ğ°Ğ»Ğ° Ğ²Ñ‹Ğ±ĞµÑ€Ğ¸Ñ‚Ğµ Ğ´ĞµĞ¹ÑÑ‚Ğ²ÑƒÑÑ‰ĞµĞ³Ğ¾ Ğ¿Ñ€ĞµĞ´ÑÑ‚Ğ°Ğ²Ğ¸Ñ‚ĞµĞ»Ñ',
-      'district-not-buildable':'Ğ’ ÑÑ‚Ğ¾Ğ¹ Ğ·Ğ¾Ğ½Ğµ Ğ½ĞµÑ‚ Ğ³Ğ¾Ñ€Ğ¾Ğ´ÑĞºĞ¾Ğ¹ Ğ·Ğ°ÑÑ‚Ñ€Ğ¾Ğ¹ĞºĞ¸',
-      'already-protected':'Ğ—Ğ´ĞµÑÑŒ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¸Ğ½ÑÑ‚Ñ‹ ÑĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹',
-      'need-$1':'ĞĞµ Ñ…Ğ²Ğ°Ñ‚Ğ°ĞµÑ‚ $1'};
-    showToast(errors[r.reason]||'ĞĞµĞ»ÑŒĞ·Ñ Ğ¿Ñ€Ğ¸Ğ¼ĞµĞ½Ğ¸Ñ‚ÑŒ ÑĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹: '+r.reason);
-    return;
-  }
-  newsEmergencyMode=false;
-  state.selectedDistrictId=id;
-  showToast('Ğ­ĞºÑÑ‚Ñ€ĞµĞ½Ğ½Ñ‹Ğµ Ğ¼ĞµÑ€Ñ‹ Ğ²Ñ‹Ğ¿Ğ¾Ğ»Ğ½ĞµĞ½Ñ‹: '+(districtById(id)?.name||id)+' Â· âˆ’$1');
-  render();return;
-}
-if(deliveryDraft?.step==='route'){addDeliveryRouteDistrict(id);return;}
-if(deliveryDraft)return;
-if(MAP_FIRST_MODE&&mapFirstDraftTarget('district',id))return;
-state.selectedDistrictId=id;
-if(MAP_FIRST_MODE){
- focusedConstructionId=null;
- if(plotSlot!=null&&!state.pendingWorkerAction&&state.phase==='development')
-  mapFirstSite={districtId:id,plotSlot};
- else mapFirstSite=null;
-}
-if(PHYSICAL_PLAYTEST&&state.pendingConstruction){
- if(state.pendingConstruction.plotSlot!==plotSlot||state.pendingConstruction.plotDistrictId!==id)state.pendingConstruction.useBureauContract=false;
- state.pendingConstruction.plotSlot=plotSlot;
- state.pendingConstruction.plotDistrictId=plotSlot==null?null:id;
-}
-if(state.pendingWorkerAction?.type==='moveWorker'){
-confirmMoveWorkerInDistrict(id);
-return;
-}
-if(isMobile())mobileContextOpen=true;
-render();
-mapFirstShell?.show('details',{reset:true});
-}
-$$('[data-district]').forEach(g=>g.onclick=()=>handleMapDistrictClick(g.dataset.district));
-window.addEventListener('resize',()=>{if(!isMobile())mobileContextOpen=false;syncMobileContext();syncMapZoom();renderDistrictCounters();syncStickyLayout();});
-if(MAP_FIRST_MODE){
-  mapFirstShell=mapFirstModule.setupMapFirstGameShell({onDetails:renderContext});
-  matchMedia('(max-width:640px), (max-height:500px) and (max-width:960px)').addEventListener('change',()=>{renderPlayers();renderOffice();syncStickyLayout();});
-  const link=document.createElement('a');link.className='secondary-btn full link-btn';link.href='../playtest/map-first-game.html?playtest=physical&layout=e614&ui=map-first';link.textContent='ĞÑ‚ĞºÑ€Ñ‹Ñ‚ÑŒ Ğ¸ÑÑ…Ğ¾Ğ´Ğ½Ñ‹Ğ¹ Ğ¿Ğ»ĞµĞ¹Ñ‚ĞµÑÑ‚ E6.14';
-  $('#settingsDrawer .drawer-actions').prepend(link);
-}
-const botUI=setupBotUI({
-  getState:()=>state,
-  blocked:()=>$('#annualNewsDialog').open||newsAnnouncementReading||$('#rulesDialog').open||$('#catastropheFinaleDialog').open,
-  render,
-  beforeAction:()=>{
-    deliveryDraft=null;fireActionDraft=null;justiceDraft=null;researchSourceDraft=null;
-    overviewPlayerId=null;focusedConstructionId=null;mapFirstSite=null;
-    state.pendingConstruction=null;state.pendingWorkerAction=null;
-    mobileContextOpen=false;pendingBidReveal=false;closePrivacy();closeDrawers();closeMobileContext();
-  },
-  afterAction:(result,oldPhase,oldRound)=>{
-    if(state.phase==='development'&&oldPhase!=='development')state.view='city';
-    if(state.round!==oldRound)state.view='hall';
-  }
-});
-loadDevMapBackground();
-render();
+Ë”İY[
+JŒL
+JÉÉIÎÂŸB™[˜İ[Ûˆİ\œ™[İ™\šY]Ô^Y\’Y
+
+^Â˜ÛÛœİXİ]™OXİ\œ™[]™[Ü\Šİ]JNÂšYŠİ™\šY]Ô^Y\’YO[[
+\™]\›ˆXİ]™OÏÜİ]K™š\œİ^Y\ÏÌÂœ™]\›ˆİ™\šY]Ô^Y\’YÂŸB™[˜İ[ÛˆX]\šX[Ûİ[^
+][\ÏV×J^Â˜ÛÛœİÛİ[ÏY[]™\PÛİ[Ê][\ÊNÂœ™]\›ˆ‘TÓÕTÑWÓÔ‘T‹›X\
+\OO›X]\šX[ÚÜ
+\JJÊÛİ[Öİ\W_
+JKš›Ú[Š	È0­È	ÊNÂŸB™[˜İ[ÛˆZ\ÜÚ[™ĞÛÛœİXİ[Û“X]\šX[ÊÛÛŠ^Â˜ÛÛœİ\›Ú™XİRY
+ÛÛËœ›Ú™XİY
+NÂ˜ÛÛœİ™YYY[]™\PÛİ[ÊË›X]\šX[ß×JNÂ˜ÛÛœİ]™OY[]™\PÛİ[ÊÛÛË›X]\šX[Ñ[]™\™Y×JNÂ˜ÛÛœİZ\ÜÚ[™ÏV×NÂ™›ÜŠÛÛœİ\HÙˆ‘TÓÕTÑWÓÔ‘TŠ^Â˜ÛÛœİÛİ[SX]›X^
+
+™YYİ\W_
+KJ]™Vİ\W_
+JNÂšYŠÛİ[
+[Z\ÜÚ[™Ëœ\Ú
+X]\šX[X™[
+\JJÉÈ0åÉÊØÛİ[
+NÂŸBœ™]\›ˆZ\ÜÚ[™ÎÂŸB™[˜İ[ÛˆÛÛœİXİ[Û“™YYÛİ[ÊÛÛŠ^Â˜ÛÛœİ\›Ú™XİRY
+ÛÛËœ›Ú™XİY
+NÂ˜ÛÛœİ™YYY[]™\PÛİ[ÊË›X]\šX[ß×JNÂ˜ÛÛœİ]™OY[]™\PÛİ[ÊÛÛË›X]\šX[Ñ[]™\™Y×JNÂœ™]\›ˆØš™Xİ™œ›ÛQ[šY\Ê‘TÓÕTÑWÓÔ‘T‹›X\
+\OO–İ\KX]›X^
+
+™YYİ\W_
+KJ]™Vİ\W_
+JWJJNÂŸB™[˜İ[ÛˆÛÛ\XİÛÛœİXİ[Û“™YY
+ÛÛ‹Ü™Yš^Y˜[Ù_O^ßJ^Â˜ÛÛœİÛİ[ÏXÛÛœİXİ[Û“™YYÛİ[ÊÛÛŠNÂ˜ÛÛœİ\ÏT‘TÓÕTÑWÓÔ‘T‹™š[\Š\OO˜Ûİ[Öİ\WOŒ
+K›X\
+\OO›X]\šX[ÚÜ
+\JJØÛİ[Öİ\WJNÂ˜ÛÛœİ˜[YO\\Ëš›Ú[Š	È0­È	Ê_	ô&´'´'4'ô&ô%t&´(‰ÎÂœ™]\›ˆ™Yš^Éô'´(t(ˆ	Êİ˜[YN˜[YNÂŸB™[˜İ[Ûˆ^Y\ÛÛœİXİ[Û“™YYÊ^Y\’Y
+^Âœ™]\›ˆ
+İ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠÛÛO˜ÛÛ‹œ^Y\’YOO\^Y\’Y	‰˜ÛÛ‹œİ]\ÏOOIİ[™\‹XÛÛœİXİ[Û‰ÊNÂŸB™[˜İ[ÛˆYÙÜ™YØ]PÛÛœİXİ[Û“™YYÊ^Y\’Y
+^Â˜ÛÛœİİ[^Ó[X™\ŒX\ÛÛœNŒİY[ŒNÂ™›ÜŠÛÛœİÛÛˆÙˆ^Y\ÛÛœİXİ[Û“™YYÊ^Y\’Y
+J^Â˜ÛÛœİÛİ[ÏXÛÛœİXİ[Û“™YYÛİ[ÊÛÛŠNÂ™›ÜŠÛÛœİ\HÙˆ‘TÓÕTÑWÓÔ‘TŠ]İ[İ\WJÏXÛİ[Öİ\W_ÂŸBœ™]\›ˆİ[ÂŸB™[˜İ[Ûˆ[]™\PÛÛœİXİ[Û“™YYÒ[
+^Y\’Y
+^Â˜ÛÛœİZ[Ï\^Y\ÛÛœİXİ[Û“™YYÊ^Y\’Y
+NÂšYŠXZ[Ë›[™İ
+\™]\›ˆ	Ï]ˆÛ\ÜÏH™[]™\K[™YYË\[™[[\H]ˆÛ\ÜÏH™[]™\K[™YYËZXY´'t(ô%´'t'ˆ4't$4(t(´(4'´&t&´$4)OØÙ]Ü[´$4.´`´.4,´/tbôaH4`t`´`4/´-t.ˆ4/t-t`‹ÜÜ[Ù]‰ÎÂ˜ÛÛœİ›İÜÏXZ[Ë›X\
+ÛÛOÂ˜ÛÛœİ\›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+KY\İšXİRY
+ÛÛ‹™\İšXİY
+K›ÙÏXÛÛœİXİ[Û”›ÙÜ™\ÜÊİ]KÛÛ‹šY
+NÂœ™]\›ˆ	Ï]ˆÛ\ÜÏH™[]™\K[™YY\›İÈÜ[‰ÊÜ‹›˜[YJÉÏØÛX[‰ÊÙ›˜[YJÉÈ0­È	ÊÜ›ÙË™[]™\™Y
+ÉËÉÊÜ›ÙËœ™\]Z\™Y
+ÉÏÜÛX[ÜÜ[İ›Û™Ï‰ÊØÛÛ\XİÛÛœİXİ[Û“™YY
+ÛÛŠJÉÏÜİ›Û™ÏÙ]‰ÎÂŸJKš›Ú[Š	ÉÊNÂœ™]\›ˆ	Ï]ˆÛ\ÜÏH™[]™\K[™YYË\[™[]ˆÛ\ÜÏH™[]™\K[™YYËZXY´'t(ô%´'t'ˆ4't$4(t(´(4'´&t&´$4)OØÜ[´/´`t`´,4`´/´.ˆ4/4,4`´-t`4.4,4.ô/´,ÜÜ[Ù]]ˆÛ\ÜÏH™[]™\K[™YYË[\İ‰ÊÜ›İÜÊÉÏÙ]Ù]‰ÎÂŸB™[˜İ[Ûˆ™\]Z\™[Y[\Ê›Ú™Xİ
+^Âœ™]\›ˆİš[™Ê›Ú™XİËœ™\]Z\™\ß	ô't-t`ˆ4-4/´/ô/´.ô/t.4`´-t.ôc4/tbôaH4`´`4-t,t/´,´,4/t.4.IÊKœÜ]
+	ğ­ÉÊK›X\
+Oš[J
+JK™š[\Š›ÛÛX[ŠNÂŸB™[˜İ[Ûˆ™\]Z\™[Y[Ú\Ê›Ú™Xİ
+^Âœ™]\›ˆ™\]Z\™[Y[\Ê›Ú™Xİ
+K›X\
+O‰ÏÜ[ˆÛ\ÜÏHœ™\]Z\™[Y[XÚ\‰ÊŞ
+ÉÏÜÜ[‰ÊKš›Ú[Š	ÉÊNÂŸB™[˜İ[Ûˆš\ÚÔ›ÛX[Š]™[
+^Ü™]\›ˆÉÌ	Ë	ÒIË	ÒRIË	ÒRRI×VÓX]›X^
+X]›Z[ŠË]™[
+JWNßB™[˜İ[Ûˆš\ÚÑ\Ü^J˜]ËØÛÛ\XİY˜[Ù_O^ßJ^Â˜ÛÛœİ˜[YOSX]›X^
+X]™›ÛÜŠ[X™\Š˜]Ê_
+JK]™[\š\ÚÓ]™[
+˜[YJKİ™\™›İÏSX]›X^
+˜[YKLÊNÂšYŠTÒPĞSÔVUTÕ
+\™]\›ˆÛÛ\XİÔİš[™Ê˜[YJN˜[YJÉÈÈL	ÎÂšYŠÛÛ\Xİ
+\™]\›ˆ]™[OOLÉÌ	Îœš\ÚÔ›ÛX[Š]™[
+JÊİ™\™›İÏØ
+ÉÛİ™\™›İßX‰ÉÊNÂœ™]\›ˆ]™[OOLÉÌ0­ÈĞQ‘IÎ˜	İ˜[Y_H0­ÈU‘S	Üš\ÚÔ›ÛX[Š]™[
+_IÛİ™\™›İÏØ
+ÉÛİ™\™›İßHÕ‘T‘“ÕØ‰ÉßXÂŸB™[˜İ[ÛˆÚYÛ™Yš\ÚÊ˜[YJ^ØÛÛœİS[X™\Š˜[YJ_Ü™]\›ˆŒØ
+ÉÛŸX”İš[™ÊŠNßB™[˜İ[ÛˆÚİÛ”›Ú™Xİš\ÚÊ›Ú™XİÜ’Y
+^Â˜ÛÛœİY]\[Ùˆ›Ú™XİÜ’YOOIÜİš[™ÉÏÜ›Ú™XİÜ’Yœ›Ú™XİÜ’YËšYÂ˜ÛÛœİ˜\ÙO\›Ú™Xİš\ÚÊY
+K›İXİ[ÛYš\™TÙ\šXÙT›İXİ[ÛŠİ]KY
+NÂœ™]\›ˆË‹‹˜˜\ÙKš\™Nœ›İXİ[ÛË\›İXİ[Û˜˜\ÙK™š\™_NÂŸB™[˜İ[Ûˆ›Ú™Xİš\ÚĞÚ\Ê›Ú™XİÜ’Y
+^Â˜ÛÛœİ\ÚİÛ”›Ú™Xİš\ÚÊ›Ú™XİÜ’Y
+NÂ˜ÛÛœİÚ\ÏV×NÂšYŠ‹™X\]XZÙJXÚ\Ëœ\Ú
+Ü[ˆÛ\ÜÏHœš\ÚËXÚ[™ÙH]XZÙH	Ü‹™X\]XZÙOÉÙÛÛÙ	Î‰Ø˜Y	ßH´(È	ÜÚYÛ™Yš\ÚÊ‹™X\]XZÙJ_OÜÜ[˜
+NÂšYŠ‹™š\™JXÚ\Ëœ\Ú
+Ü[ˆÛ\ÜÏHœš\ÚËXÚ[™ÙHš\™H	Ü‹™š\™OÉÙÛÛÙ	Î‰Ø˜Y	ßH´'È	ÜÚYÛ™Yš\ÚÊ‹™š\™J_OÜÜ[˜
+NÂœ™]\›ˆ]ˆÛ\ÜÏH˜Ø\™\š\ÚË\›İÈ	ØÚ\Ë›[™İÉÉÎ‰Û™]]˜[	ßH‰ØÚ\Ë›[™İØÚ\Ëš›Ú[Š	ÉÊN‰ÏÜ[ˆÛ\ÜÏHœš\ÚË[™]]˜[´(È0­È4'ÈÜÜ[‰ßOÙ]˜ÂŸB™[˜İ[Ûˆš\ÚÔÛİ\˜ÙT›İÜÊš\ÚÊ^Â˜ÛÛœİ›İÜÏJš\ÚÏËœÛİ\˜Ù\ß×JK™š[\ŠO™X\]XZÙ_™š\™JNÂšYŠ\›İÜË›[™İ
+\™]\›ˆ	Ï]ˆÛ\ÜÏHœš\ÚË\Ûİ\˜ÙKY[\H´'t-t`ˆ4,4.´`´.4,´/tbôaH4.4`t`´/´aô/t.4.´/´,ˆ4`4.4`t.´,Ù]‰ÎÂœ™]\›ˆ›İÜË›X\
+Ü˜ÏOÂ˜ÛÛœİİÛ™\\Ü˜Ë›İÛ™\’YO[[Üİ]Kœ^Y\œÖÜÜ˜Ë›İÛ™\’YOË›˜[YN›[Â˜ÛÛœİ\ÏV×NÂšYŠÜ˜Ë™X\]XZÙJ\\Ëœ\Ú
+4(È	ÜÚYÛ™Yš\ÚÊÜ˜Ë™X\]XZÙJ_X
+NÂšYŠÜ˜Ë™š\™J\\Ëœ\Ú
+4'È	ÜÚYÛ™Yš\ÚÊÜ˜Ë™š\™J_X
+NÂœ™]\›ˆ]ˆÛ\ÜÏHœš\ÚË\Ûİ\˜ÙK\›İÈÜ[‰ÛİÛ™\ÛİÛ™\ŠÉÈ0­È	Î‰ÉßIÜÜ˜Ë›X™[OÜÜ[‰Ü\Ëš›Ú[Š	È0­È	Ê_OØÙ]˜ÂŸJKš›Ú[Š	ÉÊNÂŸB™[˜İ[Ûˆ\İšXİš\ÚÔ[™[[
+\İšXİY
+^Â˜ÛÛœİY\İšXİš\ÚÊİ]K\İšXİY
+NÚYŠ\Š\™]\›ˆ	ÉÎÂ˜ÛÛœİ™\Ù\™OV×NÂšYŠ
+‹™X\]XZÙK›™]ÏÜ‹™X\]XZÙKœ˜]ÊO
+\™\Ù\™Kœ\Ú
+4(È4-ô,4/ô,4`H	ÓX]˜XœÊ‹™X\]XZÙK›™]
+_X
+NÂšYŠ
+‹™š\™K›™]ÏÜ‹™š\™Kœ˜]ÊO
+\™\Ù\™Kœ\Ú
+4'È4-ô,4/ô,4`H	ÓX]˜XœÊ‹™š\™K›™]
+_X
+NÂœ™]\›ˆ]ˆÛ\ÜÏH™\İšXİ\š\ÚË\[™[‚]ˆÛ\ÜÏH™\İšXİ\š\ÚËZXY´(ô+ô%ô$´&4'4'´(t(´+4&4'ô'´%´$4(4'´'´'ô$4(t't'´(t(´+ØÜ[‰ÔTÒPĞSÔVUTÕÉÌ8 $ÌL0­È4,t-t-È4-ô,4/ô,4`t,	Îœ™\Ù\™K›[™İÜ™\Ù\™Kš›Ú[Š	È0­È	ÊN‰ô,t-t-È4,´-t`4at/t-t,ô/ˆ4.ô.4/4.4`´,	ßOÜÜ[Ù]‚]ˆÛ\ÜÏH™\İšXİ\š\ÚË]˜[Y\È‚]ˆÛ\ÜÏHœ]XZÙHÜ[´(ô+ô%ô$´&4'4'´(t(´+ÜÜ[İ›Û™Ï´(È	Üš\ÚÑ\Ü^J‹™X\]XZÙKœ˜]Ê_OÜİ›Û™ÏÙ]‚]ˆÛ\ÜÏH™š\™HÜ[´'ô'´%´$4(4'´'´'ô$4(t't'´(t(´+ÜÜ[İ›Û™Ï´'È	Üš\ÚÑ\Ü^J‹™š\™Kœ˜]Ê_OÜİ›Û™ÏÙ]‚Ù]‚]Z[ÈÛ\ÜÏHœš\ÚË\Ûİ\˜Ù\Èİ[[X\O‰ÔTÒPĞSÔVUTÕÉô't/´/4.4/t,4.ôc4/tbô-H4,´.´.ô,4-4bÈ4-ô-4,4/t.4.IÎ‰ô'ô/´aô-t/4`È4`´,4.´.4-H4-ô/t,4aô-t/t.4cÉßOÜİ[[X\O‰ÔTÒPĞSÔVUTÕÉÏ]ˆÛ\ÜÏHœš\ÚË\Ûİ\˜ÙKY[\H´$´.´.ô,4-4bÈ4/t-H4`t`ô/4/4.4`4`ôc´`´`tcÈ4-ô,4/t/´,´/ˆ4/ô/´`4cô-4/´.ˆ4-4-t.t`t`´,´.4.H4.4,ô`4,4/t.4a´bÈ8 $ÌL4/4-t/tcôc´`ˆ4.4`´/´,ËÙ]‰Î‰ÉßIÜš\ÚÔÛİ\˜ÙT›İÜÊŠ_OÙ]Z[Ï‚Ù]˜ÂŸB™[˜İ[ÛˆÛÛœİXİ[Û”š\ÚÔ™]šY]Ò[
+\İšXİY›Ú™XİY™Y]™[ÜY[[
+^Â˜ÛÛœİY\İšXİš\ÚÔ™]šY]Êİ]K\İšXİY›Ú™XİYÜ™Y]™[ÜYJNÚYŠ\
+\™]\›ˆ	ÉÎÂ˜ÛÛœİPÜ›ÜÜÏ\˜™Y›Ü™K™X\]XZÙK›]™[OO\˜Y\‹™X\]XZÙK›]™[Ü›ÜÜÏ\˜™Y›Ü™K™š\™K›]™[OO\˜Y\‹™š\™K›]™[Â˜ÛÛœİİ™\™›İÏ\˜Y\‹™X\]XZÙKœ˜]ÏŒß˜Y\‹™š\™Kœ˜]ÏŒÎÂ˜ÛÛœİÛ\YTTÒPĞSÔVUTÕ	‰œ˜Û\YÂ˜ÛÛœİ™Z[™›Ü˜ÙYTTÒPĞSÔVUTÕÙ\İšXİš\ÚÔ™]šY]Êİ]K\İšXİY›Ú™XİYÜ™Z[™›Ü˜ÙNYK™Y]™[ÜYJN›[Â˜ÛÛœİ[\›˜]]™O\™Z[™›Ü˜ÙY	‰œ™Z[™›Ü˜ÙY™[K™X\]XZÙHOO\™[K™X\]XZÙBˆÉÏ]ˆÛ\ÜÏHœš\ÚË\™]šY]Ë]Ø\›š[™È´'ô`4.4,´bô,t/´`4-HŒˆ
+4-t`t.ô.4-4/´`t`´`ô/ô/t/ŠNˆ4(È	ÊÜ™Z[™›Ü˜ÙY˜Y\‹™X\]XZÙKœ˜]ÊÉÈ0­È4'È	ÊÜ™Z[™›Ü˜ÙY˜Y\‹™š\™Kœ˜]ÊÉÈ4/ô/´`t.ô-H4-ô,4,´-t`4b4-t/t.4cËÙ]‰Î‰ÉÎÂ˜ÛÛœİØ\›š[™ÏTTÒPĞSÔVUTÕÊÛ\YÉÏ]ˆÛ\ÜÏHœš\ÚË\™]šY]Ë]Ø\›š[™È´)ô,4`t`´c4.4-ô/4-t/t-t/t.4cÈ4`´-t`4cô-t`´`tcÈ4/t,4,ô`4,4/t.4a´-H8 $ÌLÙ]‰Î‰ÉÊJØ[\›˜]]™NœPÜ›ÜÜßÜ›ÜÜÂÉÏ]ˆÛ\ÜÏHœš\ÚË\™]šY]Ë]Ø\›š[™È¸¦¨4'ô/´`t.ô-H4-ô,4,´-t`4b4-t/t.4cÈ4/ô`4/´-t.´`ˆ4/ô-t`4-t,´/´-4.4`ˆ4`4,4.t/´/H4/t,4-4`4`ô,ô/´.H4`ô`4/´,´-t/tc4`4.4`t.´,Ù]‰Â›İ™\™›İÏÉÏ]ˆÛ\ÜÏHœš\ÚË\™]šY]Ë]Ø\›š[™È´(4.4`t.ˆ4/ô`4/´-4/´.ô-´,4-t`ˆ4/t,4.´,4/ô.ô.4,´,4`´c4`tcÈ4,´bôb4-H]™[RRNˆ4/ô/´`t.ô-t-4`ôc´bt.4-H4`ô.ô`ôaôb4-t/t.4cÈ4`t/t,4aô,4.ô,4-4/´.ô-´/tbÈ4`ô,t`4,4`´cİ™\™›İËÙ]‰Î‰ÉÎÂœ™]\›ˆ]ˆÛ\ÜÏHœš\ÚË\™]šY]ËX›Ş	ÜPÜ›ÜÜßÜ›ÜÜÏÉØÜ›ÜÜÙ\Ë[]™[	Î‰ÉßH‚]ˆÛ\ÜÏHœš\ÚË\™]šY]Ë]]H‰Ü˜Y\”™[[İ˜[Éô'ô(4'´$ô't'´%È4'ô'´(t&ô%H4'ô%t(4%t(t(´(4'´&t&´&4&4%ô$4$´%t(4*4%t't&4+ÉÎ‰ô'ô(4'´$ô't'´%È4'ô'´(t&ô%H4%ô$4$´%t(4*4%t't&4+ÉßOÙ]‚‰Ü˜Y\”™[[İ˜[ÉÏ]ˆÛ\ÜÏHœš\ÚË\Ûİ\˜ÙKY[\H´(t`4,4-ô`È4/ô/´`t.ô-H4`t/tcô`´.4cÈ4/ô,4/t`t.4/´/t,ˆ4(È	ÊÜ˜Y\”™[[İ˜[™X\]XZÙJÉÈ0­È4'È	ÊÜ˜Y\”™[[İ˜[™š\™JÉÏÙ]‰Î‰ÉßB]ˆÛ\ÜÏHœš\ÚË\™]šY]ËYÜšY‚Ü[´(È‰Ü˜™Y›Ü™K™X\]XZÙKœ˜]ßOØˆ[O¸¡¤Ù[Oˆ‰Ü˜Y\‹™X\]XZÙKœ˜]ßOØˆ	ÔTÒPĞSÔVUTÕÉÉÎ‰ÏÛX[‰ÊÜš\ÚÔ›ÛX[Š˜™Y›Ü™K™X\]XZÙK›]™[
+JÉÈ8¡¤ˆ	ÊÜš\ÚÔ›ÛX[Š˜Y\‹™X\]XZÙK›]™[
+JÉÏÜÛX[‰ßOÜÜ[‚Ü[´'È‰Ü˜™Y›Ü™K™š\™Kœ˜]ßOØˆ[O¸¡¤Ù[Oˆ‰Ü˜Y\‹™š\™Kœ˜]ßOØˆ	ÔTÒPĞSÔVUTÕÉÉÎ‰ÏÛX[‰ÊÜš\ÚÔ›ÛX[Š˜™Y›Ü™K™š\™K›]™[
+JÉÈ8¡¤ˆ	ÊÜš\ÚÔ›ÛX[Š˜Y\‹™š\™K›]™[
+JÉÏÜÛX[‰ßOÜÜ[‚Ù]‰İØ\›š[™ßBÙ]˜ÂŸB™[˜İ[ÛˆŞ[˜ÔİXÚŞS^[İ]
+
+^Â˜ÛÛœİÜI
+	ËÜ˜\‰ÊK^Y\œÏI
+	ÈÜ^Y\œĞ˜\‰ÊK™]ÜÏI
+	ÈÛ™]ÜÔİš\	ÊK[Øš[PXİ[ÛœÏI
+	ÈÛ[Øš[PXİ[Û‘ØÚÉÊNÂšYŠ]Ü\^Y\œÊ\™]\›Â˜ÛÛœİÜSX]˜ÙZ[
+Ü™Ù]›İ[™[™ĞÛY[™Xİ
+
+KšZYÚ
+NÂ˜ÛÛœİ^Y\œÒSX]˜ÙZ[
+^Y\œË™Ù]›İ[™[™ĞÛY[™Xİ
+
+KšZYÚ
+NÂ˜ÛÛœİ™]ÜÒSX]˜ÙZ[
+™]ÜÏË™Ù]›İ[™[™ĞÛY[™Xİ
+
+KšZYÚ
+NÂ˜ÛÛœİXİ[ÛœÒZ\Ó[Øš[J
+OÓX]˜ÙZ[
+[Øš[PXİ[ÛœÏË™Ù]›İ[™[™ĞÛY[™Xİ
+
+KšZYÚ
+NŒÂ˜ÛÛœİYYØİ[Y[˜›ÙK˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÛX\Yš\œİXÚ]IÊOÓX]˜ÙZ[
+	
+	Ë›X\Yš\œİZY	ÊOË™Ù]›İ[™[™ĞÛY[™Xİ
+
+KšZYÚÜ
+Ü^Y\œÒ
+NÜ
+Ü^Y\œÒÂ™Øİ[Y[™Øİ[Y[[[Y[œİ[KœÙ]›Ü\J	ËK]Ü˜\‹Z	ËÜ
+ÉÜ	ÊNÂ™Øİ[Y[™Øİ[Y[[[Y[œİ[KœÙ]›Ü\J	ËK[™]ÜË]ÜZ	ËY
+ÉÜ	ÊNÂ™Øİ[Y[™Øİ[Y[[[Y[œİ[KœÙ]›Ü\J	ËKZY\İXÚËZ	Ë
+Y
+Û™]ÜÒ
+ØXİ[ÛœÒ
+JÉÜ	ÊNÂŸB™[˜İ[ÛˆÚİÓØš™XİÓÛ“X\
+^Y\’Y
+^Â›İ™\šY]Ô^Y\’Y\^Y\’YOOXİ\œ™[]™[Ü\Šİ]JOÛ[œ^Y\’YÂ™›Øİ\ÙYÛÛœİXİ[Û’Y[[Âœİ]KšY]ÏIØÚ]IÎÂ˜ÛÜÙQ˜]Ù\œÊ
+NØÛÜÙS[Øš[PÛÛ^
+
+NÂœ™[™\Š
+NÂšYŠ[X\š\œİÚ[
+\™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO‰
+	ÈØÚ]P›Ø\™ØÜ›Û	ÊOËœØÜ›Û[ÕšY]ÊØ™Z]š[Ü‰ÜÛ[Ûİ	Ë›ØÚÎ‰ØÙ[\‰ßJJNÂŸB™[˜İ[Ûˆ›Øİ\Ñ[]™\SX\
+Ù]Z[Y˜[ÙK\İšXİY[[O^ßJ^ÂšYŠX\š\œİÚ[
+^ÚYŠ\İšXİY
+[X\š\œİÚ[™›Øİ\Ê	Ù\İšXİ	Ë\İšXİY
+NÜ™]\›ßBšYŠZ\Ó[Øš[J
+J\™]\›Â›[Øš[SX\]Z[HHY]Z[ÂœŞ[˜ÓX\›ÛÛJ
+NÂœ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OOÂšYŠ\İšXİY
+^Ù›Øİ\ÓX\Û‘\İšXİ
+\İšXİY
+NÜ™]\›ßB‰
+	ÈØÚ]P›Ø\™ØÜ›Û	ÊOËœØÜ›Û[ÕšY]ÊØ™Z]š[Ü‰ÜÛ[Ûİ	Ë›ØÚÎ‰ØÙ[\‰ßJNÂŸJNÂŸB™[˜İ[Ûˆ›Øİ\ÓX\Û‘\İšXİ
+\İšXİY
+^ÂšYŠX\š\œİÚ[
+^ÛX\š\œİÚ[™›Øİ\Ê	Ù\İšXİ	Ë\İšXİY
+NÜ™]\›ßB˜ÛÛœİØÜ›ÛI
+	ÈØÚ]P›Ø\™ØÜ›Û	ÊKİ™ÏI
+	Ë˜Ú]KX›Ø\™	ÊNÂšYŠ\ØÜ›Û\İ™Ê\™]\›ÂšYŠ\Ó[Øš[J
+J^Û[Øš[SX\]Z[]YNÜŞ[˜ÓX\›ÛÛJ
+NßBœ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OOÂ˜ÛÛœİÜÏQTÕ’PÕÔÔÖÙ\İšXİYNÚYŠ\ÜÊ\™]\›Â˜ÛÛœİ™Xİ\İ™Ë™Ù]›İ[™[™ĞÛY[™Xİ
+
+NÂ˜ÛÛœİØØ[O\™XİÚYÌMLÍÂ˜ÛÛœİ[™ØØ\S[Øš[OZ\Ó[Øš[J
+I‰Ú[™İËš[›™\•ÚY	‰Ú[™İËš[›™\’ZYÚMLÂ˜ÛÛœİ\ØX›UÚYSX]›X^
+ŒŒØÜ›Û˜ÛY[ÚY
+NÂ˜ÛÛœİYSX]›X^
+ÜÖÌJœØØ[K]\ØX›UÚYÌŠNÂœØÜ›ÛœØÜ›ÛÊÛY™Z]š[Ü‰ÜÛ[Ûİ	ßJNÂ˜ÛÛœİİXÚŞO\\œÙQ›Ø]
+Ù]ÛÛ\]Yİ[JØİ[Y[™Øİ[Y[[[Y[
+K™Ù]›Ü\U˜[YJ	ËKZY\İXÚËZ	ÊJ_Â˜ÛÛœİ[]™\T[™[Z\Ó[Øš[J
+I‰–ÉÜ›İ]IË	İ[›ØY	×Kš[˜ÛY\Ê[]™\Q˜YËœİ\
+OÉ
+	ÈÙ[]™\T[™[	ÊN›[Â˜ÛÛœİ›İ]T™\Ù\™OY[]™\T[™[Ë™Ù]›İ[™[™ĞÛY[™Xİ
+
+KšZYÚÂ˜ÛÛœİ›İÛT™\Ù\™OZ\Ó[Øš[J
+OÊ[™ØØ\S[Øš[OÍNÌŠJÓX]›Z[Š›İ]T™\Ù\™JÎ[]™\Q˜YËœ[™[^[™YÌŒLŒLÌ
+NŒÂ˜ÛÛœİšY]ÜÜÙ[\\İXÚŞJÓX]›X^
+MK
+Ú[™İËš[›™\’ZYÚ\İXÚŞKX›İÛT™\Ù\™JKÌŠNÂ˜ÛÛœİ\™Ù]Øİ[Y[O]Ú[™İËœØÜ›ÛJÜ™XİÜ
+ÜÜÖÌWJœØØ[NÂÚ[™İËœØÜ›ÛÊİÜ“X]›X^
+\™Ù]Øİ[Y[K]šY]ÜÜÙ[\ŠK™Z]š[Ü‰ÜÛ[Ûİ	ßJNÂŸJNÂŸB™[˜İ[Ûˆ›Øİ\ĞÛÛœİXİ[ÛŠÛÛœİXİ[Û’YÙœ›ÛS\İ]Y_O^ßJ^ÂšYŠPTÑ’T”ÕÓSÑJ[X\š\œİÚ]O[[Â˜ÛÛœİÛÛJİ]K˜ÛÛœİXİ[Ûœß×JK™š[™
+OšYOOXÛÛœİXİ[Û’Y
+NÚYŠXÛÛŠ\™]\›Â›İ™\šY]Ô^Y\’YXÛÛ‹œ^Y\’YOOXİ\œ™[]™[Ü\Šİ]JOÛ[˜ÛÛ‹œ^Y\’YÂ™›Øİ\ÙYÛÛœİXİ[Û’YXÛÛœİXİ[Û’YÂœİ]KšY]ÏIØÚ]IÎÂœİ]KœÙ[XİY\İšXİYXÛÛ‹™\İšXİYÂšYŠ\Ó[Øš[J
+J[[Øš[PÛÛ^Ü[]YNÂœ™[™\Š
+NÂšYŠX\š\œİÚ[
+^ÛX\š\œİÚ[œÚİÊ	Ù]Z[ÉËÜ™\Ù]Y_JNÜ™[™\ÛÛ^
+
+NÚYŠœ›ÛS\İ
+[X\š\œİÚ[™›Øİ\Ê	ØZ[[™ÉËÛÛœİXİ[Û’Y
+NßB™[ÙH™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO™›Øİ\ÓX\Û‘\İšXİ
+ÛÛ‹™\İšXİY
+JNÂœÙ][Y[İ]
+
+
+OO™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÖÙ]KXÛÛœİXİ[Û‹]ÚÙ[H‰ÊØÛÛœİXİ[Û’Y
+ÉÈ—IÊOË˜Û\ÜÓ\İœ™[[İ™J	Ù›Øİ\Ë\[ÙIÊKMÌ
+NÂŸB™[˜İ[Ûˆ™\Ûİ\˜ÙT[ÊX]\šX[Ë[]™\™YV×J^Â˜ÛÛœİÙY[^ßNÂ˜ÛÛœİ]™OY[]™\™Yœ™YXÙJ
+K
+OOØVŞOJVŞ_
+JÌNÜ™]\›ˆNßKßJNÂœ™]\›ˆX]\šX[Ë›X\
+\OOÂ˜ÛÛœİY\ÙY[–İ\W_ÜÙY[–İ\WOZY
+ÌNÂœ™]\›ˆ	ÏÜ[ˆÛ\ÜÏHœ™\Ûİ\˜ÙK\\	ÊÛX]\šX[Û\ÜÊ\JJÉÈ	ÊÊY
+]™Vİ\W_
+OÉÙš[Y	Î‰ÉÊJÉÈˆ]OH‰ÊÛX]\šX[X™[
+\JJÉÈ‰ÊÛX]\šX[ÚÜ
+\JJÉÏÜÜ[‰ÎÂŸJKš›Ú[Š	ÉÊNÂŸB™[˜İ[ÛˆXØÙ\ÜĞÚ\
+X™[ÛŠ^Âœ™]\›ˆ	ÏÜ[ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\	ÊÊÛÉÛÛ‰Î‰ÛÙ™‰ÊJÉÈ‰ÊÛX™[
+ÉÈ	ÊÊÛÉø§$ÉÎ‰ø %	ÊJÉÏÜÜ[‰ÎÂŸB™[˜İ[ÛˆÙ\šXÙTÛİ\˜ÙU^
+Ûİ\˜Ù\Ê^ÂšYŠ\Ûİ\˜Ù\ÏË›[™İ
+\™]\›ˆ	ÉÎÂœ™]\›ˆË‹‹›™]ÈÙ]
+Ûİ\˜Ù\Ë›X\
+O™\İšXİRY
+™\İšXİY
+OË›˜[YJK™š[\Š›ÛÛX[ŠJWKš›Ú[Š	Ë	ÊNÂŸB™[˜İ[ÛˆÚİÕØ\İ
+\ÙÊ^ØÛÛœİI
+	ÈİØ\İ	ÊNİ^ÛÛ[[\ÙÎİ˜Û\ÜÓ\İ˜Y
+	ÜÚİÉÊNØÛX\•[Y[İ]
+ÚİÕØ\İ[Y\ŠNÜÚİÕØ\İ[Y\\Ù][Y[İ]
+
+
+OO˜Û\ÜÓ\İœ™[[İ™J	ÜÚİÉÊKN
+NßB™[˜İ[Ûˆ[]™\PÛİ[Ê][\ÏV×J^Âœ™]\›ˆ][\Ëœ™YXÙJ
+K
+OOØVİOJVİ_
+JÌNÜ™]\›ˆNßKßJNÂŸB™[˜İ[Ûˆ[]™\P\ÜÚYÛ™Y
+
+^Âœ™]\›ˆ
+[]™\Q˜YË™›Üß×JK™›]X\
+O™›X]\šX[ß×JNÂŸB™[˜İ[Ûˆ[]™\T™[XZ[š[™Ê
+^Â˜ÛÛœİÏY[]™\PÛİ[Ê[]™\Q˜YÙ[]™\P[Ø\™ÛÊ[]™\Q˜Y
+N–×JNÂ™›ÜŠÛÛœİÙˆ[]™\P\ÜÚYÛ™Y
+
+JXÖİOSX]›X^
+
+Öİ_
+KLJNÂœ™]\›ˆÎÂŸB™[˜İ[Ûˆİ\[]™\Q›İÊ^Y\’Y[š]X[Ûİ\˜ÙO[[Ù™šXÙQ[]™\OY˜[ÙJ^ÂšYŠXØ[•\ÙQœ™YPXİ[ÛŠİ]K^Y\’Y
+J^ÜÚİÕØ\İ
+	ô%4/´`t`´,4,´.´,4-4/´`t`´`ô/ô/t,4`´/´.ôc4.´/ˆ4,´/ˆ4,´`4-t/4cÈ4,´,4b4-t.H4,4.´`´.4,´,4a´.4.	ÊNÜ™]\›ßBšYŠÙ™šXÙQ[]™\I‰ˆ[Ù™šXÙSXY\”™XYJİ]K^Y\’Y	Ù\Ü]Ú	ËÊJ^ÜÚİÕØ\İ
+	ô(4`ô.´/´,´/´-4.4`´-t.ôc4/t-t-4/´`t`´`ô/ô-t/IÊNÜ™]\›ßBšYŠ[Ù™šXÙQ[]™\I‰œİ]K›\İ[]™\RÙ^OOOXİ\œ™[[]™\RÙ^Jİ]K^Y\’Y
+J^ÜÚİÕØ\İ
+	ô$ˆ4ct`´/´.H4,4.´`´.4,´,4a´.4.4%4/´`t`´,4,´.´,4`ô-´-H4,´bô/ô/´.ô/t-t/t,	ÊNÜ™]\›ßB™[]™\Q˜Y^Ü^Y\’YÙ™šXÙQ[]™\Kİ\‰ÜÛİ\˜ÙIËÛİ\˜ÙN›[][\’Y›[Ø\™ÛÎ–×KXÚİ\Î–×KXÚİ\Ûİ\˜ÙN›[XÚİ\Ü[™˜[ÙK›İ]Q›ÜÜ[™˜[ÙK›İ]N–×K›ÜÎ–×K\İÜ[™˜[ÙK[™[^[™Y™˜[ÙKY[SÜ[™˜[ÙK›Øİ\Õ\™Ù]Y›[NÂœİ]Kœ[™[™ĞÛÛœİXİ[Û[[Üİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Üİ]KšY]ÏIØÚ]IÎÂšYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ]O[[Ùš\™PXİ[Û‘˜Y[[Ú\İXÙQ˜Y[[ßB˜ÛÜÙQ˜]Ù\œÊ
+NØÛÜÙS[Øš[PÛÛ^
+
+NÜ™[™\Š
+NÂšYŠPTÑ’T”ÕÓSÑI‰š[š]X[Ûİ\˜ÙJXÚÛÜÙQ[]™\TÛİ\˜ÙJ[š]X[Ûİ\˜ÙJNÂ™›Øİ\Ñ[]™\SX\
+Ù]Z[™˜[Ù_JNÂŸB™[˜İ[ÛˆØ[˜Ù[[]™\Q›İÊ
+^Ù[]™\Q˜Y[[ÚYŠPTÑ’T”ÕÓSÑJ[X\š\œİÚ]O[[ÙØİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Ù[]™\KXXİ]™IÊNÜ™[™\Š
+NßB™[˜İ[ÛˆÚÛÜÙQ[]™\TÛİ\˜ÙJÛİ\˜ÙKÙœ›ÛS\İY˜[Ù_O^ßJ^ÂšYŠ[]™\Q˜YËœİ\OOIÜÛİ\˜ÙIÊ\™]\›Â˜ÛÛœİ[™›ÏY[]™\TÛİ\˜ÙR[™›Êİ]K[]™\Q˜Yœ^Y\’YÛİ\˜ÙJNÂšYŠZ[™›ÏËš[™[ÜOË›[™İ
+^ÜÚİÕØ\İ
+	ô$ˆ4ct`´/´/4.4`t`´/´aô/t.4.´-H4/t-t`ˆ4`4-t`t`ô`4`t/´,‰ÊNÜ™]\›ßB™[]™\Q˜YœÛİ\˜ÙPÚÚXÙRY[[Ù[]™\Q˜YœÛİ\˜ÙO^ÚÚ[™œÛİ\˜ÙKšÚ[™YœÛİ\˜ÙKšYNÙ[]™\Q˜Yœİ\IÛØY	ÎÙ[]™\Q˜Yš][\’YQMŒMÓSÑOØ]˜Z[X›Q[]™\R][\œÊİ]JVÌKšY›[Â™[]™\Q˜Y˜Ø\™ÛÏ\Ûİ\˜ÙKšÚ[™OOIÜİÛ[‰ÏÖË‹‹š[™›Ëš[™[ÜWN–×NÙ[]™\Q˜YœXÚİ\ÏV×NÙ[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ù[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜Yœ›İ]OV×NÙ[]™\Q˜Y™›ÜÏV×NÙ[]™\Q˜Yœ[™[^[™YY˜[ÙNÙ[]™\Q˜Y›Y[SÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NÂšYŠX\š\œİÚ[	‰™œ›ÛS\İ
+[X\š\œİÚ[™›Øİ\ÊÛİ\˜ÙKšÚ[™OOIÛ›ÙIßÛİ\˜ÙKšÚ[™OOIÜİÛ[‰ÏÉÛ›ÙIÎœÛİ\˜ÙKšÚ[™OOIÜİ\Y\‰É‰ˆZ[™›Ë˜Z[[™ÏÉÜİ\Y\‰Î‰ØZ[[™ÉËÛİ\˜ÙKšY
+NÂŸB™[˜İ[ÛˆÚÛÜÙQ[]™\R][\ŠY
+^ÂšYŠ[]™\Q˜YËœİ\OOIÛØY	Ê\™]\›Â˜ÛÛœİX]˜Z[X›Q[]™\R][\œÊİ]JK™š[™
+OšYOOZY
+NÂšYŠZË˜]˜Z[X›J^ÜÚİÕØ\İ
+	ô'ô-t`4-t,´/´-ôaô.4.ˆ4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/IÊNÜ™]\›ßB™[]™\Q˜Yš][\’YZYÚYŠ[]™\Q˜Y˜Ø\™ÛË›[™İš˜Ø\XÚ]JY[]™\Q˜Y˜Ø\™ÛÏV×NÜ™[™\Š
+NÂŸB™[˜İ[ÛˆY[]™\PØ\™ÛÊ\J^ÂšYŠ[]™\Q˜YËœİ\OOIÛØY	ßY[]™\Q˜Yš][\’Y[]™\Q˜YœÛİ\˜ÙOËšÚ[™OOIÜİÛ[‰Ê\™]\›Â˜ÛÛœİX]˜Z[X›Q[]™\R][\œÊİ]JK™š[™
+OšYOOY[]™\Q˜Yš][\’Y
+NÂ˜ÛÛœİÜ˜ÏY[]™\TÛİ\˜ÙR[™›Êİ]K[]™\Q˜Yœ^Y\’Y[]™\Q˜YœÛİ\˜ÙJNÂšYŠZ\Ü˜Ê\™]\›ÂšYŠ[]™\Q˜Y˜Ø\™ÛË›[™İZ˜Ø\XÚ]J^ÜÚİÕØ\İ
+	ô'ô-t`4-t,´/´-ôaô.4.ˆ4-ô,4/ô/´.ô/t-t/IÊNÜ™]\›ßB˜ÛÛœİ]™OY[]™\PÛİ[ÊÜ˜Ëš[™[ÜJK\ÙYY[]™\PÛİ[Ê[]™\Q˜Y˜Ø\™ÛÊNÂšYŠ
+\ÙYİ\W_
+OJ]™Vİ\W_
+J^ÜÚİÕØ\İ
+	ô$t/´.ôc4b4-H4`´,4.´/´,ô/ˆ4`4-t`t`ô`4`t,4/t-t`‰ÊNÜ™]\›ßBšYŠ\OOOPÓÓ•PS‘ĞĞT‘ÓÉ‰™[]™\P[Ø\™ÛÊ[]™\Q˜Y
+Kš[˜ÛY\ÊÓÓ•PS‘ĞĞT‘ÓÊJ^ÜÚİÕØ\İ
+	ô(´/´.ôc4.´/ˆ4/´-4/t,4`t.´`4bô`´,4cÈ4/ô,4`4`´.4cÈ4-ô,4%4/´`t`´,4,´.´`ÉÊNÜ™]\›ßB˜ÛÛœİœ›ÛO[X\Ú[
+[]™\Q˜YœÛİ\˜ÙKØİ[Y[œ]Y\TÙ[XİÜŠ	ÖÙ]K[ØYH‰Êİ\JÉÈ—IÊJKÛİY[]™\Q˜Y˜Ø\™ÛË›[™İÂ™[]™\Q˜Y˜Ø\™ÛËœ\Ú
+\JNÜ™[™\Š
+NÂœ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO˜[š[X]U˜[œÙ™\Š\Kœ›ÛKØ\™ÛÔÚ[
+Ûİ
+JJNÂŸB™[˜İ[ÛˆÛX\‘[]™\PØ\™ÛÊ
+^ÚYŠ[]™\Q˜YËœİ\OOIÛØY	É‰™[]™\Q˜YœÛİ\˜ÙOËšÚ[™OOIÜİÛ[‰Ê^Ù[]™\Q˜Y˜Ø\™ÛÏV×NÜ™[™\Š
+Nß_B™[˜İ[Ûˆ™YÚ[‘[]™\T›İ]J
+^ÂšYŠY[]™\Q˜YËš][\’YY[]™\Q˜Y˜Ø\™ÛË›[™İ
+^ÜÚİÕØ\İ
+MŒMÓSÑOÉô$´bô,t-t`4.4`´-H4,ô`4`ô-ÉÎ‰ô$´bô,t-t`4.4`´-H4/ô-t`4-t,´/´-ôaô.4.´,4.4,ô`4`ô-ÉÊNÜ™]\›ßB˜ÛÛœİÜ˜ÏY[]™\TÛİ\˜ÙR[™›Êİ]K[]™\Q˜Yœ^Y\’Y[]™\Q˜YœÛİ\˜ÙJNÚYŠ\Ü˜Ê\™]\›Â™[]™\Q˜Yœİ\IÜ›İ]IÎÙ[]™\Q˜Yœ›İ]OVÜÜ˜Ë™\İšXİYNÙ[]™\Q˜Y™›ÜÏV×NÙ[]™\Q˜Y›\İÜ[Y˜[ÙNÙ[]™\Q˜Yœ[™[^[™YY˜[ÙNÙ[]™\Q˜Y›Y[SÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NÂšYŠ[X\š\œİÚ[	‰š\Ó[Øš[J
+JY›Øİ\ÓX\Û‘\İšXİ
+Ü˜Ë™\İšXİY
+NÂŸB‚™[˜İ[Ûˆ[]™\U\™Ù]\İšXİ
+›Ü
+^ÂˆYŠ\Ô\™\‘›Ü
+›ÜšÚ[™
+J\™]\›ˆ\™\‘›Ü\İšXİ
+›ÜšÚ[™›ÜšY
+NÂˆYŠ›ÜšÚ[™OOIÙLËXZY	Ê\™]\›ˆL×ĞRQÑTÕ’PÕËš[˜ÛY\Ê›ÜšY
+OÙ›ÜšY›[Âˆ™]\›ˆ
+İ]K˜ÛÛœİXİ[Ûœß×JK™š[™
+ÏO˜ËšYOOY›ÜšY
+OË™\İšXİY[ÂŸB™[˜İ[Ûˆ[]™\TXÚİ\Ûİ\˜Ù\Ê
+^ÂˆÛÛœİY[]™\Q˜YÚYŠËœİ\OOIÜ›İ]IÊ\™]\›ˆ×NÂˆÛÛœİš\Ú]Yœ›İ]K›[™İLK\İšXİYœ›İ]Vİš\Ú]NÂˆÛÛœİÛİ\˜Ù\ÏVË‹‹˜ÛÛ\]Y[šÔ›ÙXÙ\œÊİ]JK™š[\ŠÏOœ[šÒ[™[ÜJÊK›[™İ
+K›X\
+ÏOŠÚÚ[™‰ÙÛÛÙÉËY˜ËšYJJK‹‹˜ÛÛ\]YÛÛ˜X˜[™Ûİ\˜Ù\Êİ]JK™š[\ŠÏO˜ÛÛ˜X˜[™[™[ÜJÊK›[™İ
+K›X\
+ÏOŠÚÚ[™‰ØÛÛ˜X˜[™	ËY˜ËšYJJK‹‹“ÑÒTÕPÔ×Ó“ÑTË›X\
+OŠÚÚ[™‰Û›ÙIËY›‹šYJJKˆ‹‹›X]\šX[İ\Y\œÊİ]JK›X\
+OŠÚÚ[™‰Üİ\Y\‰ËY›‹šYJJKˆ‹‹˜ÛÛ\]YØ\™Zİ\Ù\Êİ]Kœ^Y\’Y
+K›X\
+ÏOŠÚÚ[™‰İØ\™Zİ\ÙIËYËšYJJKˆ‹‹˜ÛÛ\]Y[™\İšX[›ÙXÙ\œÊİ]JK›X\
+OŠÚÚ[™‰Ú[™\İIËYœšYJJWNÂˆ™]\›ˆÛİ\˜Ù\Ë™š[\ŠÜ˜ÏOÂˆÛÛœİ[™›ÏY[]™\TÛİ\˜ÙR[™›Êİ]Kœ^Y\’YÜ˜ÊNÂˆËÈH[š]X[XÚİ\Ø[››İ™H™\X]Y[[HØYÛÛˆX]™\ÈH\İšXİˆËÈ[™\ÚXØ[H™]\›œÈÛˆH]\ˆ›İ]H[™^‚ˆYŠš\Ú]OOL	‰™œÛİ\˜ÙKšÚ[™OO\Ü˜ËšÚ[™	‰™œÛİ\˜ÙKšYOO\Ü˜ËšY
+\™]\›ˆ˜[ÙNÂˆYŠZ[™›ß[™›Ë™\İšXİYOOY\İšXİZ[™›Ëš[™[ÜOË›[™İ
+\™]\›ˆ˜[ÙNÂˆÛÛœİ™]š[İ\ÏVŞÜÛİ\˜ÙN™œÛİ\˜ÙKØ\™ÛÎ™˜Ø\™ÛßK‹‹ŠœXÚİ\ß×JWBˆ™š[\ŠOœœÛİ\˜ÙOËšÚ[™OO\Ü˜ËšÚ[™	‰œœÛİ\˜ÙOËšYOO\Ü˜ËšY
+Bˆ™›]X\
+Oœ˜Ø\™Ûß×JNÂˆYŠ[™›Ë[›[Z]Y
+\™]\›ˆYNÂˆÛÛœİ\ÙYY[]™\PÛİ[Ê™]š[İ\ÊKİØÚÏY[]™\PÛİ[Ê[™›Ëš[™[ÜJNÂˆ™]\›ˆĞT‘Ó×ÓÔ‘T‹œÛÛYJOŠ\ÙYİ_
+O
+İØÚÖİ_
+JNÂˆJNÂŸB™[˜İ[Ûˆ[]™\SÛ˜›Ø\™]
+İÜ
+^ÂˆÛÛœİY[]™\Q˜YØYYV×KXÚİ\ÏVŞÜ›İ]R[™^ŒØ\™ÛÎ™˜Ø\™ÛßK‹‹ŠœXÚİ\ß×JWNÂˆ›ÜŠ]OLÚO\İÜÚJÊÊ^ÂˆYŠOOOL
+[ØYYœ\Ú
+‹‹™˜Ø\™ÛÊNÂˆÛÛœİØZ][™ÏV×NÂˆ›ÜŠÛÛœİ›ÜÙˆ™›Üß×J^ÂˆÛÛœİ]Y›Üœ›İ]R[™^ÏÙœ›İ]Kš[™^ÙŠ[]™\U\™Ù]\İšXİ
+›Ü
+JNÂˆYŠ]OOZJXÛÛ[YNÂˆ›ÜŠÛÛœİ\HÙˆ›Ü›X]\šX[Ê^ØÛÛœİ[ØYYš[™^ÙŠ\JNÚYŠL
+[ØYYœÜXÙJ‹JNÙ[ÙHØZ][™Ëœ\Ú
+\JNßBˆBˆ›ÜŠÛÛœİÙˆ
+œXÚİ\ß×JK™š[\ŠOœ›İ]R[™^OOZJJ[ØYYœ\Ú
+‹‹œ˜Ø\™ÛÊNÂˆ›ÜŠÛÛœİÙˆØZ][™Ê^ØÛÛœİ[ØYYš[™^ÙŠ
+NÚYŠL
+[ØYYœÜXÙJ‹JNßBˆBˆ™]\›ˆØYYÂŸB™[˜İ[ÛˆÚÛÜÙQ^˜TXÚİ\
+Ú[™Y
+^ÂˆÛÛœİÜ˜ÏY[]™\TXÚİ\Ûİ\˜Ù\Ê
+K™š[™
+OšÚ[™OOZÚ[™	‰šYOOZY
+NÂˆYŠ\Ü˜Ê^ÜÚİÕØ\İ
+	ô+t`´/´`ˆ4.4`t`´/´aô/t.4.ˆ4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô-t/IÊNÜ™]\›ßBˆ[]™\Q˜YœXÚİ\Ûİ\˜ÙO\Ü˜ÎÙ[]™\Q˜YœXÚİ\Ü[]YNÜ™[™\Š
+NÂŸB™[˜İ[ÛˆY^˜TXÚİ\Ø\™ÛÊ\J^ÂˆÛÛœİY[]™\Q˜YÚYŠËœİ\OOIÜ›İ]IßYœXÚİ\Ûİ\˜ÙJ\™]\›ÂˆÛÛœİ[™›ÏY[]™\TÛİ\˜ÙR[™›Êİ]Kœ^Y\’YœXÚİ\Ûİ\˜ÙJNÂˆÛÛœİ][\Y[]™\R][\Šİ]Kš][\’Y
+K]Yœ›İ]K›[™İLNÂˆYŠZ[™›ßZ][\ŸZ[™›Ëš[™[ÜKš[˜ÛY\Ê\JJ\™]\›ÂšYŠ\OOOPÓÓ•PS‘ĞĞT‘ÓÉ‰™[]™\P[Ø\™ÛÊ
+Kš[˜ÛY\ÊÓÓ•PS‘ĞĞT‘ÓÊJ^ÜÚİÕØ\İ
+	ô(´/´.ôc4.´/ˆ4/´-4/t,4`t.´`4bô`´,4cÈ4/ô,4`4`´.4cÈ4-ô,4%4/´`t`´,4,´.´`ÉÊNÜ™]\›ßBˆYŠ[]™\SÛ˜›Ø\™]
+]
+K›[™İZ][\‹˜Ø\XÚ]J^ÜÚİÕØ\İ
+	ô'ô-t`4-t,´/´-ôaô.4.ˆ4-ô,4/ô/´.ô/t-t/Nˆ4`t/t,4aô,4.ô,4`4,4-ô,ô`4`ô-ô.4`´-H4,ô`4`ô-ÉÊNÜ™]\›ßBˆÛÛœİİ[VŞÜÛİ\˜ÙN™œÛİ\˜ÙKØ\™ÛÎ™˜Ø\™ÛßK‹‹ŠœXÚİ\ß×JWBˆ™š[\ŠOœœÛİ\˜ÙOËšÚ[™OOYœXÚİ\Ûİ\˜ÙKšÚ[™	‰œœÛİ\˜ÙOËšYOOYœXÚİ\Ûİ\˜ÙKšY
+Bˆ™›]X\
+Oœ˜Ø\™Ûß×JNÂˆYŠZ[™›Ë[›[Z]Y	‰Š[]™\PÛİ[Êİ[
+Vİ\W_
+OJ[]™\PÛİ[Ê[™›Ëš[™[ÜJVİ\W_
+J^ÂˆÚİÕØ\İ
+	ô'4,4`´-t`4.4,4.ô,4,t/´.ôc4b4-H4/t-t`ˆ4/t,4`t.´.ô,4-4-H4.4`t`´/´aô/t.4.´,	ÊNÜ™]\›ÂˆBˆÛÛœİÛİY[]™\SÛ˜›Ø\™]
+]
+K›[™İœ›ÛO[X\Ú[
+œXÚİ\Ûİ\˜ÙKØİ[Y[œ]Y\TÙ[XİÜŠ	ÖÙ]KY^˜KXØ\™ÛÏH‰Êİ\JÉÈ—IÊJNÂˆÛÛœİYœXÚİ\Ë™š[™
+Oœœ›İ]R[™^OOX]	‰œœÛİ\˜ÙKšÚ[™OOYœXÚİ\Ûİ\˜ÙKšÚ[™	‰œœÛİ\˜ÙKšYOOYœXÚİ\Ûİ\˜ÙKšY
+NÂˆYŠ
+\˜Ø\™ÛËœ\Ú
+\JNÙ[ÙHœXÚİ\Ëœ\Ú
+ÜÛİ\˜ÙNË‹‹™œXÚİ\Ûİ\˜Ù_K›İ]R[™^˜]Ø\™ÛÎ–İ\W_JNÂˆËÈİ^H]HØ[YHÛİ\˜ÙHÛÈ][\HİX™\ÈÚ\™H\ÈXÚİ\™YK‚ˆœXÚİ\Ü[]YNÜ™[™\Š
+NÂˆ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO˜[š[X]U˜[œÙ™\Š\Kœ›ÛKØ\™ÛÔÚ[
+Ûİ
+JJNÂŸB™[˜İ[ÛˆXÚİ\Ù[XİÜ’[
+
+^ÂˆÛÛœİY[]™\Q˜YÚYŠËœİ\OOIÜ›İ]Ißœ›İ]Q›ÜÜ[Ÿ™›Øİ\Õ\™Ù]Y
+\™]\›ˆ	ÉÎÂˆÛÛœİÛİ\˜Ù\ÏY[]™\TXÚİ\Ûİ\˜Ù\Ê
+NÂˆYŠ\Ûİ\˜Ù\Ë›[™İ	‰ˆYœXÚİ\Ûİ\˜ÙJ\™]\›ˆ	ÉÎÂˆÛÛœİ][\Y[]™\R][\Šİ]Kš][\’Y
+NÂˆÛÛœİœ™YOSX]›X^
+
+][\Ë˜Ø\XÚ]_
+KY[]™\SÛ˜›Ø\™]
+œ›İ]K›[™İLJK›[™İ
+NÂˆ][IÏ]ˆÛ\ÜÏH™[]™\KY^˜K[ØY[™È	ÊÊœXÚİ\Ü[ÉÙ^[™Y	Î‰ØÛÛ\ÙY	ÊJÉÈ‰ÎÂˆYŠYœXÚİ\Ü[ŠZ[
+ÏIÏ]ÛˆYH™[]™\TÚİÔXÚİ\ÈˆÛ\ÜÏH™[]™\KY^˜K]šYÙÙ\ˆŠÈ4%4/´,ô`4`ô-ô.4`´c4-ô-4-t`tc0­È	OØ]Û‰ÎÂˆ[Ù^Âˆ[
+ÏIÏ]ˆÛ\ÜÏH™[]™\KY^˜KZXY´%4'´'ô'´$ô(4(ô%ô&´$ØÜ[´(t,´/´,t/´-4/t/ˆ	ÊÙœ™YJÉËÉÊÚ][\‹˜Ø\XÚ]JÉÏÜÜ[Ù]]ÛˆYH™[]™\RYTXÚİ\ÈˆÛ\ÜÏH™ÚÜİXˆ°åÈ4%ô,4.´`4bô`´cØ]Û‰ÎÂˆYŠœXÚİ\Ûİ\˜ÙJ^ÂˆÛÛœİÜ˜ÏYœXÚİ\Ûİ\˜ÙK[™›ÏY[]™\TÛİ\˜ÙR[™›Êİ]Kœ^Y\’YÜ˜ÊK\ÙYY[]™\PÛİ[ÊŞÜÛİ\˜ÙN™œÛİ\˜ÙKØ\™ÛÎ™˜Ø\™ÛßK‹‹™œXÚİ\×K™š[\ŠOœœÛİ\˜ÙKšÚ[™OO\Ü˜ËšÚ[™	‰œœÛİ\˜ÙKšYOO\Ü˜ËšY
+K™›]X\
+Oœ˜Ø\™ÛÊJNÂˆÛÛœİİØÚÏY[]™\PÛİ[Ê[™›Ëš[™[ÜJNÂˆÛÛœİZY\™OYœXÚİ\ËœÛÛYJOœœ›İ]R[™^OOYœ›İ]K›[™İLI‰œœÛİ\˜ÙKšÚ[™OO\Ü˜ËšÚ[™	‰œœÛİ\˜ÙKšYOO\Ü˜ËšY
+NÂˆ[
+ÏIÏ‰ÊÚ[™›Ë›˜[YJÉÏØÛX[‰ÊÊZY\™OÉô'ô/´,ô`4`ô-ô.´,4`ô-´-H4`ôaô`´-t/t,
+	H4-ô,4,´`t-H4.´`ô,t.4.´.
+IÎ‰ô'ô/´,ô`4`ô-ô.´,	H4-ô,4,´`t-H4.´`ô,t.4.´.	ÊJÉÏÜÛX[]ˆÛ\ÜÏH™[]™\KY^˜K[ØYX]ÛœÈ‰ÎÂˆ›ÜŠÛÛœİÙˆĞT‘Ó×ÓÔ‘TŠ^ÂˆYŠ[™›Ë[›[Z]Y	‰OOZ[™›Ëœ™\Ûİ\˜ÙJXÛÛ[YNÂˆÛÛœİZ[™›Ë[›[Z]YÉø¢'‰Î“X]›X^
+
+İØÚÖİ_
+KJ\ÙYİ_
+JNÂˆÛÛœİØY\™OYœXÚİ\Ë™š[™
+Oœœ›İ]R[™^OOYœ›İ]K›[™İLI‰œœÛİ\˜ÙKšÚ[™OO\Ü˜ËšÚ[™	‰œœÛİ\˜ÙKšYOO\Ü˜ËšY
+OË˜Ø\™Ûß×NÂˆÛÛœİšXÙO\Ü˜ËšÚ[™OOIÚ[™\İIÏÙ[]™\SX]\šX[ÛÜİ
+Ë‹‹œİ]K›Øİ\™[Y[™[XZ[š[™ÎŒKÜ˜ËË‹‹›ØY\™KKœ^Y\’Y
+K˜ÛÜİY[]™\SX]\šX[ÛÜİ
+Ë‹‹œİ]K›Øİ\™[Y[™[XZ[š[™ÎŒKÜ˜ËØY\™Kœ^Y\’Y
+K˜ÛÜİ‚ˆÉÛ›ÙIË	Üİ\Y\‰×Kš[˜ÛY\ÊÜ˜ËšÚ[™
+OÜ\˜Ú\ÙSX]\šX[[š]šXÙJİ]KÜ˜Ë
+NŒÂˆ[
+ÏIÏ]Ûˆ]KY^˜KXØ\™ÛÏH‰Êİ
+ÉÈˆ	ÊÊ
+OOLœ™YOL
+OOPÓÓ•PS‘ĞĞT‘ÓÉ‰™[]™\P[Ø\™ÛÊ
+Kš[˜ÛY\ÊÓÓ•PS‘ĞĞT‘ÓÊJJOÉÙ\ØX›Y	Î‰ÉÊJÉÏ‰ÊÛX]\šX[X™[
+
+JÉÈ0­È	ÊÛŠÉÈ0­È		ÊÜšXÙJÉÏØ]Û‰ÎÂˆBˆ[
+ÏIÏÙ]]ÛˆYH™[]™\Qš[š\ÚXÚİ\ˆÛ\ÜÏH™ÚÜİXˆ´$ô/´`´/´,´/Ø]Û‰ÎÂˆY[ÙH›ÜŠÛÛœİÜ˜ÈÙˆÛİ\˜Ù\Ê^ÂˆÛÛœİ[™›ÏY[]™\TÛİ\˜ÙR[™›Êİ]Kœ^Y\’YÜ˜ÊNÂˆ[
+ÏIÏ]Ûˆ]KY^˜K\Ûİ\˜ÙKZÚ[™H‰ÊÜÜ˜ËšÚ[™
+ÉÈˆ]KY^˜K\Ûİ\˜ÙKZYH‰ÊÜÜ˜ËšY
+ÉÈ‰ÊÚ[™›Ë›˜[YJÊÜ˜ËšÚ[™OOIØÛÛ˜X˜[™	ÏÉÈ0­È4&´/´/t`´`4,4,t,4/t-4,	ÎœÜ˜ËšÚ[™OOIÙÛÛÙÉÏÉÈ0­È4(4/´-ô/´,´bô-H4`´/´,´,4`4bÉÎ‰ÉÊJÉÏØ]Û‰ÎÂˆBˆBˆ™]\›ˆ[
+ÉÏÙ]‰ÎÂŸB™[˜İ[Ûˆ›İ]QX\›U[›ØY[
+
+^ÂˆÛÛœİY[]™\Q˜YÚYŠËœİ\OOIÜ›İ]Iß
+Z\Ó[Øš[J
+I‰ˆSPTÑ’T”ÕÓSÑJ_œXÚİ\Ü[Š\™]\›ˆ	ÉÎÂˆÛÛœİØØ[\™Ù]ÏY[]™\T›İ]U\™Ù]Ê
+K™š[\ŠO™\İšXİYOOYœ›İ]K˜]
+LJJNÂˆÛÛœİ\™Ù]Ï[ØØ[\™Ù]Ë™š[\Š[]™\T›İ]U\™Ù]Ø[XØÙ\[JNÂˆÛÛœİ›Øİ\ÏY™›Øİ\Õ\™Ù]YÛØØ[\™Ù]Ë™š[™
+OšYOOY™›Øİ\Õ\™Ù]Y
+N›[ÂˆYŠ]\™Ù]Ë›[™İ	‰ˆY›Øİ\Ê\™]\›ˆ	ÉÎÂˆ][IÏ]ˆÛ\ÜÏH™[]™\K\›İ]K\]ZXÚÙ›Ü	ÊÊœ›İ]Q›ÜÜ[Ÿ›Øİ\ÏÉÙ^[™Y	Î‰ØÛÛ\ÙY	ÊJÉÈ‰ÎÂˆYŠYœ›İ]Q›ÜÜ[‰‰ˆY›Øİ\ÊZ[
+ÏIÏ]ÛˆYH™[]™\TÚİÔ›İ]Q›ÜÈ¸¡¤È4(4,4-ô,ô`4`ô-ô.4`´c4-ô-4-t`tcØ]Û‰ÎÂˆ[ÙHYŠY›Øİ\Ê^Âˆ[
+ÏIÏ]ÛˆYH™[]™\RYT›İ]Q›ÜÈˆÛ\ÜÏH™ÚÜİXˆ°åÈ4%ô,4.´`4bô`´cØ]Û‰ÎÂˆ›ÜŠÛÛœİÙˆ\™Ù]ÊZ[
+ÏIÏ]Ûˆ]KYX\›KY›Ü]\™Ù]H‰ÊİšY
+ÉÈ‰ÊÊ\Ô\™\‘›Ü
+šÚ[™
+Oİ›˜[YNšÚ[™OOIÙLËXZY	ÏÉô)4/´/t-4/ô/´/4/´bt.0­È	Îš\ÕØ\™Zİ\ÙPÛÛœİXİ[ÛŠ
+OÉô(t.´.ô,4-	Î‰ô(t`´`4/´.t.´,	ÊJÉÈ0­È	ÊÙ\İšXİRY
+™\İšXİY
+OË›˜[YJÉÏØ]Û‰ÎÂˆY[Ù^ÂˆÛÛœİÚ[™Y[]™\T›İ]U\™Ù]Ú[™
+›Øİ\ÊNÂˆ[
+ÏIÏİ›Û™Ï´(4,4-ô,ô`4`ô-ô.4`´cˆ	ÊÙ\İšXİRY
+›Øİ\Ë™\İšXİY
+OË›˜[YJÊÚ[™OOIİØ\™Zİ\ÙIÉ‰™›Øİ\Ëœİ]\ÈOOIØÛÛ\]IÏÉÈ0­È4/t,4at`4,4/t-t/t.4-H4/ô/´`t.ô-H4-4/´`t`´`4/´.t.´.	Î‰ÉÊJÉÏÜİ›Û™Ï]ˆÛ\ÜÏH™›ÜX]ÛœÈ‰ÎÂˆ›ÜŠÛÛœİ\HÙˆĞT‘Ó×ÓÔ‘TŠZ[
+ÏIÏ]Ûˆ]KY›ÜZÚ[™H‰ÊÚÚ[™
+ÉÈˆ]KY›ÜZYH‰ÊÙ›Øİ\ËšY
+ÉÈˆ]KY›Ü]\OH‰Êİ\JÉÈˆ	ÊÊ[]™\PØ[‘›Ü
+Ú[™›Øİ\ËšY\JOÉÉÎ‰Ù\ØX›Y	ÊJÉÏŠÉÊÛX]\šX[ÚÜ
+\JJÉÏØ]Û‰ÎÂˆ[
+ÏIÏÙ]‰ÊÊÚ[™OOIÙLËXZY	ÏÙLÕØ\™Zİ\ÙPÛÛšX][Û]ÛœÊ›Øİ\ËšY
+N‰ÉÊJÂˆ	Ï]ÛˆYH™[]™\PÛÜÙU\™Ù]ˆÛ\ÜÏH™ÚÜİXˆ´$ô/´`´/´,´/Ø]Û‰ÎÂˆBˆ™]\›ˆ[
+ÉÏÙ]‰ÎÂŸB™[˜İ[ÛˆY[]™\T›İ]Q\İšXİ
+YÙœ›ÛS\İY˜[Ù_O^ßJ^ÂšYŠ[]™\Q˜YËœİ\OOIÜ›İ]IÊ\™]\›ˆ˜[ÙNÂ˜ÛÛœİ\İY[]™\Q˜Yœ›İ]VÙ[]™\Q˜Yœ›İ]K›[™İLWNÂšYŠYOO[\İ
+^ÜÚİÕØ\İ
+	ô$´bÈ4`ô-´-H4,ˆ4ct`´/´/4`4,4.t/´/t-H8 %4,´bô,t-t`4.4`´-H4`´/´aô.´`È4`4,4-ô,ô`4`ô-ô.´.4,ˆ4/ô,4/t-t.ô.4-4/´`t`´,4,´.´.	ÊNÜ™]\›ˆYNßBšYŠY[]™\S™ZYÚ›ÜœÊ\İ
+Kš[˜ÛY\ÊY
+J^ÜÚİÕØ\İ
+YOOIÜ\šÉÏÉô)ô-t`4-t-ÈÛÛ[ˆØ]H\šÈ4,ô`4`ô-È4/t-H4-t-4-t`‰Î‰ô)ô`´/´,tbÈ4-tat,4`´c4-4,4.ôc4b4-K4,´bô,t-t`4.4`´-H4`t/´`t-t-4/t.4.H4`4,4.t/´/IÊNÜ™]\›ˆYNßB™[]™\Q˜Yœ›İ]Kœ\Ú
+Y
+NÚYŠPTÑ’T”ÕÓSÑJY[]™\Q˜Yœ›İ]S\İÜ[Y˜[ÙNÙ[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ù[]™\Q˜Yœ›İ]Q›ÜÜ[Y˜[ÙNÙ[]™\Q˜Y›\İÜ[Y˜[ÙNÙ[]™\Q˜Yœ[™[^[™YY˜[ÙNÙ[]™\Q˜Y›Y[SÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NÚYŠX\š\œİÚ[
+^ÚYŠœ›ÛS\İ
+[X\š\œİÚ[™›Øİ\Ê	Ù\İšXİ	ËY
+NßY[ÙHYŠ\Ó[Øš[J
+JY›Øİ\ÓX\Û‘\İšXİ
+Y
+NÜ™]\›ˆYNÂŸB™[˜İ[Ûˆ[™Ñ[]™\T›İ]J
+^ÂšYŠ[]™\Q˜YËœİ\OOIÜ›İ]Iß[]™\Q˜Yœ›İ]K›[™İLJ\™]\›Â™[]™\Q˜Yœ›İ]KœÜ
+
+NÂ™[]™\Q˜YœXÚİ\ÏJ[]™\Q˜YœXÚİ\ß×JK™š[\ŠOœœ›İ]R[™^[]™\Q˜Yœ›İ]K›[™İ
+NÂ™[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ù[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜Yœ›İ]Q›ÜÜ[Y˜[ÙNÂ˜ÛÛœİ›İ]TÙ][™]ÈÙ]
+[]™\Q˜Yœ›İ]JNÂ™[]™\Q˜Y™›ÜÏJ[]™\Q˜Y™›Üß×JK™š[\ŠOÂœ™]\›ˆ
+œ›İ]R[™^ÏÙ[]™\Q˜Yœ›İ]Kš[™^ÙŠ[]™\U\™Ù]\İšXİ
+
+JJO[]™\Q˜Yœ›İ]K›[™İ	‰œ›İ]TÙ]š\Ê[]™\U\™Ù]\İšXİ
+
+JNÂŸJNÂ™[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Â™[]™\Q˜Yœ[™[^[™YY˜[ÙNÂ™[]™\Q˜Y›Y[SÜ[Y˜[ÙNÂœ™[™\Š
+NÂŸB™[˜İ[Ûˆ[]™\U\™Ù]
+Ú[™Y
+^Âœ™]\›ˆ\™Ù]\ÜÚYÛ›Y[
+[]™\Q˜YË™›ÜËÚ[™Y
+NÂŸB™[˜İ[Ûˆ[]™\Q›Ü\ÙJ
+^Âœ™]\›ˆ[]™\Q˜YËœİ\OOIİ[›ØY	ß[]™\Q˜YËœİ\OOIÜ›İ]IÎÂŸB™[˜İ[Ûˆ[]™\PØ[‘›Ü
+Ú[™Y\J^ÂšYŠY[]™\Q›Ü\ÙJ
+_
+[]™\T™[XZ[š[™Ê
+Vİ\W_
+OL
+\™]\›ˆ˜[ÙNÂ˜ÛÛœİ\ÜÚYÛ™YY[]™\U\™Ù]
+Ú[™Y
+OË›X]\šX[ß×NÂ˜ÛÛœİš\Ú]Y[]™\Q˜Yœ›İ]K›\İ[™^ÙŠ[]™\U\™Ù]\İšXİ
+ÚÚ[™YJJNÂšYŠš\Ú]Y[]™\SÛ˜›Ø\™]
+š\Ú]
+Kš[˜ÛY\Ê\JJ\™]\›ˆ˜[ÙNÂšYŠ\Ô\™\‘›Ü
+Ú[™
+J^ÂˆÛÛœİ\\™\‘[]™\U\™Ù]Êİ]K[]™\Q˜Yœ^Y\’Y
+K™š[™
+OšYOOZY	‰šÚ[™OOZÚ[™
+NÂˆ™]\›ˆH]	‰\OOO]›X]\šX[	‰˜\ÜÚYÛ™Y›[™İ›X^	‰ˆJ[]™\Q˜Y™›Üß×JKœÛÛYJO™šÚ[™OOZÚ[™	‰ŠšYOOZYœ›İ]R[™^OO]š\Ú]
+JNÂŸBšYŠÚ[™OOIÙLËXZY	Ê^ÂˆÛÛœİ™]šY]ÏYLĞZY™]šY]Êİ]JNÂˆÛÛœİ›ÜY[]™\U\™Ù]
+Ú[™Y
+Kœ›ÛTİÜ˜YÙOJ›ÜËØ\™Zİ\ÙPÛÛšX][Ûœß×JK›X\
+O\JNÂˆ™]\›ˆ
+Y›Ü›Üœ›İ]R[™^OO]š\Ú]
+I‰œ™]šY]Ë˜Xİ]™I‰‘L×ĞRQÑTÕ’PÕËš[˜ÛY\ÊY
+I‰™[]™\Q˜Yœ›İ]Kš[˜ÛY\ÊY
+I‰‚ˆ\™]šY]Ë˜ÛZ[\ËœÛÛYJOœ^Y\’YOOY[]™\Q˜Yœ^Y\’Y™\İšXİYOOZY
+I‰‚ˆL×ĞRQÓPUT’PSËš[˜ÛY\Ê\JI‰˜\ÜÚYÛ™Y›[™İ
+Ùœ›ÛTİÜ˜YÙK›[™İ‰‰‚ˆVË‹‹˜\ÜÚYÛ™Y‹‹™œ›ÛTİÜ˜YÙWKš[˜ÛY\Ê\JNÂŸB˜ÛÛœİÛÛJİ]K˜ÛÛœİXİ[Ûœß×JK™š[™
+OšYOOZY
+NÂšYŠXÛÛŸY[]™\Q˜Yœ›İ]Kš[˜ÛY\ÊÛÛ‹™\İšXİY
+J\™]\›ˆ˜[ÙNÂšYŠÚ[™OOIÙÛÛÙË\Ø[IÊ\™]\›ˆÛÛ‹œİ]\ÏOOIØÛÛ\]IÉ‰™ÛÛÙĞ^Y\Ø\XÚ]JÛÛ‹œ›Ú™XİY
+OŒ	‰”S’×ÑÓÓÑËš[˜ÛY\Ê\JI‰™ÛÛÙĞ^Y\”™[XZ[š[™Êİ]KÛÛŠO˜\ÜÚYÛ™Y›[™İ	‰ˆHY[]™\T[šÓÜšYÚ[‘›Ü‘›Ü
+ÛÛ‹šY\JNÂšYŠÚ[™OOIØÛÛ˜X˜[™\Ø[IÊ\™]\›ˆXØÙ\ĞÛÛ˜X˜[™
+ÛÛ‹œ›Ú™XİY
+I‰˜ÛÛ‹œİ]\ÏOOIØÛÛ\]IÉ‰\OOOPÓÓ•PS‘ĞĞT‘ÓÉ‰ˆJ[]™\Q˜Y™›Üß×JKœÛÛYJO™šÚ[™OOIØÛÛ˜X˜[™\Ø[IÉ‰™›X]\šX[ÏËš[˜ÛY\ÊÓÓ•PS‘ĞĞT‘ÓÊJNÂšYŠÛÛ‹œ^Y\’YOOY[]™\Q˜Yœ^Y\’Y\OOOPÓÓ•PS‘ĞĞT‘ÓßS’×ÑÓÓÑËš[˜ÛY\Ê\JJ\™]\›ˆ˜[ÙNÂšYŠÚ[™OOIØ˜ZÙ\IÊ\™]\›ˆÛÛ‹œ›Ú™XİYOOIØ˜ZÙ\IÉ‰˜ÛÛ‹œİ]\ÏOOIØÛÛ\]IÉ‰˜ÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™	‰\OOOIÓ[X™\‰É‰˜˜ZÙ\R[™[ÜJÛÛŠK›[™İ
+Ø\ÜÚYÛ™Y›[™İNÂšYŠÚ[™OOIİØ\™Zİ\ÙIÊ\™]\›ˆ[]™\UØ\™Zİ\ÙT™XYR\™JÛÛŠI‰ˆJ[]™\Q˜YœÛİ\˜ÙOËšÚ[™OOIİØ\™Zİ\ÙIÉ‰™[]™\Q˜YœÛİ\˜ÙKšYOOZY
+I‰Ø\™Zİ\ÙR[™[ÜJÛÛŠK›[™İ
+Ø\ÜÚYÛ™Y›[™İØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]JÛÛŠNÂšYŠÚ[™OOIØÛÛœİXİ[Û‰ßÛÛ‹œİ]\ÈOOIİ[™\‹XÛÛœİXİ[Û‰Ê\™]\›ˆ˜[ÙNÂ˜ÛÛœİ™\OY[]™\PÛİ[Ê›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+OË›X]\šX[ß×JKİYÙYVË‹‹ŠÛÛ‹›X]\šX[Ñ[]™\™Y×JK‹‹˜\ÜÚYÛ™YK]™OY[]™\PÛİ[ÊİYÙY
+NÂšYŠ
+]™Vİ\W_
+OJ™\Vİ\W_
+J\™]\›ˆ˜[ÙNÂ˜ÛÛœİØ[™Y]OVË‹‹œİYÙY\WNÚYŠØ[™Y]K›[™İPÓÓ”Õ•PÕSÓ—ÔÕQÒS‘×ĞĞTPÒUJ\™]\›ˆYNÂšYŠZ\Ô™\]Z\™YÛÛœİXİ[Û•Ø\™Zİ\ÙJİ]KÛÛŠJ\™]\›ˆ˜[ÙNÂ˜ÛÛœİØÏY[]™\PÛİ[ÊØ[™Y]JKY^Ë‹‹™[]™\T™[XZ[š[™Ê
+_NÛYİ\WOSX]›X^
+
+Yİ\W_
+KLJNÂœ™]\›ˆ‘TÓÕTÑWÓÔ‘T‹™]™\JO“X]›X^
+
+™\Vİ_
+KJØÖİ_
+JOJYİ_
+JNÂŸB™[˜İ[Ûˆ[]™\UØ\™Zİ\ÙT™XYR\™JÛÛŠ^ÂˆÛÛœİ]Y[]™\Q˜Yœ›İ]K›\İ[™^ÙŠÛÛ‹™\İšXİY
+NÂˆ™]\›ˆ[]™\UØ\™Zİ\ÙT™XYJİ]KÛÛ‹[]™\Q˜Yœ›İ]K[]™\Q˜Y™›ÜË]
+NÂŸB™[˜İ[Ûˆ[]™\T›İ]U\™Ù]Ú[™
+ÛÛŠ^ÂšYŠXÛÛŸY[]™\Q˜YY[]™\Q˜Yœ›İ]Kš[˜ÛY\ÊÛÛ‹™\İšXİY
+J\™]\›ˆ[ÂšYŠ\Ô\™\‘›Ü
+ÛÛ‹šÚ[™
+J\™]\›ˆÛÛ‹šÚ[™ÂšYŠÛÛ‹šÚ[™OOIÙLËXZY	Ê\™]\›ˆLĞZY™]šY]Êİ]JK˜Xİ]™OÉÙLËXZY	Î›[ÂšYŠÛÛ‹œİ]\ÏOOIØÛÛ\]IÉ‰™ÛÛÙĞ^Y\Ø\XÚ]JÛÛ‹œ›Ú™XİY
+OŒ
+\™]\›ˆ	ÙÛÛÙË\Ø[IÎÂšYŠÛÛ‹œİ]\ÏOOIØÛÛ\]IÉ‰˜XØÙ\ĞÛÛ˜X˜[™
+ÛÛ‹œ›Ú™XİY
+J\™]\›ˆ	ØÛÛ˜X˜[™\Ø[IÎÂšYŠÛÛ‹œ^Y\’YOOY[]™\Q˜Yœ^Y\’Y
+\™]\›ˆ[ÂšYŠ[]™\UØ\™Zİ\ÙT™XYR\™JÛÛŠI‰ˆJ[]™\Q˜YœÛİ\˜ÙOËšÚ[™OOIİØ\™Zİ\ÙIÉ‰™[]™\Q˜YœÛİ\˜ÙKšYOOXÛÛ‹šY
+J\™]\›ˆ	İØ\™Zİ\ÙIÎÂœ™]\›ˆÛÛ‹œİ]\ÏOOIİ[™\‹XÛÛœİXİ[Û‰ÏÉØÛÛœİXİ[Û‰Î˜ÛÛ‹œ›Ú™XİYOOIØ˜ZÙ\IÉ‰˜ÛÛ‹œİ]\ÏOOIØÛÛ\]IÉ‰˜ÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™ÉØ˜ZÙ\IÎ›[ÂŸB™[˜İ[Ûˆ[]™\U\™Ù]Ú[™
+ÛÛŠ^Ü™]\›ˆ[]™\Q›Ü\ÙJ
+OÙ[]™\T›İ]U\™Ù]Ú[™
+ÛÛŠN›[ßB™[˜İ[Ûˆ[]™\T›İ]U\™Ù]Ê
+^ØÛÛœİOJİ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠO™[]™\T›İ]U\™Ù]Ú[™
+
+JNÂšYŠ[]™\Q˜Y
+Y›ÜŠÛÛœİÙˆ\™\‘[]™\U\™Ù]Êİ]K[]™\Q˜Yœ^Y\’Y
+JZYŠ[]™\Q˜Yœ›İ]Kš[˜ÛY\Ê™\İšXİY
+JXKœ\Ú
+
+NÂšYŠLĞZY™]šY]Êİ]JK˜Xİ]™J^ØÛÛœİ™]šY]ÏYLĞZY™]šY]Êİ]JNÙ›ÜŠÛÛœİ\İšXİYÙˆL×ĞRQÑTÕ’PÕÊ^ÚYŠ[]™\Q˜YËœ›İ]OËš[˜ÛY\Ê\İšXİY
+I‰ˆ\™]šY]Ë˜ÛZ[\ËœÛÛYJO™\İšXİYOOY\İšXİYœ^Y\’YOOY[]™\Q˜Yœ^Y\’Y
+JXKœ\Ú
+ÚY™\İšXİY\İšXİYÚ[™‰ÙLËXZY	ßJNß_Bœ™]\›ˆNßB™[˜İ[Ûˆ[]™\T›İ]U\™Ù]Ø[XØÙ\[JÛÛŠ^Â˜ÛÛœİÚ[™Y[]™\T›İ]U\™Ù]Ú[™
+ÛÛŠNÚYŠZÚ[™
+\™]\›ˆ˜[ÙNÂšYŠ\Ô\™\‘›Ü
+Ú[™
+J\™]\›ˆ[]™\PØ[‘›Ü
+Ú[™ÛÛ‹šYÛÛ‹›X]\šX[
+NÂšYŠÚ[™OOIÙLËXZY	Ê\™]\›ˆL×ĞRQÓPUT’PSËœÛÛYJ\OO™[]™\PØ[‘›Ü
+Ú[™ÛÛ‹šY\JJNÂšYŠÚ[™OOIÙÛÛÙË\Ø[IÊ\™]\›ˆS’×ÑÓÓÑËœÛÛYJ\OO™[]™\PØ[‘›Ü
+Ú[™ÛÛ‹šY\JJNÂšYŠÚ[™OOIØÛÛ˜X˜[™\Ø[IÊ\™]\›ˆ[]™\PØ[‘›Ü
+Ú[™ÛÛ‹šYÓÓ•PS‘ĞĞT‘ÓÊNÂšYŠÚ[™OOIØ˜ZÙ\IÊ\™]\›ˆÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™	‰˜˜ZÙ\R[™[ÜJÛÛŠK›[™İNÂšYŠÚ[™OOIİØ\™Zİ\ÙIÊ\™]\›ˆØ\™Zİ\ÙR[™[ÜJÛÛŠK›[™İØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]JÛÛŠNÂ˜ÛÛœİ™\OY[]™\PÛİ[Ê›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+OË›X]\šX[ß×JK]™OY[]™\PÛİ[ÊÛÛ‹›X]\šX[Ñ[]™\™Y×JKØ\™ÛÏY[]™\PÛİ[Ê[]™\P[Ø\™ÛÊ[]™\Q˜Y
+JNÂ˜ÛÛœİZ\ÜÚ[™ÏSØš™Xİ™œ›ÛQ[šY\Ê‘TÓÕTÑWÓÔ‘T‹›X\
+O–İX]›X^
+
+™\Vİ_
+KJ]™Vİ_
+JWJJNÂšYŠT‘TÓÕTÑWÓÔ‘T‹œÛÛYJOŠØ\™ÛÖİ_
+OŒ	‰ŠZ\ÜÚ[™Öİ_
+OŒ
+J\™]\›ˆ˜[ÙNÂœ™]\›ˆ
+ÛÛ‹›X]\šX[Ñ[]™\™Y×JK›[™İß‘TÓÕTÑWÓÔ‘T‹™]™\JOŠØ\™ÛÖİ_
+OJZ\ÜÚ[™Öİ_
+JNÂŸB™[˜İ[Ûˆ[]™\U\™Ù]XØÙ\Ğ[JÛÛŠ^ØÛÛœİÏY[]™\U\™Ù]Ú[™
+ÛÛŠNÜ™]\›ˆHZÉ‰ĞT‘Ó×ÓÔ‘T‹œÛÛYJO™[]™\PØ[‘›Ü
+ËÛÛ‹šY
+JNßB™[˜İ[ÛˆÜ[‘[]™\U\™Ù]œ›ÛSX\
+Y
+^ÂšYŠ
+Z\Ó[Øš[J
+I‰ˆSPTÑ’T”ÕÓSÑJ_VÉİ[›ØY	Ë	Ü›İ]I×Kš[˜ÛY\Ê[]™\Q˜YËœİ\
+J\™]\›Â˜ÛÛœİÛÛY[]™\T›İ]U\™Ù]Ê
+K™š[™
+OšYOOZY
+NÂšYŠY[]™\U\™Ù]XØÙ\Ğ[JÛÛŠ_
+PTÑ’T”ÕÓSÑI‰™[]™\Q˜Yœİ\OOIÜ›İ]IÉ‰˜ÛÛ‹™\İšXİYOOY[]™\Q˜Yœ›İ]K˜]
+LJJJ^ÜÚİÕØ\İ
+	ô(tc´-4,4`t-t.taô,4`H4/t-taô-t,ô/ˆ4`4,4-ô,ô`4`ô-´,4`´c	ÊNÜ™]\›ßBšYŠPTÑ’T”ÕÓSÑJ^Ù[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ù[]™\Q˜Yœ›İ]Q›ÜÜ[]YNÙ[]™\Q˜Y\™Ù]\İÜ[Y˜[ÙNßB™[]™\Q˜Y™›Øİ\Õ\™Ù]YZYÜ™[™\Š
+NÂŸB‹ËÈÛ™H\ÚXØ[Ûİ\˜ÙH[™›ÙXİ\H\ˆ[šÈİX™NÈÛÜšÜÈXÜ›ÜÜÈ][K\Ûİ\˜ÙH›İ]\Ë‚™[˜İ[Ûˆ[]™\T[šÓÜšYÚ[‘›Ü‘›Ü
+\™Ù]Y\J^ÂˆÛÛœİY[]™\Q˜YÛÛJİ]K˜ÛÛœİXİ[Ûœß×JK™š[™
+ÏO˜ËšYOO]\™Ù]Y
+NÂˆYŠYXÛÛŸYœ›İ]OËš[˜ÛY\ÊÛÛ‹™\İšXİY
+_TS’×ÑÓÓÑËš[˜ÛY\Ê\JJ\™]\›ˆ[ÂˆÛÛœİİÜYœ›İ]K›\İ[™^ÙŠÛÛ‹™\İšXİY
+NÂˆÛÛœİØYÏVŞÜÛİ\˜ÙN™œÛİ\˜ÙK›İ]R[™^ŒØ\™ÛÎ™˜Ø\™ÛßK‹‹ŠœXÚİ\ß×JWNÂˆÛÛœİTÛİ\˜ÙO[™]ÈX\
+
+NÂˆ›ÜŠÛÛœİØYÙˆØYÊ^ÂˆYŠØYœÛİ\˜ÙOËšÚ[™OOIÙÛÛÙÉßØYœ›İ]R[™^œİÜ
+XÛÛ[YNÂˆTÛİ\˜ÙKœÙ]
+ØYœÛİ\˜ÙKšY
+TÛİ\˜ÙK™Ù]
+ØYœÛİ\˜ÙKšY
+_
+JÊØY˜Ø\™Ûß×JK™š[\ŠOOO]\JK›[™İ
+NÂˆBˆ›ÜŠÛÛœİÚYØYYHÙˆTÛİ\˜ÙJ^ÂˆÛÛœİ\ÜÚYÛ™YJ™›Üß×JKœ™YXÙJ
+İ[K›Ü
+OOœİ[JÊ›Ü›X]\šX[ß×JK™š[\Š
+ŠOOOO]\I‰™›Ü™ÛÛÙÔÛİ\˜ÙRYÏË–Ú—OOOZY
+K›[™İ
+NÂˆYŠ\ÜÚYÛ™YØYY
+\™]\›ˆYÂˆBˆ™]\›ˆ[ÂŸB‚™[˜İ[ÛˆY[]™\Q›Ü
+Ú[™Y\J^ÂˆYŠY[]™\PØ[‘›Ü
+Ú[™Y\JJ^ÜÚİÕØ\İ
+	ô+t`´/´`ˆ4/´,tb´-t.´`ˆ4/t-H4/4/´-´-t`ˆ4/ô`4.4/tcô`´c4`4-t`t`ô`4`IÊNÜ™]\›ßBˆÛÛœİ\İšXİY[]™\U\™Ù]\İšXİ
+ÚÚ[™YJNÂˆÛÛœİ]Y[]™\Q˜Yœ›İ]K›\İ[™^ÙŠ\İšXİ
+NÂˆÛÛœİ™Y›Ü™OY[]™\SÛ˜›Ø\™]
+]
+KYX™Y›Ü™Kš[™^ÙŠ\JKœ›ÛOXØ\™ÛÔÚ[
+YÌšY
+NÂˆÛÛœİ\İ^ÚÚ[™šÚ[™OOIÙLËXZY	ß\Ô\™\‘›Ü
+Ú[™
+OÉÙLËXZY	Î‰ØZ[[™ÉËYš\Ô\™\‘›Ü
+Ú[™
+OÙ\İšXİšYNÂˆÛÛœİYØİ[Y[œ]Y\TÙ[XİÜŠ	ÖÙ]KY›ÜZYH‰ÊĞÔÔË™\ØØ\JY
+JÉÈ—VÙ]KY›Ü]\OH‰Êİ\JÉÈ—IÊNÂˆÛÛœİÏ[X\Ú[
+\İŠNÂˆÛÛœİÜšYÚ[ZÚ[™OOIÙÛÛÙË\Ø[IÏÙ[]™\T[šÓÜšYÚ[‘›Ü‘›Ü
+Y\JN›[ÂˆËÈZY™[XZ[œÈHÚ[™ÛHÛZ[NÈ[İ\ˆ™XÚ\Y[È]™HÙ\\˜]H›ÜÈ\ˆš\Ú]‚ˆÛÛœİZÚ[™OOIÙLËXZY	ÏÊ[]™\U\™Ù]
+Ú[™Y
+_›Ü›Ü•š\Ú]
+[]™\Q˜Y™›ÜËÚ[™Y]
+JN™›Ü›Ü•š\Ú]
+[]™\Q˜Y™›ÜËÚ[™Y]
+NÂˆ›X]\šX[Ëœ\Ú
+\JNÂˆYŠÚ[™OOIÙÛÛÙË\Ø[IÊ^Ù™ÛÛÙÔÛİ\˜ÙRYÏY™ÛÛÙÔÛİ\˜ÙRYß×NÙ™ÛÛÙÔÛİ\˜ÙRYËœ\Ú
+ÜšYÚ[ŠNßBˆ™[™\Š
+NÂˆ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO˜[š[X]U˜[œÙ™\Š\Kœ›ÛKX\›ÜÚ[
+\İ\J_X\Ú[
+\İ
+_ÊJNÂŸB‚™[˜İ[ÛˆLÕØ\™Zİ\ÙPÛÛšX][Û]ÛœÊY
+^ÂˆYŠY[]™\Q˜YQL×ĞRQÑTÕ’PÕËš[˜ÛY\ÊY
+J\™]\›ˆ	ÉÎÂˆÛÛœİ›ÜY[]™\U\™Ù]
+	ÙLËXZY	ËY
+NÂˆÛÛœİİÜ™YY›ÜËØ\™Zİ\ÙPÛÛšX][Ûœß×Kœ™\ÚY›ÜË›X]\šX[ß×NÂˆYŠİÜ™Y›[™İ
+Ùœ™\Ú›[™İLŠ\™]\›ˆ	ÉÎÂˆÛÛœİÛÛXİYVË‹‹™œ™\Ú‹‹œİÜ™Y›X\
+O\JWNÂˆÛÛœİÛİ\˜Ù\ÏXÛÛ\]YØ\™Zİ\Ù\Êİ]K[]™\Q˜Yœ^Y\’YY
+NÂˆÛÛœİ]ÛœÏV×NÂˆ›ÜŠÛÛœİÚÙˆÛİ\˜Ù\Ê^ÂˆÛÛœİ[VË‹‹ŠÚØ\™Zİ\ÙR[™[Ü_×JWNÂˆÛÛœİØYYVŞÜÛİ\˜ÙN™[]™\Q˜YœÛİ\˜ÙKØ\™ÛÎ™[]™\Q˜Y˜Ø\™ÛßK‹‹Š[]™\Q˜YœXÚİ\ß×JWBˆ™š[\ŠOœœÛİ\˜ÙOËšÚ[™OOIİØ\™Zİ\ÙIÉ‰œœÛİ\˜ÙKšYOO]ÚšY
+K™›]X\
+Oœ˜Ø\™Ûß×JNÂˆ›ÜŠÛÛœİ\HÙˆL×ĞRQÓPUT’PSÊ^ÂˆÛÛœİ[™XYOJİÜ™Y™š[\ŠÏO˜ËØ\™Zİ\ÙRYOO]ÚšY	‰˜Ë\OOO]\JK›[™İ
+JÂˆØYY™š[\ŠOOO]\JK›[™İÂˆYŠ[‹™š[\ŠOOO]\JK›[™İX[™XY_ÛÛXİYš[˜ÛY\Ê\JJXÛÛ[YNÂˆ]ÛœËœ\Ú
+	Ï]Ûˆ\OH˜]Ûˆˆ]KYLË]Ø\™Zİ\ÙOH‰ÊÙ\ØØ\R[
+İš[™ÊÚšY
+JJÂˆ	Èˆ]KYLË]Ø\™Zİ\ÙKY\İšXİH‰ÊÚY
+ÉÈˆ]KYLË]Ø\™Zİ\ÙK]\OH‰Êİ\JÉÈ‰ÊÂˆ\ØØ\R[
+›Ú™XİRY
+Úœ›Ú™XİY
+OË›˜[Y_	ô(t.´.ô,4-	ÊJÉÈ0­È	ÊÛX]\šX[X™[
+\JJÉÏØ]Û‰ÊNÂˆBˆBˆ™]\›ˆ]ÛœË›[™İÉÏ]ˆÛ\ÜÏH™[]™\KYLË\İØÚÈÛX[´%4/´,t,4,´.4`´c4/´-4.4/H4/4,4`´-t`4.4,4.È4.4-È4`t,´/´-t,ô/ˆ4,ô/´`´/´,´/´,ô/ˆ4`t.´.ô,4-4,4,ˆ4ct`´/´/4`4,4.t/´/t-H
+4,t-t-È4/t/´,´/´.H4/ô/´-t-ô-4.´.
+OÜÛX[‰ÊÂˆ]ÛœËš›Ú[Š	ÉÊJÉÏÙ]‰Î‰ÉÎÂŸB™[˜İ[ÛˆYLÑ[]™\TİØÚÊYØ\™Zİ\ÙRY\J^ÂˆYŠY[]™\Q›Ü\ÙJ
+_QL×ĞRQÑTÕ’PÕËš[˜ÛY\ÊY
+_Y[]™\Q˜Yœ›İ]Kš[˜ÛY\ÊY
+J\™]\›ÂˆÛÛœİÚXÛÛ\]YØ\™Zİ\Ù\Êİ]K[]™\Q˜Yœ^Y\’YY
+K™š[™
+ÏO”İš[™ÊËšY
+OOOTİš[™ÊØ\™Zİ\ÙRY
+JNÂˆÛÛœİ[İÙYQL×ĞRQÓPUT’PSËš[˜ÛY\Ê\JNÂˆYŠ]ÚX[İÙY
+\™]\›Âˆ]›ÜY[]™\U\™Ù]
+	ÙLËXZY	ËY
+NÂˆYŠY›Ü
+^Ù›Ü^ÚÚ[™‰ÙLËXZY	ËY›İ]R[™^™[]™\Q˜Yœ›İ]K›\İ[™^ÙŠY
+KX]\šX[Î–×KØ\™Zİ\ÙPÛÛšX][ÛœÎ–×_NÙ[]™\Q˜Y™›ÜËœ\Ú
+›Ü
+NßBˆÛÛœİİÜ™YY›ÜØ\™Zİ\ÙPÛÛšX][Ûœß×K\ÙYVË‹‹™›Ü›X]\šX[Ë‹‹œİÜ™Y›X\
+O\JWNÂˆÛÛœİXÚİ\\ÙYVŞÜÛİ\˜ÙN™[]™\Q˜YœÛİ\˜ÙKØ\™ÛÎ™[]™\Q˜Y˜Ø\™ÛßK‹‹Š[]™\Q˜YœXÚİ\ß×JWBˆ™š[\ŠOœœÛİ\˜ÙOËšÚ[™OOIİØ\™Zİ\ÙIÉ‰”İš[™ÊœÛİ\˜ÙKšY
+OOOTİš[™ÊÚšY
+JBˆ™›]X\
+Oœ˜Ø\™Ûß×JNÂˆÛÛœİ™\]Y\İY\İÜ™Y™š[\ŠÏO”İš[™ÊËØ\™Zİ\ÙRY
+OOOTİš[™ÊÚšY
+JK›X\
+ÏO˜Ë\JNÂˆYŠ\ÙY›[™İLŸ\ÙYš[˜ÛY\Ê\J_ˆ
+ÚØ\™Zİ\ÙR[™[Ü_×JK™š[\ŠOOO]\JK›[™İBˆË‹‹œ™\]Y\İY‹‹œXÚİ\\ÙYK™š[\ŠOOO]\JK›[™İ
+\™]\›Âˆ›ÜØ\™Zİ\ÙPÛÛšX][ÛœÏ\İÜ™Y˜ÛÛ˜Ø]
+İØ\™Zİ\ÙRYÚšY\_JNÂˆ™[™\Š
+NÂŸB™[˜İ[ÛˆÛX\‘[]™\Q›ÜÊ
+^ÂšYŠ[]™\Q˜Y	‰–ÉÜ›İ]IË	İ[›ØY	×Kš[˜ÛY\Ê[]™\Q˜Yœİ\
+J^Ù[]™\Q˜Y™›ÜÏV×NÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NßBŸB™[˜İ[Ûˆ[]™\T[Š
+^Âœ™]\›ˆÜ^Y\’Y™[]™\Q˜Yœ^Y\’YÙ™šXÙQ[]™\N™[]™\Q˜Y›Ù™šXÙQ[]™\OOO]YK\œ™\İÛÜšÙ\’Y™[]™\Q˜Y˜\œ™\İÛÜšÙ\’Y[Ûİ\˜ÙNË‹‹™[]™\Q˜YœÛİ\˜Ù_K][\’Y™[]™\Q˜Yš][\’YØ\™ÛÎ–Ë‹‹™[]™\Q˜Y˜Ø\™Û×KXÚİ\ÎŠ[]™\Q˜YœXÚİ\ß×JK›X\
+OŠÜÛİ\˜ÙNË‹‹œœÛİ\˜Ù_K›İ]R[™^œœ›İ]R[™^Ø\™ÛÎ–Ë‹‹œ˜Ø\™Û×_JJK›İ]N–Ë‹‹™[]™\Q˜Yœ›İ]WK›ÜÎŠ[]™\Q˜Y™›Üß×JK™š[\ŠO™›X]\šX[Ë›[™İ
+K›X\
+OŠÚÚ[™™šÚ[™Y™šY›İ]R[™^™œ›İ]R[™^X]\šX[Î–Ë‹‹™›X]\šX[×K‹‹Š™ÛÛÙÔÛİ\˜ÙRYÏŞÙÛÛÙÔÛİ\˜ÙRYÎ–Ë‹‹™™ÛÛÙÔÛİ\˜ÙRY×_NßJK‹‹ŠØ\™Zİ\ÙPÛÛšX][ÛœÏŞİØ\™Zİ\ÙPÛÛšX][ÛœÎ™Ø\™Zİ\ÙPÛÛšX][ÛœË›X\
+ÏOŠË‹‹˜ßJJ_NßJ_JJ_NÂŸB™[˜İ[ÛˆÛÛ™š\›Q[]™\T›İ]J
+^ÂšYŠ
+Z\Ó[Øš[J
+I‰ˆSPTÑ’T”ÕÓSÑJ_[]™\Q˜YËœİ\OOIÜ›İ]IÊ\™]\›Â˜ÛÛœİ\™Ù]ÏY[]™\T›İ]U\™Ù]Ê
+K™š[\Š[]™\T›İ]U\™Ù]Ø[XØÙ\[JNÂšYŠ]\™Ù]Ë›[™İ	‰ˆY[]™\Q˜Y™›ÜË›[™İ
+^ÜÚİÕØ\İ
+	ô'4,4`4b4`4`ô`ˆ4-4/´.ô-´-t/H4/ô`4/´at/´-4.4`´c4aô-t`4-t-È4/4-t`t`´/ˆ4`4,4-ô,ô`4`ô-ô.´.	ÊNÜ™]\›ßB˜ÛÛœİÛÜİY[]™\T[ÛÜİ
+İ]K[]™\Q˜Y
+NÂšYŠXÛÜİ
+^ÜÚİÕØ\İ
+	ô'4,4`4b4`4`ô`ˆ4/t-t-4/´/ô`ô`t`´.4/	ÊNÜ™]\›ßBšYŠİ]Kœ^Y\œÖÙ[]™\Q˜Yœ^Y\’YK˜Ø\][ÛÜİİ[
+^ÜÚİÕØ\İ
+	ô't-t-4/´`t`´,4`´/´aô/t/ˆ4&´,4/ô.4`´,4.È4-4.ôcÈ4ct`´/´.H4-4/´`t`´,4,´.´.	ÊNÜ™]\›ßB™[]™\Q˜Yœİ\Iİ[›ØY	ÎÂ™[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Â™[]™\Q˜Y›\İÜ[Y˜[ÙNÂ™[]™\Q˜Yœ[™[^[™YY˜[ÙNÂ™[]™\Q˜Y›Y[SÜ[Y˜[ÙNÂœ™[™\Š
+NÂ™›Øİ\Ñ[]™\SX\
+Ù]Z[™˜[Ù_JNÂŸB™[˜İ[Ûˆ˜XÚÕÑ[]™\T›İ]J
+^ÂšYŠ[]™\Q˜YËœİ\OOIİ[›ØY	Ê\™]\›Â™[]™\Q˜Yœİ\IÜ›İ]IÎÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NÂšYŠ[]™\Q˜Yœ›İ]OË›[™İ
+Y›Øİ\ÓX\Û‘\İšXİ
+[]™\Q˜Yœ›İ]K˜]
+LJJNÂŸB™[˜İ[Ûˆ[]™\U˜[Y][Û“Y\ÜØYÙJ™X\ÛÛŠ^Âœ™]\›ˆ
+ÉÜİÛ[‹[İ	Î‰ô$´bô.´`ô/È4,´/´-ô/4/´-´-t/H4`´/´.ôc4.´/ˆ4,´`t-t.H4/ô,4`4`´.4-t.IË	Ú[YØ[[Z^	Î‰ô't-t.ôc4-ôcÈ4/´,tb´-t-4.4/t.4`´c4,´bô.´`ô/È4.4.´/´/t`´`4,4,t,4/t-4`ÉË	Ø\œ™\İ]ÛÜšÙ\‰Î‰ô'ô`4.8¦!x¦!x¦!H4,´bô,t-t`4.4`´-H4`4,4,t/´`´/t.4.´,4-4.ôcÈ4,4`4-t`t`´,	Ë[˜\ÜÚYÛ™Y‰ô(4,4-ô,ô`4`ô-ô.4`´-H4,´-t`tc4,ô`4`ô-ÉËØ\][‰ô't-t-4/´`t`´,4`´/´aô/t/ˆ4-4-t/t-t,ÉËØ\XÚ]N‰ô'ô`4-t,´bôb4-t/t,4,´/4-t`t`´.4/4/´`t`´cˆ4`4,4-ô,ô`4`ô-ô.4`´-H4,ô`4`ô-È4-4/ˆ4`t.ô-t-4`ôc´bt-t.H4/ô/´,ô`4`ô-ô.´.	Ë	ÙÛÛÙËX^Y\‹XØ\XÚ]IÎ‰ô(È4/ô/´.´`ô/ô,4`´-t.ôcÈ4-ô,4/ô/´.ô/t-t/tbÈ4/4-t`t`´,4-4.ôcÈ4`4/´-ô/´,´/´,ô/ˆ4`´/´,´,4`4,	Ë	ÜÛİ\˜ÙK\İØÚÉÎ‰ô't-t-4/´`t`´,4`´/´aô/t/ˆ4`4-t`t`ô`4`t/´,‰Ë	İ[›ØYX™Y›Ü™K\XÚİ\	Î‰ô$ô`4`ô-È4`4,4-ô,ô`4`ô-´-t/H4`4,4/tc4b4-H4/ô/´,ô`4`ô-ô.´.	Ë	Ù\XØ]K\XÚİ\	Î‰ô'ô/´,´`´/´`4/t,4cÈ4/ô/´,ô`4`ô-ô.´,4.4-È4/´-4/t/´,ô/ˆ4.4`t`´/´aô/t.4.´,4/t,4`´/´.H4-´-H4/´`t`´,4/t/´,´.´-IË	Ø˜ZÙ\K]\ÙY	Î‰ô$4`4`´-t.ôc4`ô-´-H4/ô/´.ô`ôaô.4.ô,4/t,4,ô`4,4-4`È4,ˆ4ct`´/´/4,ô/´-4`ÉË	ÛØØ[]Ø\™Zİ\ÙK\™\]Z\™Y	Î‰ô%4.ôcÈ4-ô,4,´-t`4b4-t/t.4cÈ4/t-t,t/´`t.´`4dt,t,4/t`ô-´-t/H4`t/´,t`t`´,´-t/t/tbô.H4,ô/´`´/´,´bô.H4`t.´.ô,4-4,ˆ4ct`´/´/4`4,4.t/´/t-IË	İ\™Ù]XØ\XÚ]IÎ‰ô(È4/ô/´.ô`ôaô,4`´-t.ôcÈ4/t-t`ˆ4`t,´/´,t/´-4/t/´,ô/ˆ4/4-t`t`´,	Ë	İ\™Ù][X]\šX[	Î‰ô'ô/´.ô`ôaô,4`´-t.ôcˆ4/t-H4/t`ô-´-t/H4ct`´/´`ˆ4/4,4`´-t`4.4,4.ÉË	İ\™Ù]\›İ]IÎ‰ô(´/´aô.´,4`4,4-ô,ô`4`ô-ô.´.4,´/t-H4/4,4`4b4`4`ô`´,	Ë	ÜXÚİ\\›İ]IÎ‰ô&4`t`´/´aô/t.4.ˆ4/ô/´,ô`4`ô-ô.´.4,´/t-H4/4,4`4b4`4`ô`´,	Ë	İ\™Ù]	Î‰ô't-t-4/´`t`´`ô/ô/t,4cÈ4`´/´aô.´,4`4,4-ô,ô`4`ô-ô.´.	Ë	ÜÛİ\˜ÙKYÛÛÙÉÎ‰ô'´b4.4,t.´,4.4`t`´/´aô/t.4.´,4`4/´-ô/´,´/´,ô/ˆ4`´/´,´,4`4,	Ë	Ü\™\‹Y^Ü\Ûİ\˜ÙIÎ‰ô+t.´`t/ô/´`4`´/t,4cÈ4`t`´,4.ôc4-4/´.ô-´/t,4,tbô`´c4.4-È4/´,tbt-t,ô/ˆ4/ô/´`4`´,4`t`´,4/ta´.4.4.4.ô.4`t,´/´-t,ô/ˆ4`t.´.ô,4-4,	Ë	Ü\™\‹]\™Ù]	Î‰ô't-t-4/´`t`´`ô/ô/t,4cÈ4/ô,4`4`´/tdt`4`t.´,4cÈ4/ô/´`t`´,4,´.´,	Ë	Ü\™\‹Y[]™\K[[Z]	Î‰ô'´-4.4/H4/ô,4`4`´/tdt`4`t.´.4.H4.´/´/t`´`4,4.´`ˆ4-ô,4-4/´`t`´,4,´.´`È4-4,4/t/t/´,ô/ˆ4`´.4/ô,	ßVÜ™X\ÛÛ—J_	ô'4,4`4b4`4`ô`ˆ4/t-t-4/´/ô`ô`t`´.4/ˆ	ÊÜ™X\ÛÛÂŸB™[˜İ[ÛˆÛÛ™š\›Q[]™\J
+^ÂšYŠY[]™\Q˜Y
+\™]\›ØÛÛœİ[Y[]™\T[Š
+KÚXÚÏ]˜[Y]Q[]™\T[Šİ]K[ŠNÂšYŠXÚXÚË›ÚÊ^ÜÚİÕØ\İ
+[]™\U˜[Y][Û“Y\ÜØYÙJÚXÚËœ™X\ÛÛŠJNÜ™]\›ßB˜ÛÛœİY^Xİ]Q[]™\Jİ]K[ŠNÚYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+	ô%4/´`t`´,4,´.´,4/t-H4,´bô/ô/´.ô/t-t/t,ˆ	ÊÜ‹œ™X\ÛÛŠNÜ™]\›ßB˜ÛÛœİØ\ÓÙ™šXÙOY[]™\Q˜Y›Ù™šXÙQ[]™\NÂ™[]™\Q˜Y[[ÙØİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Ù[]™\KXXİ]™IË	Ù[]™\K\›İ]KXZ[	Ë	Ù[]™\K][›ØY[[ÙIÊNÜÚİÕØ\İ
+
+Ø\ÓÙ™šXÙOÉô%4.4`t/ô-t`´aô-t`4`t.´,4cÈ8¢$‰	Î‰Ñ[]™\H8¢$‰	ÊJÜ‹˜ÛÜİİ[
+Ê‹˜ÛÛ\]Y›[™İÉÈ0­È4`t`´`4/´.t.´,4-ô,4,´-t`4b4-t/t,	Î‰ÉÊJNÂœ™[™\Š
+NÂŸB™[˜İ[Ûˆ™[™\‘[]™\T[™[
+
+^Â˜ÛÛœİ[I
+	ÈÙ[]™\T[™[	ÊNÚYŠY[
+\™]\›Â˜ÛÛœİ˜[YHHY[]™\Q˜Y	‰™[]™\Q˜Yœ^Y\’YOOXİ\œ™[]™[Ü\Šİ]JI‰˜Ø[•\ÙQœ™YPXİ[ÛŠİ]K[]™\Q˜Yœ^Y\’Y
+NÂˆØİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	ÛÙ™šXÙKY[]™\IË˜[Y	‰™[]™\Q˜Y›Ù™šXÙQ[]™\OOO]YJNÂ˜ÛÛœİš\ÚX›O]˜[Y	‰œİ]KšY]ÏOOIØÚ]IÎÂ˜ÛÛœİ[Øš[O]š\ÚX›I‰Š\Ó[Øš[J
+_PTÑ’T”ÕÓSÑJKİ\Y[]™\Q˜YËœİ\Â›X\š\œİÚ[Ë˜ÛX\‘[]™\Q›Ûİ\Š
+NÛX\š\œİÚ[Ë˜ÛX\‘[]™\RXY\Š
+NÂ˜ÛÛœİX\Ûİ\˜ÙTÚÜİ]I
+	ÈÙ[]™\TÛİ\˜ÙUÛÛ˜\‰ÊNÂšYŠX\Ûİ\˜ÙTÚÜİ]
+^ÂˆÛÛœİ]˜Z[X›OHSPTÑ’T”ÕÓSÑI‰›[Øš[I‰œİ\OOIÜÛİ\˜ÙIÉ‰ˆY[]™\Q˜Y›\İÜ[‰‰ˆYLĞZY™]šY]Êİ]JK˜Xİ]™NÂˆX\Ûİ\˜ÙTÚÜİ]šY[HX]˜Z[X›NÂˆX\Ûİ\˜ÙTÚÜİ]›Û˜ÛXÚÏX]˜Z[X›OÊ
+OOÂˆ[]™\Q˜Y›\İÜ[]YNÜ™[™\‘[]™\T[™[
+
+NÂˆN›[ÂŸB™Øİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	Ù[]™\KXXİ]™IËš\ÚX›JNÂ™Øİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	Ù[]™\K\›İ]KXZ[	ËHJSPTÑ’T”ÕÓSÑI‰›[Øš[I‰œİ\OOIÜ›İ]IÊJNÂ™Øİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	Ù[]™\K][›ØY[[ÙIËHJSPTÑ’T”ÕÓSÑI‰›[Øš[I‰œİ\OOIİ[›ØY	ÊJNÂ™Øİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Ù[]™\K\›İ]KXÛÛ\Xİ	Ë	Ù[]™\K\›İ]KY^[™Y	ÊNÂšYŠ]˜[Y
+^Â™Øİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Ù[]™\K\›İ]KXZ[	Ë	Ù[]™\K][›ØY[[ÙIÊNÂšYŠ[]™\Q˜Y
+Y[]™\Q˜Y[[Â™[˜Û\ÜÓ˜[YOIÙ[]™\K\[™[	ÎÙ[š[›™\’SIÉÎÜ™]\›ÂŸBšYŠ]š\ÚX›J^Â™Øİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Ù[]™\K\›İ]KXZ[	Ë	Ù[]™\K][›ØY[[ÙIÊNÂ™[˜Û\ÜÓ˜[YOIÙ[]™\K\[™[	ÎÙ[š[›™\’SIÉÎÜ™]\›ÂŸB™[˜Û\ÜÓ˜[YOIÙ[]™\K\[™[Xİ]™IÂŠÊ[Øš[I‰œİ\OOIÜÛİ\˜ÙIÏÉÈ[Øš[K[X\\Ûİ\˜ÙIÎ‰ÉÊBŠÊ[Øš[I‰œİ\OOIÜ›İ]IÏÉÈ[Øš[K\›İ]KXZ[	Î‰ÉÊBŠÊ[Øš[I‰œİ\OOIİ[›ØY	ÏÉÈ[Øš[K][›ØY	Î‰ÉÊBŠÊ[Øš[I‰œİ\OOIİ[›ØY	É‰™[]™\Q˜Y™›Øİ\Õ\™Ù]YÉÈ[›ØY]\™Ù][Ü[‰Î‰ÉÊBŠÊ[Øš[I‰™[]™\Q˜Y›\İÜ[ÉÈ\İ[Ü[‰Î‰ÉÊNÂšYŠ[Øš[I‰œİ\OOIÜÛİ\˜ÙIÉ‰ˆY[]™\Q˜Y›\İÜ[‰‰ˆSPTÑ’T”ÕÓSÑJ^ÂˆËÈ™Yİ[\ˆ[Øš[HÙÚ\İXÜÈ\ÈX\Yš\œİ[™]\İ›İÛİ™\ˆ˜XİÜKÜÛİ\˜ÙHÚÙ[œË‚ˆËÈHÙ\\˜]HX\]ÛÛ˜\ˆ]ÛˆÜ[œÈHØ[YH™X[Ûİ\˜ÙH\İÛˆ[X[™‚ˆÛÛœİZYYLĞZY™]šY]Êİ]JK˜Xİ]™NÂˆYŠXZY
+^Ù[˜Û\ÜÓ˜[YOIÙ[]™\K\[™[	ÎÙ[š[›™\’SIÉÎÜ™]\›ßBˆ[˜Û\ÜÓ˜[YOIÙ[]™\K\[™[Xİ]™H[Øš[K[X\\Ûİ\˜ÙIÎÂˆ[š[›™\’SIÏ]ˆÛ\ÜÏH™[]™\KZXY]ÛX[´(t$´'´$t'´%4't'´%H4%4%t&t(t(´$´&4%OÜÛX[İ›Û™Ï´$´bô,t-t`4.4`´-H4.4`t`´/´aô/t.4.ˆ4/t,4.´,4`4`´-H4.4.ô.4.4-È4`t/ô.4`t.´,Üİ›Û™ÏÙ]‰ÊÂˆ	Ï]ÛˆYH˜Ø[˜Ù[[]™\HˆÛ\ÜÏH™[]™\KXÛÜÙH[]™\KXØ[˜Ù[]^´'´`´/4-t/t,Ø]ÛÙ]‰ÊÂˆ	Ï]ˆÛ\ÜÏH™[]™\K[X\\›Û\‰ÊÊZYÉô'ô/´/4/´btcLÈ0­È4/4,4`´-t`4.4,4.ôbÈ4%È4&ˆÈ4(IÎ‰ô%4/´`t`´,4,´.´,0­È4,´bô,t/´`4.4`t`´/´aô/t.4.´,	ÊJÉÏØ‰ÊÂˆ	Ï]ÛˆYH™[]™\TÚİÔÛİ\˜ÙS\İˆ\OH˜]ÛˆˆÛ\ÜÏH™ÚÜİXˆ´(t/ô.4`t/´.ˆ4.4`t`´/´aô/t.4.´/´,Ø]ÛÙ]‰ÎÂˆ	
+	ÈØØ[˜Ù[[]™\IÊOË˜Y]™[\İ[™\Š	ØÛXÚÉËØ[˜Ù[[]™\Q›İÊNÂˆ	
+	ÈÙ[]™\TÚİÔÛİ\˜ÙS\İ	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÂˆ[]™\Q˜Y›\İÜ[]YNÜ™[™\‘[]™\T[™[
+
+NÂˆJNÂˆ™]\›ÂŸB˜ÛÛœİYY[]™\Q˜Yœ^Y\’Y\İ]Kœ^Y\œÖÜYNÂ›][J[Øš[I‰Šİ\OOIÜ›İ]Ißİ\OOIİ[›ØY	ÊJOÉÉÎ‰Ï]ˆÛ\ÜÏH™[]™\KZXY]ÛX[´(t$´'´$t'´%4't'´%H4%4%t&t(t(´$´&4%H0­È4%4'´(t(´$4$´&´$ÜÛX[İ›Û™Ï‰ÊÜ›˜[YJÉÏÜİ›Û™ÏÙ]]ÛˆYH˜Ø[˜Ù[[]™\HˆÛ\ÜÏH™[]™\KXÛÜÙH[]™\KXØ[˜Ù[]^´'´`´/4-t/t,Ø]ÛÙ]‰ÎÂšYŠİ\OOIÜÛİ\˜ÙIÊ^ÂšYŠ[]™\Q˜YœÛİ\˜ÙPÚÚXÙRY
+^ÂˆÛÛœİYY[]™\Q˜YœÛİ\˜ÙPÚÚXÙRYÏ\İ]K˜ÛÛœİXİ[ÛœË™š[™
+OšYOOZY
+NÂˆ[
+ÏIÏ]ˆÛ\ÜÏH™[]™\KZ[œİXİ[Ûˆ‰ÊÙ\ØØ\R[
+›Ú™XİRY
+Ëœ›Ú™XİY
+K›˜[YJJÉÈ0­È4,´bô,t-t`4.4`´-H4`´/´,´,4`Ù]]ˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKYÜšY]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™ˆ]KYËYÛÛÙÏH‰ÊÚY
+ÉÈ´(4bô,t/t,4cÈ4/ô`4/´-4`ô.´a´.4cÏØÛX[‰ÊÜ[šÒ[™[ÜJÊK›[™İ
+ÉÈ4`4/´-ô/´,´bôaH4.´`ô,t.4.´,ÜÛX[Ø]Û]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™ˆ]KYËXÛÛ˜X˜[™H‰ÊÚY
+ÉÈ´&´/´/t`´`4,4,t,4/t-4,ØÛX[‰ÊØÛÛ˜X˜[™[™[ÜJÊK›[™İ
+ÉÈ4,t.4`4c´-ô/´,´bô.H4.´`ô,t.4.ˆ0­È
+ÌH8¦!OÜÛX[Ø]ÛÙ]]ÛˆYH™[]™\TÛİ\˜ÙPÚÚXÙP˜XÚÈˆÛ\ÜÏH™ÚÜİXˆ¸¡¤4$´`t-H4.4`t`´/´aô/t.4.´.Ø]Û‰ÎÂŸY[ÙHYŠ[Øš[I‰ˆY[]™\Q˜Y›\İÜ[Š^Â˜ÛÛœİ]˜Z[X›S›Ù\ÏSÑÒTÕPÔ×Ó“ÑTË™š[\ŠOŠİ]K›ÙÚ\İXÜÔİ\OË–Û‹šY_×JK›[™İ
+K›[™İÂ˜ÛÛœİ]˜Z[X›UØ\™Zİ\Ù\ÏXÛÛ\]YØ\™Zİ\Ù\Êİ]KY
+K™š[\ŠÏOØ\™Zİ\ÙR[™[ÜJÊK›[™İ
+K›[™İˆ]˜Z[X›T[ÏXÛÛ\]Y[™\İšX[›ÙXÙ\œÊİ]JK™š[\ŠOš[™\İšX[[™[ÜJ
+K›[™İ
+K›[™İÂš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\K[X\\›Û\]ŒKˆ4$´bô,t-t`4.4`´-H4.4`t`´/´aô/t.4.ˆ4/t,4.´,4`4`´-OØÜ[´'ô/´`4`‹4-‹ô-4.4`t`´/´`4.4aô-t`t.´.4.H4/ô/´`t`´,4,´bt.4.‹4`t,´/´.H4`t.´.ô,4-4.4.ô.4-ô,4,´/´-ÜÜ[ÛX[‰ÊØ]˜Z[X›S›Ù\ÊÉÈ4-4-tb4dt,´bôaH4`ô-ô.ô/´,ˆ0­È	ÊÛX]\šX[İ\Y\œÊİ]JK›[™İ
+ÉÈ4/ô/´`t`´,4,´bt.4.´,0­È	ÊØ]˜Z[X›UØ\™Zİ\Ù\ÊÉÈ4`t.´.ô,4-4/´,ˆ0­È	ÊØ]˜Z[X›T[ÊÉÈ4-ô,4,´/´-4/´,ˆ4`H4-ô,4/ô,4`t/´/ÜÛX[Ù]]ÛˆYH™[]™\TÚİÔÛİ\˜ÙS\İˆÛ\ÜÏH™ÚÜİXˆ´(t/ô.4`t/´.Ø]ÛÙ]‰ÎÂŸY[Ù^Âš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\KZ[œİXİ[Ûˆ‰ÊÊ[Øš[OÉô't,4-´/4.4`´-H4.4`t`´/´aô/t.4.ˆ4-ô-4-t`tc4.4.ô.4,´-t`4/t.4`´-t`tc4.ˆ4.´,4`4`´-K‰Î‰ÌKˆ4$´bô,t-t`4.4`´-H4/ô/´`4`‹4-‹ô-4`t`´,4/ta´.4cˆ4.4.ô.4`t,´/´.H4`t.´.ô,4-‰ÊJÉÏÙ]‰ÎÂšYŠ[Øš[JZ[
+ÏIÏ]ÛˆYH™[]™\RYTÛİ\˜ÙS\İˆÛ\ÜÏH™ÚÜİXˆ[]™\K[X\\™]\›ˆ¸¡¤4$´bô,t.4`4,4`´c4/t,4.´,4`4`´-OØ]Û‰ÎÂš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKYÜšY‰ÎÂ˜ÛÛœİİÛ[XÌ”™]šY]Êİ]JNÂšYŠİÛ[Ë˜Xİ]™J^Âˆ[
+ÏIÏ]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™ˆ]KYË\İÛ[H‰ÊÙ\ØØ\R[
+İÛ[‹œÜY
+JÉÈ´'ô/´at.4bt-t/t/t,4cÈ4/ô,4`4`´.4cÈ0­È	H4-ô,4/´,t-OØÜ[‰ÊÙ\ØØ\R[
+ÑÒTÕPÔ×Ó“ÑTË™š[™
+O›‹šYOO\İÛ[‹œÜY
+OË›˜[Y_İÛ[‹œÜY
+JÉÏÜÜ[ÛX[‰ÊÜİÛ[‹›X]\šX[Ë›X\
+X]\šX[X™[
+Kš›Ú[Š	È
+È	ÊJÉÈ0­È
+ÌH8¦!H0­È4/´,tbôaô/t,4cÈ4%4/´`t`´,4,´.´,ÜÛX[Ø]Û‰ÎÂŸB™›ÜŠÛÛœİˆÙˆÑÒTÕPÔ×Ó“ÑTÊ^Â˜ÛÛœİ[\İ]K›ÙÚ\İXÜÔİ\OË–Û‹šY_×KÛY[]™\PÛİ[Ê[ŠNÂš[
+ÏIÏ]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™ˆ]KYË[›ÙOH‰ÊÛ‹šY
+ÉÈˆ	ÊÊ[‹›[™İÉÉÎ‰Ù\ØX›Y	ÊJÉÏ‰ÊÛ‹œÚÜ˜[YJÉÏØÜ[‰ÊÙ\İšXİRY
+‹™\İšXİY
+OË›˜[YJÉÈ0­È	ÊÛÙÚ\İXÜÒÚ[™X™[
+‹šÚ[™
+JÉÏÜÜ[ÛX[´%	ÊÊÛ“[X™\Ÿ
+JÉÈ0­È4&ˆ	ÊÊÛ“X\ÛÛœ_
+JÉÈ0­È4(H	ÊÊÛ”İY[
+JÉÈ0­È4/ô`4/´a4.4.ôcˆ	ÊÛÙÚ\İXÜÔ›Ùš[U^
+ŠJÉÏÜÛX[Ø]Û‰ÎÂŸB™›ÜŠÛÛœİİ\Y\ˆÙˆX]\šX[İ\Y\œÊİ]JJ^Âš[
+ÏIÏ]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™™]]˜[\İ\Y\‹\Ûİ\˜ÙHˆ]KYË\İ\Y\H‰ÊÜİ\Y\‹šY
+ÉÈ‰ÊÜİ\Y\‹œÚÜ˜[YJÉÏØÜ[‰ÊÙ\İšXİRY
+İ\Y\‹™\İšXİY
+OË›˜[YJÉÈ0­È	ÊÜİ\Y\‹š\İÜšXØ[
+ÉÏÜÜ[ÛX[‰ÊÛX]\šX[X™[
+İ\Y\‹œ™\Ûİ\˜ÙJJÉÈ4,´`t-t,ô-4,4-4/´`t`´`ô/ô-t/H0­È		ÊÜ\˜Ú\ÙSX]\šX[[š]šXÙJİ]KÚÚ[™‰Üİ\Y\‰ËYœİ\Y\‹šYKİ\Y\‹œ™\Ûİ\˜ÙJJÉÈÈ4-t-ÜÛX[Ø]Û‰ÎÂŸB™›ÜŠÛÛœİÈÙˆÛÛ\]YØ\™Zİ\Ù\Êİ]KY
+J^ØÛÛœİ[]Ø\™Zİ\ÙR[™[ÜJÊKÛY[]™\PÛİ[Ê[ŠNÚ[
+ÏIÏ]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™Ø\™Zİ\ÙK\Ûİ\˜ÙHˆ]KYË]ÚH‰ÊİËšY
+ÉÈˆ	ÊÊ[‹›[™İÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´(t.´.ô,4-ØÜ[‰ÊÙ\İšXİRY
+Ë™\İšXİY
+OË›˜[YJÉÈ0­È	ÊÚ[‹›[™İ
+ÉËÉÊİØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]JÊJÉÏÜÜ[ÛX[´%	ÊÊÛ“[X™\Ÿ
+JÉÈ0­È4&ˆ	ÊÊÛ“X\ÛÛœ_
+JÉÈ0­È4(H	ÊÊÛ”İY[
+JÉÏÜÛX[Ø]Û‰ÎßB™›ÜŠÛÛœİ[ÙˆÛÛ\]Y[™\İšX[›ÙXÙ\œÊİ]JJ^ØÛÛœİ[Z[™\İšX[[™[ÜJ[
+KÛY[]™\PÛİ[Ê[ŠKØ\XÚ]OZ[™\İšX[›ÙXİ[ÛØ\XÚ]Jİ]K[
+NÂ˜ÛÛœİ™\Ûİ\˜ÙORS‘TÕ’PSÔ“ÑPÕSÓ–Ü[œ›Ú™XİYKœ™\Ûİ\˜ÙNÂ˜ÛÛœİÙ™™\IÉ	ÊÔ‘TÓÕTÑWÔ’PÑTÖÜ™\Ûİ\˜ÙWJÉËÉÊÜ™\Ûİ\˜ÙJÉÈ0­È4a´-t/t,4-4.ôcÈ4,´`t-taIÎÂš[
+ÏIÏ]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™Ø\™Zİ\ÙK\Ûİ\˜ÙHˆ]KYË\[H‰ÊÜ[šY
+ÉÈˆ	ÊÊ[‹›[™İÉÉÎ‰Ù\ØX›Y	ÊJÉÏ‰ÊÜ›Ú™XİRY
+[œ›Ú™XİY
+K›˜[YJÉÏØÜ[‰ÊÙ\İšXİRY
+[™\İšXİY
+OË›˜[YJÉÈ0­È	ÊÚ[‹›[™İ
+ÉËÉÊØØ\XÚ]JÉÈ0­È	ÊÜİ]Kœ^Y\œÖÜ[œ^Y\’YK›˜[YJÉÏÜÜ[ÛX[‰ÊÛÙ™™\ŠÉÈ0­È4%	ÊÊÛ“[X™\Ÿ
+JÉÈ0­È4&ˆ	ÊÊÛ“X\ÛÛœ_
+JÉÈ0­È4(H	ÊÊÛ”İY[
+JÉÏÜÛX[Ø]Û‰ÎßB™›ÜŠÛÛœİ›ÙXÙ\ˆÙˆÛÛ\]Y[šÔ›ÙXÙ\œÊİ]JJ^ÂˆÛÛœİİØÚÏ\[šÒ[™[ÜJ›ÙXÙ\ŠK›[™İØ\\[šÔ›ÙXÙ\Ø\XÚ]J›ÙXÙ\ŠNÂˆÛÛœİX™[\[šĞØ\™ÛÓX™[
+[šÔ›ÙXÙ\’[™›Ê›ÙXÙ\‹œ›Ú™XİY
+K˜Ø\™ÛÊNÂˆ[
+ÏIÏ]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™Ø\™Zİ\ÙK\Ûİ\˜ÙHˆ]KYËYÛÛÙÏH‰ÊÜ›ÙXÙ\‹šY
+ÉÈˆ	ÊÊİØÚÏÉÉÎ‰Ù\ØX›Y	ÊJÉÏ‰ÊÜ›Ú™XİRY
+›ÙXÙ\‹œ›Ú™XİY
+K›˜[YJÉÏØÜ[‰ÊÙ\İšXİRY
+›ÙXÙ\‹™\İšXİY
+OË›˜[YJÉÈ0­È4,´.ô,4-4-t.ô-taˆ	ÊÜİ]Kœ^Y\œÖÜ›ÙXÙ\‹œ^Y\’YK›˜[YJÉÏÜÜ[ÛX[‰ÊÛX™[
+ÉÎˆ	ÊÜİØÚÊÉËÉÊØØ\
+ÉÈ4`4/´-ô/´,´bôaH4.´`ô,t.4.´/´,ˆ0­È4%4/´`t`´,4,´.´,
+ÉËô.´`ô,t.4.ÜÛX[Ø]Û‰ÎÂŸB™›ÜŠÛÛœİÚÙˆÛÛ\]YÛÛ˜X˜[™Ûİ\˜Ù\Êİ]JJ^ØÛÛœİİØÚÏXÛÛ˜X˜[™[™[ÜJÚ
+K›[™İÚ[
+ÏIÏ]ÛˆÛ\ÜÏH™[]™\K\Ûİ\˜ÙKXØ\™ˆ]KYËXÛÛ˜X˜[™H‰ÊİÚšY
+ÉÈˆ	ÊÊİØÚÏÉÉÎ‰Ù\ØX›Y	ÊJÉÏ‰ÊÜ›Ú™XİRY
+Úœ›Ú™XİY
+K›˜[YJÉÏØÜ[‰ÊÙ\İšXİRY
+Ú™\İšXİY
+OË›˜[YJÉÈ0­È4,´.ô,4-4-t.ô-taˆ	ÊÜİ]Kœ^Y\œÖİÚœ^Y\’YK›˜[YJÉÏÜÜ[ÛX[´$t.4`4c´-ô/´,´bôaH4.´`ô,t.4.´/´,ˆ	ÊÜİØÚÊÉËÉÊØÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]JÚœ›Ú™XİY
+JÉÈ0­È4/ô`4/´-4,4-´,
+Éˆ4.
+ÌH8¦!OÜÛX[Ø]Û‰ÎßBš[
+ÏIÏÙ]‰ÎÂŸBŸY[ÙHYŠİ\OOIÛØY	Ê^Â˜ÛÛœİÜ˜ÏY[]™\TÛİ\˜ÙR[™›Êİ]KY[]™\Q˜YœÛİ\˜ÙJK][\œÏX]˜Z[X›Q[]™\R][\œÊİ]JKÙ[Z][\œË™š[™
+OššYOOY[]™\Q˜Yš][\’Y
+K]™OY[]™\PÛİ[ÊÜ˜Ëš[™[ÜJK\ÙYY[]™\PÛİ[Ê[]™\Q˜Y˜Ø\™ÛÊNÂ˜ÛÛœİİ[™YYÏXYÙÜ™YØ]PÛÛœİXİ[Û“™YYÊY
+NÂš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\KZ[œİXİ[ÛˆŒ‹ˆ	ÊÊMŒMÓSÑOÉô$´bô,t-t`4.4`´-H4,ô`4`ô-È4.4-È	Î‰ô'ô-t`4-t,´/´-ôaô.4.ˆ
+È4,ô`4`ô-È4.4-È	ÊJÉÏ‰ÊÜÜ˜Ë›˜[YJÉÏØ‹Ù]‰ÎÂšYŠQMŒMÓSÑ_][\œË›[™İŒJ^Âš[
+ÏIÏ]ˆÛ\ÜÏHš][\‹YÜšY	ÊÊMŒMÓSÑOÉÜ\™\‹Z][\‹YÜšY	Î‰ÉÊJÉÈ‰ÎÂ™›ÜŠÛÛœİÙˆ][\œÊZ[
+ÏIÏ]ÛˆÛ\ÜÏHš][\‹XØ\™	ÊÊ[]™\Q˜Yš][\’YOOZšYÉÜÙ[XİY	Î‰ÉÊJÊ˜]˜Z[X›OÉÉÎ‰İ\ÙY	ÊJÉÈˆ]KZ][\H‰ÊÚšY
+ÉÈˆ	ÊÊ˜]˜Z[X›OÉÉÎ‰Ù\ØX›Y	ÊJÉÏ‰ÊÚ˜Ø\XÚ]JÉÏØÜ[´/4-t`t`ÜÜ[İ›Û™Ï‰	ÊÚ˜˜\ÙPÛÜİ
+ÉÏÜİ›Û™ÏÛX[‰ÊÊœ\™\“[ÙOÉÕÙ[È˜\™ÛÉÎš›[Z]YÊ˜]˜Z[X›OÉô`4,4-ô/´,´bô.IÎ‰ô&4(t'ô'´&ô+4%ô'´$´$4'IÊN‰ø¢'ˆ4/´,tbôaô/tbô.IÊJÉÏÜÛX[Ø]Û‰ÎÂš[
+ÏIÏÙ]‰ÎÂŸBš[
+ÏJPTÑ’T”ÕÓSÑOÉÉÎ™[]™\PÛÛœİXİ[Û“™YYÒ[
+Y
+JJÉÏ]ˆÛ\ÜÏH›ØY\™\Ûİ\˜ÙKYÜšY‰ÎÂ™›ÜŠÛÛœİÙˆĞT‘Ó×ÓÔ‘TŠ^Â˜ÛÛœİYJ]™Vİ_
+KJ\ÙYİ_
+NÂšYŠPTÑ’T”ÕÓSÑI‰ˆJ]™VİOŒ
+JXÛÛ[YNÂ˜ÛÛœİ\ØX›YY[]™\Q˜YœÛİ\˜ÙKšÚ[™OOIÜİÛ[‰ß\Ù[YL[]™\Q˜Y˜Ø\™ÛË›[™İ\Ù[˜Ø\XÚ]_
+OOPÓÓ•PS‘ĞĞT‘ÓÉ‰™[]™\P[Ø\™ÛÊ[]™\Q˜Y
+Kš[˜ÛY\ÊÓÓ•PS‘ĞĞT‘ÓÊJNÂ˜ÛÛœİÜ˜ÒÚ[™Y[]™\Q˜YœÛİ\˜ÙKšÚ[™Â˜ÛÛœİÛİ\˜ÙTšXÙO\Ü˜ÒÚ[™OOIÚ[™\İIÏÉÉ	ÊÊ[]™\SX]\šX[ÛÜİ
+Ë‹‹œİ]K›Øİ\™[Y[™[XZ[š[™ÎŒK[]™\Q˜YœÛİ\˜ÙKË‹‹™[]™\Q˜Y˜Ø\™ÛËKY
+K˜ÛÜİY[]™\SX]\šX[ÛÜİ
+Ë‹‹œİ]K›Øİ\™[Y[™[XZ[š[™ÎŒK[]™\Q˜YœÛİ\˜ÙK[]™\Q˜Y˜Ø\™ÛËY
+K˜ÛÜİ
+N‚ˆÉÛ›ÙIË	Üİ\Y\‰×Kš[˜ÛY\ÊÜ˜ÒÚ[™
+OÉÉ	ÊÜ\˜Ú\ÙSX]\šX[[š]šXÙJİ]K[]™\Q˜YœÛİ\˜ÙK
+N–ÉØÛÛ˜X˜[™	Ë	ÙÛÛÙÉË	ÜİÛ[‰×Kš[˜ÛY\ÊÜ˜ÒÚ[™
+OÉÉ	Î‰ô'´'ô&ô$4)ô%t't'‰ÎÂ˜ÛÛœİİØÚÕ^Y[]™\Q˜YœÛİ\˜ÙKšÚ[™OOIÜİ\Y\‰ÏÉø¢'ˆ4-4/´`t`´`ô/ô/t/‰Î›Y
+ÉÈ4/´`t`‹‰ÎÂš[
+ÏIÏ]ÛˆÛ\ÜÏH›ØY\™\Ûİ\˜ÙH	ÊÛX]\šX[Û\ÜÊ
+JÉÈˆ]K[ØYH‰Êİ
+ÉÈˆ	ÊÊ\ØX›YÉÙ\ØX›Y	Î‰ÉÊJÉÏÜ[‰ÊÛX]\šX[ÚÜ
+
+JÉÏÜÜ[‰ÊÛX]\šX[X™[
+
+JÉÏØİ›Û™Ï‰ÊÜÛİ\˜ÙTšXÙJÉÏÜİ›Û™ÏÛX[‰ÊÜİØÚÕ^
+ÉÈ0­È4/t`ô-´/t/ˆ	ÊÊİ[™YYÖİ_
+JÉÏÜÛX[Ø]Û‰ÎÂŸBš[
+ÏIÏÙ]]ˆÛ\ÜÏH˜Ø\™ÛËX›Ş´$ô`4`ô-È	ÊÙ[]™\Q˜Y˜Ø\™ÛË›[™İ
+ÉËÉÊÊÙ[Ë˜Ø\XÚ]_	ø %	ÊJÉÏØÜ[‰ÊÊ
+[]™\Q˜Y˜Ø\™Ûß×JK›X\
+X]\šX[ÚÜ
+Kš›Ú[Š	È0­È	Ê_	ô/ô`ô`t`´/‰ÊJÉÏÜÜ[]ÛˆYH˜ÛX\Ø\™ÛÈˆÛ\ÜÏH™ÚÜİXˆˆ	ÊÊ[]™\Q˜YœÛİ\˜ÙKšÚ[™OOIÜİÛ[‰ÏÉÙ\ØX›Y	Î‰ÉÊJÉÏ´'´aô.4`t`´.4`´cØ]ÛÙ]‰ÎÂšYŠ[]™\Q˜YœÛİ\˜ÙKšÚ[™OOIÜİÛ[‰ÊZ[
+ÏIÏÛX[Û\ÜÏH™[]™\K\İÛ[‹[›İH´%4,´,4.´`ô,t.4.´,8 %4/t-t-4-t.ô.4/4,4cÈ4/ô,4`4`´.4cÈ0­È4,´bô.´`ô/È	H0­È
+ÌH8¦!H4/ô/´`t.ô-H4-4/´`t`´,4,´.´.ÜÛX[‰ÎÂ˜ÛÛœİÛÜİY[]™\Q˜Yš][\’YÙ[]™\T[ÛÜİ
+İ]KË‹‹™[]™\Q˜Y›İ]N–ÜÜ˜Ë™\İšXİY_JN›[Âš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\KXÛÜİ\™]šY]È‰ÊÊÛÜİÉô'4,4`´-t`4.4,4.ôbÈ		ÊØÛÜİ›X]\šX[ÛÜİ
+ÊMŒMÓSÑOÉÈ0­È4't,4.t/		ÊØÛÜİš][\ÛÜİ
+ÉÈ4-ô,4`4-t.t`H0­È	ÊÜÙ[˜Ø\XÚ]JÉÈ4/4-t`t`´,	Î‰È0­È4/ô-t`4-t,´/´-ôaô.4.ˆ		ÊØÛÜİš][\ÛÜİ
+JÊÛÜİœİÛ[“İÛÜİÉÈ0­È4,´bô.´`ô/È		ÊØÛÜİœİÛ[“İÛÜİ‰ÉÊN‰ô$´bô,t-t`4.4`´-H4/ô-t`4-t,´/´-ôaô.4.´,	ÊJÉÏÙ]‰ÊÊPTÑ’T”ÕÓSÑOÙ[]™\PÛÛœİXİ[Û“™YYÒ[
+Y
+N‰ÉÊJÉÏ]ˆÛ\ÜÏH™[]™\KY›Ûİ\ˆ‰ÊÊPTÑ’T”ÕÓSÑI‰˜ÛÜİÉÏ]ˆÛ\ÜÏH›X\Yš\œİ\šXÙK[[™\È´$ô`4`ô-È	ÊÙ[]™\Q˜Y˜Ø\™ÛË›[™İ
+ÉËÉÊÜÙ[˜Ø\XÚ]JÉÈ0­È4't,4.t/		ÊØÛÜİš][\ÛÜİ
+ÉÈ0­È4'4,4`´-t`4.4,4.ôbÈ		ÊØÛÜİ›X]\šX[ÛÜİ
+ÉÏÙ]‰Î‰ÉÊJÉÏ]ÛˆYH™[]™\P˜XÚÔÛİ\˜ÙHˆÛ\ÜÏH™ÚÜİXˆ¸¡¤4&4`t`´/´aô/t.4.Ø]Û]ÛˆYH™[]™\P™YÚ[”›İ]HˆÛ\ÜÏHœš[X\KXˆˆ	ÊÊ[]™\Q˜Yš][\’Y	‰™[]™\Q˜Y˜Ø\™ÛË›[™İÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´&ˆ4/4,4`4b4`4`ô`´`È8¡¤Ø]ÛÙ]‰ÎÂŸY[ÙHYŠİ\OOIÜ›İ]IÉ‰›[Øš[J^Â˜ÛÛœİÛÜİY[]™\T[ÛÜİ
+İ]K[]™\Q˜Y
+K›İ]U^Y[]™\Q˜Yœ›İ]K›X\
+ÚÜ\İšXİ˜[YJKš›Ú[Š	È8¡¤ˆ	ÊNÂ˜ÛÛœİ\™Ù]ÏY[]™\T›İ]U\™Ù]Ê
+K™š[\Š[]™\T›İ]U\™Ù]Ø[XØÙ\[JNÂ˜ÛÛœİØ[“ØÚÏHHXÛÜİ	‰Š\™Ù]Ë›[™İŒ
+PTÑ’T”ÕÓSÑI‰™[]™\Q˜Y™›ÜË›[™İŒ
+JI‰œ˜Ø\][XÛÜİİ[Âš[
+ÏIÏ]ˆÛ\ÜÏH^Ë\›İ]KYØÚÈ‰ÂŠÉÏ]ˆÛ\ÜÏH^Ë\›İ]KXÛÜHÛX[¼'æ¦ˆ4'4$4(4*4(4(ô(ÜÛX[İ›Û™Ï‰ÊÜ›İ]U^
+ÉÏÜİ›Û™ÏÜ[´(´,4/ô,4.t`´-H4-ô-t.ôdt/tbô-H4`t/´`t-t-4/t.4-H4`4,4.t/´/tbÈ4/t,4.´,4`4`´-OÜÜ[Ù]‰ÂŠÉÏ]ÛˆYH™[]™\U[™Ô›İ]HˆÛ\ÜÏH^Ë\›İ]K][™Èˆ	ÊÊ[]™\Q˜Yœ›İ]K›[™İŒOÉÉÎ‰Ù\ØX›Y	ÊJÉÏ¸¡­Ø]Û‰ÂŠÉÏ]ˆÛ\ÜÏH^Ë\›İ]K\šXÙHÛX[´&4(´'´$ô'ÜÛX[İ›Û™Ï‰	ÊÊÛÜİËİ[
+JÉÏÜİ›Û™Ï‰ÊÊMŒMÓSÑOÉÏÛX[´'t,4.t/		ÊØÛÜİš][\ÛÜİ
+ÉÈ0­È	ÊÙ[]™\R][\Šİ]K[]™\Q˜Yš][\’Y
+K˜Ø\XÚ]JÉÈ4/4-t`t`´,ÜÛX[‰Î‰ÉÊJÉÏÙ]‰ÂŠÊPTÑ’T”ÕÓSÑOÉÉÎ‰Ï]ÛˆYH™[]™\SØÚÔ›İ]HˆÛ\ÜÏHœš[X\KXˆ^Ë\›İ]KXÛÛ™š\›Hˆ	ÊÊØ[“ØÚÏÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´'ô/´-4`´,´-t`4-4.4`´c4/4,4`4b4`4`ô`Ø]Û]ÛˆYH˜Ø[˜Ù[[]™\HˆÛ\ÜÏH^Ë\›İ]KXØ[˜Ù[´'´`´/4-t/t,Ø]Û‰ÊBŠÉÏÙ]‰ÊÜXÚİ\Ù[XİÜ’[
+
+JÜ›İ]QX\›U[›ØY[
+
+NÂšYŠPTÑ’T”ÕÓSÑJ^Âˆ[
+ÏIÏ]ˆÛ\ÜÏH›X\Yš\œİ\›İ]K[Ü[ÛœÈ]ÛˆYH™[]™\T›İ]S\İˆÛ\ÜÏH™ÚÜİXˆ‰ÊÊ[]™\Q˜Yœ›İ]S\İÜ[Éô(t.´`4bô`´c4`4,4.t/´/tbÉÎ‰ô(t/ô.4`t/´.ˆ4`t/´`t-t-4/t.4aH4`4,4.t/´/t/´,‰ÊJÉÏØ]Û‰ÎÂˆYŠ[]™\Q˜Yœ›İ]S\İÜ[ŠZ[
+ÏIÏ]ˆÛ\ÜÏHœ›İ]K[™^[\İ‰ÊÙ[]™\S™ZYÚ›ÜœÊ[]™\Q˜Yœ›İ]K˜]
+LJJK›X\
+YO‰Ï]Ûˆ]K\›İ]K[™^H‰ÊÚY
+ÉÈˆÛ\ÜÏHœ›İ]K[™^Xˆ‰ÊÜÚÜ\İšXİ˜[YJY
+JÉÈÛX[ŠÉ	ÊÙœ™ZYÚ›ØYYÙPÛÜİ
+İ]K[]™\Q˜Yœ›İ]K˜]
+LJKY
+JÉÏÜÛX[Ø]Û‰ÊKš›Ú[Š	ÉÊJÉÏÙ]‰ÎÂˆ[
+ÏIÏÙ]]ˆÛ\ÜÏH›X\Yš\œİY[]™\KY›Ûİ\ˆ]ÛˆYH™[]™\P˜XÚÓØYˆÛ\ÜÏH™ÚÜİXˆ¸¡¤4$ô`4`ô-ÏØ]Û]ÛˆYH™[]™\SØÚÔ›İ]HˆÛ\ÜÏHœš[X\KXˆˆ	ÊÊØ[“ØÚÏÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´&ˆ4`4,4-ô,ô`4`ô-ô.´-H0­È		ÊÊÛÜİËİ[
+JÉÏØ]Û]ÛˆYH˜Ø[˜Ù[[]™\HˆÛ\ÜÏH™ÚÜİXˆ´'´`´/4-t/t,Ø]ÛÙ]‰ÎÂŸBŸY[ÙHYŠİ\OOIİ[›ØY	É‰›[Øš[J^Â˜ÛÛœİÛÜİY[]™\T[ÛÜİ
+İ]K[]™\Q˜Y
+KYY[]™\T™[XZ[š[™Ê
+KYİ[SØš™Xİ˜[Y\ÊY
+Kœ™YXÙJ
+KŠOO˜JØ‹
+NÂ˜ÛÛœİ›İ]U\™Ù]ÏY[]™\T›İ]U\™Ù]Ê
+K›Øİ\ÏY[]™\Q˜Y™›Øİ\Õ\™Ù]YÜ›İ]U\™Ù]Ë™š[™
+OšYOOY[]™\Q˜Y™›Øİ\Õ\™Ù]Y
+N›[Â˜ÛÛœİ˜[Y][Û[Yİ[OOLİ˜[Y]Q[]™\T[Šİ]K[]™\T[Š
+JN›[Â˜ÛÛœİØ[ÛÛ™š\›O]˜[Y][ÛË›ÚÏOO]YNÂš[
+ÏIÏ]ˆÛ\ÜÏH^Ë][›ØYYØÚÈ	ÊÊ›Øİ\ÏÉİ\™Ù][Ü[‰Î‰ÉÊJÉÈ‰ÎÂšYŠY›Øİ\Ê^Âš[
+ÏIÏ]ˆÛ\ÜÏH^Ë][›ØYXÛÜHÛX[´(4$4%ô$ô(4(ô%ô&´$0­È4'4$4(4*4(4(ô(ˆ4%ô$4)4&4&´(t&4(4'´$´$4'OÜÛX[İ›Û™Ï´'´`t`´,4.ô/´`tcˆ4%	ÊÊY“[X™\Ÿ
+JÉÈ0­È4&ˆ	ÊÊY“X\ÛÛœ_
+JÉÈ0­È4(H	ÊÊY”İY[
+JÉÈ0­È4(	ÊÊY™Y\Ÿ
+JÉÈ0­È4)H	ÊÊYœ™XY
+JÉÈ0­È4$	ÊÊY‘˜\›T›ÙXÙ_
+JÉÈ0­È4(4bÈ	ÊÊY‘š\Ú›ÙXÙ_
+JÉÈ0­È4(t/È	ÊÊY”Ü\š]Ô›ÙXÙ_
+JÉÈ0­È4&´/H	ÊÊYÛÛ˜X˜[™
+JÉÏÜİ›Û™ÏÜ[´(´,4/ô/t.4`´-H4/ô/´-4`t,´-taô-t/t/t`ôcˆ4`t`´`4/´.t.´`Ë4`´/´`4,ô/´,´/´-H4-ô-4,4/t.4-K4/ô-t.´,4`4/tc‹4`t.´.ô,4-4.4.ô.4,ô`4`ô-ô/´,´/´.H4-4,´/´`4/t,4.´,4`4`´-KÜÜ[Ù]‰ÂŠÉÏ]ÛˆYH™[]™\P˜XÚÔ›İ]HˆÛ\ÜÏH™ÚÜİXˆ^Ë][›ØYX˜XÚÈ¸¡¤4'4,4`4b4`4`ô`Ø]Û‰ÎÂ˜ÛÛœİZYÜ[ÛœÏY[]™\T›İ]U\™Ù]Ê
+K™š[\ŠOšÚ[™OOIÙLËXZY	É‰‚ˆL×ĞRQÓPUT’PSËœÛÛYJ\OO™[]™\PØ[‘›Ü
+	ÙLËXZY	ËšY\JJJNÂšYŠZYÜ[ÛœË›[™İ
+Z[
+ÏIÏ]ˆÛ\ÜÏH™[]™\KYLËXÚÛÜÙH‰ÊÂˆZYÜ[ÛœË›X\
+O‰Ï]Ûˆ\OH˜]Ûˆˆ]KYLË][›ØY]\™Ù]H‰ÊİšY
+ÉÈ‰ÊÂˆ	ø¥¨È4(t-4,4`´c4/ô/´/4/´btc0­È	ÊÙ\İšXİRY
+šY
+K›˜[YJÉÏØ]Û‰ÊKš›Ú[Š	ÉÊJÉÏÙ]‰ÎÂ˜ÛÛœİİ\•\™Ù]ÏY[]™\T›İ]U\™Ù]Ê
+K™š[\ŠOšÚ[™OOIÙLËXZY	É‰™[]™\U\™Ù]XØÙ\Ğ[J
+JNÂšYŠİ\•\™Ù]Ë›[™İ
+^Âˆ[
+ÏIÏ]ˆÛ\ÜÏH™[]™\K[[Øš[K]\™Ù]\XÚÙ\ˆ]ÛˆYH™[]™\UÙÙÛU\™Ù]\İˆ\OH˜]ÛˆˆÛ\ÜÏH™ÚÜİXˆ‰ÊÂˆ
+[]™\Q˜Y\™Ù]\İÜ[Éô(t.´`4bô`´c4`´/´aô.´.4`4,4-ô,ô`4`ô-ô.´.	Î‰ô(t/ô.4`t/´.ˆ4`´/´aô-t.ˆ4`4,4-ô,ô`4`ô-ô.´.
+	ÊÛİ\•\™Ù]Ë›[™İ
+ÉÊIÊJÉÏØ]Û‰ÎÂˆYŠ[]™\Q˜Y\™Ù]\İÜ[Š^Âˆ[
+ÏIÏ]ˆÛ\ÜÏH™[]™\K[[Øš[K]\™Ù][\İ‰ÊÛİ\•\™Ù]Ë›X\
+OÂˆÛÛœİÚ[™Y[]™\T›İ]U\™Ù]Ú[™
+
+K\İšXİY\İšXİRY
+™\İšXİY
+OË›˜[Y_™\İšXİYÂˆÛÛœİØØ[[™^Jİ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠÏO˜Ë™\İšXİYOO]™\İšXİY
+Bˆ™š[™[™^
+ÏO˜ËšYOO]šY
+NÂˆÛÛœİ[X™\[ØØ[[™^LÉÈ8¡%‰ÊÊØØ[[™^
+ÌJN‰ÉÎÂˆÛÛœİX™[Z\Ô\™\‘›Ü
+Ú[™
+Oİ›˜[YNšÚ[™OOIİØ\™Zİ\ÙIÏÉô(t.´.ô,4-	ÊÛ[X™\ŠÉÈ0­È	ÊİØ\™Zİ\ÙR[™[ÜJ
+K›X\
+X]\šX[ÚÜ
+Kš›Ú[Š	Ë	ÊN‚ˆÚ[™OOIØÛÛœİXİ[Û‰ÏÊ›Ú™XİRY
+œ›Ú™XİY
+OË›˜[Y_	ô(t`´`4/´.t.´,	ÊJÛ[X™\‚ˆÚ[™OOIØ˜ZÙ\IÏÉô'ô-t.´,4`4/tcÉÊÛ[X™\‚ˆÚ[™OOIÙÛÛÙË\Ø[IÏÊ›Ú™XİRY
+œ›Ú™XİY
+OË›˜[Y_	ô(´/´`4,ô/´,´.ôcÉÊJÛ[X™\‚ˆÚ[™OOIØÛÛ˜X˜[™\Ø[IÏÊ›Ú™XİRY
+œ›Ú™XİY
+OË›˜[Y_	ô(´,4.t/tbô.H4`t,tbô`‰ÊJÛ[X™\‰ô(´/´aô.´,4`4,4-ô,ô`4`ô-ô.´.	ÊÛ[X™\Âˆ™]\›ˆ	Ï]Ûˆ\OH˜]Ûˆˆ]KY[]™\K][›ØY]\™Ù]H‰ÊÙ\ØØ\R[
+šY
+JÉÈ‰ÊÂˆ\ØØ\R[
+X™[
+ÉÈ0­È	ÊÙ\İšXİ
+JÉÏØ]Û‰ÎÂˆJKš›Ú[Š	ÉÊJÉÏÙ]‰ÎÂˆBˆ[
+ÏIÏÙ]‰ÎÂŸBŸY[Ù^Â›]Ú[™Y[]™\T›İ]U\™Ù]Ú[™
+›Øİ\ÊKX™[IÉËØ\IÉÎÂšYŠÚ[™OOIØÛÛœİXİ[Û‰Ê^ØÛÛœİ\›Ú™XİRY
+›Øİ\Ëœ›Ú™XİY
+NÛX™[\‹›˜[YNØØ\Iô(t`´`4/´.t.´,	ÊÊ
+›Øİ\Ë›X]\šX[Ñ[]™\™Y×JK›[™İ
+Ê[]™\U\™Ù]
+Ú[™›Øİ\ËšY
+OË›X]\šX[Ë›[™İ
+JJÉËÉÊÜ‹›X]\šX[Ë›[™İßB™[ÙHYŠÚ[™OOIİØ\™Zİ\ÙIÊ^ÛX™[Y›Øİ\Ëœİ]\ÏOOIØÛÛ\]IÏÉô(t.´.ô,4-	Îœ›Ú™XİRY
+›Øİ\Ëœ›Ú™XİY
+K›˜[YNØØ\J›Øİ\Ëœİ]\ÏOOIØÛÛ\]IÏÉô't,4`t.´.ô,4-4-H	Î‰ô$t`ô-4-t`ˆ4-4/´`t`´`4/´-t/H0­È4at`4,4/t-t/t.4-H	ÊJÊØ\™Zİ\ÙR[™[ÜJ›Øİ\ÊK›[™İ
+Ê[]™\U\™Ù]
+Ú[™›Øİ\ËšY
+OË›X]\šX[Ë›[™İ
+JJÉËÉÊİØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]J›Øİ\ÊNßB™[ÙHYŠÚ[™OOIØ˜ZÙ\IÊ^ÛX™[Iô'ô-t.´,4`4/tcÉÎØØ\Iô%4-t`4-t,´/ˆ	ÊÊ˜ZÙ\R[™[ÜJ›Øİ\ÊK›[™İ
+Ê[]™\U\™Ù]
+Ú[™›Øİ\ËšY
+OË›X]\šX[Ë›[™İ
+JJÉËÌIÎßB™[ÙHYŠ\Ô\™\‘›Ü
+Ú[™
+J^ÛX™[Y›Øİ\Ë›˜[YNØØ\Y›Øİ\Ë›X^
+ÉÈ	ÊÛX]\šX[X™[
+›Øİ\Ë›X]\šX[
+JÉÈ0­È
+É	ÊÙ›Øİ\Ë›[Û™^JÉÈ4-ô,4.´`ô,t.4.‰ÎßB™[ÙHYŠÚ[™OOIÙLËXZY	Ê^ÛX™[Iô)4/´/t-4/ô/´/4/´bt.0­È	ÊÙ\İšXİRY
+›Øİ\ËšY
+K›˜[YNØØ\IÌˆ4`4,4-ô/tbôaH4/4,4`´-t`4.4,4.ô,0­È
+ÉLË
+Ìˆ”
+ÌH[™›Y[˜ÙIÎßB™[ÙHYŠÚ[™OOIÙÛÛÙË\Ø[IÊ^ÛX™[\›Ú™XİRY
+›Øİ\Ëœ›Ú™XİY
+K›˜[YNØØ\Iô(4/´-ô/´,´bô-H4`´/´,´,4`4bÈ	ÊÊÛÛÙĞ^Y\•\ÙY
+İ]K›Øİ\ÊJÊ[]™\U\™Ù]
+Ú[™›Øİ\ËšY
+OË›X]\šX[Ë›[™İ
+JJÉËÉÊÙÛÛÙĞ^Y\Ø\XÚ]J›Øİ\Ëœ›Ú™XİY
+JÉÈ4-ô,4,ô/´-0­È
+ÉÈ4/ô-t`4-t,´/´-ôaô.4.´`ÉÎßB™[ÙHYŠÚ[™OOIØÛÛ˜X˜[™\Ø[IÊ^ÛX™[\›Ú™XİRY
+›Øİ\Ëœ›Ú™XİY
+K›˜[YNØØ\Iô't-t.ô-t,ô,4.ôc4/tbô.H4`t,tbô`ˆ0­È
+Éˆ4.
+ÌH8¦!IÎßB‚˜ÛÛœİ\ÜÚYÛ™YY[]™\U\™Ù]
+Ú[™›Øİ\ËšY
+OË›X]\šX[ß×NÂš[
+ÏIÏ]ˆÛ\ÜÏH^Ë][›ØY]\™Ù]]ÛX[´(4$4%ô$ô(4(ô%ô&´$ÜÛX[İ›Û™Ï‰ÊÛX™[
+ÉÏÜİ›Û™ÏÜ[‰ÊÙ\İšXİRY
+›Øİ\Ë™\İšXİY
+OË›˜[YJÉÈ0­È	ÊØØ\
+ÉÏÜÜ[[O´'t,4-ô/t,4aô-t/t/ˆ	ÊÊ\ÜÚYÛ™Y›X\
+X]\šX[ÚÜ
+Kš›Ú[Š	È0­È	Ê_	ø %	ÊJÉÏÙ[OÙ]]ˆÛ\ÜÏH™›ÜX]ÛœÈ‰ÎÂ™›ÜŠÛÛœİÙˆĞT‘Ó×ÓÔ‘TŠZ[
+ÏIÏ]Ûˆ]KY›ÜZÚ[™H‰ÊÚÚ[™
+ÉÈˆ]KY›ÜZYH‰ÊÙ›Øİ\ËšY
+ÉÈˆ]KY›Ü]\OH‰Êİ
+ÉÈˆ	ÊÊ[]™\PØ[‘›Ü
+Ú[™›Øİ\ËšY
+OÉÉÎ‰Ù\ØX›Y	ÊJÉÏŠÉÊÛX]\šX[ÚÜ
+
+JÉÏØ]Û‰ÎÂš[
+ÏIÏÙ]‰ÊÊÚ[™OOIÙLËXZY	ÏÙLÕØ\™Zİ\ÙPÛÛšX][Û]ÛœÊ›Øİ\ËšY
+N‰ÉÊJÂˆ	Ï]ÛˆYH™[]™\PÛÜÙU\™Ù]ˆÛ\ÜÏH™ÚÜİXˆ´$ô/´`´/´,´/Ø]ÛÙ]‰ÎÂŸBšYŠ˜[Y][Û‰‰ˆ]˜[Y][Û‹›ÚÊZ[
+ÏIÏ›ÛOH˜[\ˆİ[OH˜ÛÛÜˆÎYLÌÜY[™ÎœLœÙ›Û]ÙZYÚŒ‰ÊÙ\ØØ\R[
+[]™\U˜[Y][Û“Y\ÜØYÙJ˜[Y][Û‹œ™X\ÛÛŠJJÉÏÜ‰ÎÂš[
+ÏIÏ]ˆÛ\ÜÏH^Ë][›ØYY›Ûİ\ˆÜ[´&4`´/´,ô/ˆ‰	ÊÊÛÜİËİ[
+JÉÏØ‰ÊÊMŒMÓSÑOÉÏÛX[´'t,4.t/		ÊØÛÜİš][\ÛÜİ
+ÉÈ0­È	ÊÙ[]™\R][\Šİ]K[]™\Q˜Yš][\’Y
+K˜Ø\XÚ]JÉÈ4/4-t`t`´,ÜÛX[‰Î‰ÉÊJÊÛÜİË›X\š[™Tİ\˜Ú\™ÙOÉÏÛX[ˆ0­ÈL
+É	ÊØÛÜİ›X\š[™Tİ\˜Ú\™ÙJÉÏÜÛX[‰Î‰ÉÊJÉÏÜÜ[]ÛˆYH™[]™\PÛÛ™š\›HˆÛ\ÜÏHœš[X\KXˆˆ	ÊÊØ[ÛÛ™š\›OÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´'ô/´-4`´,´-t`4-4.4`´c4-4/´`t`´,4,´.´`È0­È		ÊÊÛÜİËİ[
+JÉÏØ]Û]ÛˆYH˜Ø[˜Ù[[]™\HˆÛ\ÜÏH^Ë\›İ]KXØ[˜Ù[´'´`´/4-t/t,Ø]ÛÙ]Ù]‰ÎÂŸY[Ù^Â˜ÛÛœİÛÜİY[]™\T[ÛÜİ
+İ]K[]™\Q˜Y
+KYY[]™\T™[XZ[š[™Ê
+KYİ[SØš™Xİ˜[Y\ÊY
+Kœ™YXÙJ
+KŠOO˜JØ‹
+K\İY[]™\Q˜Yœ›İ]K˜]
+LJK™^Y[]™\S™ZYÚ›ÜœÊ\İ
+NÂ˜ÛÛœİ›İ]U\™Ù]ÏY[]™\T›İ]U\™Ù]Ê
+NÂ˜ÛÛœİXİ[Û˜X›U\™Ù]Ï\›İ]U\™Ù]Ë™š[\Š[]™\U\™Ù]XØÙ\Ğ[JNÂ˜ÛÛœİ\Ğİ\œ™[\™Ù]XXİ[Û˜X›U\™Ù]ËœÛÛYJÛÛO˜ÛÛ‹™\İšXİYOO[\İ
+NÂ˜ÛÛœİ˜[Y][Û[Yİ[OOLİ˜[Y]Q[]™\T[Šİ]K[]™\T[Š
+JN›[Â˜ÛÛœİØ[ÛÛ™š\›O]˜[Y][ÛË›ÚÏOO]YNÂš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\KZ[œİXİ[Ûˆ‰ÊÊ\Ğİ\œ™[\™Ù]ÉÌËˆ4$ˆ4`4,4.t/´/t-H4-t`t`´c4/ô/´-4at/´-4côbt,4cÈ4`´/´aô.´,4`4,4-ô,ô`4`ô-ô.´.‰Î‰ÌËˆ4%4/´,t,4,´c4`´-H4`t/´`t-t-4/t.4.H4`4,4.t/´/H
+4`t`´/´.4/4/´`t`´c4`ô.´,4-ô,4/t,4`È4/ô-t`4-tat/´-4,
+K‰ÊJÉÏÙ]]ˆÛ\ÜÏH™[]™\K\›İ]K\İš\‰ÎÂ™[]™\Q˜Yœ›İ]K™›Ü‘XXÚ
+
+YJOOÚ[
+ÏIÏÜ[ˆÛ\ÜÏHœ›İ]KXÚ\	ÊÊOOOY[]™\Q˜Yœ›İ]K›[™İLOÉØİ\œ™[	Î‰ÉÊJÉÈ‰ÊÚJÉÏØ‰ÊÜÚÜ\İšXİ˜[YJY
+JÉÏÜÜ[‰ÊÊO[]™\Q˜Yœ›İ]K›[™İLOÉÏÜ[¸¡¤ÜÜ[‰Î‰ÉÊNßJNÂš[
+ÏIÏÙ]]ˆÛ\ÜÏH™[]™\KXØ\™ÛË\İ]\È´'t-H4`4,4`t/ô`4-t-4-t.ô-t/t/Øˆ4%	ÊÊY“[X™\Ÿ
+JÉÈ0­È4&ˆ	ÊÊY“X\ÛÛœ_
+JÉÈ0­È4(H	ÊÊY”İY[
+JÉÈ0­È4(	ÊÊY™Y\Ÿ
+JÉÈ0­È4)H	ÊÊYœ™XY
+JÉÈ0­È4$	ÊÊY‘˜\›T›ÙXÙ_
+JÉÈ0­È4(4bÈ	ÊÊY‘š\Ú›ÙXÙ_
+JÉÈ0­È4(t/È	ÊÊY”Ü\š]Ô›ÙXÙ_
+JÉÈ0­È4&´/H	ÊÊYÛÛ˜X˜[™
+JÉÏÙ]]ˆÛ\ÜÏH™[]™\K]\™Ù]ÈˆYH™[]™\U\™Ù]È‰ÎÂ™›ÜŠÛÛœİÛÛˆÙˆ›İ]U\™Ù]Ê^Â›]Ú[™Y[]™\T›İ]U\™Ù]Ú[™
+ÛÛŠKX™[IÉËØ\IÉÎÂšYŠÚ[™OOIØÛÛœİXİ[Û‰Ê^ØÛÛœİ\›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+NÛX™[\‹›˜[YNØØ\Iô(t`´`4/´.t.´,	ÊÊ
+ÛÛ‹›X]\šX[Ñ[]™\™Y×JK›[™İ
+Ê[]™\U\™Ù]
+Ú[™ÛÛ‹šY
+OË›X]\šX[Ë›[™İ
+JJÉËÉÊÜ‹›X]\šX[Ë›[™İßB™[ÙHYŠÚ[™OOIİØ\™Zİ\ÙIÊ^ÛX™[XÛÛ‹œİ]\ÏOOIØÛÛ\]IÏÉô(t.´.ô,4-	Îœ›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+K›˜[YNØØ\JÛÛ‹œİ]\ÏOOIØÛÛ\]IÏÉô't,4`t.´.ô,4-4-H	Î‰ô$t`ô-4-t`ˆ4-4/´`t`´`4/´-t/H0­È4at`4,4/t-t/t.4-H	ÊJÊØ\™Zİ\ÙR[™[ÜJÛÛŠK›[™İ
+Ê[]™\U\™Ù]
+Ú[™ÛÛ‹šY
+OË›X]\šX[Ë›[™İ
+JJÉËÉÊİØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]JÛÛŠNßB™[ÙHYŠÚ[™OOIØ˜ZÙ\IÊ^ÛX™[Iô'ô-t.´,4`4/tcÉÎØØ\Iô%4-t`4-t,´/ˆ	ÊÊ˜ZÙ\R[™[ÜJÛÛŠK›[™İ
+Ê[]™\U\™Ù]
+Ú[™ÛÛ‹šY
+OË›X]\šX[Ë›[™İ
+JJÉËÌIÎßB™[ÙHYŠ\Ô\™\‘›Ü
+Ú[™
+J^ÛX™[XÛÛ‹›˜[YNØØ\XÛÛ‹›X^
+ÉÈ	ÊÛX]\šX[X™[
+ÛÛ‹›X]\šX[
+JÉÈ0­È
+É	ÊØÛÛ‹›[Û™^JÉÈ4-ô,4.´`ô,t.4.‰ÎßB™[ÙHYŠÚ[™OOIÙLËXZY	Ê^ÛX™[Iô)4/´/t-4/ô/´/4/´bt.0­È	ÊÙ\İšXİRY
+ÛÛ‹šY
+K›˜[YNØØ\IÌˆ4`4,4-ô/tbôaH4/4,4`´-t`4.4,4.ô,0­È
+ÉLË
+Ìˆ”
+ÌH[™›Y[˜ÙIÎßB™[ÙHYŠÚ[™OOIÙÛÛÙË\Ø[IÊ^ÛX™[\›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+K›˜[YNØØ\Iô(4/´-ô/´,´bô-H4`´/´,´,4`4bÈ	ÊÊÛÛÙĞ^Y\•\ÙY
+İ]KÛÛŠJÊ[]™\U\™Ù]
+Ú[™ÛÛ‹šY
+OË›X]\šX[Ë›[™İ
+JJÉËÉÊÙÛÛÙĞ^Y\Ø\XÚ]JÛÛ‹œ›Ú™XİY
+JÉÈ4-ô,4,ô/´-0­È
+ÉÈ4/ô-t`4-t,´/´-ôaô.4.´`ÉÎßB™[ÙHYŠÚ[™OOIØÛÛ˜X˜[™\Ø[IÊ^ÛX™[\›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+K›˜[YNØØ\Iô't-t.ô-t,ô,4.ôc4/tbô.H4`t,tbô`ˆ0­È
+Éˆ4.
+ÌH8¦!IÎßB‚˜ÛÛœİ\ÜÚYÛ™YY[]™\U\™Ù]
+Ú[™ÛÛ‹šY
+OË›X]\šX[ß×NÂš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\K]\™Ù]XØ\™‰ÊÛX™[
+ÉÏØÜ[‰ÊÙ\İšXİRY
+ÛÛ‹™\İšXİY
+OË›˜[YJÉÈ0­È	ÊØØ\
+ÉÏÜÜ[ÛX[´'t,4-ô/t,4aô-t/t/ˆ	ÊÊ\ÜÚYÛ™Y›X\
+X]\šX[ÚÜ
+Kš›Ú[Š	È0­È	Ê_	ø %	ÊJÉÏÜÛX[]ˆÛ\ÜÏH™›ÜX]ÛœÈ‰ÎÂ™›ÜŠÛÛœİÙˆĞT‘Ó×ÓÔ‘TŠZ[
+ÏIÏ]Ûˆ]KY›ÜZÚ[™H‰ÊÚÚ[™
+ÉÈˆ]KY›ÜZYH‰ÊØÛÛ‹šY
+ÉÈˆ]KY›Ü]\OH‰Êİ
+ÉÈˆ	ÊÊ[]™\PØ[‘›Ü
+Ú[™ÛÛ‹šY
+OÉÉÎ‰Ù\ØX›Y	ÊJÉÏŠÉÊÛX]\šX[ÚÜ
+
+JÉÏØ]Û‰ÎÂš[
+ÏIÏÙ]‰ÊÊÚ[™OOIÙLËXZY	ÏÙLÕØ\™Zİ\ÙPÛÛšX][Û]ÛœÊÛÛ‹šY
+N‰ÉÊJÉÏÙ]‰ÎÂŸBšYŠ\›İ]U\™Ù]Ë›[™İ
+Z[
+ÏIÏ]ˆÛ\ÜÏH™[]™\K]\™Ù]Y[\H´'t,4/4,4`4b4`4`ô`´-H4/ô/´.´,4/t-t`ˆ4/ô/´-4at/´-4côbt-t.H4`´/´aô.´.4`4,4-ô,ô`4`ô-ô.´.Ù]‰ÎÂš[
+ÏIÏÙ]‰ÊÜXÚİ\Ù[XİÜ’[
+
+JÉÏ]ˆÛ\ÜÏHœ›İ]KXÛÛ[YK[X™[´%t)t$4(´+4%4$4&ô+4*4%OØÜ[‰ÊÊ\Ğİ\œ™[\™Ù]Éô't-t/´,tcô-ô,4`´-t.ôc4/t/ˆ8 %4`´/´.ôc4.´/ˆ4-t`t.ô.4aô,4`t`´c4,ô`4`ô-ô,4/t`ô-´/t/ˆ4/´`´,´-t-ô`´.4-4,4.ôc4b4-K‰Î‰ô$´bô,t-t`4.4`´-H4`t.ô-t-4`ôc´bt.4.H4`t/´`t-t-4/t.4.H4`4,4.t/´/K‰ÊJÉÏÜÜ[Ù]]ˆÛ\ÜÏHœ›İ]K[™^[\İ‰ÎÂ›™^™›Ü‘XXÚ
+YOš[
+ÏIÏ]Ûˆ]K\›İ]K[™^H‰ÊÚY
+ÉÈˆÛ\ÜÏHœ›İ]K[™^XˆŠÉÊÜÚÜ\İšXİ˜[YJY
+JÉÈÛX[ŠÉ	ÊÙœ™ZYÚ›ØYYÙPÛÜİ
+İ]K\İY
+JÉÏÜÛX[Ø]Û‰ÊNÂš[
+ÏIÏÙ]]ˆÛ\ÜÏH™[]™\K\›İ]K]ÛÛÈ]ÛˆYH™[]™\U[™Ô›İ]HˆÛ\ÜÏH™ÚÜİXˆˆ	ÊÊ[]™\Q˜Yœ›İ]K›[™İŒOÉÉÎ‰Ù\ØX›Y	ÊJÉÏ¸¡¤4`4,4.t/´/OØ]Û]ÛˆYH˜ÛX\‘›ÜÈˆÛ\ÜÏH™ÚÜİXˆ´(t,t`4/´`t.4`´c4`4,4-ô,ô`4`ô-ô.´`ÏØ]ÛÙ]‰ÎÂšYŠ˜[Y][Û‰‰ˆ]˜[Y][Û‹›ÚÊZ[
+ÏIÏ›ÛOH˜[\ˆİ[OH˜ÛÛÜˆÎYLÌÜY[™ÎœLœÙ›Û]ÙZYÚŒ‰ÊÙ\ØØ\R[
+[]™\U˜[Y][Û“Y\ÜØYÙJ˜[Y][Û‹œ™X\ÛÛŠJJÉÏÜ‰ÎÂš[
+ÏIÏ]ˆÛ\ÜÏH™[]™\K]İ[Ü[´'4,4`´-t`4.4,4.ôbÈ‰	ÊÊÛÜİË›X]\šX[ÛÜİ
+JÉÏØÜÜ[Ü[‰ÊÊMŒMÓSÑOÉô't,4.t/	Î‰ô'ô-t`4-t,´/´-ôaô.4.‰ÊJÉÈ‰	ÊÊÛÜİËš][\ÛÜİ
+JÉÏØ‰ÊÊMŒMÓSÑOÉÈ0­È	ÊÙ[]™\R][\Šİ]K[]™\Q˜Yš][\’Y
+K˜Ø\XÚ]JÉÈ4/4-t`t`´,	Î‰ÉÊJÉÏÜÜ[Ü[´$ô`4,4/t.4a´bÈ‰	ÊÊÛÜİËœ›İ]PÛÜİ
+JÉÏØÜÜ[Ü[´%4/´,ô`4`ô-ô.´.‰	ÊÊÛÜİË›ØY[™ĞÛÜİ
+JÉÏØÜÜ[‰ÊÊÛÜİËœİÛ[“İÛÜİÉÏÜ[´$´bô.´`ô/È‰	ÊØÛÜİœİÛ[“İÛÜİ
+ÉÏØÜÜ[‰Î‰ÉÊJÊÛÜİË›X\š[™Tİ\˜Ú\™ÙOÉÏÜ[´%ô,4,t,4`t`´/´,´.´,L‰	ÊØÛÜİ›X\š[™Tİ\˜Ú\™ÙJÉÏØÜÜ[‰Î‰ÉÊJÉÏİ›Û™Ï´&4(´'´$ô'ˆ		ÊÊÛÜİËİ[
+JÉÏÜİ›Û™ÏÙ]]ˆÛ\ÜÏH™[]™\KY›Ûİ\ˆ]ÛˆYH™[]™\P˜XÚÓØYˆÛ\ÜÏH™ÚÜİXˆ¸¡¤4$ô`4`ô-ÏØ]Û]ÛˆYH™[]™\PÛÛ™š\›HˆÛ\ÜÏHœš[X\KXˆˆ	ÊÊØ[ÛÛ™š\›OÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´'ô/´-4`´,´-t`4-4.4`´c0­È		ÊÊÛÜİËİ[
+JÉÏØ]ÛÙ]‰ÎÂŸBšYŠ
+[]™\P[Ø\™ÛÊ[]™\Q˜Y
+Kš[˜ÛY\ÊÓÓ•PS‘ĞĞT‘ÓÊ_[]™\Q˜YœÛİ\˜ÙOËšÚ[™OOIÜİÛ[‰ÊI‰œİ]Kœ^Y\œÖÜYKœİ\ÜXÚ[ÛOOLÉ‰œİ\OOIİ[›ØY	Ê^ÂˆÛÛœİ]˜Z[X›O\^Y\•ÛÜšÙ\œÊİ]KY
+K™š[\ŠÏOˆ]Ëš˜Z[Y
+NÂˆ[
+ÏIÏX™[Û\ÜÏH™[]™\KZ[œİXİ[Ûˆ¸¦!x¦!x¦!H0­È4$´bô,t-t`4.4`´-H4`4,4,t/´`´/t.4.´,4-4.ôcÈ4,4`4-t`t`´,4/ô/´`t.ô-H4/t-t-ô,4.´/´/t/t/´.H4-4/´`t`´,4,´.´.ØÙ[XİYH˜ÛÛ˜X˜[™\œ™\İÚÚXÙHÜ[Ûˆ˜[YOHˆ´$´bô,t-t`4.4`´-H4`4,4,t/´`´/t.4.´,ÛÜ[Û‰ÊÂˆ]˜Z[X›K›X\
+ÏO‰ÏÜ[Ûˆ˜[YOH‰ÊİËšY
+ÉÈˆ	ÊÊ[]™\Q˜Y˜\œ™\İÛÜšÙ\’YOO]ËšYÉÜÙ[XİY	Î‰ÉÊJÉÏ´(4,4,t/´`´/t.4.ˆÉÊİË›[X™\ŠÉÏÛÜ[Û‰ÊKš›Ú[Š	ÉÊJÉÏÜÙ[XİÛX™[‰ÎÂŸB™[š[›™\’SZ[ÂšYŠPTÑ’T”ÕÓSÑJ^ÂˆÛÛœİXYY[œ]Y\TÙ[XİÜŠ	Ë™[]™\KZXY	ÊNÂˆYŠXY
+^ÛX\š\œİÚ[›[İ[[]™\RXY\ŠXYœ]Y\TÙ[XİÜŠ	ÈØØ[˜Ù[[]™\IÊJNÚXYœ™[[İ™J
+NßBˆX\š\œİÚ[›[İ[[]™\Q›Ûİ\Š[œ]Y\TÙ[XİÜŠ	Ë›X\Yš\œİY[]™\KY›Ûİ\‹^Ë][›ØYY›Ûİ\‹™[]™\KY›Ûİ\‰ÊJNÂŸB‰
+	ÈØÛÛ˜X˜[™\œ™\İÚÚXÙIÊOË˜Y]™[\İ[™\Š	ØÚ[™ÙIËOOÙ[]™\Q˜Y˜\œ™\İÛÜšÙ\’YYK\™Ù]˜[Y_[Ü™[™\Š
+NßJNÂ‰
+	ÈØØ[˜Ù[[]™\IÊOË˜Y]™[\İ[™\Š	ØÛXÚÉËØ[˜Ù[[]™\Q›İÊNÂ‰
+	ÈÙ[]™\TÛİ\˜ÙPÚÚXÙP˜XÚÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜YœÛİ\˜ÙPÚÚXÙRY[[Ù[]™\Q˜Y›\İÜ[]YNÜ™[™\Š
+NßJNÂ‰
+	ÈÙ[]™\TÚİÔÛİ\˜ÙS\İ	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Y›\İÜ[]YNÓPTÑ’T”ÕÓSÑOÜ™[™\Š
+Nœ™[™\‘[]™\T[™[
+
+NßJNÂ‰
+	ÈÙ[]™\RYTÛİ\˜ÙS\İ	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Y›\İÜ[Y˜[ÙNÓPTÑ’T”ÕÓSÑOÜ™[™\Š
+Nœ™[™\‘[]™\T[™[
+
+NÙ›Øİ\Ñ[]™\SX\
+Ù]Z[™˜[Ù_JNßJNÂ‰	
+	ÖÙ]KYË\İÛ[—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰ÜİÛ[‰ËY˜‹™]\Ù]™ÔİÛ[ŸKÙœ›ÛS\İY_JJNÂ‰	
+	ÖÙ]KYË[›ÙWIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰Û›ÙIËY˜‹™]\Ù]™Ó›Ù_KÙœ›ÛS\İY_JJNÂ‰	
+	ÖÙ]KYË\İ\Y\—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰Üİ\Y\‰ËY˜‹™]\Ù]™Ôİ\Y\ŸKÙœ›ÛS\İY_JJNÂ‰	
+	ÖÙ]KYË]ÚIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰İØ\™Zİ\ÙIËY˜‹™]\Ù]™ÕÚKÙœ›ÛS\İY_JJNÂ‰	
+	ÖÙ]KYË\[IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰Ú[™\İIËY˜‹™]\Ù]™Ô[KÙœ›ÛS\İY_JJNÂ‰	
+	ÖÙ]KYËYÛÛÙ×IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰ÙÛÛÙÉËY˜‹™]\Ù]™ÑÛÛÙßKÙœ›ÛS\İY_JJNÂ‰	
+	ÖÙ]KYËXÛÛ˜X˜[™IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰ØÛÛ˜X˜[™	ËY˜‹™]\Ù]™ĞÛÛ˜X˜[™KÙœ›ÛS\İY_JJNÂ‰	
+	ÖÙ]KZ][\—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÚÛÜÙQ[]™\R][\Š‹™]\Ù]š][\ŠJNÂ‰	
+	ÖÙ]K[ØYIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜Y[]™\PØ\™ÛÊ‹™]\Ù]›ØY
+JNÂ‰
+	ÈØÛX\Ø\™ÛÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉËÛX\‘[]™\PØ\™ÛÊNÂ‰
+	ÈÙ[]™\P˜XÚÔÛİ\˜ÙIÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Yœİ\IÜÛİ\˜ÙIÎÙ[]™\Q˜YœÛİ\˜ÙO[[Ù[]™\Q˜Yš][\’Y[[Ù[]™\Q˜Y˜Ø\™ÛÏV×NÙ[]™\Q˜Y›\İÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NÙ›Øİ\Ñ[]™\SX\
+Ù]Z[™˜[Ù_JNßJNÂ‰
+	ÈÙ[]™\P™YÚ[”›İ]IÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË™YÚ[‘[]™\T›İ]JNÂ‰	
+	ÖÙ]K\›İ]K[™^IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜Y[]™\T›İ]Q\İšXİ
+‹™]\Ù]œ›İ]S™^Ùœ›ÛS\İY_JJNÂ‰
+	ÈÙ[]™\U[™Ô›İ]IÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOİ[™Ñ[]™\T›İ]J
+NÚYŠ\Ó[Øš[J
+I‰™[]™\Q˜YËœ›İ]OË›[™İ
+Y›Øİ\ÓX\Û‘\İšXİ
+[]™\Q˜Yœ›İ]K˜]
+LJJNßJNÂ‰
+	ÈÙ[]™\T›İ]S\İ	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Yœ›İ]S\İÜ[HY[]™\Q˜Yœ›İ]S\İÜ[Ü™[™\Š
+NßJNÂ‰
+	ÈÙ[]™\SØÚÔ›İ]IÊOË˜Y]™[\İ[™\Š	ØÛXÚÉËÛÛ™š\›Q[]™\T›İ]JNÂ‰
+	ÈÙ[]™\P˜XÚÔ›İ]IÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË˜XÚÕÑ[]™\T›İ]JNÂ‰
+	ÈÙ[]™\PÛÜÙU\™Ù]	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ù[]™\Q˜Yœ›İ]Q›ÜÜ[Y˜[ÙNÜ™[™\Š
+NßJNÂ‰
+	ÈØÛX\‘›ÜÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉËÛX\‘[]™\Q›ÜÊNÂ‰	
+	ÖÙ]KY›Ü]\WIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜Y[]™\Q›Ü
+‹™]\Ù]™›ÜÚ[™‹™]\Ù]™›ÜY‹™]\Ù]™›Ü\JJNÂ‰	
+	ÖÙ]KYLË]Ø\™Zİ\ÙWIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜YLÑ[]™\TİØÚÊ‹™]\Ù]™LÕØ\™Zİ\ÙQ\İšXİ‹™]\Ù]™LÕØ\™Zİ\ÙK‹™]\Ù]™LÕØ\™Zİ\ÙU\JJNÂ‰	
+	ÖÙ]KYLË][›ØY]\™Ù]IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ\™Ù]Y[]™\T›İ]U\™Ù]Ê
+K™š[™
+OšÚ[™OOIÙLËXZY	É‰šYOOX‹™]\Ù]™LÕ[›ØY\™Ù]
+NÂˆYŠ]\™Ù]Y[]™\U\™Ù]XØÙ\Ğ[J\™Ù]
+J\™]\›Âˆ[]™\Q˜Y™›Øİ\Õ\™Ù]Y]\™Ù]šYÜ™[™\Š
+NÂšYŠPTÑ’T”ÕÓSÑJ[X\š\œİÚ[Ë™›Øİ\Ê	Ù\İšXİ	Ë\™Ù]šY
+NÂŸJNÂ‰
+	ÈÙ[]™\UÙÙÛU\™Ù]\İ	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÂˆ[]™\Q˜Y\™Ù]\İÜ[HY[]™\Q˜Y\™Ù]\İÜ[Ü™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]KY[]™\K][›ØY]\™Ù]IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ\™Ù]Y[]™\T›İ]U\™Ù]Ê
+K™š[™
+OšYOOX‹™]\Ù]™[]™\U[›ØY\™Ù]
+NÂˆYŠ]\™Ù]Y[]™\U\™Ù]XØÙ\Ğ[J\™Ù]
+J\™]\›Âˆ[]™\Q˜Y™›Øİ\Õ\™Ù]Y]\™Ù]šYÙ[]™\Q˜Y\™Ù]\İÜ[Y˜[ÙNÜ™[™\Š
+NÂˆX\š\œİÚ[Ë™›Øİ\Ê\™Ù]šÚ[™OOIÙLËXZY	ß\Ô\™\‘›Ü
+\™Ù]šÚ[™
+OÉÙ\İšXİ	Î‰ØZ[[™ÉË\Ô\™\‘›Ü
+\™Ù]šÚ[™
+Oİ\™Ù]™\İšXİY\™Ù]šY
+NÂŸJNÂ‰
+	ÈÙ[]™\TÚİÔXÚİ\ÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜YœXÚİ\Ü[]YNÙ[]™\Q˜Yœ›İ]Q›ÜÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NßJNÂ‰
+	ÈÙ[]™\RYTXÚİ\ÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ü™[™\Š
+NßJNÂ‰
+	ÈÙ[]™\Qš[š\ÚXÚİ\	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ü™[™\Š
+NßJNÂ‰	
+	ÖÙ]KY^˜K\Ûİ\˜ÙKZÚ[™IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÚÛÜÙQ^˜TXÚİ\
+‹™]\Ù]™^˜TÛİ\˜ÙRÚ[™‹™]\Ù]™^˜TÛİ\˜ÙRY
+NÚYŠPTÑ’T”ÕÓSÑJ[X\š\œİÚ[Ë™›Øİ\ÊÉÛ›ÙIË	Üİ\Y\‰×Kš[˜ÛY\Ê‹™]\Ù]™^˜TÛİ\˜ÙRÚ[™
+OØ‹™]\Ù]™^˜TÛİ\˜ÙRÚ[™‰ØZ[[™ÉË‹™]\Ù]™^˜TÛİ\˜ÙRY
+NßJNÂ‰	
+	ÖÙ]KY^˜KXØ\™Û×IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜Y^˜TXÚİ\Ø\™ÛÊ‹™]\Ù]™^˜PØ\™ÛÊJNÂ‰
+	ÈÙ[]™\TÚİÔ›İ]Q›ÜÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Yœ›İ]Q›ÜÜ[]YNÙ[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ü™[™\Š
+NßJNÂ‰
+	ÈÙ[]™\RYT›İ]Q›ÜÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Yœ›İ]Q›ÜÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NßJNÂ‰	
+	ÖÙ]KYX\›KY›Ü]\™Ù]IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÙ[]™\Q˜Y™›Øİ\Õ\™Ù]YX‹™]\Ù]™X\›Q›Ü\™Ù]Ü™[™\Š
+NÚYŠPTÑ’T”ÕÓSÑJ^ØÛÛœİY[]™\T›İ]U\™Ù]Ê
+K™š[™
+OšYOOX‹™]\Ù]™X\›Q›Ü\™Ù]
+NÛX\š\œİÚ[Ë™›Øİ\Ê	‰š\Ô\™\‘›Ü
+šÚ[™
+_\İšXİRY
+‹™]\Ù]™X\›Q›Ü\™Ù]
+OÉÙ\İšXİ	Î‰ØZ[[™ÉË	‰š\Ô\™\‘›Ü
+šÚ[™
+Oİ™\İšXİY˜‹™]\Ù]™X\›Q›Ü\™Ù]
+Nß_JNÂ‰
+	ÈÙ[]™\P˜XÚÓØY	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙ[]™\Q˜Yœİ\IÛØY	ÎÙ[]™\Q˜Yœ›İ]OV×NÙ[]™\Q˜Y™›ÜÏV×NÙ[]™\Q˜YœXÚİ\ÏV×NÙ[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ù[]™\Q˜YœXÚİ\Ü[Y˜[ÙNÙ[]™\Q˜Y›\İÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[Ü™[™\Š
+NßJNÂ‰
+	ÈÙ[]™\PÛÛ™š\›IÊOË˜Y]™[\İ[™\Š	ØÛXÚÉËÛÛ™š\›Q[]™\JNÂŸB™[˜İ[Ûˆ][\•š\İX[İ]J
+^ÂˆÛÛœİY[]™\Q˜YÂˆYŠYYœÛİ\˜Ù_İ]KšY]ÈOOIØÚ]IßVÉÛØY	Ë	Ü›İ]IË	İ[›ØY	×Kš[˜ÛY\Êœİ\
+J\™]\›ˆİš\ÚX›N™˜[Ù_NÂˆÛÛœİ][\Y[]™\R][\Šİ]Kš][\’Y
+NÂˆYŠZ][\Š\™]\›ˆİš\ÚX›N™˜[Ù_NÂˆÛÛœİÜ˜ÏY[]™\TÛİ\˜ÙR[™›Êİ]Kœ^Y\’YœÛİ\˜ÙJNÂˆ]]Yœ›İ]K›[™İLK\İšXİ\Ü˜ÏË™\İšXİYØ\™ÛÏVË‹‹™˜Ø\™Û×NÂˆYŠœİ\OOIÛØY	Ê^ÂˆÛÛœİØÏY™›Øİ\Õ\™Ù]YÙ[]™\T›İ]U\™Ù]Ê
+K™š[™
+OšYOOY™›Øİ\Õ\™Ù]Y
+OË™\İšXİY›[ÂˆYŠØÉ‰™œİ\OOIİ[›ØY	ÊX]Yœ›İ]K›\İ[™^ÙŠØÊNÂˆYŠ]L
+^Ù\İšXİYœ›İ]VØ]NØØ\™ÛÏY[]™\SÛ˜›Ø\™]
+]
+NßBˆBˆÛÛœİ[Yœİ\OOIÛØY	ÏŞË‹‹™›İ]N–Ù\İšXİ_N™ÂˆÛÛœİÛÜİY[]™\T[ÛÜİ
+İ]K[ŠOËİ[ÏÛ[ÂˆÛÛœİÛÛÙÔ™]™[YOJ™›Üß×JKœ™YXÙJ
+İ[K›Ü
+OOœİ[JÊ›ÜšÚ[™OOIÙÛÛÙË\Ø[IÏÙ›Ü›X]\šX[Ë›[™İ
+ŒÎ™›ÜšÚ[™OOIØÛÛ˜X˜[™\Ø[IÏÍš\Ô\™\‘›Ü
+›ÜšÚ[™
+OÊ\™\‘[]™\U\™Ù]Êİ]Kœ^Y\’Y
+K™š[™
+OšYOOY›ÜšY
+OË›[Û™^_
+J™›Ü›X]\šX[Ë›[™İŒ
+K
+NÂˆ™]\›ˆİš\ÚX›NYKØ\™ÛËØ\XÚ]Nš][\‹˜Ø\XÚ]K\İšXİœÚÜ\İšXİ˜[YJ\İšXİ
+K]ÛÜİÛÛÙÔ™]™[Y_NÂŸB™[˜İ[Ûˆ™[™\‘[]™\T›İ]Sİ™\›^J
+^Â˜ÛÛœİ^Y\I
+	ÈÙ[]™\T›İ]S^Y\‰ÊNÚYŠ[^Y\Š\™]\›Â˜ÛÛœİš\İX[Z][\•š\İX[İ]J
+NÂœ™[™\’][\•š^Šš\İX[
+NÂšYŠVÉÜ›İ]IË	İ[›ØY	×Kš[˜ÛY\Ê[]™\Q˜YËœİ\
+_Y[]™\Q˜Yœ›İ]OË›[™İ
+^Û^Y\‹š[›™\’SIÉÎÜ™]\›ßB˜ÛÛœİÏY[]™\Q˜Yœ›İ]K›X\
+YO‘TÕ’PÕÔÔÖÚYJK™š[\Š›ÛÛX[ŠNÛ][IÉÎÂ™›ÜŠ]OLNÚOË›[™İÚJÊÊZ[
+ÏIÏ[™HÛ\ÜÏH™[]™\K\›İ]K[[™HˆOH‰ÊÜÖÚKLWVÌJÉÈˆLOH‰ÊÜÖÚKLWVÌWJÉÈˆH‰ÊÜÖÚWVÌJÉÈˆLH‰ÊÜÖÚWVÌWJÉÈ‹Ï‰ÎÂœË™›Ü‘XXÚ
+
+JOOÂˆÛÛœİŞWOTTÒPĞSÔVUTÕÜ[™[]™[ÜÚ][ÛŠ[]™\Q˜Yœ›İ]VÚWK	Ü›İ]IÊNœÂˆ[
+ÏIÏÈÛ\ÜÏH™[]™\K\›İ]K\İÜ	ÊÊOOO]š\İX[˜]ÉØİ\œ™[	Î‰ÉÊJÉÈˆ˜[œÙ›Ü›OH˜[œÛ]J	ÊŞ
+ÉÈ	ÊŞJÉÊIÊÊTÒPĞSÔVUTÕÉÈØØ[J	ÊÔS‘SÑU‘S•ÔĞĞSJÉÊIÎ‰ÉÊJÉÈ‰ÊÊOOO]š\İX[˜]ØØ\X\šÙ\Šš\İX[˜Ø\™ÛËš\İX[˜Ø\XÚ]JN‰ÏÚ\˜ÛHHŒMÈ‹Ï^OH‰ÊÚJÉÏİ^‰ÊJÉÏÙÏ‰ÎÂŸJNÂ›^Y\‹š[›™\’SZ[ÂŸB‚™[˜İ[ÛˆLTÙ\šXÙSX™[
+Ûİ[
+^ÂˆÛÛœİSX]›X^
+X]™›ÛÜŠ[X™\ŠÛİ[
+_
+JK\İ[‰LL\İÛÏ[‰LLÂˆÛÛœİ›İ[[\İÛÏLLI‰›\İÛÏLMÉô-ô,4,´-t`4b4dt/t/tbôaH4`t.ô`ô-´,IÎ‚ˆ\İOOLOÉô-ô,4,´-t`4b4dt/t/t,4cÈ4`t.ô`ô-´,t,	Î‚ˆ\İL‰‰›\İMÉô-ô,4,´-t`4b4dt/t/tbô-H4`t.ô`ô-´,tbÉÎ‰ô-ô,4,´-t`4b4dt/t/tbôaH4`t.ô`ô-´,IÎÂˆ™]\›ˆŠÉÈ	ÊÛ›İ[ÂŸB™[˜İ[Ûˆ™]ÜĞ\˜Ú]™U^
+™\Ü
+^ÂˆYŠ™\ÜË™LŠ\™]\›ˆ	ô)4/´/t-4/ô/´/4/´bt.ˆ	ÊÊ™\Ü™L‹˜ÚÚXÙ\ß×JK›[™İ
+ÉÈ4`ôaô,4`t`´/t.4.´/´,‹	ÊÜ™\Ü™L‹[\ÙY
+ÉÈ4/´`´.´,4-ô/´,‰ÎÂˆYŠ™\ÜË™LÊ\™]\›ˆ	ô%ô,4/ô,4-4/t,4cÈ4/ô/´/4/´btcˆ	ÊÊ™\Ü™LË˜ÛZ[\ß×JK›[™İ
+ÉÈ4.4-Èˆ4-ô,4.´,4-ô/´,ˆ4,´bô/ô/´.ô/t-t/t/‰ÎÂˆYŠ™\ÜË™LŠ\™]\›ˆ	ô(´/´`4,ô/´,´,4cÈ4/t-t-4-t.ôcÎˆ	ÊÊ™\Ü™L‹™]™[ß×JK›[™İ
+ÉÈ4/4-t`4/´/ô`4.4cô`´.4.K4/t-t.4`t/ô/´.ôc4-ô/´,´,4/t/tbôaH4/ô`4,4,ˆ	ÊÜ™\Ü™L‹[\ÙYÂˆYŠ™\ÜË˜ÌÊ^ÂˆÛÛœİÏ\™\Ü˜ÌËXØÙ\YJË™XÚ\Ú[Ûœß×JK™š[\ŠO™˜ÚÚXÙOOOIØXØÙ\Y	ÊK›[™İÂˆ™]\›ˆ	ô(t/´/4/t.4`´-t.ôc4/tbô-H4`4,4-ô`4-tb4-t/t.4cÎˆ	ÊØXØÙ\Y
+ÉÈ4/ô`4.4/tcô`´/‹	ÊÊË™XÚ\Ú[Ûœß×JK™š[\ŠO™˜ÚÚXÙOOOIÙXÛ[™Y	ÊK›[™İ
+ÉÈ4/´`´.´,4-ô/´,‰ÎÂˆBˆYŠ™\ÜË˜ÌŠ^ÂˆÛÛœİÏ\™\Ü˜ÌÂˆ™]\›ˆ	ô'ô/´at.4bt-t/t/tbô.H4,ô`4`ô-Îˆ	ÊÊËœİ]\ÏOOIÜ™]\›™Y	ÏÉô,´/´-ô,´`4,4btdt/IÎ˜Ëœİ]\ÏOOIÚÙ\	ÏÉô/ô`4.4`t,´/´-t/IÎ‰ô.4`tat/´-4/t-H4/´/ô`4-t-4-t.ôdt/IÊJÂˆ	È0­È	ÊÊË›X]\šX[ß×JK›X\
+X]\šX[X™[
+Kš›Ú[Š	È
+È	ÊNÂˆBˆYŠ™\ÜË˜Ì_™\ÜË›Û™ÛÚ[™ĞÌJ^ÂˆÛÛœİÏ\™\Ü˜Ì_™\Ü›Û™ÛÚ[™ĞÌNÂˆ™]\›ˆ	ô$ô`4,4,t.4`´-t.ô.ˆ	ÊÊËœ™\ÛÛ™YÉô.ô.4.´,´.4-4.4`4/´,´,4/tbÉÎ‰ô/t,4.ôdt`´bÈ4/ô`4/´-4/´.ô-´,4c´`´`tcÉÊJÂˆ	Ë4b4`´`4,4a4/´,ˆ	ÊÊË™[šY\ß×JK™š[\ŠOO™K˜XİX[
+K›[™İ
+Âˆ	Ë4-ô,4bt.4`ˆ	ÊÊËš[™›Y[˜ÙT™]Ø\™ß×JK›[™İÂˆBˆYŠ™\ÜËšŸ™\ÜË›Û™ÛÚ[™ÒŠ^ÂˆÛÛœİ\™\ÜšŸ™\Ü›Û™ÛÚ[™ÒÂˆ™]\›ˆ	ô&´/´/tc´b4/t.ˆ	ÊÊœ™\ÛÛ™YÉô-ô,4`4,4-ô,4.ô.4.´,´.4-4.4`4/´,´,4/t,	Î‰ô-4/´`4/´,ô,	‹ô/ô-t`4-tat/´-	ÊJÂˆ
+›Ü\˜][ÛÉË4`t,4/t.4`´,4`4/t,4cÈ4/´/ô-t`4,4a´.4cÈ		ÊÚ›Ü\˜][Û‹˜ÛÜİ
+ÉË
+ÌÈ”4.
+ÉÊÚ›Ü\˜][Û‹š[™›Y[˜ÙTİ\ÊÉÈ[™›Y[˜ÙIÎ‰ÉÊNÂˆBˆYŠ™\ÜËš_™\ÜË›Û™ÛÚ[™ÒJ^ÂˆÛÛœİ\™\Üš_™\Ü›Û™ÛÚ[™ÒNÂˆ™]\›ˆ	ô+t/ô.4-4-t/4.4cÎˆ	ÊÊœ™\ÛÛ™YÉô.ô.4.´,´.4-4.4`4/´,´,4/t,	Î‰ô`4,4-4.4`ô`H	ÊÚœ˜Y]\ÊJÂˆ	Ë4b4`´`4,4a4/´,ˆ	ÊÊ™[šY\ß×JK™š[\ŠO˜XİX[
+K›[™İ
+Âˆ	Ë4-ô,4bt.4`ˆ	ÊÊš[™›Y[˜ÙT™]Ø\™ß×JK›[™İÂˆBˆYŠ™\ÜËš
+\™]\›ˆ
+™\Üš™Û˜][Ûœß×JK›X\
+O‚ˆ
+İ]Kœ^Y\œÖÙœ^Y\’YOË›˜[Y_	ô&4,ô`4/´.‰ÊJÉÎˆ4/ô/´-´-t`4`´,´/´,´,4/t/ˆ		ÊÙ˜ÛÜİ
+Âˆ	Ë
+ÉÊÙœ
+ÉÈ”
+ÉÊÙš[™›Y[˜ÙTİ\ÊÉÈ4b4,4,ô,[™›Y[˜ÙIÊKš›Ú[Š	×‰Ê_	ô$t-t-È4/ô/´-´-t`4`´,´/´,´,4/t.4.IÎÂˆ™]\›ˆ
+™\ÜË™[šY\ß×JK›X\
+OOÂˆÛÛœİ˜[Y\ÏJK™\İšXİYß×JK›X\
+YO™\İšXİRY
+Y
+OË›˜[Y_Y
+Kš›Ú[Š	Ë	Ê_	ø %	ÎÂˆÛÛœİ^Y\\İ]Kœ^Y\œÖÙKœ^Y\’YOË›˜[Y_	ô&4,ô`4/´.ˆ	ÊÙKœ^Y\’YÂˆ™]\›ˆ^Y\ŠÉÈ0­È	ÊÛ˜[Y\ÊÉÎˆ	ÊÊK™Y™[™YÉô/ô`4-t-4/´`´,´`4,4bt-t/t/‰Î™K˜XİX[OOLÉô,t-t-È4a4.4/t,4/t`t/´,´bôaH4.4-ô/4-t/t-t/t.4.IÎ‚ˆ
+K˜XİX[ŒÉÊÉÎ‰ÉÊJÙK˜XİX[
+ÉÈ	ÊÊ™\Ü˜Ø\™YOOIÑLIÏÉô$´.ô.4cô/t.4-Kô'ô'‹É	Î‰ô-t-‰ÊJNÂˆJKš›Ú[Š	×‰ÊNÂŸB‹ËÈ™]È\ÜİY\È\™H[››İ[˜ÙYÛ˜ÙH]H[˜[˜ÙHÈÚ]H[›İ]]™\B‹ËÈ^Y\‰ÜÈXÛ\˜][Û‹[™\™H[œ™[]YÈ™\ÛÛ][ÛˆÙˆH]™[]Ù[‹‚™[˜İ[ÛˆX^X™P[››İ[˜ÙS™]ÜÜ\\Š
+^ÂˆÛÛœİ\ÜİYOXXİ]™S™]ÜÜ\\Šİ]JKX[ÙÏI
+	ÈØ[›X[™]ÜÑX[ÙÉÊNÂˆYŠX[›X[™]ÜÑYJİ]K\ÜİYJ_	
+	ÈØ›İÙ]\	ÊOË›Ü[ŸX[ÙË›Ü[Š\™]\›Âˆİ]KZS™]ÜĞ[››İ[˜Ù[Y[›İ[™\İ]Kœ›İ[™ÂˆËÈ[H]]ÛX]YØ[Y\È]\İİ[[ˆ[˜][™Y‚ˆYŠ›İRK˜]]ÛX]XÓÛ›J
+J\™]\›Âˆ	
+	ÈØ[›X[™]ÜÖYX\‰ÊK^ÛÛ[Tİš[™ÊNNJÜİ]Kœ›İ[™
+NÂˆ	
+	ÈØ[›X[™]ÜĞØ]YÛÜIÊK^ÛÛ[Z\ÜİYK˜Ø]YÛÜNÂˆ	
+	ÈØ[›X[™]ÜÕ]IÊK^ÛÛ[Z\ÜİYK]NÂˆ	
+	ÈØ[›X[™]ÜĞ\XÛIÊK^ÛÛ[Z\ÜİYK˜\XÛ_	ÉÎÂˆ	
+	ÈØ[›X[™]ÜÑY™™Xİ	ÊK^ÛÛ[[™]ÜÜ\\‘Y™™XİÚÜ
+\ÜİYJNÂˆX[ÙËœÚİÓ[Ù[
+
+NÂŸB™[˜İ[ÛˆÜ[“™]ÜÜ\\Š[™^[[
+^Âˆ™]ÜĞ\˜Ú]™R[™^Z[™^Û™]ÜÔÚY]Ü[]YNÂˆ™[™\“™]ÜÜ\\Š
+NÂˆ	
+	ÈÛ™]ÜĞÛÜÙP‰ÊOË™›Øİ\Ê
+NÂŸB™[˜İ[ÛˆÛÜÙS™]ÜÜ\\Š
+^ÂˆÛÛœİØ\Ğ[››İ[˜Ù[Y[[™]ÜĞ[››İ[˜Ù[Y[™XY[™ÎÛ™]ÜĞ[››İ[˜Ù[Y[™XY[™ÏY˜[ÙNÂˆ™]ÜÔÚY]Ü[Y˜[ÙNÛ™]ÜĞ\˜Ú]™R[™^[[Âˆ	
+	ÈÛ™]ÜÔÚY]	ÊKšY[]YNÉ
+	ÈÛ™]ÜĞ˜XÚÙ›Ü	ÊKšY[]YNÂˆØİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Û™]ÜË\ÚY][Ü[‰ÊNÂˆ	
+	ÈÛ™]ÜÕÜ‰ÊOË™›Øİ\Ê
+NÂˆYŠØ\Ğ[››İ[˜Ù[Y[
+X›İRKœ™Yœ™\Ú
+
+NÂŸB™[˜İ[Ûˆİ\™]ÜÑ[Y\™Ù[˜ŞJ
+^ÂˆÛÛœİ™]ÜÏXXİ]™S™]ÜÜ\\Šİ]JNÂˆYŠ[™]Üß™]ÜË™[OL
+^ÜÚİÕØ\İ
+	ô(t-t,ô/´-4/tcÈ4ct.´`t`´`4-t/t/t,4cÈ4-ô,4bt.4`´,4/t-H4/t`ô-´/t,	ÊNÜ™]\›ßBˆYŠİ]Kœ\ÙHOOIÙ]™[ÜY[	ßİ]K™]™[ÜY[ÛÛ\]J^ÜÚİÕØ\İ
+	ô+t.´`t`´`4-t/t/tbô-H4/4-t`4bÈ4-4/´`t`´`ô/ô/tbÈ4,ˆ4a4,4-ô-H4`4,4-ô,´.4`´.4cÉÊNÜ™]\›ßBˆYŠ[]™\Q˜Yİ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŠ^ÜÚİÕØ\İ
+	ô(t/t,4aô,4.ô,4-ô,4,´-t`4b4.4`´-H4.4.ô.4/´`´/4-t/t.4`´-H4`´-t.´`ôbt`ôcˆ4/´/ô-t`4,4a´.4c‰ÊNÜ™]\›ßBˆ™]ÜÑ[Y\™Ù[˜ŞS[ÙO]YNÛ™]ÜÓX\š\ÚX›O]YNÂˆİ]KšY]ÏIØÚ]IÎÂˆÛÜÙS™]ÜÜ\\Š
+NÂˆ™[™\Š
+NÂˆÚİÕØ\İ
+	ô$´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcË4-ô,4`´-t/4`4,4.t/´/H4/t,4.´,4`4`´-H0­È	H4.4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-IÊNÂˆ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO‰
+	ÈØÚ]P›Ø\™ØÜ›Û	ÊOËœØÜ›Û[ÕšY]ÊØ™Z]š[Ü‰ÜÛ[Ûİ	Ë›ØÚÎ‰ØÙ[\‰ßJJNÂŸB™[˜İ[ÛˆÙÙÛS™]ÜÜ\\“X\
+
+^Âˆ™]ÜÓX\š\ÚX›OH[™]ÜÓX\š\ÚX›NÂˆYŠ™]ÜÓX\š\ÚX›J\İ]KšY]ÏIØÚ]IÎÂˆYŠ™]ÜÔÚY]Ü[ŠXÛÜÙS™]ÜÜ\\Š
+NÂˆ™[™\Š
+NÂˆYŠ™]ÜÓX\š\ÚX›J\™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO‰
+	ÈØÚ]P›Ø\™ØÜ›Û	ÊOËœØÜ›Û[ÕšY]ÊØ™Z]š[Ü‰ÜÛ[Ûİ	Ë›ØÚÎ‰ØÙ[\‰ßJJNÂŸB™[˜İ[Ûˆ™[™\‘Œ“X\X\šÙ\œÊ[˜ÚY[
+^ÂˆËÈHÛÈX\šÙ\œÈ™[XZ[ˆ[™\[™[[™š\ÚX›HÛˆH›Ø\™]™[ˆÚ[BˆËÈH™]ÜÜ\\ˆÚY]\ÈÛÜÙYÈÈ›İ[\˜Ù\\İšXİX\[\˜Xİ[Û‹‚ˆ		
+	Ë™Œ‹[X\[X\šÙ\‰ÊK™›Ü‘XXÚ
+X\šÙ\O›X\šÙ\‹œ™[[İ™J
+JNÂˆYŠZ[˜ÚY[
+Z[˜ÚY[™š\™T[™[™É‰ˆZ[˜ÚY[›X[š[[™[™ÊJ\™]\›ÂˆÛÛœİÜ›İ\I	
+	ÖÙ]KY\İšXİIÊK™š[™
+ÏO™Ë™]\Ù]™\İšXİOOZ[˜ÚY[™\İšXİY
+NÂˆÛÛœİ™YÚ[ÛYÜ›İ\Ëœ]Y\TÙ[XİÜŠ	Ü]	ÊNÂˆYŠYÜ›İ\\™YÚ[ÛŸ\[Ùˆ™YÚ[Û‹™Ù]›ŞOOIÙ[˜İ[Û‰Ê\™]\›ÂˆÛÛœİ›İ[™Ï\™YÚ[Û‹™Ù]›Ş
+
+NÂˆÛÛœİX›İ[™Ë
+Ø›İ[™ËÚYÌ‹OX›İ[™ËJØ›İ[™ËšZYÚÌÂˆÛÛœİÜÚ][ÛœÏVÂˆÚÚ[™‰Ùš\™IËš\ÚX›Nš[˜ÚY[™š\™T[™[™ËŞ[X›Û‰ü'å)IËLN_KˆÚÚ[™‰ÛX[š[	Ëš\ÚX›Nš[˜ÚY[›X[š[[™[™ËŞ[X›Û‰ü'å#‰Ë
+ÌN_BˆNÂˆÛÛœİœÏIÚ‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉÎÂˆ›ÜŠÛÛœİ][HÙˆÜÚ][ÛœÊ^ÂˆYŠZ][Kš\ÚX›JXÛÛ[YNÂˆÛÛœİX\šÙ\YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ÙÉÊNÂˆX\šÙ\‹˜Û\ÜÓ\İ˜Y
+	ÙŒ‹[X\[X\šÙ\‰ÊNÂˆX\šÙ\‹œÙ]]šX]J	Ù]KYŒ‹[X\šÙ\‰Ë][KšÚ[™
+NÂˆX\šÙ\‹œÙ]]šX]J	Ü›ÛIË	Ú[YÉÊNÂˆX\šÙ\‹œÙ]]šX]J	Ø\šXK[X™[	Ë][KšÚ[™OOIÙš\™IÏÉô't-t/ô/´`´`ôb4-t/t/tbô.H4/ô/´-´,4`	Î‰ô'ô/´-4-´.4,ô,4`´-t.ôc4,ˆ4`4/´-ôbô`t.´-IÊNÂˆÛÛœİÚ\˜ÛOYØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ØÚ\˜ÛIÊNÂˆÚ\˜ÛKœÙ]]šX]J	ØŞ	Ë][K
+NØÚ\˜ÛKœÙ]]šX]J	ØŞIËJNØÚ\˜ÛKœÙ]]šX]J	Ü‰ËMÊNÂˆÚ\˜ÛK˜Û\ÜÓ\İ˜Y
+][KšÚ[™OOIÙš\™IÏÉÙŒ‹[X\šÙ\‹Yš\™IÎ‰ÙŒ‹[X\šÙ\‹[X[š[	ÊNÂˆÛÛœİ^›ÙOYØİ[Y[˜Ü™X]Q[[Y[”ÊœË	İ^	ÊNÂˆ^›ÙKœÙ]]šX]J	Ş	Ë][K
+Nİ^›ÙKœÙ]]šX]J	ŞIËJÍŠNÂˆ^›ÙKœÙ]]šX]J	İ^X[˜ÚÜ‰Ë	ÛZYIÊNİ^›ÙK^ÛÛ[Z][KœŞ[X›ÛÂˆ^›ÙKœÙ]]šX]J	Ù›Û\Ú^™IË	ÌŒÉÊNÂˆX\šÙ\‹˜\[™
+Ú\˜ÛK^›ÙJNÜXÙT^]\İ]™[
+X\šÙ\‹[˜ÚY[™\İšXİY	ÙŒ‹IÊÚ][KšÚ[™][KKÜ›İ\
+NÂˆBŸB™[˜İ[Ûˆ™[™\’SX\X\šÙ\Š\Y[ZXÊ^Âˆ		
+	ËšK[X\[X\šÙ\‰ÊK™›Ü‘XXÚ
+X\šÙ\O›X\šÙ\‹œ™[[İ™J
+JNÂˆYŠY\Y[ZXÏË˜Xİ]™J\™]\›ÂˆÛÛœİÜ›İ\I	
+	ÖÙ]KY\İšXİIÊK™š[™
+ÏO™Ë™]\Ù]™\İšXİOOY\Y[ZXË™\İšXİY
+NÂˆÛÛœİ]YÜ›İ\Ëœ]Y\TÙ[XİÜŠ	Ü]	ÊNÂˆYŠ\]\[Ùˆ]™Ù]›ŞOOIÙ[˜İ[Û‰Ê\™]\›ÂˆÛÛœİ›Ş\]™Ù]›Ş
+
+KœÏIÚ‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉÎÂˆÛÛœİÚ\˜ÛOYØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ØÚ\˜ÛIÊK^YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	İ^	ÊNÂˆÛÛœİX\šÙ\YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ÙÉÊNÂˆX\šÙ\‹˜Û\ÜÓ\İ˜Y
+	ÚK[X\[X\šÙ\‰ÊNÂˆX\šÙ\‹œÙ]]šX]J	Ü›ÛIË	Ú[YÉÊNÂˆX\šÙ\‹œÙ]]šX]J	Ø\šXK[X™[	Ë	ô'´aô,4,È4ct/ô.4-4-t/4.4.ˆ	ÊÊ\İšXİRY
+\Y[ZXË™\İšXİY
+OË›˜[Y_\Y[ZXË™\İšXİY
+JNÂˆX\šÙ\‹œÙ]]šX]J	Ù]KZK[X\šÙ\‰Ë	ÜÛİ\˜ÙIÊNÂˆÛÛœİX›Ş
+Ø›ŞÚYÌ‹OX›ŞJØ›ŞšZYÚÌÂˆÚ\˜ÛKœÙ]]šX]J	ØŞ	Ë
+NØÚ\˜ÛKœÙ]]šX]J	ØŞIËJNØÚ\˜ÛKœÙ]]šX]J	Ü‰ËN
+NÂˆ^œÙ]]šX]J	Ş	Ë
+Nİ^œÙ]]šX]J	ŞIËJÍÊNİ^œÙ]]šX]J	İ^X[˜ÚÜ‰Ë	ÛZYIÊNÂˆ^^ÛÛ[Iø¦(ÉÎÂˆX\šÙ\‹˜\[™
+Ú\˜ÛK^
+NÜXÙT^]\İ]™[
+X\šÙ\‹\Y[ZXË™\İšXİY	ÚIËKÜ›İ\
+NÂŸB™[˜İ[Ûˆ™[™\’“X\X\šÙ\Š[™\ÜÊ^Âˆ		
+	Ëš‹[X\[X\šÙ\‰ÊK™›Ü‘XXÚ
+X\šÙ\O›X\šÙ\‹œ™[[İ™J
+JNÂˆYŠZ[™\ÜÏË˜Xİ]™J\™]\›ÂˆÛÛœİÜ›İ\I	
+	ÖÙ]KY\İšXİIÊK™š[™
+ÏO™Ë™]\Ù]™\İšXİOOZ[™\ÜË™\İšXİY
+NÂˆÛÛœİ]YÜ›İ\Ëœ]Y\TÙ[XİÜŠ	Ü]	ÊNÂˆYŠ\]\[Ùˆ]™Ù]›ŞOOIÙ[˜İ[Û‰Ê\™]\›ÂˆÛÛœİ›Ş\]™Ù]›Ş
+
+KœÏIÚ‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉÎÂˆÛÛœİX\šÙ\YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ÙÉÊNÂˆÛÛœİÚ\˜ÛOYØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ØÚ\˜ÛIÊKX™[YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	İ^	ÊNÂˆX\šÙ\‹˜Û\ÜÓ\İ˜Y
+	Ú‹[X\[X\šÙ\‰ÊNÛX\šÙ\‹œÙ]]šX]J	Ü›ÛIË	Ú[YÉÊNÂˆX\šÙ\‹œÙ]]šX]J	Ù]KZ‹[X\šÙ\‰Ë	ÜÛİ\˜ÙIÊNÂˆX\šÙ\‹œÙ]]šX]J	Ø\šXK[X™[	Ë	ô'´aô,4,È4,t/´.ô-t-ô/t.4.ô/´b4,4-4-t.Nˆ	ÊÊ\İšXİRY
+[™\ÜË™\İšXİY
+OË›˜[Y_[™\ÜË™\İšXİY
+JNÂˆÛÛœİİ\ZT™]šY]Êİ]JKÚY[İ\Ë˜Xİ]™I‰›İ\‹™\İšXİYOOZ[™\ÜË™\İšXİYÌŒÎŒÂˆÛÛœİX›Ş
+Ø›ŞÚYÌŠÜÚYOX›ŞJØ›ŞšZYÚÌÂˆÚ\˜ÛKœÙ]]šX]J	ØŞ	Ë
+NØÚ\˜ÛKœÙ]]šX]J	ØŞIËJNØÚ\˜ÛKœÙ]]šX]J	Ü‰ËN
+NÂˆX™[œÙ]]šX]J	Ş	Ë
+NÛX™[œÙ]]šX]J	ŞIËJÍÊNÛX™[œÙ]]šX]J	İ^X[˜ÚÜ‰Ë	ÛZYIÊNÂˆX™[^ÛÛ[Iø¦g‰ÎÛX\šÙ\‹˜\[™
+Ú\˜ÛKX™[
+NÜXÙT^]\İ]™[
+X\šÙ\‹[™\ÜË™\İšXİY	Ú‰ËKÜ›İ\
+NÂŸB™[˜İ[Ûˆ™[™\Ì“X\X\šÙ\Šİ
+^Âˆ		
+	Ë˜Ì‹[X\[X\šÙ\‰ÊK™›Ü‘XXÚ
+OO›Kœ™[[İ™J
+JNÂˆYŠ[İË˜Xİ]™J\™]\›ÂˆÛÛœİÜ›İ\I	
+	ÖÙ]KY\İšXİIÊK™š[™
+ÏO™Ë™]\Ù]™\İšXİOO[İ™\İšXİY
+NÂˆÛÛœİ]YÜ›İ\Ëœ]Y\TÙ[XİÜŠ	Ü]	ÊNÂˆYŠ\]\[Ùˆ]™Ù]›ŞOOIÙ[˜İ[Û‰Ê\™]\›ÂˆÛÛœİ›Ş\]™Ù]›Ş
+
+KœÏIÚ‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉËX\šÙ\YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ÙÉÊNÂˆÛÛœİÚ\˜ÛOYØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ØÚ\˜ÛIÊKX™[YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	İ^	ÊNÂˆX\šÙ\‹˜Û\ÜÓ\İ˜Y
+	ØÌ‹[X\[X\šÙ\‰ÊNÛX\šÙ\‹œÙ]]šX]J	Ù]KXÌ‹[X\šÙ\‰Ë	ÜÛİ\˜ÙIÊNÂˆX\šÙ\‹œÙ]]šX]J	Ü›ÛIË	Ú[YÉÊNÂˆX\šÙ\‹œÙ]]šX]J	Ø\šXK[X™[	Ë	ô'ô/´at.4bt-t/t/t,4cÈ4/ô,4`4`´.4cÎˆ	ÊÊÑÒTÕPÔ×Ó“ÑTË™š[™
+O›‹šYOO[İœÜY
+OË›˜[Y_İœÜY
+JNÂˆÛÛœİX›Ş
+Ø›ŞÚYÌŠÌNKOX›ŞJØ›ŞšZYÚÌ‹LMÎÂˆÚ\˜ÛKœÙ]]šX]J	ØŞ	Ë
+NØÚ\˜ÛKœÙ]]šX]J	ØŞIËJNØÚ\˜ÛKœÙ]]šX]J	Ü‰ËMJNÂˆX™[œÙ]]šX]J	Ş	Ë
+NÛX™[œÙ]]šX]J	ŞIËJÍŠNÛX™[œÙ]]šX]J	İ^X[˜ÚÜ‰Ë	ÛZYIÊNÂˆX™[^ÛÛ[Iø¥¨ÉÎÛX\šÙ\‹˜\[™
+Ú\˜ÛKX™[
+NÜXÙT^]\İ]™[
+X\šÙ\‹İ™\İšXİY	ØÌ‰ËKÜ›İ\
+NÂŸB™[˜İ[Ûˆ™[™\‘LÓX\ÚÙ[œÊ™]šY]Ê^ÂˆÛÛœİÚÙ[“^Y\I
+	ÈÙLÕÚÙ[“^Y\‰ÊNÂˆYŠ]ÚÙ[“^Y\Š\™]\›ÂˆÚÙ[“^Y\‹œ™\XÙPÚ[™[Š
+NÂˆYŠ\™]šY]ÏË˜Xİ]™J\™]\›Âˆ›ÜŠÛÛœİÚÙ[ˆÙˆ™]šY]ËÚÙ[œÊ^ÂˆÛÛœİÜ›İ\I	
+	ÖÙ]KY\İšXİIÊK™š[™
+ÏO™Ë™]\Ù]™\İšXİOO]ÚÙ[‹™\İšXİY
+NÂˆÛÛœİ]YÜ›İ\Ëœ]Y\TÙ[XİÜŠ	Ü]	ÊNÂˆYŠ\]\[Ùˆ]™Ù]›ŞOOIÙ[˜İ[Û‰ÊXÛÛ[YNÂˆÛÛœİ›Ş\]™Ù]›Ş
+
+KœÏIÚ‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉÎÂˆÛÛœİX\šÙ\YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ÙÉÊKÚ\˜ÛOYØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ØÚ\˜ÛIÊKX™[YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	İ^	ÊNÂˆÛÛœİX›Ş
+Ø›ŞÚYÌ‹OX›ŞJØ›ŞšZYÚÌÂˆX\šÙ\‹˜Û\ÜÓ\İ˜Y
+	ÙLË[X\]ÚÙ[‰ÊNÂˆYŠÚÙ[‹˜ÛZ[YY
+[X\šÙ\‹˜Û\ÜÓ\İ˜Y
+	ØÛZ[YY	ÊNÂˆX\šÙ\‹™]\Ù]™LÕÚÙ[]ÚÙ[‹™\İšXİYÂˆX\šÙ\‹œÙ]]šX]J	Ü›ÛIË	Ú[YÉÊNÂˆX\šÙ\‹œÙ]]šX]J	Ø\šXK[X™[	Ë	ô'ô/´/4/´btc	ÊÊ\İšXİRY
+ÚÙ[‹™\İšXİY
+OË›˜[Y_ÚÙ[‹™\İšXİY
+JÂˆ
+ÚÙ[‹˜ÛZ[YYÉÈ8 %4,´bô/ô/´.ô/t-t/t/‰Î‰È8 %ˆ4`4,4-ô/tbôaH4`t`´`4/´.t/4,4`´-t`4.4,4.ô,	ÊJNÂˆÚ\˜ÛKœÙ]]šX]J	ØŞ	Ë
+NØÚ\˜ÛKœÙ]]šX]J	ØŞIËJNØÚ\˜ÛKœÙ]]šX]J	Ü‰ËMÊNÂˆX™[œÙ]]šX]J	Ş	Ë
+NÛX™[œÙ]]šX]J	ŞIËJÍŠNÛX™[œÙ]]šX]J	İ^X[˜ÚÜ‰Ë	ÛZYIÊNÂˆX™[^ÛÛ[]ÚÙ[‹˜ÛZ[YYÉø§$ÉÎ‰ø¥¨ÉÎÂˆX\šÙ\‹˜\[™
+Ú\˜ÛKX™[
+NÂˆÛÛœİ˜Y›ÜY[]™\Q˜YË™›ÜÏË™š[™
+O™šÚ[™OOIÙLËXZY	É‰™šYOO]ÚÙ[‹™\İšXİY
+NÂˆYŠ˜Y›Ü
+^ÂˆÛÛœİ[™[™ÏVË‹‹Š˜Y›Ü›X]\šX[ß×JK‹‹Š˜Y›ÜØ\™Zİ\ÙPÛÛšX][Ûœß×JK›X\
+ÏO˜Ë\JWNÂˆ\[™[™[™Ñ^˜JX\šÙ\‹[™[™Ë
+NÂˆYŠ[™[™Ë›[™İ
+[X\šÙ\‹œ]Y\TÙ[XİÜŠ	Ë™[]™\K\™]šY]ËY^˜IÊOËœÙ]]šX]J	İ˜[œÙ›Ü›IË	İ˜[œÛ]J	ÊŞ
+ÉÈ	ÊŞJÉÊIÊNÂˆBˆX\šÙ\‹˜Y]™[\İ[™\Š	ØÛXÚÉË]™[OÂˆYŠ]ÚÙ[‹˜ÛZ[YY	‰™[]™\Q˜YËœİ\OOIİ[›ØY	É‰™[]™\Q˜Yœ›İ]OËš[˜ÛY\ÊÚÙ[‹™\İšXİY
+I‰‚ˆ[]™\T›İ]U\™Ù]Ê
+KœÛÛYJOšÚ[™OOIÙLËXZY	É‰šYOO]ÚÙ[‹™\İšXİY
+J^Âˆ]™[œİÜ›ÜYØ][ÛŠ
+NÂˆ[]™\Q˜Y™›Øİ\Õ\™Ù]Y]ÚÙ[‹™\İšXİYÜ™[™\Š
+NÂˆBˆJNÂˆXÙT^]\İ]™[
+X\šÙ\‹ÚÙ[‹™\İšXİY	ÙLÉËKÚÙ[“^Y\ŠNÂˆBŸB™[˜İ[Ûˆ™[™\ÌSX\X\šÙ\Š[˜ÚY[
+^Âˆ		
+	Ë˜ÌK[X\[X\šÙ\‰ÊK™›Ü‘XXÚ
+X\šÙ\O›X\šÙ\‹œ™[[İ™J
+JNÂˆYŠZ[˜ÚY[Ë˜Xİ]™J\™]\›ÂˆÛÛœİÜ›İ\I	
+	ÖÙ]KY\İšXİIÊK™š[™
+ÏO™Ë™]\Ù]™\İšXİOOZ[˜ÚY[™\İšXİY
+NÂˆÛÛœİ]YÜ›İ\Ëœ]Y\TÙ[XİÜŠ	Ü]	ÊNÂˆYŠ\]\[Ùˆ]™Ù]›ŞOOIÙ[˜İ[Û‰Ê\™]\›ÂˆÛÛœİ›Ş\]™Ù]›Ş
+
+KœÏIÚ‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉÎÂˆÛÛœİX\šÙ\YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ÙÉÊNÂˆÛÛœİÚ\˜ÛOYØİ[Y[˜Ü™X]Q[[Y[”ÊœË	ØÚ\˜ÛIÊKX™[YØİ[Y[˜Ü™X]Q[[Y[”ÊœË	İ^	ÊNÂˆX\šÙ\‹˜Û\ÜÓ\İ˜Y
+	ØÌK[X\[X\šÙ\‰ÊNÛX\šÙ\‹œÙ]]šX]J	Ü›ÛIË	Ú[YÉÊNÂˆX\šÙ\‹œÙ]]šX]J	Ù]KXÌK[X\šÙ\‰Ë	ÜÛİ\˜ÙIÊNÂˆX\šÙ\‹œÙ]]šX]J	Ø\šXK[X™[	Ë	ô%´-t`´/´/H4,ô`4,4,t.4`´-t.ô-t.Nˆ	ÊÊ\İšXİRY
+[˜ÚY[™\İšXİY
+OË›˜[Y_[˜ÚY[™\İšXİY
+JNÂˆÛÛœİX›Ş
+Ø›ŞÚYÌ‹OX›ŞJØ›ŞšZYÚÌÂˆÚ\˜ÛKœÙ]]šX]J	ØŞ	Ë
+NØÚ\˜ÛKœÙ]]šX]J	ØŞIËJNØÚ\˜ÛKœÙ]]šX]J	Ü‰ËN
+NÂˆX™[œÙ]]šX]J	Ş	Ë
+NÛX™[œÙ]]šX]J	ŞIËJÍÊNÛX™[œÙ]]šX]J	İ^X[˜ÚÜ‰Ë	ÛZYIÊNÂˆX™[^ÛÛ[Iø¦¥	ÎÛX\šÙ\‹˜\[™
+Ú\˜ÛKX™[
+NÜXÙT^]\İ]™[
+X\šÙ\‹[˜ÚY[™\İšXİY	ØÌIËKÜ›İ\
+NÂŸB™[˜İ[Ûˆ™]ÜÔÙ\šXÙSİÛ™\]Ø\™
+Ü
+^Âˆ™]\›ˆÜË›İÛ™\’[™›Y[˜ÙTİ\ÏŒÉÈ0­È	ÊÊİ]Kœ^Y\œÖÛÜ›İÛ™\’YOË›˜[Y_	ô$´.ô,4-4-t.ô-ta‰ÊJÂˆ	Îˆ
+ÉÊÛÜ›İÛ™\’[™›Y[˜ÙTİ\ÊÉÈ[™›Y[˜ÙH4-ô,4`t.ô`ô-´,t`ÉÎ‰ÉÎÂŸB˜ÛÛœİ™]ÜÔÙ\šXÙSİÛ™\”[OIô$´.ô,4-4-t.ôc4a´`È4aô`ô-´/´.H4`t.ô`ô-´,tbÈ
+ÉÊÔÑT•’PÑWÓÔTUSÓ—ÓÕÓ‘T—ÒS‘“QSÑJÉÈ[™›Y[˜ÙNÈ4aô-t`4-t-È4`t,´/´cˆ8 %4,t-t-È4-4/´/ô/´.ô/t.4`´-t.ôc4/t/´,ô/ˆ4,´.ô.4cô/t.4cË‰ÎÂ™[˜İ[Ûˆ™[™\“™]ÜÜ\\Š
+^ÂˆÛÛœİØ\™XXİ]™S™]ÜÜ\\Šİ]JK›Ü™XØ\İ[™]ÜÔ™]šY]Êİ]JNÂˆÛÛœİ\œÚ\İ[OZT™]šY]Êİ]JK\œÚ\İ[Z”™]šY]Êİ]JK\œÚ\İ[ÌOXÌT™]šY]Êİ]JK\œÚ\İ[ÌXÌ”™]šY]Êİ]JNÂˆÛÛœİYX\LNNJÜİ]Kœ›İ[™ÂˆÛÛœİ]\İ\İ]K›™]ÜĞ\˜Ú]™OË–Üİ]K›™]ÜĞ\˜Ú]™K›[™İLWNÂˆÛÛœİ]™[XØ\™
+
+İ]K™š[š\ÚY	‰›]\İ
+OÛ[›[
+NÂˆÛÛœİİš\X™[I
+	ÈÛ™]ÜÔİš\X™[	ÊNÂˆİš\X™[^ÛÛ[Y]™[ˆŞYX\ŠÉÈ0­È	ÊÙ]™[˜Ø]YÛÜKÕ\\Ø\ÙJ
+JÉÈ0­È	ÊÙ]™[]JÉÈ0­È	ÊÛ™]ÜÜ\\‘Y™™XİÚÜ
+]™[
+Bˆ›]\İÉÌNLˆ4,t.ô.4-ô.´/ˆ0­È	ÊÛ]\İYX\ŠÉÈ0­È4&4`´/´,ô.ˆ	ÊÛ]\İ]N‰ô't-t`ˆ4,´bô/ô`ô`t.´,	ÎÂˆYŠ\œÚ\İ[OË˜Xİ]™I‰˜Ø\™ËšYOOIÒIÊ\İš\X™[^ÛÛ[
+ÏBˆ	È0­È8¦(È4+t/ô.4-4-t/4.4cÎˆ	ÊÊ\İšXİRY
+\œÚ\İ[K™\İšXİY
+OË›˜[Y_\œÚ\İ[K™\İšXİY
+JÂˆ	Ë4`4,4-4.4`ô`H	ÊÜ\œÚ\İ[Kœ˜Y]\ÎÂˆYŠ\œÚ\İ[Ë˜Xİ]™I‰˜Ø\™ËšYOOIÒ‰Ê\İš\X™[^ÛÛ[
+ÏIÈ0­È8¦gˆ4&´/´/tc´b4/t.ˆ4-4/´`4/´,ô,	‹ô/ô-t`4-tat/´-	ÎÂˆYŠØ\™ËšYOOIÒ‰É‰œ\œÚ\İ[‰‰ˆ\\œÚ\İ[‹˜Xİ]™J\İš\X™[^ÛÛ[
+ÏIÈ0­È4&´`4.4-ô.4`H4.ô.4.´,´.4-4.4`4/´,´,4/IÎÂˆYŠ\œÚ\İ[ÌOË˜Xİ]™I‰˜Ø\™ËšYOOIĞÌIÊ\İš\X™[^ÛÛ[
+ÏIÈ0­È8¦¥4$ô`4,4,t.4`´-t.ô.ˆ	ÊÊ\İšXİRY
+\œÚ\İ[ÌK™\İšXİY
+OË›˜[Y_\œÚ\İ[ÌK™\İšXİY
+NÂˆYŠØ\™ËšYOOIĞÌIÉ‰œ\œÚ\İ[ÌI‰ˆ\\œÚ\İ[ÌK˜Xİ]™J\İš\X™[^ÛÛ[
+ÏIÈ0­È4$t,4/t-4bÈ4.ô.4.´,´.4-4.4`4/´,´,4/tbÉÎÂˆYŠØ\™ËšYOOIÑL	É‰ˆYLİšZÙT™]šY]Êİ]JK˜Xİ]™I‰™LİšZÙT™]šY]Êİ]JKœÙ]Y
+\İš\X™[^ÛÛ[
+ÏIÈ0­È4%ô,4,t,4`t`´/´,´.´,4`ô`4-t,ô`ô.ô.4`4/´,´,4/t,	ÎÂˆYŠØ\™ËšYOOIĞÌ‰É‰œ\œÚ\İ[ÌŠ\İš\X™[^ÛÛ[
+ÏIÈ0­È4'ô/´`4`ˆ	ÊÊÑÒTÕPÔ×Ó“ÑTË™š[™
+O›‹šYOO\\œÚ\İ[Ì‹œÜY
+OËœÚÜ˜[Y_\œÚ\İ[Ì‹œÜY
+JÉÈ0­È	ÊÊ\œÚ\İ[Ì‹œİ]\ÏOOIØ]˜Z[X›IÏÉô/ô,4`4`´.4cÈ4-4/´`t`´`ô/ô/t,	Îœ\œÚ\İ[Ì‹œİ]\ÏOOIÜ™]\›™Y	ÏÉô,´/´-ô,´`4,4bt-t/t,	Îœ\œÚ\İ[Ì‹œİ]\ÏOOIÚÙ\	ÏÉô/ô`4.4`t,´/´-t/t,	Î‰ô/t-t`ˆ4-4,´`ôaH4/4,4`´-t`4.4,4.ô/´,‰ÊNÂˆ	
+	ÈÛ™]ÜÓX\‰ÊKœÙ]]šX]J	Ø\šXK\™\ÜÙY	Ë™]ÜÓX\š\ÚX›OÉİYIÎ‰Ù˜[ÙIÊNÂˆ	
+	ÈÛ™]ÜÑ[Y\™Ù[˜ŞPØ[˜Ù[	ÊKšY[H[™]ÜÑ[Y\™Ù[˜ŞS[ÙNÂˆ	
+	ÈÛ™]ÜÑ[Y\™Ù[˜ŞPØ[˜Ù[[Øš[IÊKšY[H[™]ÜÑ[Y\™Ù[˜ŞS[ÙNÂˆYŠ™]ÜÑ[Y\™Ù[˜ŞS[ÙJI
+	ÈÛ™]ÜÔİš\X™[	ÊK^ÛÛ[Iô+t&´(t(´(4%t't't*ô%H4'4%t(4*Îˆ4,´bô,t-t`4.4`´-H4`4,4.t/´/H4/t,4.´,4`4`´-H0­È	H
+È4-4-t.t`t`´,´.4-IÎÂˆÛÛœİ›Ø\™I
+	Ë˜Ú]KX›Ø\™	ÊNÂˆ›Ø\™Ë˜Û\ÜÓ\İÙÙÛJ	Û™]ÜË[X\	Ë™]ÜÓX\š\ÚX›JNÂˆÛÛœİY™™XİY[™]ÈÙ]
+›Ü™XØ\İ™X][™Y
+K›İXİYÙ][™]ÈÙ]
+›Ü™XØ\İœ›İXİY
+NÂˆ		
+	ÖÙ]KY\İšXİIÊK™›Ü‘XXÚ
+ÏOÂˆÛÛœİYYË™]\Ù]™\İšXİÂˆË˜Û\ÜÓ\İÙÙÛJ	Û™]ÜË]™X]	Ë
+™]ÜÓX\š\ÚX›_ÉÑŒ‰Ë	ÑŒÉË	ÑŒ	×Kš[˜ÛY\ÊØ\™ËšY
+JI‰˜Y™™XİYš\ÊY
+JNÂˆË˜Û\ÜÓ\İÙÙÛJ	Û™]ÜË\›İXİY	Ë™]ÜÓX\š\ÚX›I‰œ›İXİYÙ]š\ÊY
+JNÂˆË˜Û\ÜÓ\İÙÙÛJ	ÚKZ[™™XİY	ËH\\œÚ\İ[OË˜Xİ]™I‰œ\œÚ\İ[Kš[™™XİY\İšXİYËš[˜ÛY\ÊY
+JNÂˆË˜Û\ÜÓ\İÙÙÛJ	ÚK\›İXİY	ËH\\œÚ\İ[OË˜Xİ]™I‰œ\œÚ\İ[Kœ›İXİY\İšXİYËš[˜ÛY\ÊY
+JNÂˆË˜Û\ÜÓ\İÙÙÛJ	ØÌK]™X]	ËH\\œÚ\İ[ÌOË˜Xİ]™I‰œ\œÚ\İ[ÌK™X][™Y\İšXİYËš[˜ÛY\ÊY
+JNÂˆË˜Û\ÜÓ\İÙÙÛJ	ØÌK\›İXİY	ËH\\œÚ\İ[ÌOË˜Xİ]™I‰œ\œÚ\İ[ÌKœ›İXİY\İšXİYËš[˜ÛY\ÊY
+JNÂˆJNÂˆ™[™\‘Œ“X\X\šÙ\œÊØ\™ËšYOOIÑŒ‰ÏÙ›Ü™XØ\İ™Œ›[
+NÂˆ™[™\’SX\X\šÙ\Š\œÚ\İ[JNÂˆ™[™\’“X\X\šÙ\Š\œÚ\İ[ŠNÂˆ™[™\ÌSX\X\šÙ\Š\œÚ\İ[ÌJNÂˆ™[™\Ì“X\X\šÙ\Š\œÚ\İ[ÌŠNÂˆ™[™\‘LÓX\ÚÙ[œÊØ\™ËšYOOIÑLÉÏÙ›Ü™XØ\İ™LÎ›[
+NÂˆ	
+	ÈÛ™]ÜÔÚY]	ÊKšY[H[™]ÜÔÚY]Ü[Âˆ	
+	ÈÛ™]ÜĞ˜XÚÙ›Ü	ÊKšY[H[™]ÜÔÚY]Ü[ÂˆØİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	Û™]ÜË\ÚY][Ü[‰Ë™]ÜÔÚY]Ü[ŠNÂˆYŠ[™]ÜÔÚY]Ü[Š\™]\›ÂˆÛÛœİ\˜Ú]™O\İ]K›™]ÜĞ\˜Ú]™_×NÂˆÛÛœİ\˜Ú]™Y[™]ÜĞ\˜Ú]™R[™^O[[ˆÊXØ\™	‰˜\˜Ú]™K›[™İØ\˜Ú]™VØ\˜Ú]™K›[™İLWN›[
+Bˆ˜\˜Ú]™VÛ™]ÜĞ\˜Ú]™R[™^NÂˆÛÛœİ\ÜİYOX\˜Ú]™YÛ[˜Ø\™ÂˆÛÛœİ\Ü^YYX\˜Ú]™Y\ÜİYNÂˆYŠY\Ü^YY
+^É
+	ÈÛ™]ÜÔÚY]ÛÛ[	ÊK^ÛÛ[Iô$´bô/ô`ô`t.´/´,ˆ4/ô/´.´,4/t-t`‰ÎÜ™]\›ßBˆËÈÛØ]™YŒH\˜Ú]™\È™XÛÜ™H
+™›Ü›Y\Šˆİ\Ú[™Èš[™K›İH™]ÂˆËÈŒ‹LLKLM]Kˆ™\Ù\™HÜÙH\İÜšXØ[İ]ÛÛY\È[œİXYÙˆ™[X™[[™Ë‚ˆÛÛœİYØXŞQŒP\˜Ú]™OHHJ\˜Ú]™YË˜Ø\™YOOIÑŒIÉ‰ˆX\˜Ú]™Y™ŒJNÂˆÛÛœİYØXŞQŒ\˜Ú]™OHHJ\˜Ú]™YË˜Ø\™YOOIÑŒ‰É‰ˆX\˜Ú]™Y™ŒŠNÂˆÛÛœİYØXŞQŒĞ\˜Ú]™OHHJ\˜Ú]™YË˜Ø\™YOOIÑŒÉÉ‰ˆX\˜Ú]™Y™ŒÊNÂˆÛÛœİYØXŞRP\˜Ú]™OHHJ\˜Ú]™YË˜Ø\™YOOIÒIÉ‰ˆX\˜Ú]»ßÏ{¶‰Ëkºwµçt`´,4,´.´`ÉÎ‰ô%4/´`t`´,4,´.´`È4/4/´-´/t/ˆ4,´bô/ô/´.ô/t.4`´c4.4-4/ˆ4,´bô,t/´`4,4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉßOÜÜ[[O´(t$´'´$t'´%4't*ô%Nˆ4%4/´`t`´,4,´.´,0­È4%4/´`t`´`4/´.t.´,4,´,4,ô/´/t/t/´,ô/ˆ4/ô,4/t`t.4/´/t,0­È4%ô,4,´-t`4b4.4`´c4`t/ˆ4`t.´.ô,4-4,Ù[O‰ÑMŒMÓSÑOÉÏÜ[ˆÛ\ÜÏHš\Ú]Ü‹\[H´'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4,ˆ4aô`ô-´/´/4-ô-4,4/t.4.ˆ4,´.ô,4-4-t.ôc4a´`È
+ÉH4.4-È4,t,4/t.´,ÜÜ[‰Î‰ÉßOÙ]‚‰ÛXZ[•\ÙYÉÏ]ÛˆÛ\ÜÏH™[™XXİ]˜][Û‹XˆˆYH˜Xİ[Û‘[™Xİ]˜][Ûˆ´%ô,4,´-t`4b4.4`´c4,4.´`´.4,´,4a´.4cˆ8¡¤ˆ4`t.ô-t-4`ôc´bt.4.H4.4,ô`4/´.Ø]Û‰ÎœÙ\šXÙSÛ›OÉÏ]ˆÛ\ÜÏHœÙ\šXÙK]\›‹XXİ[ÛœÈ]ÛˆÛ\ÜÏH™[™XXİ]˜][Û‹XˆˆYH˜Xİ[Û‘[™Xİ]˜][Ûˆ´'ô,4`H0­È4`t.ô-t-4`ôc´bt.4.H4.4,ô`4/´.Ø]Û]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆˆYH˜Xİ[Û”\ÜÔ™[XZ[š[™È‰ÊÊ\™T™XYOÉô'ô`4/´/ô`ô`t`´.4`´c4/t,4.t/0­È4-ô,4,´-t`4b4.4`´c4at/´-4bÉÎ‰ô%ô,4,´-t`4b4.4`´c4/4/´.4at/´-4bÈ4ct`´/´,ô/ˆ4,ô/´-4,	ÊJÉÏØ]ÛÙ]‰Î‰ÉßB]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹YÜšY	ÛXZ[•\ÙYÉÛXZ[‹XXİ[Û‹]\ÙY	Î‰ÉßH	ÜÙ\šXÙSÛ›OÉÜÙ\šXÙK[Û›IÎ‰ÉßH‚]ÛˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™Z[	ØZ[\ØX›YÉÉÎ‰ØXİ[Û‹X]˜Z[X›IßHˆYH˜Xİ[ÛZ[ˆ	ØZ[\ØX›YÉÙ\ØX›Y	Î‰ÉßO´'t,4aô,4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/ØÜ[‰ÈSPTÑ’T”ÕÓSÑI‰˜]˜Z[X›T›Ú™XİÏOOLÉô't-t`ˆ4-4/´`t`´`ô/ô/t/´,ô/ˆ4/ô`4/´-t.´`´,	Î›XZ[•\ÙYÉô'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰Îˆ\Ù[XİYÉô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÎ‰ô$´bô,t`4,4`´c4/ô`4/´-t.´`ˆ4,ˆ4/´a4.4`t-IßOÜÜ[İ›Û™Ï‰ØZ[\ØX›YÉô't%t%4'´(t(´(ô'ô't'‰Î‰ô/ô-t`4-tat/´-8¢iH4`4,4.t/´/H0­ÈH4/ô`4-t-4`t`´,4,´.4`´-t.ôc	ßOÜİ›Û™ÏØ]Û‚]ÛˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™[İ™[Y[	Û[İ™Q\ØX›YÉÉÎ‰ØXİ[Û‹X]˜Z[X›IßHˆYH˜Xİ[Û“[İ™UÛÜšÙ\ˆˆ	Û[İ™Q\ØX›YÉÙ\ØX›Y	Î‰ÉßO´'ô-t`4-t/4-tbt-t/t.4-OØÜ[´'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-Nˆ4/ô-t`4-t.t`´.4`4/´,´/t/ˆ4,ˆH4`t/´`t-t-4/t.4.H4`4,4.t/´/K4,t-t-È4-4/´at/´-4,ÜÜ[İ›Û™Ï‰Û[İ™Q\ØX›YÉô't%t%4'´(t(´(ô'ô't'‰Î‰ô$´*ô$t(4$4(´+4(t'´(t%t%4't&4&H4(4$4&t'´'IßOÜİ›Û™ÏØ]Û‚]ÛˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™[]™\H	Ù[]™\Q\ØX›YÉÉÎ‰Ùœ™YKXXİ[Û‹X]˜Z[X›IßHˆYH˜Xİ[Û‘[]™\Hˆ	Ù[]™\Q\ØX›YÉÙ\ØX›Y	Î‰ÉßO´%4/´`t`´,4,´.´,0­È4(t$´'´$t'´%4't'´%H4%4%t&t(t(´$´&4%OØÜ[‰ÑMŒMÓSÑOÉô%4/ˆÈ4.´`ô,t.4.´/´,ˆ0­È4/t,4.t/	H4-ô,4`4-t.t`H0­È
+ÉH4-ô,4-4/´/ô/´.ô/t.4`´-t.ôc4/t`ôcˆ4/ô/´,ô`4`ô-ô.´`ÉÎ‰ô't-t`t.´/´.ôc4.´/ˆ4.4`t`´/´aô/t.4.´/´,ˆ4/ô/ˆ4/ô`ô`´.
+
+ÉH4-ô,4-4/´/ô/´.ô/t.4`´-t.ôc4/t`ôcˆ4/ô/´,ô`4`ô-ô.´`ÊIßOÜÜ[İ›Û™Ï‰Ù[]™\Q\ØX›YÉô't%t%4'´(t(´(ô'ô't'‰Î‰ô't$4)ô$4(´+	ßOÜİ›Û™ÏØ]Û‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™\™\‹XXİ[Û‹XØ\™´'ô,4`4`´/tdt`4bÏØÜ[´%4,´,4`´-t`4/4.4/t,4.ô,0­È4/´-4/t/ˆ4/4-t`t`´/ˆ4/t,4.´,4-´-4bô.H4,ô/´-ÜÜ[]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœÙXÛÛ™\KXˆ[ˆ]K[Ü[‹\\™\‹]\›Z[˜[H™™\œH‘™\œHZ[[™È0­È4/4/´`4`t.´.4-OØ]Û]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœÙXÛÛ™\KXˆ[ˆ]K[Ü[‹\\™\‹]\›Z[˜[Hœ˜Z[•\™	˜[\ÈİÛœÙ[™0­È4%´%Ø]Û]ˆYHœ\™\Ú]T[™[ˆÛ\ÜÏHœ\™\‹[Ù™šXÙK\[™[Ù]Ù]‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™™\ÙX\˜ÚXXİ[Û‹XØ\™´&4`t`t.ô-t-4/´,´,4/t.4cÈ0­ÈÚ]šXÈÙ[\ˆÈ4.´,4/4/ô`ô`OØÜ[´'ô/´.ô`ôaô-t/t.4-H8 %4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcËˆ4)4.4/t,4/t`t.4`4/´,´,4/t.4-H8 %4,tbô`t`´`4/´-H4-4-t.t`t`´,´.4-H4,ˆ4`t/´,t`t`´,´-t/t/t`ôcˆ4,4.´`´.4,´,4a´.4c‹ÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İ‰Ü™\ÙX\˜ÚÛİ\˜ÙP]ÛœßOÙ]]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœÙXÛÛ™\KXˆ[ˆYH›Ü[”™\ÙX\˜ÚØ][ÙÈ´&´,4`´,4.ô/´,È4.4a4.4/t,4/t`t.4`4/´,´,4/t.4-HŒx $ÔŒOØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™˜[šËXØ\™	Ø˜[šĞ]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH´$t,4/t.´/´,´`t.´.4.H4.´`4-t-4.4`ØÜ[ŠÉH0­È4/ô/´`t`´/´cô/t/tbô.H8¢$ŒH[˜ÛÛYH0­ÈH4.4`t/ô/´.ôc4-ô/´,´,4/t.4-H4-ô,4,ô/´-ÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İ‰Ø˜[šĞ]ÛœßOÙ]Ù]‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™\™X]KXØ\™	Ø\™X]P]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH´(t`´`4/´.4`´-t.ôc4/t/´-H4,tc´`4/ØÜ[‰ÑMŒMÓSÑOÉÌH4/ô`4-t-4`t`´,4,´.4`´-t.ôc8¡¤ˆ4.´/´/t`´`4,4.´`ˆ4/´-4.4/H4/ô.ô,4`´/tbô.H4`ôaô,4`t`´/´.ˆ4/t,4,´bô,t/´`4-ô,	ˆ4(t/´at`4,4/tcô-t`´`tcÈ4/4-t-´-4`È4,ô/´-4,4/4.È4/ô/´.´,4-t`t`´c4.´/´/t`´`4,4.´`‹4,tc´`4/ˆ4/t-t-4/´`t`´`ô/ô/t/‹‰Î‰ô't`ô-´/t/ˆ4-4/´,t`4,4`´c4`tcÈ4-4/ˆ\™X]H0­ÈH\ÙHÈ›İ[™	ßOÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İ‰Ø\™X]P]ÛœßOÙ]Ù]‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™	ØY™\\Ú[™Ğ]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH´(4-t.´.ô,4/4/t/´-H4,4,ô-t/t`´`t`´,´/ØÜ[‰ˆ8¡¤ˆ
+Ìˆ[˜ÛÛYOÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İ‰ØY™\\Ú[™Ğ]ÛœßOÙ]Ù]‚ˆ]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™ÚÜËXØ\™	ÜÚÜĞ]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH´(´/´`4,ô/´,´bô.H4`4cô-0­È4%ô,4.´`ô/ô.´,ØÜ[‰H8¡¤ˆ4-4/ˆˆ4`t`´`4/´.t/4,4`´-t`4.4,4.ô/´,ˆ4/ô/ˆ	4.4-È4.ôc´,tbôaH4/ô.ô,4`´/tbôaH4.4`t`´/´aô/t.4.´/´,È4/ô-t`4-t,´/´-ô.´,4/´/ô.ô,4aô.4,´,4-t`´`tcÏÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İ‰ÜÚÜĞ]ÛœßOÙ]Ù]‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™ÛX‹XØ\™	ØÛX]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH´(4-t`t`´/´`4,4/H4.4.´.ô`ô,OØÜ[´'t`ô-´/t/ˆ4-4/´,t`4,4`´c4`tcÈ4-4/ˆ4.´.ô`ô,t,0­È8¢$‰H8¡¤ˆ
+ÌH4$´.ô.4cô/t.4-OÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İ‰ØÛX]ÛœßOÙ]Ù]‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™	Ùš\™P]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH¼'æ¤ˆ4'ô/´-´,4`4/t,4cÈ4`t.ô`ô-´,t,ØÜ[ŒH4/ô`4-t-4`t`´,4,´.4`´-t.ôc0­È4/4/´-4-t`4/t.4-ô,4a´.4cÈ4`t,´/´-t,ô/ˆ4-ô-4,4/t.4cÈ4.4.ô.4.4/t`t/ô-t.´a´.4cÈ4/´-4/t/´,ô/ˆ4`4,4.t/´/t,0­È4`t,´/´.H4.4`t/´`t-t-4/t.4-H4`4,4.t/´/tbÏÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İš\™Zİ\ÙK[\İ‰Ùš\™Zİ\ÙP]ÛœßOÙ]‰Ùš\™U\™Ù][™[OÙ]‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™	Ú\İXÙP]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH¸¦¥ˆ4%4,´/´`4-taˆ4/ô`4,4,´/´`t`ô-4.4cÏØÜ[´$´bô,t-t`4.4`´-H4-4-t.t`t`´,´.4-Nˆ4/ô`4,4,´/ˆ4`t/´,t`t`´,´-t/t/t/´`t`´.4.4.ô.4`4-t/´`4,ô,4/t.4-ô,4a´.4cÈ4`t`´`4/´.t.´.ÜÜ[]ˆÛ\ÜÏH˜Xİ[Û‹\ÜXÙK[\İš\™Zİ\ÙK[\İ‰Ú\İXÙP]ÛœßOÙ]‰Ú\İXÙU\™Ù][™[OÙ]‚]ˆÛ\ÜÏH˜Ú]KXXİ[Û‹XØ\™	ØÛÛ[Z\ÜÚ[Û]˜Z[X›OÉØXİ[Û‹X]˜Z[X›IÎ‰ÉßH´%4/´/4,t`4/´.´-t`4/´,ØÜ[´'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-Nˆ4/ô-t`4-t/ô`4/´-4,4`´c4/t-t/t,4aô,4`´bô.H4/ô`4/´-t.´`ˆ4-ô,	ÜÜ[]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆ[ˆYH˜Xİ[ÛÛÛ[Z\ÜÚ[Ûˆˆ	ØÛÛ[Z\ÜÚ[Û]˜Z[X›OÉÉÎ‰Ù\ØX›Y	ßO‰ØÛÛ[Z\ÜÚ[Û’İ\Ù\Ë›[™İÉô$´bô,t`4,4`´c4/ô`4/´-t.´`ˆ4,ˆ4/´a4.4`t-IÎ‰ô%4/´/4,t`4/´.´-t`4/´,ˆ4-tbtdH4/t-H4/ô/´`t`´`4/´-t/IßOØ]ÛÙ]‚Ù]˜Â‰	
+	ÖÙ]K\Ù[Xİ]ÛÜšÙ\—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂ˜ÛÛœİ\Ù[XİÛÜšÙ\Šİ]KY‹™]\Ù]œÙ[XİÛÜšÙ\ŠNÂšYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİ\ÙY	ÏÉô+t`´/´`ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôc4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/IÎ‰ô't-t.ôc4-ôcÈ4,´bô,t`4,4`´c4ct`´/´,ô/ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊNÜ™]\›ßBœİ]Kœ[™[™ĞÛÛœİXİ[Û[[Üİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Ùš\™PXİ[Û‘˜Y[[Ú\İXÙQ˜Y[[Ü™[™\Š
+NÂŸJNÂœ™[™\”\™\“Ù™šXÙT[™[
+	
+	ÈÜ\™\Ú]T[™[	ÊKY
+NÂ‰	
+	ÖÙ]K[Ü[‹\\™\‹]\›Z[˜[IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO›Ü[”\™\‘˜]Ù\Š‹™]\Ù]›Ü[”\™\•\›Z[˜[
+JNÂ‰	
+	ÖÙ]K\™\ÙX\˜Ú[Ü[‹\Ûİ\˜ÙWIÊK™›Ü‘XXÚ
+]ÛO˜]Û‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİÛİ\˜ÙO\™\ÙX\˜ÚÛİ\˜Ù\Ë™š[™
+ÏOœËšÚ[™OOX]Û‹™]\Ù]œ™\ÙX\˜ÚÜ[”Ûİ\˜ÙI‰‚ˆ
+ËšÚ[™OOIØÚ]šXÉßİš[™ÊË˜ÛÛœİXİ[Û’Y
+OOOX]Û‹™]\Ù]˜Ø[\\Ô™\ÙX\˜Ú
+JNÂˆYŠ\Ûİ\˜ÙOË˜]˜Z[X›J^ÜÚİÕØ\İ
+	ô+t`´/ˆ4.4`t`t.ô-t-4/´,´,4`´-t.ôc4`t.´/´-H4/ô`4/´`t`´`4,4/t`t`´,´/ˆ4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô/t/‰ÊNÜ™]\›ßBˆÜ[”™\ÙX\˜Ú˜]Ù\ŠÛİ\˜ÙKšÚ[™OOIØÚ]šXÉÏŞÚÚ[™‰ØÚ]šXÉßN‚ˆÚÚ[™‰ØZ[[™ÉËÛÛœİXİ[Û’YœÛİ\˜ÙK˜ÛÛœİXİ[Û’YJNÂŸJNÂ‰
+	ÈÛÜ[”™\ÙX\˜ÚØ][ÙÉÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OO›Ü[”™\ÙX\˜Ú˜]Ù\Š
+JNÂ˜ÛÛœİZ[I
+	ÈØXİ[ÛZ[	ÊNÚYŠZ[	‰ˆXZ[\ØX›Y
+XZ[›Û˜ÛXÚÏJ
+OOÚYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ]O^ØÚÛÜÙT›Ú™XİY_NÙ›Øİ\ÙYÛÛœİXİ[Û’Y[[Ü™[™\ÛÛ^
+
+NÛX\š\œİÚ[œÚİÊ	Ù]Z[ÉËÜ™\Ù]Y_JNÜ™]\›ßZ[œÜXİYÙ™šXÙO\YÛÜ[‘˜]Ù\Š	ÛÙ™šXÙQ˜]Ù\‰ÊNÜ™[™\“Ù™šXÙJ
+NßNÂ˜ÛÛœİ[]™\PI
+	ÈØXİ[Û‘[]™\IÊNÚYŠ[]™\P‰‰ˆY[]™\Q\ØX›Y
+Y[]™\P‹›Û˜ÛXÚÏJ
+OOœİ\[]™\Q›İÊY
+NÂ˜ÛÛœİÛÛ[Z\ÜÚ[ÛI
+	ÈØXİ[ÛÛÛ[Z\ÜÚ[Û‰ÊNÚYŠÛÛ[Z\ÜÚ[Û‰‰ˆXÛÛ[Z\ÜÚ[Û‹™\ØX›Y
+XÛÛ[Z\ÜÚ[Û‹›Û˜ÛXÚÏJ
+OOÚ[œÜXİYÙ™šXÙO\YÛÜ[‘˜]Ù\Š	ÛÙ™šXÙQ˜]Ù\‰ÊNÜ™[™\“Ù™šXÙJ
+NÜÙ[XİÙ™šXÙUX›]ÙXİÜŠ	Ü›Ú™XİÉÊNßNÂ˜ÛÛœİ[İ™OI
+	ÈØXİ[Û“[İ™UÛÜšÙ\‰ÊNÚYŠ[İ™I‰ˆ[[İ™Q\ØX›Y
+[[İ™K›Û˜ÛXÚÏJ
+OOÂ™[]™\Q˜Y[[Âœİ]Kœ[™[™ĞÛÛœİXİ[Û[[Âœİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û^İ\N‰Û[İ™UÛÜšÙ\‰Ë^Y\’YœYNÂšYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ]O[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÛX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉËÜ™\Ù]Y_JNßBœİ]KšY]ÏIØÚ]IÎÂ˜ÛÜÙQ˜]Ù\œÊ
+NØÛÜÙS[Øš[PÛÛ^
+
+NÂœ™[™\Š
+NÂœÚİÕØ\İ
+	ô'ô-t`4-t/4-tbt-t/t.4-Nˆ4,´bô,t-t`4.4`´-H4`t/´`t-t-4/t.4.H4`4,4.t/´/H4/t,4.´,4`4`´-Kˆ4%4-t/t-t,È4ct`´/ˆ4-4-t.t`t`´,´.4-H4/t-H4/ô`4.4/t/´`t.4`‹‰ÊNÂŸNÂ˜ÛÛœİš[š\ÚXİ]˜][ÛJÚÚ\™[XZ[š[™ÔÙ\šXÙOY˜[ÙJOOÂ™[]™\Q˜Y[[Ùš\™PXİ[Û‘˜Y[[Ú\İXÙQ˜Y[[Â˜ÛÛœİY[™Xİ]˜][ÛŠİ]KYÜÚÚ\™[XZ[š[™ÔÙ\šXÙ_JNÂšYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIÛXZ[‹XXİ[Û‹\™\]Z\™Y	ÏÉô(t/t,4aô,4.ô,4`t-4-t.ô,4.t`´-H4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-IÎ‚ˆ‹œ™X\ÛÛOOIÜ[™[™ËXZ[[™ËXÚÚXÙIÏÉô(t/t,4aô,4.ô,4`4,4-ô`4-tb4.4`´-H4/´,tcô-ô,4`´-t.ôc4/tbô.H4,´bô,t/´`4-ô,4,´-t`4b4dt/t/t/´,ô/ˆ4-ô-4,4/t.4cÉÎ‚ˆ‹œ™X\ÛÛOOIÜ™Z[™›Ü˜Ù[Y[XÚÚXÙIÏÉô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4`ô.´`4-t/ô.ô-t/t.4-HŒˆ4.4.ô.4-ô,4,´-t`4b4.4`´-H4`t`´`4/´.t.´`È4,t-t-È4/t-t,ô/‰Î‚ˆ	ô't-t.ôc4-ôcÈ4-ô,4,´-t`4b4.4`´c4,4.´`´.4,´,4a´.4c‰ÊNÜ™]\›ßB›İ™\šY]Ô^Y\’Y[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÛX\š\œİÚ]O[[Â˜ÛÜÙQ˜]Ù\œÊ
+NØÛÜÙS[Øš[PÛÛ^
+
+NÂœÚİÕØ\İ
+‹˜ÛÛ\]OÉô$´`t-H4/´.´/t,4,4.´`´.4,´,4a´.4.4-ô,4,´-t`4b4-t/tbÉÎ˜4)t/´-ˆ	Üİ]Kœ^Y\œÖÜ‹›™^^Y\—K›˜[Y_X
+NÂœ™[™\Š
+NÂŸNÂ˜ÛÛœİ[™I
+	ÈØXİ[Û‘[™Xİ]˜][Û‰ÊNÚYŠ[™
+Y[™›Û˜ÛXÚÏJ
+OO™š[š\ÚXİ]˜][ÛŠ˜[ÙJNÂ˜ÛÛœİ\ÜĞ[I
+	ÈØXİ[Û”\ÜÔ™[XZ[š[™ÉÊNÚYŠ\ÜĞ[
+\\ÜĞ[›Û˜ÛXÚÏJ
+OO™š[š\ÚXİ]˜][ÛŠYJNÂ‰	
+	ÖÙ]KZ\İXÙK[[ÙWIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆ\İXÙQ˜Y^ÜYÛÜšÙ\’Y˜Xİ]™UÛÜšÙ\Šİ]KY
+OËšY[Y˜‹™]\Ù]š\İXÙR[Ú[™˜‹™]\Ù]š\İXÙS[ÙKÚ]RY›[NÂˆ™[™\Ú]PXİ[ÛœÊ
+NÂˆYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉËÜ™\Ù]Y_JNÜ™[™\“X\š\œİXİ[ÛœÊ
+NßY[ÙH	
+	ÈÚ\İXÙU\™Ù][™[	ÊOËœØÜ›Û[ÕšY]ÊØ›ØÚÎ‰Û™X\™\İ	ßJNÂŸJNÂ‰
+	ÈØØ[˜Ù[\İXÙPXİ[Û‰ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÚ\İXÙQ˜Y[[Ü™[™\Ú]PXİ[ÛœÊ
+NÚYŠPTÑ’T”ÕÓSÑJ\™[™\“X\š\œİXİ[ÛœÊ
+NßJNÂ‰	
+	ÖÙ]KZ\İXÙK\Ú]WIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÚYŠ\İXÙQ˜Y
+^Ú\İXÙQ˜YœÚ]RYX‹™]\Ù]š\İXÙTÚ]NÜ™[™\Ú]PXİ[ÛœÊ
+NÚYŠPTÑ’T”ÕÓSÑJ\™[™\“X\š\œİXİ[ÛœÊ
+Nß_JNÂ˜ÛÛœİš[š\Ú\İXÙOJ\™Ù]Y™]Ô›Ú™Xİ[[
+OOÂˆÛÛœİZ\İXÙQ˜YÚYŠZŠ\™]\›ÂˆÛÛœİ™\İ[]\ÙR[Ù’\İXÙJİ]KY‹š[Y‹šÚ[™\™Ù]Y™]Ô›Ú™Xİ
+NÂˆYŠ\™\İ[›ÚÊ^ÂˆÚİÕØ\İ
+™\İ[œ™X\ÛÛOOIÜ™\XÙ[Y[\™\]Z\™[Y[ÉÏÜ™\İ[œ™X\ÛÛœËš›Ú[Š	È0­È	ÊNœ™\İ[œ™X\ÛÛOOIØØ\][	ÏÉô't-t-4/´`t`´,4`´/´aô/t/ˆ4-4-t/t-t,ÉÎ‰ô(t`ô-4-t,t/t/´-H4-4-t.t`t`´,´.4-H4/t-t-4/´`t`´`ô/ô/t/ˆ	ÊÜ™\İ[œ™X\ÛÛŠNÂˆ™]\›ÂˆBˆ\İXÙQ˜Y[[ÂˆÚİÕØ\İ
+™\İ[šÚ[™OOIÜ™YÚ\İ\‰ÏÉô'ô`4,4,´/ˆ4`t/´,t`t`´,´-t/t/t/´`t`´.4-ô,4`4-t,ô.4`t`´`4.4`4/´,´,4/t/ˆH”4/ô/´`t.ô-H4.´,4`´,4`t`´`4/´a4bË‰Î‰ô'ô`4/´-t.´`ˆ4`4-t/´`4,ô,4/t.4-ô/´,´,4/IÊÊ™\İ[˜ÛÛ\]YÉÈ4.4-ô,4,´-t`4b4dt/IÎ‰ÉÊJÉË‰ÊNÂˆ™[™\Š
+NÂŸNÂ‰	
+	ÖÙ]KZ\İXÙK]\™Ù]IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO™š[š\Ú\İXÙJ‹™]\Ù]š\İXÙU\™Ù]
+JNÂ‰	
+	ÖÙ]KZ\İXÙK\›Ú™XİIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO™š[š\Ú\İXÙJ\İXÙQ˜YËœÚ]RY‹™]\Ù]š\İXÙT›Ú™Xİ
+JNÂ‰	
+	ÖÙ]KYš\™K[[ÙWIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆš\™PXİ[Û‘˜Y^ÜYÛÜšÙ\’Y˜Xİ]™UÛÜšÙ\Šİ]KY
+OËšYš\™Zİ\ÙRY˜‹™]\Ù]™š\™Zİ\ÙRYÚ[™˜‹™]\Ù]™š\™S[Ù_NÂˆ™[™\Ú]PXİ[ÛœÊ
+NÂˆYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉËÜ™\Ù]Y_JNÜ™[™\“X\š\œİXİ[ÛœÊ
+NßY[ÙH	
+	ÈÙš\™U\™Ù][™[	ÊOËœØÜ›Û[ÕšY]ÊØ›ØÚÎ‰Û™X\™\İ	Ë™Z]š[Ü‰ÜÛ[Ûİ	ßJNÂŸJNÂ‰
+	ÈØØ[˜Ù[š\™PXİ[Û‰ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOÙš\™PXİ[Û‘˜Y[[Ü™[™\Ú]PXİ[ÛœÊ
+NÚYŠPTÑ’T”ÕÓSÑJ\™[™\“X\š\œİXİ[ÛœÊ
+NßJNÂ‰	
+	ÖÙ]KYš\™K]\™Ù]IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ˜YYš\™PXİ[Û‘˜YÚYŠY˜Y
+\™]\›ÂˆÛÛœİ™\İ[]\ÙQš\™Zİ\ÙPXİ[ÛŠİ]KY˜Y™š\™Zİ\ÙRY˜YšÚ[™‹™]\Ù]™š\™U\™Ù]
+NÂˆYŠ\™\İ[›ÚÊ^ÜÚİÕØ\İ
+™\İ[œ™X\ÛÛOOIØØ\][	ÏÉô't-t-4/´`t`´,4`´/´aô/t/ˆ4-4-t/t-t,ÉÎœ™\İ[œ™X\ÛÛOOIÛØØİ\YY	ÏÉô+t`´`È4/ô/´-´,4`4/t`ôcˆ4aô,4`t`´c4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4.ô.	Îœ™\İ[œ™X\ÛÛOOIÛ›Ë]š[Û][ÛœÉÏÉô't,4`4`ôb4-t/t.4.H4,ˆ4`4,4.t/´/t-H4/t-t`‰Î‰ô'ô/´-´,4`4/t/´-H4-4-t.t`t`´,´.4-H4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô/t/‰ÊNÜ™[™\Ú]PXİ[ÛœÊ
+NÜ™]\›ßBˆš\™PXİ[Û‘˜Y[[ÂˆÛÛœİY™™XİY\™\İ[š[\XİË›X\
+O˜	Üİ]Kœ^Y\œÖŞœ^Y\’YOË›˜[Y_Nˆ		ŞœZYKÉŞ˜ÛÜİK4$´.ô.4cô/t.4-H	Şš[™›Y[˜ÙQ[_K4b4`´`4,4a4-4/´at/´-4,	Şš[˜ÛÛYT[˜[_X
+Kš›Ú[Š	ÎÈ	ÊNÂˆÚİÕØ\İ
+	Ü™\İ[šÚ[™OOIÚ[œÜXİ	ÏÉô&4/t`t/ô-t.´a´.4cÉÎ‰ô'4/´-4-t`4/t.4-ô,4a´.4cÉßNˆ	Ü™\İ[\™Ù]Ë›[™İH4/´,tb´-t.´`Š4,
+K4'È	Ü™\İ[™š\™P™Y›Ü™_x¡¤‰Ü™\İ[™š\™PY\ŸKˆ	ØY™™XİYX
+NÂˆ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]KX˜[šËXXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂ˜ÛÛœİ]ZÙP˜[šÓØ[Šİ]KY‹™]\Ù]˜˜[šĞXİ[ÛŠNÂšYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô$´bô,t`4,4/t/tbô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4`t.ô.4b4.´/´/4-4,4.ô-t.´/‰Îœ‹œ™X\ÛÛOOIİÛÜšÙ\‰ÏÉô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÎœ‹œ™X\ÛÛOOIÛØØİ\YY	ÏÉô+t`´/´`ˆ˜[šÈ4`ô-´-H4-ô,4/tcô`ˆ4,ˆ4ct`´/´/4`4,4`ô/t-4-IÎœ‹œ™X\ÛÛOOIÛX^[Ø[œÉÏÉô(ô-´-H4,´-ôcô`´/ˆˆ4.´`4-t-4.4`´,4-ô,4.4,ô`4`ÉÎ‰Ğ˜[šÈ4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô-t/IÊNÜ™]\›ßBœÚİÕØ\İ
+˜[šÈØ[ˆ
+É	Ü‹œ™XÙZ]™YKˆ4'ô`4-t-4`t`´,4,´.4`´-t.ôcÉÜ‹ÛÜšÙ\‹›[X™\ŸH4`´-t/ô-t`4c4,ˆ	Ù\İšXİRY
+‹ÛÜšÙ\‹™\İšXİY
+OË›˜[Y_K˜
+NÜ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]KX\™X]KXXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂ˜ÛÛœİ]ZÙP\™X]PÛÛ˜Xİ
+İ]KY‹™]\Ù]˜\™X]PXİ[ÛŠNÂšYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô$´bô,t`4,4/t/tbô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4`t.ô.4b4.´/´/4-4,4.ô-t.´/‰Îœ‹œ™X\ÛÛOOIİÛÜšÙ\‰ÏÉô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÎœ‹œ™X\ÛÛOOIÛØØİ\YY	ÏÉô+t`´/ˆ\™X]H4`ô-´-H4-ô,4/tcô`´/ˆ4,ˆ4ct`´/´/4`4,4`ô/t-4-IÎœ‹œ™X\ÛÛOOIÚ\ËXÛÛ˜Xİ	ÏÉô&´/´/t`´`4,4.´`ˆ4`ô-´-H4-t`t`´c	Î‰Ğ\™X]H4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô/t/‰ÊNÜ™]\›ßBœÚİÕØ\İ
+	ÑMŒMÓSÑOÉô&´/´/t`´`4,4.´`ˆ4,tc´`4/ˆ4/ô/´.ô`ôaô-t/Nˆ4/´-4.4/H4/ô.ô,4`´/tbô.H4`ôaô,4`t`´/´.ˆ4/t,4,´bô,t/´`4-ô,	‰Î‰ĞÛÛœİXİ[ÛˆÛÛ˜Xİ4/ô/´.ô`ôaô-t/K‰ßH4'ô`4-t-4`t`´,4,´.4`´-t.ôcÉÜ‹ÛÜšÙ\‹›[X™\ŸH4`´-t/ô-t`4c4,ˆ	Ù\İšXİRY
+‹ÛÜšÙ\‹™\İšXİY
+OË›˜[Y_K˜
+NÜ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]KXY™\\Ú[™ËXXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ™\İ[]\ÙPY™\\Ú[™ĞYÙ[˜ŞJİ]KY‹™]\Ù]˜Y™\\Ú[™ĞXİ[ÛŠNÂˆYŠ\™\İ[›ÚÊ^ÜÚİÕØ\İ
+™\İ[œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô'ô`4-t-4`t`´,4,´.4`´-t.ôc4`t.ô.4b4.´/´/4-4,4.ô-t.´/ˆ4/´`ˆ4,4,ô-t/t`´`t`´,´,	Îœ™\İ[œ™X\ÛÛOOIÛØØİ\YY	ÏÉô$4,ô-t/t`´`t`´,´/ˆ4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰Îœ™\İ[œ™X\ÛÛOOIØØ\][	ÏÉô't`ô-´/tbÈ	‰Î‰ô(4-t.´.ô,4/4/t,4cÈ4.´,4/4/ô,4/t.4cÈ4/t-t-4/´`t`´`ô/ô/t,	ÊNÜ™]\›ßBˆÚİÕØ\İ
+	ô(4-t.´.ô,4/4/t,4cÈ4.´,4/4/ô,4/t.4cÎˆ8¢$‰ˆ0­È
+Ìˆ4/ô/´`t`´/´cô/t/t/´,ô/ˆ[˜ÛÛYIÊNÜ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]K\ÚÜËXXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂ˜ÛÛœİ]\ÙTÚÜ[™Ô›Øİ\™[Y[
+İ]KY‹™]\Ù]œÚÜĞXİ[ÛŠNÂšYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô$´bô,t`4,4/t/tbô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4`t.ô.4b4.´/´/4-4,4.ô-t.´/‰Îœ‹œ™X\ÛÛOOIİÛÜšÙ\‰ÏÉô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÎœ‹œ™X\ÛÛOOIÛØØİ\YY	ÏÉô+t`´/´`ˆÚÜ[™È›İÈ4`ô-´-H4-ô,4/tcô`‰Îœ‹œ™X\ÛÛOOIØØ\][	ÏÉô't`ô-´-t/H	IÎœ‹œ™X\ÛÛOOIÛ›ËXÛÛœİXİ[Û‰ÏÉô't-t`ˆ4/t-t-ô,4,´-t`4b4dt/t/t/´.H4`t`´`4/´.t.´.	Îœ‹œ™X\ÛÛOOIÛ›ËY[]™\K[Y	ÏÉô$´`t-H4-4/´`t`´`ô/ô/tbô-H4-4/´`t`´,4,´.´.4,ˆ4ct`´/´.H4,4.´`´.4,´,4a´.4.4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/tbÉÎ‰Ô›Øİ\™[Y[4/t-t-4/´`t`´`ô/ô-t/IÊNÜ™]\›ßBœÚİÕØ\İ
+›Øİ\™[Y[4,4.´`´.4,´.4`4/´,´,4/Kˆ4'ô`4-t-4`t`´,4,´.4`´-t.ôcÉÜ‹ÛÜšÙ\‹›[X™\ŸH4`´-t/ô-t`4c4,ˆ	Ù\İšXİRY
+‹ÛÜšÙ\‹™\İšXİY
+OË›˜[Y_K˜
+NÜ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]KXÛX‹XXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂ˜ÛÛœİ]\ÙTÛØÚX[ÛXŠİ]KY‹™]\Ù]˜ÛXXİ[ÛŠNÂšYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô$´bô,t`4,4/t/tbô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4`t.ô.4b4.´/´/4-4,4.ô-t.´/‰Îœ‹œ™X\ÛÛOOIİÛÜšÙ\‰ÏÉô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÎœ‹œ™X\ÛÛOOIÛØØİ\YY	ÏÉô+t`´/´`ˆÛXˆ4`ô-´-H4-ô,4/tcô`‰Îœ‹œ™X\ÛÛOOIØØ\][	ÏÉô't`ô-´-t/H	H4/t,4`ô-´.4/HÈ4/ô`4.4dt/	Î‰ĞÛXˆ4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô-t/IÊNÜ™]\›ßBœÚİÕØ\İ
+4(ô-´.4/H4.4`t,´cô-ô.ˆ8¢$‰H0­È
+ÌH4$´.ô.4cô/t.4-Kˆ4'ô`4-t-4`t`´,4,´.4`´-t.ôcÉÜ‹ÛÜšÙ\‹›[X™\ŸH4`´-t/ô-t`4c4,ˆ	Ù\İšXİRY
+‹ÛÜšÙ\‹™\İšXİY
+OË›˜[Y_K˜
+NÜ™[™\Š
+NÂŸJNÂŸB™[˜İ[ÛˆÜ[Xİ]™Qœ™YPXİ[ÛœÊ
+^Â˜ÛÛœİYXİ\œ™[]™[Ü\Šİ]JNÚYŠYO[[
+\™]\›Âš[œÜXİYÙ™šXÙO\YÛÜ[‘˜]Ù\Š	ÛÙ™šXÙQ˜]Ù\‰ÊNÜ™[™\“Ù™šXÙJ
+NÂšYŠ\Ó[Øš[J
+J\Ù[XİÙ™šXÙUX›]ÙXİÜŠ	ÜİY™‰ÊNÙ[ÙH™\]Y\İ[š[X][Û‘œ˜[YJ
+
+OO‰
+	ÈÛÙ™šXÙPÛÛ[›Ù™šXÙKXXİ]˜][Û‰ÊOËœØÜ›Û[ÕšY]ÊØ›ØÚÎ‰Üİ\	ßJJNÂŸB™[˜İ[Ûˆ™[™\“[Øš[PXİ[Û‘ØÚÊ
+^Â˜ÛÛœİ[I
+	ÈÛ[Øš[PXİ[Û‘ØÚÉÊNÚYŠY[
+\™]\›Â˜ÛÛœİYXİ\œ™[]™[Ü\Šİ]JNÂ˜ÛÛœİÙ[XİY\YO[[ØXİ]™UÛÜšÙ\Šİ]KY
+N›[Â˜ÛÛœİ›ØÚÙYSPTÑ’T”ÕÓSÑ_Z\Ó[Øš[J
+_İ]KšY]ÈOOIØÚ]Ißİ]Kœ\ÙHOOIÙ]™[ÜY[	ßİ]K™]™[ÜY[ÛÛ\]BŸ
+[]™\Q˜Y	‰™[]™\Q˜Yœİ\OOIÜÛİ\˜ÙIÊ_İ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŸYO[[Â™Øİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	Û[Øš[K]\›‹YØÚËXXİ]™IËX›ØÚÙY
+NÂšYŠ›ØÚÙY
+^Ù[˜Û\ÜÓ˜[YOIÛ[Øš[KXXİ[Û‹YØÚÉÎÙ[š[›™\’SIÉÎÜ™]\›ßBšYŠ™]ÜÔ™]šY]Êİ]JK™ŒËœ[™[™ÔÙ[Xİ[ÛœÊ^Âˆ[˜Û\ÜÓ˜[YOIÛ[Øš[KXXİ[Û‹YØÚÈXİ]™H\œÚ\İ[]\›‹YØÚÉÎÂˆ[š[›™\’SIÏ]ˆÛ\ÜÏH›[Øš[KXXİ[Û‹X]ÛœÈ]Ûˆ\OH˜]ÛˆˆYH›[Øš[QŒÚÚXÙHˆÛ\ÜÏH›[Øš[KXXİ[Û‹\ÚÜİ]š[X\H‘Œ0­È4$´bô,t`4,4`´c4-ô-4,4/t.4-H4,ˆ4,ô,4-ô-t`´-OØ]ÛÙ]‰ÎÂˆ[œ]Y\TÙ[XİÜŠ	ÈÛ[Øš[QŒÚÚXÙIÊK›Û˜ÛXÚÏJ
+OO›Ü[“™]ÜÜ\\Š
+NÂˆ™]\›ÂŸBšYŠ[]™\Q˜YËœİ\OOIÜÛİ\˜ÙIÊ^Âˆ[˜Û\ÜÓ˜[YOIÛ[Øš[KXXİ[Û‹YØÚÈXİ]™H\œÚ\İ[]\›‹YØÚÈ[]™\K\Ûİ\˜ÙK]Ü	ÎÂˆ[œÙ]]šX]J	Ø\šXK[X™[	Ë	ô$´bô,t/´`4.4`t`´/´aô/t.4.´,4-4/´`t`´,4,´.´.4/t,4.´,4`4`´-IÊNÂˆ[š[›™\’SIÏ]ˆÛ\ÜÏH›[Øš[KXXİ[Û‹X]ÛœÈ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH›[Øš[KXXİ[Û‹\ÚÜİ]š[X\Hˆ]K[[Øš[KXXİ[ÛH˜Ø[˜Ù[Y[]™\H¸¡¤4'´`´/4-t/t.4`´c4-4/´`t`´,4,´.´`ÏØ]ÛÙ]‰ÎÂˆ[œ]Y\TÙ[XİÜŠ	ÖÙ]K[[Øš[KXXİ[ÛH˜Ø[˜Ù[Y[]™\H—IÊK›Û˜ÛXÚÏXØ[˜Ù[[]™\Q›İÎÂˆ™]\›ÂŸB˜ÛÛœİ\İ]Kœ^Y\œÖÜYKXZ[•\ÙYHH\İ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYÙ\šXÙSÛ›OH[XZ[•\ÙY	‰œÛÜšÙ\œÓYOOLÂ˜ÛÛœİZY\™O\ZY™\XÙ[Y[Ü[ÛœÊİ]KY
+NÂ˜ÛÛœİ\™T™XYO\ZY\™K›ÚÉ‰œZY\™K˜Xİ]™I‰œZY\™K˜Y™›Ü™X›I‰œZY\™K™[YÚX›K›[™İŒÂ˜ÛÛœİ]ÛJYX™[\ØX›YY˜[ÙKÛÏIÉÊOO‰Ï]ÛˆÛ\ÜÏH›[Øš[KXXİ[Û‹\ÚÜİ]	ÊØÛÊÉÈˆ]K[[Øš[KXXİ[ÛH‰ÊÚY
+ÉÈˆ	ÊÊ\ØX›YÉÙ\ØX›Y	Î‰ÉÊJÉÏ‰ÊÛX™[
+ÉÏØ]Û‰ÎÂ›][X]ÛŠ	Ù[]™\IË	ü'æ¦ˆ4%4/´`t`´,4,´.´,	ËXØ[•\ÙQœ™YPXİ[ÛŠİ]KY
+_İ]K›\İ[]™\RÙ^OOOXİ\œ™[[]™\RÙ^Jİ]KY
+K	Ùœ™YIÊBŠØ]ÛŠ	Ùœ™YIË	ô(t,´/´,t/´-4/tbô-IË˜[ÙK	ÜÙXÛÛ™\IÊBŠÊÙ\šXÙSÛ›OØ]ÛŠ	ÜÙ\šXÙK\\ÜÉË\™T™XYOÉø§$È4$t-t-È4/t,4.t/4,	Î‰ø§$È4$´`t-H4/4/´.4at/´-4bÉË˜[ÙK	Üš[X\IÊN›XZ[•\ÙYØ]ÛŠ	Ù[™	Ë	ø§$È4%ô,4,´-t`4b4.4`´c	Ë˜[ÙK	Üš[X\IÊN˜]ÛŠ	ÛXZ[‰Ë	ô'´`t/t/´,´/tbô-IË˜[ÙK	Üš[X\IÊJNÂ™[˜Û\ÜÓ˜[YOIÛ[Øš[KXXİ[Û‹YØÚÈXİ]™H\œÚ\İ[]\›‹YØÚÉÎÂ™[œÙ]]šX]J	Ø\šXK[X™[	Ë›˜[YJÉÈ0­È	ÊÊÙ\šXÙSÛ›OÉô`t-t`4,´.4`t/t/´-H4/´.´/t/ˆ	ÊÊÓÔ’ÑT”×ÔT—ÔVQT‹Y]™[ÜY[ÛİÔ™[XZ[š[™Êİ]KY
+JÌJJÉËÌÉÎ›XZ[•\ÙYÉô/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰ÎœÙ[XİYÉô/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊÜÙ[XİY›[X™\‰ô,´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊJÉÈ0­È4-4-t.t`t`´,´.4cÉÊNÂ™[š[›™\’SIÏ]ˆÛ\ÜÏH›[Øš[KXXİ[Û‹X]ÛœÈ‰ÊÚ[
+ÉÏÙ]‰ÎÂšYŠ\™T™XYJY[œ]Y\TÙ[XİÜŠ	ÖÙ]K[[Øš[KXXİ[ÛHœÙ\šXÙK\\ÜÈ—IÊOËœÙ]]šX]J	Ø\šXK[X™[	Ë	ô'ô`4/´/ô`ô`t`´.4`´c4/´`t`´,4,´b4.4-t`tcÈ4at/´-4bÈ4.4-4/´`t`´`ô/ô/tbô.H4/t,4dt/4-ô,	ÉÊNÂ‰	
+	ÖÙ]K[[Øš[KXXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂ˜ÛÛœİXİ[ÛX‹™]\Ù]›[Øš[PXİ[ÛÂšYŠXİ[ÛOOIÙ[]™\IÊ\İ\[]™\Q›İÊY
+NÂ™[ÙHYŠXİ[ÛOOIÙœ™YIÊ[Ü[Xİ]™Qœ™YPXİ[ÛœÊ
+NÂ™[ÙHYŠXİ[ÛOOIÙ[™	ÊI
+	ÈØXİ[Û‘[™Xİ]˜][Û‰ÊOË˜ÛXÚÊ
+NÂ™[ÙHYŠXİ[ÛOOIÜÙ\šXÙK\\ÜÉÊI
+	ÈØXİ[Û”\ÜÔ™[XZ[š[™ÉÊOË˜ÛXÚÊ
+NÂ™[Ù^Â‰
+	ÈØÚ]PXİ[ÛœÉÊOËœØÜ›Û[ÕšY]ÊØ™Z]š[Ü‰ÜÛ[Ûİ	Ë›ØÚÎ‰Üİ\	ßJNÂ‰
+	ÈØÚ]PXİ[ÛœÉÊOË˜Û\ÜÓ\İ˜Y
+	İ^Y›Øİ\ÉÊNÂœÙ][Y[İ]
+
+
+OO‰
+	ÈØÚ]PXİ[ÛœÉÊOË˜Û\ÜÓ\İœ™[[İ™J	İ^Y›Øİ\ÉÊKL
+NÂŸBŸJNÂŸB‹ËÈ[\Ü˜\HXÙ[Y[İ™\ˆHİ\œ™[X\ˆİYÙH™\XÙ\ÈÛ›HÙ[ÛY]K‚™[˜İ[Ûˆ™[™\‘\İšXİÛİ[\œÊ
+^ÂˆÛÛœİ^Y\I
+	ÈÙ\İšXİÛİ[\“^Y\‰ÊKYÙ[™I
+	ÈÙ\İšXİÛİ[\“YÙ[™	ÊNÂˆYŠ[^Y\Ÿ[YÙ[™
+\™]\›ÂˆYÙ[™šY[HTTÒPĞSÔVUTÕÂˆYŠTTÒPĞSÔVUTÕ
+^Û^Y\‹œ™\XÙPÚ[™[Š
+NÜ™]\›ßBˆYŠİ]KšY]ÈOOIØÚ]IÊ\™]\›ÂˆYŠMŒMÓSÑJ^Âˆ^Y\‹œ™\XÙPÚ[™[Š‹‹‘TÕ’PÕË™š[\ŠO™˜Z[X›HOOY˜[ÙJK›X\
+OÂˆÛÛœİÏYMŒMÛÛ\Û™[Ëœ™[™\‘MŒMÛİ[\œÊØİ[Y[šY›˜[YK\İšXİÛİ[\•˜[Y\Êİ]KšY
+JNÂˆË˜Y]™[\İ[™\Š	ØÛXÚÉËOOÙKœİÜ›ÜYØ][ÛŠ
+NÚ[™SX\\İšXİÛXÚÊšY
+NßJNÂˆË˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÚYŠKšÙ^OOOIÑ[\‰ßKšÙ^OOOIÈ	Ê^ÙKœ™]™[Y˜][
+
+NÚ[™SX\\İšXİÛXÚÊšY
+Nß_JNÂˆ™]\›ˆÎÂˆJJNÂˆ^Y\‹™]\Ù]›X\™Ú[Ûİ[IÌ	ÎÂˆYÙ[™œ]Y\TÙ[XİÜŠ	ÜÛX[	ÊK^ÛÛ[IÌH4/ô`ô`t`´/´-H4/4-t`t`´/ˆ0­È4/t,4-´/4.4`´-H4`4,4.t/´/H4.4.ô.4`t,´/´,t/´-4/tbô.H4`ôaô,4`t`´/´.‰ÎÂˆ™]\›ÂˆBˆÛÛœİXÙ[Y[ÏQTÕ’PÕË™š[\ŠO™˜Z[X›HOOY˜[ÙJK›X\
+Oœ[™[Ûİ[\”XÙ[Y[
+šY
+JNÂˆ^Y\‹œ™\XÙPÚ[™[Š‹‹œXÙ[Y[Ë›X\
+XÙ[Y[OÂˆÛÛœİÜ›İ\\™[™\‘\İšXİÛİ[\‘Ü›İ\
+Øİ[Y[ÂˆYœXÙ[Y[šY˜[YNœÚÜ\İšXİ˜[YJXÙ[Y[šY
+K˜[Y\Î™\İšXİÛİ[\•˜[Y\Êİ]KXÙ[Y[šY
+KXÙ[Y[ˆJNÂˆÛÛœİX™[YÜ›İ\œ]Y\TÙ[XİÜŠ	Ë™\İšXİXÛİ[\‹[˜[YIÊNÂˆX™[˜Û\ÜÓ\İ˜Y
+	Ü^]\İXÛİ[\‹[X™[	ÊNÂˆX™[œÙ]]šX]J	Ü›ÛIË	Ø]Û‰ÊNÛX™[œÙ]]šX]J	İXš[™^	Ë	Ì	ÊNÂˆX™[œÙ]]šX]J	Ø\šXK[X™[	Ë	ô$´bô,t`4,4`´c4`4,4.t/´/H	ÊÙ\İšXİRY
+XÙ[Y[šY
+K›˜[YJNÂˆX™[˜Y]™[\İ[™\Š	ØÛXÚÉËOOÙKœİÜ›ÜYØ][ÛŠ
+NÚ[™SX\\İšXİÛXÚÊXÙ[Y[šY
+NßJNÂˆX™[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÚYŠKšÙ^OOOIÑ[\‰ßKšÙ^OOOIÈ	Ê^ÙKœ™]™[Y˜][
+
+NÚ[™SX\\İšXİÛXÚÊXÙ[Y[šY
+Nß_JNÂˆ™]\›ˆÜ›İ\ÂˆJJNÂˆÛÛœİX\™Ú[Ûİ[\XÙ[Y[Ë™š[\ŠOœ™^\›˜[
+K›[™İÂˆ^Y\‹™]\Ù]›X\™Ú[Ûİ[Tİš[™ÊX\™Ú[Ûİ[
+NÂˆYÙ[™œ]Y\TÙ[XİÜŠ	ÜÛX[	ÊK^ÛÛ[IÌH4/ô`ô`t`´/´-H4/4-t`t`´/ˆ0­È4/t,4-´/4.4`´-H4/t,4-ô,´,4/t.4-H4`4,4.t/´/t,4.4.ô.4`t,´/´,t/´-4/tbô.H4`ôaô,4`t`´/´.ˆ0­È	ÊÛX\™Ú[Ûİ[
+ÉÈ4,ô`4`ô/ô/ôbÈ4,´bô/t-t`t-t/tbÉÎÂŸB™[˜İ[Ûˆ™[™\”^]\İÛÛ\ÜÚ][ÛŠ
+^ÂˆÛÛœİ^Y\I
+	ÈÜ^]\İÛÛ\ÜÚ][Û“^Y\‰ÊNÚYŠ[^Y\ŸTTÒPĞSÔVUTÕ
+\™]\›ÂˆÛÛœİ]J[˜ÚÜ‹›ŞÛÊOOÂˆÛÛœİŞWO[[šÔİ\
+K›Ş[˜ÚÜŠNÂˆ™]\›ˆ	Ï]Û\ÜÏH‰ÊØÛÊÉÈˆH“H	ÊŞ
+ÉÈ	ÊŞJÉÈ	ÊØ[˜ÚÜ–ÌJÉÈ	ÊØ[˜ÚÜ–ÌWJÉÈ‹ÏÚ\˜ÛHÛ\ÜÏH‰ÊØÛÊÉËY[™ˆŞH‰ÊØ[˜ÚÜ–ÌJÉÈˆŞOH‰ÊØ[˜ÚÜ–ÌWJÉÈˆHŒ‹Œˆ‹Ï‰ÎÂˆNÂˆ][IÏYœÏÛ\]YHœ^]\İ]ÛÜšÙ\‹Y›Ûİš[ˆÛ\][š]ÏH\Ù\”ÜXÙSÛ•\ÙHÚ\˜ÛHHŒNˆŞHŒˆŞOHŒ‹ÏØÛ\]ÙYœÏ‰ÎÂˆYŠMŒMÓSÑJ^Û^Y\‹š[›™\’SZ[Ü™]\›ßBˆ›ÜŠÛÛœİÙˆS‘SÓS’ÔÊ^ÂˆÛÛœİŞWOTVUTÕÑTÕ’PÕÔÔÖÜšYNÚ[
+Ï\]
+ŞKLLWK[™[›Ş
+
+K	Ü^]\İ\[™[[[šÉÊNÂˆBˆ›ÜŠÛÛœİˆÙˆ“ÑWÓS’ÔÊ^ÂˆÛÛœİŞWOTVUTÕÑTÕ’PÕÔÔÖÛ‹™\İšXİYNÂˆ[
+Ï\]
+‹ŞKLLWK›ÙP›Ş
+ŠK	Ü^]\İ[›ÙK[[šÉÊNÂˆBˆ›ÜŠÛÛœİÙˆØš™Xİ˜[Y\ÊS‘SÊJ^ÂˆÛÛœİ\[™[›Ş
+
+NÂˆ[
+ÏIÏ™XİÛ\ÜÏHœ^]\İ\[™[X˜XÚÈ	ÊÊ™^\›˜[ÉÙ^\›˜[	Î‰ÛØØ[	ÊJÉÈˆ]K\[™[Y[™[ÜOH‰ÊÜšY
+ÉÈˆH‰ÊØ‹
+ÉÈˆOH‰ÊØ‹JÉÈˆÚYH‰ÊØ‹ÚY
+ÉÈˆZYÚH‰ÊØ‹šZYÚ
+ÉÈˆHH‹Ï‰ÎÂˆBˆ^Y\‹š[›™\’SZ[ÂŸB™[˜İ[ÛˆXÙT^]\İ]™[
+X\šÙ\‹\İšXİYÚ[™KYØXŞT\™[
+^ÂˆYŠTTÒPĞSÔVUTÕ
+^ÛYØXŞT\™[˜\[™
+X\šÙ\ŠNÜ™]\›ßBˆÛÛœİİWO\[™[]™[ÜÚ][ÛŠ\İšXİYÚ[™
+NÂˆX\šÙ\‹œÙ]]šX]J	İ˜[œÙ›Ü›IË	İ˜[œÛ]J	Êİ
+ÉÈ	ÊİJÉÊHØØ[J	ÊÔS‘SÑU‘S•ÔĞĞSJÉÊH˜[œÛ]J	ÊÊ^
+JÉÈ	ÊÊ^JJÉÊIÊNÂˆX\šÙ\‹œÙ]]šX]J	Ù]K\^]\İY]™[Y\İšXİ	Ë\İšXİY
+NÂˆX\šÙ\‹œÙ]]šX]J	Ù]K\^]\İY]™[ZÚ[™	ËÚ[™
+NÂˆËÈLÈ™]Z[œÈ]ÈİÛˆ^\İ[™ÈÛXÚÈ[™\ˆ[™YÚ\ˆ^Y\‹‚ˆ
+Ú[™OOIÙLÉÏÛYØXŞT\™[‰
+	ÈÜ^]\İ]™[^Y\‰ÊJK˜\[™
+X\šÙ\ŠNÂŸB™[˜İ[Ûˆ™[™\”İÛİÊ
+^ÂˆÛÛœİ^Y\I
+	ÈÜİÛİ^Y\‰ÊNÚYŠ[^Y\Š\™]\›ÂˆYŠTTÒPĞSÔVUTÕ
+^Û^Y\‹œ™\XÙPÚ[™[Š
+NÜ™]\›ßBˆÛÛœİ]™OJİ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠÏOˆVÉØX˜[™Û™Y	Ë	Ü™Y]™[ÜY	×Kš[˜ÛY\ÊËœİ]\ÊJNÂˆÛÛœİØØİ\YY[™]ÈÙ]
+]™K›X\
+ÏO˜Ë™\İšXİY
+ÉËIÊØËœİÛİ
+JNÂˆÛÛœİ[™[™Ï\İ]Kœ[™[™ĞÛÛœİXİ[ÛÂˆ^Y\‹š[›™\’STÕË›X\
+ÛİOÂˆÛÛœİ[[ØØİ\YYš\ÊÛİšY
+NÂˆÛÛœİÙ[XİY\[™[™ÏËœİ\İšXİYOO\Ûİ™\İšXİY	‰œ[™[™ËœİÛİOO\Ûİ›Ü™[˜[ÂˆÛÛœİÙ[XİX›OHY[	‰ˆY[]™\Q˜Y	‰ŠH\[™[™ß
+PTÑ’T”ÕÓSÑI‰œİ]Kœ\ÙOOOIÙ]™[ÜY[	É‰ˆ\İ]K™]™[ÜY[ÛÛ\]I‰ˆ\İ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŠJNÂˆÛÛœİÚXÚÏSPTÑ’T”ÕÓSÑI‰œ[™[™É‰ˆY[ØÛÛœİXİ[Û‘[YÚXš[]Jİ]K[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİYÛİ™\İšXİYÜİÛİœÛİ›Ü™[˜[JN›[ÂˆÛÛœİ]˜Z[Xš[]OXÚXÚÏÊÚXÚË›ÚÏÉÈX\Yš\œİ\İ[ÚÉÎœ^Y\•ÛÜšÙ\œÊİ]K[™[™Ëœ^Y\’Y
+KœÛÛYJÏOˆ]Ë\ÙY	‰ˆ]Ëš˜Z[Y	‰˜ÛÛœİXİ[Û‘[YÚXš[]JË‹‹œİ]KXİ]™UÛÜšÙ\’YËšYK[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİYÛİ™\İšXİYÜİÛİœÛİ›Ü™[˜[JK›ÚÊOÉÈX\Yš\œİ\İ[İ\‰Î‰ÈX\Yš\œİ\İX›ØÚÙY	ÊN‰ÉÎÂˆÛÛœİXÚÙYSPTÑ’T”ÕÓSÑI‰›X\š\œİÚ]OË™\İšXİYOO\Ûİ™\İšXİY	‰›X\š\œİÚ]OËœİÛİOO\Ûİ›Ü™[˜[Âˆ™]\›ˆ	ÏÈÛ\ÜÏHœİ\Ûİ	ÊÊ[ÉÛØØİ\YY	Î‰Ù[\IÊJÊÙ[XİYXÚÙYÉÈÙ[XİY	Î‰ÉÊJÊÙ[XİX›OÉÈÙ[XİX›IÎ‰ÉÊJØ]˜Z[Xš[]JÂˆ	Èˆ]K\İ\ÛİH‰ÊÜÛİšY
+ÉÈˆ]K\İY\İšXİH‰ÊÜÛİ™\İšXİY
+ÉÈˆ]K\İ[Ü™[˜[H‰ÊÜÛİ›Ü™[˜[
+ÉÈ‰ÊÂˆ	ÏÛYÛÛˆÚ[ÏH‰ÊÜİÚ[ÊÛİ
+JÉÈ‹Ï]O‰ÊÙ\İšXİRY
+Ûİ™\İšXİY
+K›˜[YJÉÈ0­È4`ôaô,4`t`´/´.ˆ	ÊÜÛİ›Ü™[˜[
+ÉÏİ]OÙÏ‰ÎÂˆJKš›Ú[Š	ÉÊNÂˆ		
+	ÖÙ]K\İ\ÛİKœÙ[XİX›IÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏYOOÂˆKœİÜ›ÜYØ][ÛŠ
+NÂˆ[™SX\\İšXİÛXÚÊË™]\Ù]œİ\İšXİ[X™\ŠË™]\Ù]œİÜ™[˜[
+JNÂˆJNÂŸB™[˜İ[Ûˆ™[™\Ú]J
+^Â˜ÛÛœİ›Ø\™I
+	Ë˜Ú]KX›Ø\™	ÊNÚYŠ›Ø\™
+X›Ø\™˜Û\ÜÓ\İÙÙÛJ	Üš\ÚË[[ÙIËš\ÚÕšY]ĞXİ]™JNÂ˜ÛÛœİš\ÚĞI
+	ÈÜš\ÚÕšY]Ğ‰ÊNÚYŠš\ÚĞŠ^Üš\ÚĞ‹˜Û\ÜÓ\İÙÙÛJ	ØXİ]™IËš\ÚÕšY]ĞXİ]™JNÜš\ÚĞ‹œÙ]]šX]J	Ø\šXK\™\ÜÙY	Ëš\ÚÕšY]ĞXİ]™OÉİYIÎ‰Ù˜[ÙIÊNßB˜ÛÛœİ[™[™Ï\İ]Kœ[™[™ĞÛÛœİXİ[ÛÂ˜ÛÛœİÛÜšÙ\Xİ[Û\İ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛÂ˜ÛÛœİ]”YXİ\œ™[]™[Ü\Šİ]JNÂ˜ÛÛœİÙ[XİYÛÜšÙ\Y]”YO[[ØXİ]™UÛÜšÙ\Šİ]K]”Y
+N›[Â˜ÛÛœİ™XXÚX›RYÏ[™]ÈÙ]
+Ù[XİYÛÜšÙ\İÛÜšÙ\”™XXÚX›Q\İšXİÊİ]K]”YÙ[XİYÛÜšÙ\‹šY
+N–×JNÂ˜ÛÛœİ[]™\S[ÙOY[]™\Q˜YËœ^Y\’YOOY]”YÙ[]™\Q˜Y›[Â˜ÛÛœİ[ÙOI
+	ÈØÛÛœİXİ[Û“[ÙIÊNÂšYŠİ]Kœ\ÙHOOIÙ]™[ÜY[	Ê^Â›[ÙKš[›™\’SIÏ]İ›Û™Ï´(t`´`4/´.4`´-t.ôc4`t`´,´/ˆ4/ô/´.´,4-ô,4.´`4bô`´/Üİ›Û™ÏÜ[´(t/t,4aô,4.ô,4-ô,4,´-t`4b4.4`´-HÚ]H[Ù\ÜÚ[Û‹ÜÜ[Ù]‰ÎÂ›[ÙK˜Û\ÜÓ˜[YOIØÛÛœİXİ[Û‹[[ÙH]]Y	ÎÂŸY[ÙHYŠ[]™\S[ÙJ^Â›[ÙK˜Û\ÜÓ˜[YOIØÛÛœİXİ[Û‹[[ÙHY[‰ÎÂ›[ÙKš[›™\’SIÉÎÂŸY[ÙHYŠÛÜšÙ\Xİ[ÛË\OOOIÛ[İ™UÛÜšÙ\‰Ê^Â˜ÛÛœİ\İ]Kœ^Y\œÖİÛÜšÙ\Xİ[Û‹œ^Y\’YKÏXXİ]™UÛÜšÙ\Šİ]KÛÜšÙ\Xİ[Û‹œ^Y\’Y
+NÂ›[ÙK˜Û\ÜÓ˜[YOIØÛÛœİXİ[Û‹[[ÙHXİ]™H[İ™[Y[[[ÙIÎÂ›[ÙKš[›™\’SX]İ›Û™Ï‰Ü›˜[Y_Nˆ4'ô-t`4-t/4-tbt-t/t.4-OÜİ›Û™ÏÜ[´'ô`4-t-4`t`´,4,´.4`´-t.ôcÉİÏË›[X™\ŸNˆ4,´bô,t-t`4.4`´-H4/´-4.4/H4`t/´`t-t-4/t.4.H4-4/´`t`´`ô/ô/tbô.H4`4,4.t/´/Kˆ4(4,4`tat/´-4`ô-t`´`tcÈ4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-K4-4-t/tc4,ô.4/t-H4/t,4aô.4`t.ôcôc´`´`tcËÜÜ[Ù]]ÛˆÛ\ÜÏH™ÚÜİXˆˆYH˜Ø[˜Ù[ÛÜšÙ\Xİ[Ûˆ´'´`´/4-t/t,Ø]Û˜Â‰
+	ÈØØ[˜Ù[ÛÜšÙ\Xİ[Û‰ÊK›Û˜ÛXÚÏJ
+OOÜİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Û[Øš[PÛÛ^Ü[Y˜[ÙNÜ™[™\Š
+NßNÂŸY[ÙHYŠ[™[™Ê^Â˜ÛÛœİ\İ]Kœ^Y\œÖÜ[™[™Ëœ^Y\’YK\›Ú™XİRY
+[™[™Ëœ›Ú™XİY
+NÂ›[ÙK˜Û\ÜÓ˜[YOIØÛÛœİXİ[Û‹[[ÙHXİ]™IÎÂ›[ÙKš[›™\’SX]İ›Û™Ï‰Ü›˜[Y_Nˆ	Ü‹›˜[Y_OÜİ›Û™ÏÜ[‰Ü‹œİ[™\™Éô(t`´,4/t-4,4`4`´/tbô.H4/ô`4/´-t.´`ˆ4,t-t-È4`´-t/t-4-t`4,0­ÈH4/ô`4-t-4`t`´,4,´.4`´-t.ôc4/ô/´.´`ô/ô.´,4-ô-t/4.ô.4.4-4/´`t`´,4,´.´,È4/4,4`´-t`4.4,4.ô/´,‹‰Î‰ô$´bô,t-t`4.4`´-H4`4,4.t/´/Kˆ4%t`t.ô.4`´,4/4-t`t`´c4,´,4b4,´,4,ô/´/t/tbô.H4/ô,4/t`t.4/´/K4/4/´-´/t/ˆ4/ô-t`4-t`t`´`4/´.4`´c4-t,ô/ˆ4,t-t-È4/ô/´,´`´/´`4/t/´.H4/ô/´.´`ô/ô.´.4-ô-t/4.ô.4.4`t/ô/´.ôc4-ô/´,´,4,ˆKÌ‹ÌÈ[X™\‹ˆ4(´`4-t,t`ô-t`´`tcÈ4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4`4,4,t/´aô-t,ô/‹‰ßOÜÜ[Ù]]ÛˆÛ\ÜÏH™ÚÜİXˆˆYH˜Ø[˜Ù[ÛÛœİXİ[Ûˆ´'´`´/4-t/t,Ø]Û˜Â‰
+	ÈØØ[˜Ù[ÛÛœİXİ[Û‰ÊK›Û˜ÛXÚÏJ
+OOÜİ]Kœ[™[™ĞÛÛœİXİ[Û[[Û[Øš[PÛÛ^Ü[Y˜[ÙNÚYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ]O[[ÛX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉËÜ™\Ù]Y_JNß\™[™\Š
+NßNÂŸY[ÙHYŠİ]K™]™[ÜY[ÛÛ\]J^Â›[ÙK˜Û\ÜÓ˜[YOIØÛÛœİXİ[Û‹[[ÙHÛÛ\]IÎÂ›[ÙKš[›™\’SIÏ]İ›Û™Ï´$´`t-H4/ô`4-t-4`t`´,4,´.4`´-t.ô.4.4`t/ô/´.ôc4-ô/´,´,4/tbÏÜİ›Û™ÏÜ[‘]™[ÜY[\ÙH4-ô,4,´-t`4b4-t/t,ÜÜ[Ù]‰ÎÂŸY[Ù^Â›[ÙK˜Û\ÜÓ˜[YOIØÛÛœİXİ[Û‹[[ÙHY[‰ÎÂ›[ÙKš[›™\’SIÉÎÂŸB‰	
+	ÖÙ]KY\İšXİIÊK™›Ü‘XXÚ
+ÏOÂ˜ÛÛœİYYË™]\Ù]™\İšXİÂ˜ÛÛœİ\Ø\İ\\İ]K˜Ø]\İ›ÜQš[˜[OËœÚ[][][Û‹››Ù\ÖÚYNÂ™Ë˜Û\ÜÓ\İÙÙÛJ	Ùš[˜[K[ÜİY\İšXİ	ËHJ\Ø\İ\‰‰Š\Ø\İ\‹˜\›š[™ß\Ø\İ\‹œ]XZÙOOOIÙ\İ›ŞYY	ÊJJNÂ™Ë˜Û\ÜÓ\İÙÙÛJ	Ùš[˜[KY[XYÙYY\İšXİ	ËHJ\Ø\İ\‰‰ˆY\Ø\İ\‹˜\›š[™É‰™\Ø\İ\‹œ]XZÙOOOIÙ[XYÙY	ÊJNÂ™Ë˜Û\ÜÓ\İÙÙÛJ	ÜÙ[XİY	Ëİ]KœÙ[XİY\İšXİYOOZY
+NÂ™Ë˜Û\ÜÓ\İœ™[[İ™J	ØZ[[ÚÉË	ØZ[X›ØÚÙY	Ë	ØZ[Y[IË	İÛÜšÙ\‹\™XXÚX›IË	İÛÜšÙ\‹][œ™XXÚX›IË	İÛÜšÙ\‹[ÜšYÚ[‰Ë	Û[İ™K]\™Ù]	Ë	Ù[]™\K\›İ]IË	Ù[]™\KXİ\œ™[	Ë	Ù[]™\K[™^	Ë	Ù[]™\KX›ØÚÙY	Ë	Üš\ÚË]Ø]Ú	Ë	Üš\ÚË]Ø\›š[™ÉË	Üš\ÚËXÜš]XØ[	ÊNÂšYŠ[]™\S[ÙOËœİ\OOIÜ›İ]IÊ^Â˜ÛÛœİ›İ]OY[]™\S[ÙKœ›İ]_×K\İ\›İ]VÜ›İ]K›[™İLWK™^[™]ÈÙ]
+[]™\S™ZYÚ›ÜœÊ\İ
+JNÂšYŠ›İ]Kš[˜ÛY\ÊY
+JYË˜Û\ÜÓ\İ˜Y
+	Ù[]™\K\›İ]IÊNÂšYŠYOO[\İ
+YË˜Û\ÜÓ\İ˜Y
+	Ù[]™\KXİ\œ™[	ÊNÂšYŠ™^š\ÊY
+JYË˜Û\ÜÓ\İ˜Y
+	Ù[]™\K[™^	ÊNÂ™[ÙHYŠ\›İ]Kš[˜ÛY\ÊY
+JYË˜Û\ÜÓ\İ˜Y
+	Ù[]™\KX›ØÚÙY	ÊNÂŸY[ÙHYŠ[]™\S[ÙOËœİ\OOIİ[›ØY	Ê^ÂšYŠ
+[]™\S[ÙKœ›İ]_×JKš[˜ÛY\ÊY
+JYË˜Û\ÜÓ\İ˜Y
+	Ù[]™\K\›İ]IÊNÂ™[ÙHË˜Û\ÜÓ\İ˜Y
+	Ù[]™\KX›ØÚÙY	ÊNÂŸY[ÙHYŠY[]™\S[ÙI‰œÙ[XİYÛÜšÙ\‰‰ˆ\İ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙY
+^ÂšYŠYOO\Ù[XİYÛÜšÙ\‹™\İšXİY
+YË˜Û\ÜÓ\İ˜Y
+	İÛÜšÙ\‹[ÜšYÚ[‰ÊNÂšYŠ™XXÚX›RYËš\ÊY
+JYË˜Û\ÜÓ\İ˜Y
+	İÛÜšÙ\‹\™XXÚX›IÊNÂ™[ÙHË˜Û\ÜÓ\İ˜Y
+	İÛÜšÙ\‹][œ™XXÚX›IÊNÂŸBšYŠÛÜšÙ\Xİ[ÛË\OOOIÛ[İ™UÛÜšÙ\‰É‰œ™XXÚX›RYËš\ÊY
+I‰šYOO\Ù[XİYÛÜšÙ\Ë™\İšXİY
+YË˜Û\ÜÓ\İ˜Y
+	Û[İ™K]\™Ù]	ÊNÂšYŠ[™[™Ê^ÂšYŠ™XXÚX›RYËš\ÊY
+J^Â˜ÛÛœİÚXÚÏXÛÛœİXİ[Û‘[YÚXš[]Jİ]K[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİYY
+NÂ™Ë˜Û\ÜÓ\İ˜Y
+Ø[Z[Ü”™Y]™[Ü
+[™[™ËY
+OÉØZ[[ÚÉÎ‰ØZ[X›ØÚÙY	ÊNÂŸY[Ù^Â™Ë˜Û\ÜÓ\İ˜Y
+	ØZ[Y[IÊNÂŸBŸBšYŠš\ÚÕšY]ĞXİ]™J^Â˜ÛÛœİš\ÚÏY\İšXİš\ÚÊİ]KY
+NÂ˜ÛÛœİX^]™[SX]›X^
+š\ÚÏË™X\]XZÙOË›]™[š\ÚÏË™š\™OË›]™[
+NÂšYŠX^]™[OOLÊYË˜Û\ÜÓ\İ˜Y
+	Üš\ÚËXÜš]XØ[	ÊNÂ™[ÙHYŠX^]™[OOLŠYË˜Û\ÜÓ\İ˜Y
+	Üš\ÚË]Ø\›š[™ÉÊNÂ™[ÙHYŠX^]™[OOLJYË˜Û\ÜÓ\İ˜Y
+	Üš\ÚË]Ø]Ú	ÊNÂŸBŸJNÂ˜ÛÛœİY]OI
+	ÈÙ\İšXİY]S^Y\‰ÊNÂšYŠY]J^Â›Y]Kš[›™\’SQTÕ’PÕË›X\
+OÂ˜ÛÛœİÏ\İ]K™\İšXİÖÙšYK\ÙYY\İšXİÛÛœİXİ[ÛÛİ[
+İ]KšY
+KŞWOQTÕ’PÕÓQUWÔÔÖÙšY_TÕ’PÕÔÔÖÙšYKOY\İšXİXØÙ\ÜÊİ]KšY
+NÂ˜ÛÛœİ[™[™ĞÚXÚÏ\[™[™ÏØØ[Z[Ü”™Y]™[Ü
+[™[™ËšY
+N™˜[ÙNÂ˜ÛÛœİ[İ™[Y[YØ[]ÛÜšÙ\Xİ[ÛË\OOOIÛ[İ™UÛÜšÙ\‰ÏÜ™XXÚX›RYËš\ÊšY
+I‰™šYOO\Ù[XİYÛÜšÙ\Ë™\İšXİY›[Â˜ÛÛœİš\ÚÏY˜Z[X›OOOY˜[ÙOÛ[™\İšXİš\ÚÊİ]KšY
+NÂ˜ÛÛœİX^]™[SX]›X^
+š\ÚÏË™X\]XZÙOË›]™[š\ÚÏË™š\™OË›]™[
+NÂ˜ÛÛœİš\ÚĞÛ\ÜÏ\š\ÚÕšY]ĞXİ]™OÊX^]™[OOLÏÉÈš\ÚËXÜš]XØ[	Î›X^]™[OOLÉÈš\ÚË]Ø\›š[™ÉÎ›X^]™[OOLOÉÈš\ÚË]Ø]Ú	Î‰Èš\ÚË\ØY™IÊN‰ÉÎÂ˜ÛÛœİÛ\ÜÏJœ\ÜØX›OOOY˜[ÙOÉÙ\İšXİ[Y]HÜXÚX[ÛÜÙY	Î™˜Z[X›OOOY˜[ÙOÉÙ\İšXİ[Y]HÜXÚX[\ÜØYÙIÎ‚œ[™[™ÏÊ™XXÚX›RYËš\ÊšY
+OÊ[™[™ĞÚXÚÏÉÙ\İšXİ[Y]H[YÚX›IÎ‰Ù\İšXİ[Y]H›ØÚÙY	ÊN‰Ù\İšXİ[Y]H[[YY	ÊBÛÜšÙ\Xİ[ÛË\OOOIÛ[İ™UÛÜšÙ\‰ÏÊ[İ™[Y[YØ[ÉÙ\İšXİ[Y]H[YÚX›IÎ‰Ù\İšXİ[Y]H›ØÚÙY	ÊB‰Ù\İšXİ[Y]IÊJÜš\ÚĞÛ\ÜÎÂ˜ÛÛœİYÜÏVØKœ˜Z[ÉÔ“	Î‰ÉËKœÜÉÔ	Î‰ÉËK™š\™OÉÑ’T‘IÎ‰ÉËK˜Û[šXÏÉĞÓ	Î‰ÉËKœÛXÙOÉÔÓ	Î‰É×K™š[\Š›ÛÛX[ŠKš›Ú[Š	ğ­ÉÊNÂ˜ÛÛœİ›Ü›X[Yœ\ÜØX›OOOY˜[ÙOÉĞÓÔÑQ	Î™˜Z[X›OOOY˜[ÙOÉÔTÔĞQÑH0­È“È•RS	Î˜	ÔTÒPĞSÔVUTÕÉÉÎ‰ÓS‘	ÊÙË›[™˜[YJÉÈ0­È	ßIİ\ÙYKÉÙËœÚ]\ßIİYÜÏØ0­È	İYÜßX‰ÉßXÂ˜ÛÛœİX™[HTTÒPĞSÔVUTÕ	‰œš\ÚÕšY]ĞXİ]™I‰œš\ÚÏØ4(È	Üš\ÚÑ\Ü^Jš\ÚË™X\]XZÙKœ˜]ËØÛÛ\XİY_J_H0­È4'È	Üš\ÚÑ\Ü^Jš\ÚË™š\™Kœ˜]ËØÛÛ\XİY_J_X››Ü›X[ÂšYŠTÒPĞSÔVUTÕ
+^ÂˆÛÛœİÜXÚX[Y˜Z[X›OOOY˜[ÙNÂˆÛÛœİİ]\Ï\ÜXÚX[Êœ\ÜØX›OOOY˜[ÙOÉĞÓÔÑQ	Î‰ÔTÔĞQÑH0­È“È•RS	ÊN\ÙY
+ÉËÉÊÙËœÚ]\ÊÊYÜÏÉÈ0­È	ÊİYÜÎ‰ÉÊNÂˆËÈ^XÚ]]İ\™˜XÙNˆYØXŞH™\İšXİ[Y]H\ØX›\ÈÚ[\ˆ]™[Ë‚ˆËÈ^\ÈÜXØ[HÙ[™Y[ˆ]È™\Ù\™Y›İË›İ[š\š]Yœ›ÛHBˆËÈ˜\İ\ˆX\	ÜÈ˜\Ù[[™KÙ›Ûİ[[™Ë‚ˆÛÛœİ]OQMŒMÓSÑOŞKMNœÜXÚX[ŞKLMÎKMK]ZYÚQMŒMÓSÑOÌLœÜXÚX[ÌŒŒLÂˆÛÛœİÛ\YHœ^]\İ[X™[HŠÙšYÂˆÛÛœİ›İ[™ÏXH‰ŞJMŒMÓSÑOÌLÎŠ_HˆOH‰Ú]_HˆÚYH‰ÑMŒMÓSÑOÌHˆZYÚH‰Ú]ZYÚH˜Âˆ™]\›ˆÈÛ\ÜÏHœ^]\İY\İšXİ\İ[[X\Hˆ]K\^]\İY\İšXİ[X™[H‰ÙšYHˆ›ÛOH˜]ÛˆˆXš[™^HŒˆ\šXK[X™[H´$´bô,t`4,4`´c4`4,4.t/´/H	Ù›˜[Y_HˆÛ\\]H\›
+ÉØÛ\YJHYœÏÛ\]YH‰ØÛ\YHˆÛ\][š]ÏH\Ù\”ÜXÙSÛ•\ÙH™Xİ	Ø›İ[™ßKÏØÛ\]ÙYœÏ™XİÛ\ÜÏHœ^]\İ[X™[Z]ˆ	Ø›İ[™ßHHŒˆ‹Ï‰ÜÜXÚX[	‰ˆQMŒMÓSÑOØ^Û\ÜÏHœ^]\İ\ÜXÚX[[˜[YHˆH‰ŞHˆOH‰ŞKLLH‰ÜÚÜ\İšXİ˜[YJšY
+_Oİ^˜‰ÉßO^Û\ÜÏH‰ÚÛ\ÜßHˆH‰ŞHˆOH‰Ş_H‰ÈQMŒMÓSÑI‰œİ]\Ë›[™İŒMÉÈ^[™İHˆ[™İY\İHœÜXÚ[™Ğ[™Û\È‰Î‰ÉßO‰ÑMŒMÓSÑOÊÜXÚX[Êœ\ÜØX›OOOY˜[ÙOÉğåÉÎ‰ø¡¥	ÊN\ÙY
+ÉËÉÊÙËœÚ]\ÊNœİ]\ßOİ^]O‰Ù›˜[Y_H0­È	Üİ]\ßOİ]OÙÏ˜ÂŸBœ™]\›ˆ^Û\ÜÏH‰ÚÛ\ÜßHˆH‰ŞHˆOH‰Ş_H‰ÛX™[Oİ^˜ÂŸJKš›Ú[Š	ÉÊNÂšYŠTÒPĞSÔVUTÕ
+[Y]Kœ]Y\TÙ[XİÜ[
+	ÖÙ]K\^]\İY\İšXİ[X™[IÊK™›Ü‘XXÚ
+ÏOÂˆË˜Y]™[\İ[™\Š	ØÛXÚÉËOOÙKœİÜ›ÜYØ][ÛŠ
+NÚ[™SX\\İšXİÛXÚÊË™]\Ù]œ^]\İ\İšXİX™[
+NßJNÂˆË˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÚYŠKšÙ^OOOIÑ[\‰ßKšÙ^OOOIÈ	Ê^ÙKœ™]™[Y˜][
+
+NÚ[™SX\\İšXİÛXÚÊË™]\Ù]œ^]\İ\İšXİX™[
+Nß_JNÂŸJNÂŸBœ™[™\”İÛİÊ
+NÂ˜ÛÛœİÛÜšÙ\“^Y\I
+	ÈİÛÜšÙ\“^Y\‰ÊNÂšYŠÛÜšÙ\“^Y\‰‰ˆQMŒMÓSÑJ^Â˜ÛÛœİÜ›İ\Y^ßNÂœİ]Kœ^Y\œË™›Ü‘XXÚ
+Oœ^Y\•ÛÜšÙ\œÊİ]KšY
+K™š[\ŠÏOˆ]Ëš˜Z[Y
+K™›Ü‘XXÚ
+ÏOŠÜ›İ\YİË™\İšXİYHH×JKœ\Ú
+ÜßJJJNÂ›]ÛÜšÙ\’[IÉÎÂ“Øš™Xİ™[šY\ÊÜ›İ\Y
+K™›Ü‘XXÚ
+
+Ù\İšXİY][\×JOOÂ˜ÛÛœİØŞŞWOQTÕ’PÕÔÔÖÙ\İšXİY_ÌNÂš][\Ë™›Ü‘XXÚ
+
+ÜßKJOOÂ˜ÛÛœİÙWOUÓÔ’ÑT—ÓÑ‘”ÑUÖÚW_ÌM‹ZJŒŒ—NÂ˜ÛÛœİİŞŞWOTTÒPĞSÔVUTÕÜ[™[ÛÜšÙ\”ÜÚ][ÛŠ\İšXİYK][\Ë›[™İ
+N–ØŞ
+ÙŞJÙWNÂ˜ÛÛœİ\ÔÙ[XİY\İ]K˜Xİ]™UÛÜšÙ\’YOO]ËšY	‰˜İ\œ™[]™[Ü\Šİ]JOOO\šYÂ˜ÛÛœİÙ[XİX›O\İ]Kœ\ÙOOOIÙ]™[ÜY[	É‰ˆ\İ]K™]™[ÜY[ÛÛ\]I‰˜İ\œ™[]™[Ü\Šİ]JOOO\šY	‰ˆ]Ë\ÙY	‰ˆ\İ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYÂÛÜšÙ\’[
+ÏXÈÛ\ÜÏHÛÜšÙ\‹]ÚÙ[ˆÚÙ[‹IÜšÙ^_H	İË\ÙYÉİ\ÙY	Î‰ÉßH	Ú\ÔÙ[XİYÉÜÙ[XİY	Î‰ÉßH	ÜÙ[XİX›OÉÜÙ[XİX›IÎ‰ÉßHˆ˜[œÙ›Ü›OH˜[œÛ]J	İŞH	İŞ_JIÔTÒPĞSÔVUTÕÉÈØØ[J	ÊÔS‘SÕÓÔ’ÑT—ÔĞĞSJÉÊIÎ‰ÉßHˆ]K]ÛÜšÙ\‹]ÚÙ[H‰İËšYHˆ]K]ÛÜšÙ\‹\^Y\H‰ÜšYH‰ÔTÒPĞSÔVUTÕÉÈÛ\\]H\›
+Ü^]\İ]ÛÜšÙ\‹Y›Ûİš[
+H‰Î‰ÉßOÚ\˜ÛHHŒMˆ‹Ï^OH‰ÔTÒPĞSÔVUTÕÌH‰ÔTÒPĞSÔVUTÕÉÈÛZ[˜[X˜\Ù[[™OH˜Ù[˜[‰Î‰ÉßO‰İË›[X™\ŸOİ^]O‰Ü›˜[Y_H0­È4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉİË›[X™\ŸH0­È	Ù\İšXİRY
+Ë™\İšXİY
+OË›˜[Y_IİË\ÙYÉÈ0­È4.4`t/ô/´.ôc4-ô/´,´,4/IÎ‰ÉßOİ]OÙÏ˜ÂŸJNÂŸJNÂÛÜšÙ\“^Y\‹š[›™\’S]ÛÜšÙ\’[Â‰	
+	ÖÙ]K]ÛÜšÙ\‹]ÚÙ[—IÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏJ
+OOÂ˜ÛÛœİÛÜšÙ\”^Y\S[X™\ŠË™]\Ù]ÛÜšÙ\”^Y\ŠNÂšYŠ[]™\Q˜Y
+\™]\›ÂšYŠİ]Kœ\ÙHOOIÙ]™[ÜY[	ßİ\œ™[]™[Ü\Šİ]JHOO]ÛÜšÙ\”^Y\Š\™]\›Â˜ÛÛœİ\Ù[XİÛÜšÙ\Šİ]KÛÜšÙ\”^Y\‹Ë™]\Ù]ÛÜšÙ\•ÚÙ[ŠNÂšYŠ\‹›ÚÊ\™]\›Âœİ]Kœ[™[™ĞÛÛœİXİ[Û[[Üİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Ü™[™\Š
+NÂŸJNÂŸB˜ÛÛœİ^Y\I
+	ÈØÛÛœİXİ[Û“^Y\‰ÊNÂšYŠ^Y\Š^Â˜ÛÛœİQ\İšXİ^ßNÊİ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠOˆVÉØX˜[™Û™Y	Ë	Ü™Y]™[ÜY	×Kš[˜ÛY\Êœİ]\ÊJK™›Ü‘XXÚ
+OŠQ\İšXİŞ™\İšXİYHH×JKœ\Ú
+
+JNÂ›][IÉÎÂ“Øš™Xİ™[šY\ÊQ\İšXİ
+K™›Ü‘XXÚ
+
+Ù\İšXİY\İJOOÂ˜ÛÛœİØŞŞWOQTÕ’PÕÔÔÖÙ\İšXİY_ÌNÂ›\İ™›Ü‘XXÚ
+
+ÛÛ‹JOOÂ˜ÛÛœİÙWOUÒÑS—ÓÑ‘”ÑUÖÚW_ÌÍ
+ÚJŒL—NÂ˜ÛÛœİİTTÒPĞSÔVUTÕÜİSÜ™[˜[
+\İšXİYÛÛ‹œİÛİ
+N›[Â˜ÛÛœİÚÙ[•˜[œÙ›Ü›O\İÉİ˜[œÛ]J	ÊÜİ
+ÉÈ	ÊÜİJÉÊIÎ‰İ˜[œÛ]J	ÊÊŞ
+Ù
+JÉÈ	ÊÊŞJÙJÌÌ
+JÉÊIÎÂ˜ÛÛœİ\İ]Kœ^Y\œÖØÛÛ‹œ^Y\’YK\›Ú™XİRY
+ÛÛ‹œ›Ú™XİY
+K›ÙÏXÛÛœİXİ[Û”›ÙÜ™\ÜÊİ]KÛÛ‹šY
+NÂ˜ÛÛœİÛÛ\]OXÛÛ‹œİ]\ÏOOIØÛÛ\]IË\ÕØ\™Zİ\ÙOXÛÛ\]I‰š\ÕØ\™Zİ\ÙPÛÛœİXİ[ÛŠÛÛŠNÂ˜ÛÛœİ\Ô›ÙXÙ\XÛÛ\]I‰ˆHRS‘TÕ’PSÔ“ÑPÕSÓ–ØÛÛ‹œ›Ú™XİYNÂ˜ÛÛœİ\ĞÛÛ˜X˜[™Ûİ\˜ÙOXÛÛ\]I‰˜ÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]JŠOŒ	‰˜ÛÛ˜X˜[™[™[ÜJÛÛŠK›[™İŒÂ˜ÛÛœİ\Ğ™Y\”Ûİ\˜ÙOXÛÛ\]I‰œ[šÒ[™[ÜJÛÛŠK›[™İŒÂ˜ÛÛœİ›Øİ\ĞÛ\ÜÏY›Øİ\ÙYÛÛœİXİ[Û’YOOXÛÛ‹šYÉÙ›Øİ\Ë\[ÙIÎ‰ÉÎÂ˜ÛÛœİÚÛİ\˜ÙOY[]™\S[ÙOËœİ\OOIÜÛİ\˜ÙIÉ‰š\ÕØ\™Zİ\ÙI‰˜ÛÛ‹œ^Y\’YOOY[]™\S[ÙKœ^Y\’Y	‰Ø\™Zİ\ÙR[™[ÜJÛÛŠK›[™İØ]KY[]™\K]Ø\™Zİ\ÙOH‰ØÛÛ‹šYH˜˜Â˜ÛÛœİÛÛ\[TÛİ\˜ÙOY[]™\S[ÙOËœİ\OOIÜÛİ\˜ÙIÉ‰˜ÛÛ\]I‰œ‹œİ\OË[›[Z]YØ]KY[]™\KXÛÛ\[OH‰ØÛÛ‹šYH˜˜Â˜ÛÛœİ[Ûİ\˜ÙOY[]™\S[ÙOËœİ\OOIÜÛİ\˜ÙIÉ‰š\Ô›ÙXÙ\‰‰š[™\İšX[[™[ÜJÛÛŠK›[™İØ]KY[]™\KZ[™\İOH‰ØÛÛ‹šYH˜˜Â˜ÛÛœİ™Y\”Ûİ\˜ÙOY[]™\S[ÙOËœİ\OOIÜÛİ\˜ÙIÉ‰š\Ğ™Y\”Ûİ\˜ÙOØ]KY[]™\KYÛÛÙÏH‰ØÛÛ‹šYH˜˜Â˜ÛÛœİÛÛ˜X˜[™Ûİ\˜ÙOY[]™\S[ÙOËœİ\OOIÜÛİ\˜ÙIÉ‰š\ĞÛÛ˜X˜[™Ûİ\˜ÙOØ]KY[]™\KXÛÛ˜X˜[™H‰ØÛÛ‹šYH˜˜Â˜ÛÛœİ›Ü]˜Z[X›OJ[]™\S[ÙOËœİ\OOIİ[›ØY	É‰Š\Ó[Øš[J
+_PTÑ’T”ÕÓSÑJ_PTÑ’T”ÕÓSÑI‰™[]™\S[ÙOËœİ\OOIÜ›İ]IÉ‰˜ÛÛ‹™\İšXİYOOY[]™\Q˜Yœ›İ]K˜]
+LJJI‰™[]™\U\™Ù]XØÙ\Ğ[JÛÛŠNÂ˜ÛÛœİXÚİ\]˜Z[X›OSPTÑ’T”ÕÓSÑI‰™[]™\S[ÙOËœİ\OOIÜ›İ]IÉ‰™[]™\TXÚİ\Ûİ\˜Ù\Ê
+KœÛÛYJOšYOOXÛÛ‹šY
+NÂ˜ÛÛœİ›Ü]Y›Ü]˜Z[X›OØ]KY[]™\KY›Ü]\™Ù]H‰ØÛÛ‹šYH˜˜Â˜ÛÛœİ[\˜Xİ[Û’]]ÚÛİ\˜Ù_[Ûİ\˜Ù_™Y\”Ûİ\˜Ù_ÛÛ˜X˜[™Ûİ\˜Ù_ÛÛ\[TÛİ\˜ÙBÉÏ™XİÛ\ÜÏH˜ÛÛœİXİ[Û‹\Ûİ\˜ÙKZ]ˆH‹MˆOH‹LÌˆˆÚYHˆZYÚHˆHŒMˆ‹Ï‰Â™›Ü]˜Z[X›OÉÏ™XİÛ\ÜÏH˜ÛÛœİXİ[Û‹Y›ÜZ]ˆH‹MˆˆOH‹LÍˆÚYHLˆˆZYÚHˆHŒMÈ‹Ï‰Î‰ÉÎÂšYŠİ
+^ÂˆÛÛœİXÚİ\™]šY]Ï\›Ú™XİYXÚİ\ÛÛœİXİ[ÛŠÛÛ‹[]™\S[ÙJNÂˆÛÛœİ™]šY]Ï\›Ú™XİY[]™\U\™Ù]
+İ]KXÚİ\™]šY]Ë˜ÛÛœİXİ[Û‹[]™\S[ÙOË™›Üß×JNÂˆÛÛœİYØ[YU[UšY]Êİ]K™]šY]Ë˜ÛÛœİXİ[ÛŠNÂˆÛÛœİ[O\™[™\‘Ø[YU[JØİ[Y[‹Û˜[Y\ÜXÙN‰ÙØ[YK[X\	ËX[Y]\‘QÒUSÕSWÑPSQUT‹Û\Y_JNÂˆYŠ™]šY]Ë˜Ûİ[
+^ÂˆÛÛœİ˜\ÙO\™[™\‘Ø[YU[JØİ[Y[Ø[YU[UšY]Êİ]KXÚİ\™]šY]Ë˜ÛÛœİXİ[ÛŠKÛ˜[Y\ÜXÙN‰Ù[]™\K\™]šY]ËX˜\ÙIËX[Y]\‘QÒUSÕSWÑPSQUT‹Û\Y_JNÂˆ›YÔ›Ú™XİYYXÙ\Ê˜\ÙK[JNÂˆBˆÛÛœİÜ›İ\YØİ[Y[˜Ü™X]Q[[Y[”Ê	Ú‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉË	ÙÉÊNÂˆÜ›İ\œÙ]]šX]J	ØÛ\ÜÉË	ÙØ[YKXÛÛœİXİ[Û‹]ÚÙ[ˆ	ÊÊÛÛ\]OÉØÛÛ\]IÎ‰İ[™\‰ÊJÉÈ	ÊÊÚÛİ\˜Ù_[Ûİ\˜Ù_™Y\”Ûİ\˜Ù_ÛÛ˜X˜[™Ûİ\˜Ù_ÛÛ\[TÛİ\˜Ù_XÚİ\]˜Z[X›OÉÜÛİ\˜ÙKX]˜Z[X›IÎ‰ÉÊJÉÈ	ÊÊ›Ü]˜Z[X›OÉÙ[]™\KY›ÜX]˜Z[X›IÎ‰ÉÊJÉÈ	ÊÊ[]™\Q˜YË™›Øİ\Õ\™Ù]YOOXÛÛ‹šYÉÙ[]™\KY›ÜY›Øİ\ÙY	Î‰ÉÊJÉÈ	ÊÙ›Øİ\ĞÛ\ÜÊNÂˆÜ›İ\œÙ]]šX]J	İ˜[œÙ›Ü›IËÚÙ[•˜[œÙ›Ü›JNÂˆÜ›İ\œÙ]]šX]J	Ù]KXÛÛœİXİ[Û‹]ÚÙ[‰ËÛÛ‹šY
+NÂˆÛÛœİ[XYÙO\İ]K˜Ø]\İ›ÜQš[˜[OËœÚ[][][Û‹››Ù\ÖØÛÛ‹™\İšXİYNÂˆYŠ[XYÙI‰Š[XYÙK˜\›š[™ß[XYÙKœ]XZÙOOOIÙ\İ›ŞYY	ÊJYÜ›İ\˜Û\ÜÓ\İ˜Y
+	Ùš[˜[K[Üİ][IÊNÂˆYŠÚÛİ\˜ÙJYÜ›İ\œÙ]]šX]J	Ù]KY[]™\K]Ø\™Zİ\ÙIËÛÛ‹šY
+NÂˆYŠ[Ûİ\˜ÙJYÜ›İ\œÙ]]šX]J	Ù]KY[]™\KZ[™\İIËÛÛ‹šY
+NÂˆYŠÛÛ\[TÛİ\˜ÙJYÜ›İ\œÙ]]šX]J	Ù]KY[]™\KXÛÛ\[IËÛÛ‹šY
+NÂˆYŠ™Y\”Ûİ\˜ÙJYÜ›İ\œÙ]]šX]J	Ù]KY[]™\KYÛÛÙÉËÛÛ‹šY
+NÂˆYŠÛÛ˜X˜[™Ûİ\˜ÙJYÜ›İ\œÙ]]šX]J	Ù]KY[]™\KXÛÛ˜X˜[™	ËÛÛ‹šY
+NÂˆYŠ›Ü]˜Z[X›JYÜ›İ\œÙ]]šX]J	Ù]KY[]™\KY›Ü]\™Ù]	ËÛÛ‹šY
+NÂˆÛÛœİ]YØİ[Y[˜Ü™X]Q[[Y[”Ê	Ú‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉË	ÜÛYÛÛ‰ÊNÂˆ]œÙ]]šX]J	ÜÚ[ÉËİ™\XÙ\Ë›X\
+OŠ\İ
+JÉË	ÊÊK\İJJKš›Ú[Š	È	ÊJNÂˆ]œÙ]]šX]J	ØÛ\ÜÉË	ÙØ[YK][KZ]	ÊNÙÜ›İ\˜\[™
+][JNÂˆYŠXÚİ\™]šY]Ë˜Ûİ[
+YÜ›İ\™]\Ù]œ[™[™ÔXÚİ\Tİš[™ÊXÚİ\™]šY]Ë˜Ûİ[
+NÂˆYŠÛÛ‹œ›Ú™XİYOOIØ˜ZÙ\IÉ‰˜ÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™
+YÜ›İ\™]\Ù]˜˜ZÙ\U\ÙYIİYIÎÂˆYŠ™]šY]Ë˜Ûİ[
+^ÂˆÜ›İ\™]\Ù]œ[™[™Ñ[]™\OTİš[™Ê™]šY]Ë˜Ûİ[
+NÂˆ\[™[™[™Ñ^˜JÜ›İ\™]šY]Ë™^˜KQÒUSÕSWÑPSQUTŠNÂˆBˆÛÛœİ]OYØİ[Y[˜Ü™X]Q[[Y[”Ê	Ú‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉË	İ]IÊNİ]K^ÛÛ[]‹›˜[YJÉÈ0­È	Êİ[Q]Z[^
+ŠJÊXÚİ\™]šY]Ë˜Ûİ[ÉÈ0­È4$ˆ4aô-t`4/t/´,´.4.´-H4,´-ôcô`´/ˆ	ÊÜXÚİ\™]šY]Ë˜Ûİ[‰ÉÊJÊÛÛ‹œ›Ú™XİYOOIØ˜ZÙ\IÉ‰˜ÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™ÉÈ0­È4(t-t-ô/´/H4-ô,4,´-t`4b4dt/K4.´`ô,t.4.ˆ4-4/ˆ4.´/´/ta´,4,ô/´-4,	Î‰ÉÊJÊ™]šY]Ë˜Ûİ[ÉÈ0­È4%ô,4/ô.ô,4/t.4`4/´,´,4/t/ˆ4.ˆ4-4/´`t`´,4,´.´-Nˆ	ÊÜ™]šY]Ë˜Ûİ[
+ÉÈ
+4`4-t.t`H4/t-H4/ô/´-4`´,´-t`4-´-4dt/JIÎ‰ÉÊNÙÜ›İ\˜\[™
+]JNÂˆ[
+ÏYÜ›İ\›İ]\’SÂˆ™]\›ÂŸB›]ÛÛ[IÉÎÂšYŠ\ÕØ\™Zİ\Ù_\Ô›ÙXÙ\Ÿ\Ğ™Y\”Ûİ\˜Ù_\ĞÛÛ˜X˜[™Ûİ\˜ÙJ^Â˜ÛÛœİ[Z\ÕØ\™Zİ\ÙOİØ\™Zİ\ÙR[™[ÜJÛÛŠNš\Ô›ÙXÙ\Ú[™\İšX[[™[ÜJÛÛŠNš\Ğ™Y\”Ûİ\˜ÙOÜ[šÒ[™[ÜJÛÛŠN˜ÛÛ˜X˜[™[™[ÜJÛÛŠKÛY[]™\PÛİ[Ê[ŠNÂ˜ÛÛœİØ\XÚ]OZ\ÕØ\™Zİ\ÙOİØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]JÛÛŠNš\Ô›ÙXÙ\Ú[™\İšX[›ÙXİ[ÛØ\XÚ]Jİ]KÛÛŠNš\ĞÛÛ˜X˜[™Ûİ\˜ÙOØÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]JŠNš\Ğ™Y\”Ûİ\˜ÙOÜ[šÔ›ÙXÙ\Ø\XÚ]JÛÛŠNŒÂ˜ÛÛ[X™XİH‹LÌHˆOH‹LNHˆÚYHŒˆˆZYÚHŒÎˆHŒL‹Ï‰Ü›Ú™Xİİ™Õ\Tİš\J‹Ş‹LKN‹LNÚYNZYÚ_J_O^Û\ÜÏHØ\™Zİ\ÙK]ÚÙ[‹]]HˆOH‹M‰Ú\ĞÛÛ˜X˜[™Ûİ\˜ÙOÉô&´'´'IÎš\Ğ™Y\”Ûİ\˜ÙOÊÛÛ‹œ›Ú™XİYOOQT“WÔ“Ò‘PÕÒQÉô)4%t(4'4$	Î˜ÛÛ‹œ›Ú™XİYOOQ’TÒT–WÔ“Ò‘PÕÒQÉô(4*ô$t$	Î˜ÛÛ‹œ›Ú™XİYOOQTÕST–WÔ“Ò‘PÕÒQÉô(t'ô&4(4(‰Î˜ÛÛ‹œ›Ú™XİYOOP”‘PQÑPÕÔ–WÒQÉô)t&ô%t$IÎ‰ô'ô&4$‰ÊNš\ÕØ\™Zİ\ÙOÉô(t&´&ÉÎ‰ô%ô$4$‰ßH	Ú[‹›[™İKÉØØ\XÚ]_Oİ^^Û\ÜÏHØ\™Zİ\ÙK]ÚÙ[‹\İØÚÈˆOHŒL‰Ú\ĞÛÛ˜X˜[™Ûİ\˜ÙOÉô&´/IÊÊÛÛÛ˜X˜[™
+Nš\Ğ™Y\”Ûİ\˜ÙOÛX]\šX[ÚÜ
+[šÔ›ÙXÙ\’[™›ÊÛÛ‹œ›Ú™XİY
+K˜Ø\™ÛÊJÚ[‹›[™İ‰ô%	ÊÊÛ“[X™\Ÿ
+JÉÈ4&‰ÊÊÛ“X\ÛÛœ_
+JÉÈ4(IÊÊÛ”İY[
+_Oİ^˜ÂŸY[Ù^Â˜ÛÛœİX™[XÛÛ\]OÉø§$ÉÎ˜	Ü›ÙË™[]™\™YKÉÜ›ÙËœ™\]Z\™YXÂ˜ÛÛœİÚİÓ™YYHHY[]™\S[ÙI‰ˆXÛÛ\]NÂ˜ÛÛœİ™YY^\ÚİÓ™YYØÛÛ\XİÛÛœİXİ[Û“™YY
+ÛÛŠN‰ÉÎÂ˜ÛÛ[\ÚİÓ™YYØ™XİH‹LÍˆˆOH‹LŒHˆÚYHÌˆˆZYÚHˆHŒL‹Ï‰Ü›Ú™Xİİ™Õ\Tİš\J‹Ş‹LÍN‹LŒÚYZYÚ_J_O^OH‹Lˆ‰ÛX™[Oİ^^Û\ÜÏH˜ÛÛœİXİ[Û‹[™YY]^ˆOHŒLÈ‰Û™YY^Oİ^˜˜™XİH‹LHˆOH‹LMˆˆÚYHNˆZYÚHŒÌˆˆHŒL‹Ï‰Ü›Ú™Xİİ™Õ\Tİš\J‹Ş‹LËN‹LMKÚYMZYÚ_J_O^OH‰ÛX™[Oİ^˜ÂŸB˜ÛÛœİ]OXÛÛ\]BÊ\ÕØ\™Zİ\ÙOØ	Ü›˜[Y_Nˆ4(t.´.ô,4-0­È	ÛX]\šX[Ûİ[^
+Ø\™Zİ\ÙR[™[ÜJÛÛŠJ_Xš\Ô›ÙXÙ\Ø	Ü›˜[Y_Nˆ	Ü‹›˜[Y_H0­È4-ô,4/ô,4`H	ÛX]\šX[Ûİ[^
+[™\İšX[[™[ÜJÛÛŠJ_X˜	Ü›˜[Y_Nˆ	Ü‹›˜[Y_H0­È4,ô/´`´/´,´/˜
+B˜	Ü›˜[Y_Nˆ	Ü‹›˜[Y_H0­È	Ü›ÙË™[]™\™YKÉÜ›ÙËœ™\]Z\™YH0­È	ÛZ\ÜÚ[™ĞÛÛœİXİ[Û“X]\šX[ÊÛÛŠKš›Ú[Š	Ë	Ê_XÂš[
+ÏXÈÛ\ÜÏH˜ÛÛœİXİ[Û‹]ÚÙ[ˆ	ØÛÛ\]OÉØÛÛ\]IÎ‰İ[™\‰ßHÚÙ[‹IÜšÙ^_H	İÚÛİ\˜Ù_[Ûİ\˜Ù_™Y\”Ûİ\˜Ù_ÛÛ˜X˜[™Ûİ\˜Ù_ÛÛ\[TÛİ\˜ÙOÉÜÛİ\˜ÙKX]˜Z[X›IÎ‰ÉßH	Ù›Ü]˜Z[X›OÉÙ[]™\KY›ÜX]˜Z[X›IÎ‰ÉßH	Ù[]™\Q˜YË™›Øİ\Õ\™Ù]YOOXÛÛ‹šYÉÙ[]™\KY›ÜY›Øİ\ÙY	Î‰ÉßH	Ù›Øİ\ĞÛ\ÜßHˆ˜[œÙ›Ü›OH‰İÚÙ[•˜[œÙ›Ü›_Hˆ]KXÛÛœİXİ[Û‹]ÚÙ[H‰ØÛÛ‹šYH‰İÚÛİ\˜Ù_IÜ[Ûİ\˜Ù_IØ™Y\”Ûİ\˜Ù_IØÛÛ˜X˜[™Ûİ\˜Ù_IØÛÛ\[TÛİ\˜Ù_IÙ›Ü]ŸO‰Ú[\˜Xİ[Û’]IØÛÛ[O]O‰İ]_Oİ]OÙÏ˜ÂŸJNÂŸJNÂ›^Y\‹š[›™\’SZ[ÂšYŠTÒPĞSÔVUTÕ
+^ÂˆËÈ™]\ÙHHX›Ü˜]ÜH›İÈ[YÛ™\‹ˆH[H›Ø\™™[™\š[™È\Ù\ÈBˆËÈØØ[Õ‘È˜›Ş˜]\ˆ[ˆ™\X]YH™\Ú^š[™ÈH[›Ø\™šY]ÜÜ‚ˆ›ÜŠÛÛœİ›ÛİÙˆ^Y\‹œ]Y\TÙ[XİÜ[
+	ÖÙ]K\™]šY]ÙY[^[İ]IÊJX[YÛ”™]šY]ÙY›İÜÊ›ÛİO\œ˜^K™œ›ÛJ‹œ]Y\TÙ[XİÜ[
+	ÖÙ]KX[YÛ‹\›İ×IÊKOÂˆÛÛœİ[‹™Ù]›Ş
+
+NÜ™]\›ˆÚY›‹™]\Ù]›^[İ]›ØÚË›ŞŞ˜‹N˜‹KÎ˜‹ÚY˜‹šZYÚ_NÂˆJJNÂŸB‰	
+	ÖÙ]KXÛÛœİXİ[Û‹]ÚÙ[—IÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏYOOÂšYŠÉÜ›İ]IË	İ[›ØY	×Kš[˜ÛY\Ê[]™\Q˜YËœİ\
+I‰™Ë™]\Ù]™[]™\Q›Ü\™Ù]
+^Â™KœİÜ›ÜYØ][ÛŠ
+NÛÜ[‘[]™\U\™Ù]œ›ÛSX\
+Ë™]\Ù]™[]™\Q›Ü\™Ù]
+NÜ™]\›ÂŸBšYŠ[]™\Q˜Y
+^ÂˆYŠPTÑ’T”ÕÓSÑI‰™[]™\Q˜Yœİ\OOIÜ›İ]IÊ^ÂˆKœİÜ›ÜYØ][ÛŠ
+NÂˆÛÛœİÛİ\˜Ù\ÏY[]™\TXÚİ\Ûİ\˜Ù\Ê
+K™š[\ŠOšYOOYË™]\Ù]˜ÛÛœİXİ[Û•ÚÙ[ŠNÂˆYŠÛİ\˜Ù\Ë›[™İ
+^Ù[]™\Q˜Yœ›İ]Q›ÜÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[ÚYŠÛİ\˜Ù\Ë›[™İOOLJXÚÛÜÙQ^˜TXÚİ\
+Ûİ\˜Ù\ÖÌKšÚ[™Ûİ\˜Ù\ÖÌKšY
+NÙ[Ù^Ù[]™\Q˜YœXÚİ\Ûİ\˜ÙO[[Ù[]™\Q˜YœXÚİ\Ü[]YNÜ™[™\Š
+Nß_Bˆ[ÙHÚİÕØ\İ
+	ô+t`´/´`ˆ4/´,tb´-t.´`ˆ4/t-t-4/´`t`´`ô/ô-t/H4-4.ôcÈ4-4/´,ô`4`ô-ô.´.4/t,4`´-t.´`ôbt-t.H4/´`t`´,4/t/´,´.´-K‰ÊNÂˆ\™]\›ÂŸB™KœİÜ›ÜYØ][ÛŠ
+NÂšYŠPTÑ’T”ÕÓSÑI‰›X\š\œİ˜Y\™Ù]
+	ØZ[[™ÉËË™]\Ù]˜ÛÛœİXİ[Û•ÚÙ[ŠJ\™]\›ÂšYŠPTÑ’T”ÕÓSÑI‰œİ]Kœ[™[™ĞÛÛœİXİ[ÛŠ^ÂˆÛÛœİÛÛ\İ]K˜ÛÛœİXİ[ÛœË™š[™
+ÏO˜ËšYOOYË™]\Ù]˜ÛÛœİXİ[Û•ÚÙ[ŠNÂˆYŠÛÛËœ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÉ‰˜ÛÛ‹œİ]\ÏOOIØÛÛ\]IÉ‰˜ÛÛ‹œ^Y\’YOO\İ]Kœ[™[™ĞÛÛœİXİ[Û‹œ^Y\’Y
+^ÂˆX\š\œİÚ]O^Ù\İšXİY˜ÛÛ‹™\İšXİY™Y]™[ÜY˜ÛÛ‹šYİÛİ˜ÛÛ‹œİÛİNÂˆİ]KœÙ[XİY\İšXİYXÛÛ‹™\İšXİYÜİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİ\İšXİY[[Üİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİÛİ[[Âˆ›Øİ\ÙYÛÛœİXİ[Û’YXÛÛ‹šYÜ™[™\Š
+NÛX\š\œİÚ[œÚİÊ	Ù]Z[ÉËÜ™\Ù]Y_JNÜ™]\›ÂˆBŸBšYŠPTÑ’T”ÕÓSÑJ[X\š\œİÚ]O[[Â™›Øİ\ĞÛÛœİXİ[ÛŠË™]\Ù]˜ÛÛœİXİ[Û•ÚÙ[‹Ùœ›ÛS\İ™˜[Ù_JNÂŸJNÂ‰	
+	ÖÙ]KY[]™\K]Ø\™Zİ\ÙWIÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏYOOÙKœİÜ›ÜYØ][ÛŠ
+NØÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰İØ\™Zİ\ÙIËY™Ë™]\Ù]™[]™\UØ\™Zİ\Ù_JNßJNÂ‰	
+	ÖÙ]KY[]™\KXÛÛ\[WIÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏYOOÙKœİÜ›ÜYØ][ÛŠ
+NØÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰Üİ\Y\‰ËY™Ë™]\Ù]™[]™\PÛÛ\[_JNßJNÂ‰	
+	ÖÙ]KY[]™\KZ[™\İWIÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏYOOÙKœİÜ›ÜYØ][ÛŠ
+NØÚÛÜÙQ[]™\TÛİ\˜ÙJÚÚ[™‰Ú[™\İIËY™Ë™]\Ù]™[]™\R[™\İ_JNßJNÂ‰	
+	ÖÙ]KY[]™\KYÛÛÙ×KÙ]KY[]™\KXÛÛ˜X˜[™IÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏYOOÙKœİÜ›ÜYØ][ÛŠ
+NÚYŠË™]\Ù]™[]™\QÛÛÙÉ‰™Ë™]\Ù]™[]™\PÛÛ˜X˜[™
+^Ù[]™\Q˜YœÛİ\˜ÙPÚÚXÙRYYË™]\Ù]™[]™\QÛÛÙÎÙ[]™\Q˜Y›\İÜ[]YNÜ™[™\Š
+NÜ™]\›ßXÚÛÜÙQ[]™\TÛİ\˜ÙJË™]\Ù]™[]™\QÛÛÙÏŞÚÚ[™‰ÙÛÛÙÉËY™Ë™]\Ù]™[]™\QÛÛÙßNÚÚ[™‰ØÛÛ˜X˜[™	ËY™Ë™]\Ù]™[]™\PÛÛ˜X˜[™JNßJNÂŸBšYŠMŒMÓSÑJ\™[™\‘MŒMÛÜšÙ\œÊ
+NÂœ™[™\‘[]™\T›İ]Sİ™\›^J
+NÂŸB™[˜İ[Ûˆ™[™\‘MŒMÛÜšÙ\œÊ
+^ÂˆÛÛœİ^Y\I
+	ÈİÛÜšÙ\“^Y\‰ÊNÚYŠ[^Y\Š\™]\›ÂˆÛÛœİİ™Ï[^Y\‹›İÛ™\”Õ‘Ñ[[Y[ÂˆËÈ[›ZÙHH\ÚXØ[›Ø\™Õ‘ÈZ[Ü™\ˆÛİ[İ\Ú\ÙH\HBˆËÈX[X[H[İ™Y™\™\Ù[]]™H[™\ˆHÛİ[\‹ˆX]™H[[\È[Xİ‚ˆYŠİ™Ë›\İ[[Y[Ú[OO[^Y\Š\İ™Ë˜\[™
+^Y\ŠNÂˆ^Y\‹œ™\XÙPÚ[™[Š
+NÂˆÛÛœİ\™Ù][™ÏHHJ[]™\Q˜Yİ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŠNÂˆ^Y\‹˜Û\ÜÓ\İÙÙÛJ	ÙMŒM]ÛÜšÙ\‹\\ÜË]›İYÚ	Ë\™Ù][™ÊNÂˆÛÛœİÛØØİ\Z[™ÕÛÜšÙ\‹[š]X[ÛÜšÙ\”Ú[Ø]™YÛÜšÙ\”Ú[ÛÜšÙ\•˜[œÙ›Ü›Kš[™ÛÜšÙ\‘˜YßOYMŒMÛÜšÙ\œÎÂˆÛÛœİØÚÙY[™]ÈX\
+
+KYØXŞOV×NÂˆÛÛœİ[\Ï[™]ÈX\
+\œ˜^K™œ›ÛJØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈØÛÛœİXİ[Û“^Y\ˆÙ]KXÛÛœİXİ[Û‹]ÚÙ[—IÊK[O–Ù[™]\Ù]˜ÛÛœİXİ[Û•ÚÙ[‹[JJNÂˆ›ÜŠÛÛœİÈÙˆİ]K˜ÛÛœİXİ[ÛœÊ^ÂˆÛÛœİYXXİ[Û”ÜXÙSØØİ\[
+İ]KËšY
+K[O][\Ë™Ù]
+ËšY
+NÂˆYŠYO[[][_Ëœİ]\ÈOOIØÛÛ\]Iß\İ]Kœ^Y\œÖÜYJXÛÛ[YNÂˆÛÛœİX\šÙ\][Kœ]Y\TÙ[XİÜŠ	ÖÙ]K[]™K\YXÙOH˜Xİ[Û‹[X\šÙ\ˆ—IÊNÂˆÛÛœİİ\İSÜ™[˜[
+Ë™\İšXİYËœİÛİ
+NÚYŠ\İ
+XÛÛ[YNÂˆ]ÛYOVÜİİWNÂˆYŠX\šÙ\Š^ÂˆËÈ[˜ÚÜˆÈH™X[š[YXİ[ÛˆÙ[[˜ÛY[™ÈH[IÜÈ›İ][Û‹‚ˆÛÛœİ[X\šÙ\‹™Ù]›Ş
+
+KO[X\šÙ\‹™Ù]ÕJ
+K[^Y\‹™Ù]ÕJ
+NÂˆYŠI‰›
+]^ÂˆÛÛœİ[™]ÈÓTÚ[
+‹
+Ü‹ÚYÌ‹‹JÜ‹šZYÚÌŠK›X]š^˜[œÙ›Ü›JJK›X]š^˜[œÙ›Ü›Jš[™\œÙJ
+JNÂˆYŠ[X™\‹š\Ñš[š]J
+I‰“[X™\‹š\Ñš[š]JJJZÛYOVÜWNÂˆXØ]ÚßBˆX\šÙ\‹œÙ]]šX]J	İš\ÚXš[]IË	ÚY[‰ÊNÂˆBˆÛÛœİXİX[[ØØİ\Z[™ÕÛÜšÙ\Šİ]KÊNÂˆYŠXİX[
+[ØÚÙYœÙ]
+XİX[šYÚÛYKÛÛœİXİ[Û˜ßJNÂˆ[ÙHYØXŞKœ\Ú
+Üœİ]Kœ^Y\œÖÜYKÛYKÛÛœİXİ[Û˜ßJNÂˆBˆ›ÜŠÛÛœİ›İ]HÙˆØš™XİšÙ^\ÊT•‘T—Ô“ÕUTÊJ^ÂˆÛÛœİØØÏ\\™\“ØØİ\YY
+İ]K›İ]JKÛİUT“RSSÑQ•Ü›İ]WKÛÜšÙ\ÂˆYŠ[ØØÊXÛÛ[YNÂˆÛÛœİÏ\İ]Kœ^Y\œÖÛØØËœ^Y\’YOËÛÜšÙ\œË™š[™
+ÏOËšYOO[ØØËÛÜšÙ\’Y	‰ˆ]Ëš˜Z[Y	‰Ë\ÙY	‰Ë™\İšXİYOOTT•‘T—Ô“ÕUTÖÜ›İ]WK™\İšXİY
+NÂˆYŠÊ[ØÚÙYœÙ]
+ËšYÚÛYN›YØXŞT\ÚXØ[X\›X\Ú[
+Ûİ
+ÜÛİËÌ‹ÛİJÜÛİšÌŠK\›Z[˜[›İ]Nœ›İ]_JNÂˆBˆ[˜İ[ÛˆXZÙUÚÙ[ŠÜËÛYKÛÛœİXİ[Û‹\›Z[˜[›İ]_J^ÂˆÛÛœİ[˜ÚÜ™YHHXÛÛœİXİ[ÛŸH]\›Z[˜[›İ]K\İšXİYXÛÛœİXİ[ÛË™\İšXİYË™\İšXİYÂˆÛÛœİÙ[XİX›OHH]É‰œİ]Kœ\ÙOOOIÙ]™[ÜY[	É‰ˆ\İ]K™]™[ÜY[ÛÛ\]I‰˜İ\œ™[]™[Ü\Šİ]JOOO\šY	‰ˆ]Ë\ÙY	‰ˆ\İ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYÂˆÛÛœİÙ[XİY]É‰œİ]K˜Xİ]™UÛÜšÙ\’YOO]ËšY	‰˜İ\œ™[]™[Ü\Šİ]JOOO\šYÂˆÛÛœİÏYØİ[Y[˜Ü™X]Q[[Y[”Ê	Ú‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉË	ÙÉÊNÂˆÛÛœİÛÏIİÛÜšÙ\‹]ÚÙ[ˆMŒM]ÛÜšÙ\ˆÚÙ[‹IÊÜšÙ^JÊÏË\ÙY[˜ÚÜ™YÉÈ\ÙY	Î‰ÉÊJÊÙ[XİYÉÈÙ[XİY	Î‰ÉÊJÊÙ[XİX›OÉÈÙ[XİX›IÎ‰ÉÊNÂˆËœÙ]]šX]J	ØÛ\ÜÉËÛÊNÙËœÙ]]šX]J	İ˜[œÙ›Ü›IËÛÜšÙ\•˜[œÙ›Ü›JÛYJJNÂˆË™]\Ù]ÛÜšÙ\”^Y\\šYÙË™]\Ù]ÛÜšÙ\‘\İšXİY\İšXİYÂˆYŠÊYË™]\Ù]ÛÜšÙ\•ÚÙ[]ËšYÂˆYŠ[˜ÚÜ™Y
+^ÂˆYŠÛÛœİXİ[ÛŠYË™]\Ù]ÛÜšÙ\Z[[™ÏXÛÛœİXİ[Û‹šYÙ[ÙHË™]\Ù]ÛÜšÙ\•\›Z[˜[]\›Z[˜[›İ]NÂˆYŠ]ÊYË™]\Ù]›YØXŞSØØİ\YYÛÜšÙ\IİYIÎÂˆBˆÛÛœİ\ØÏ\›˜[YJÉÈ0­È	ÊÊÏÉô/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊİË›[X™\‰ô-ô,4/tcô`´/ˆ
+4/t/´/4-t`4/t-H4-ô,4/ô.4`t,4/JIÊJÉÈ0­È	ÊÙ\İšXİRY
+\İšXİY
+OË›˜[YBˆ
+Ê[˜ÚÜ™YÉÈ0­È4/´`´,´-t-4.4`´-H4-4.ôcÈ4aô`´-t/t.4cÈ4`´,4.t.ô,4/´`´/ô`ô`t`´.4`´-H4-4.ôcÈ4,´/´-ô,´`4,4`´,	Î‰È0­È4/ô-t`4-t`´,4bt.4`´-H4,´/t`ô`´`4.4`4,4.t/´/t,	ÊNÂˆËœÙ]]šX]J	Ø\šXK[X™[	Ë\ØÊNÚYŠÙ[XİX›J^ÙËœÙ]]šX]J	Ü›ÛIË	Ø]Û‰ÊNÙËœÙ]]šX]J	İXš[™^	Ë	Ì	ÊNßBˆÛÛœİÚ\˜ÛOYØİ[Y[˜Ü™X]Q[[Y[”ÊË›˜[Y\ÜXÙUT’K	ØÚ\˜ÛIÊNØÚ\˜ÛKœÙ]]šX]J	Ü‰Ë	ÌM‰ÊNÂˆÛÛœİX™[YØİ[Y[˜Ü™X]Q[[Y[”ÊË›˜[Y\ÜXÙUT’K	İ^	ÊNÛX™[œÙ]]šX]J	ÙÛZ[˜[X˜\Ù[[™IË	ØÙ[˜[	ÊNÛX™[œÙ]]šX]J	ŞIË	Ì	ÊNÛX™[^ÛÛ[]ÏİË›[X™\‰ø (‰ÎÂˆÛÛœİ]OYØİ[Y[˜Ü™X]Q[[Y[”ÊË›˜[Y\ÜXÙUT’K	İ]IÊNİ]K^ÛÛ[Y\ØÎÂˆË˜\[™
+Ú\˜ÛKX™[]JNÛ^Y\‹˜\[™
+ÊNÂˆš[™ÛÜšÙ\‘˜YÊËÚÛYK\İšXİY[˜ÚÜ™YØ[‘˜YÎŠ
+OOˆ]\™Ù][™ËˆÛ‘›ÜœÚ[OÂˆYŠ]ß[˜ÚÜ™Y
+\™]\›Âˆİ]K™MŒMÛÜšÙ\”ÜÚ][ÛœÏ\İ]K™MŒMÛÜšÙ\”ÜÚ][ÛœßßNÂˆİ]K™MŒMÛÜšÙ\”ÜÚ][ÛœÖİËšYO^Ù\İšXİYÚ[NÜØ]™Tİ]J
+NÂˆKˆÛXİ]˜]NŠ
+OOÂˆYŠ\›Z[˜[›İ]J^ÛÜ[”\™\‘˜]Ù\Š\›Z[˜[›İ]JNÜ™]\›ßBˆYŠ\Ù[XİX›J\™]\›ÂˆÛÛœİ\Ù[XİÛÜšÙ\Šİ]KšYËšY
+NÚYŠ\‹›ÚÊ\™]\›Âˆİ]Kœ[™[™ĞÛÛœİXİ[Û[[Üİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[ÚYŠPTÑ’T”ÕÓSÑJ^Ùš\™PXİ[Û‘˜Y[[Ú\İXÙQ˜Y[[ß\™[™\Š
+NÂˆBˆJNÂˆBˆÛÛœİÜ›İ\Ï^ßNÂˆİ]Kœ^Y\œË™›Ü‘XXÚ
+Oœ^Y\•ÛÜšÙ\œÊİ]KšY
+K™š[\ŠÏOˆ]Ëš˜Z[Y
+K™›Ü‘XXÚ
+ÏOŠÜ›İ\ÖİË™\İšXİYHH×JKœ\Ú
+ÜßJJJNÂˆ›ÜŠÛÛœİÙ\İšXİY][\×HÙˆØš™Xİ™[šY\ÊÜ›İ\ÊJ^ÂˆÛÛœİœ™YOZ][\Ë™š[\Š
+İßJOOˆ[ØÚÙYš\ÊËšY
+JNÂˆÛÛœİXÙYYœ™YK›X\
+
+İßJOOœØ]™YÛÜšÙ\”Ú[
+İ]K™MŒMÛÜšÙ\”ÜÚ][ÛœËÊJK™š[\Š›ÛÛX[ŠNÂˆ›ÜŠÛÛœİÚKÜßWHÙˆœ™YK™[šY\Ê
+J^ÂˆÛÛœİØ]™Y\Ø]™YÛÜšÙ\”Ú[
+İ]K™MŒMÛÜšÙ\”ÜÚ][ÛœËÊNÂˆÛÛœİÛYO\Ø]™Y[š]X[ÛÜšÙ\”Ú[
+\İšXİYKœ™YK›[™İXÙY
+NÂˆYŠ\Ø]™Y
+\XÙYœ\Ú
+ÛYJNÂˆXZÙUÚÙ[ŠÜËÛY_JNÂˆBˆ›ÜŠÛÛœİÜßHÙˆ][\ÊZYŠØÚÙYš\ÊËšY
+J[XZÙUÚÙ[ŠÜË‹‹›ØÚÙY™Ù]
+ËšY
+_JNÂˆBˆ›ÜŠÛÛœİ][HÙˆYØXŞJ[XZÙUÚÙ[Š][JNÂŸB™[˜İ[Ûˆİ\ÛÛœİXİ[Û‘›İÊ^Y\’Y›Ú™XİYÚ]O[[
+^Â™[]™\Q˜Y[[Â˜ÛÛœİ\İ]Kœ^Y\œÖÜ^Y\’YK\›Ú™XİRY
+›Ú™XİY
+NÂšYŠİ]Kœ\ÙHOOIÙ]™[ÜY[	Ê^ÜÚİÕØ\İ
+	ô(t/t,4aô,4.ô,4-ô,4,´-t`4b4.4`´-H4`´-t/t-4-t`4bÉÊNÜ™]\›ßBšYŠXØ[•ZÙSXZ[Xİ[ÛŠİ]K^Y\’Y
+J^ÜÚİÕØ\İ
+Xİ]™UÛÜšÙ\Šİ]K^Y\’Y
+OÉô(t-t.taô,4`H4/t-t.ôc4-ôcÈ4/t,4aô,4`´c4/t/´,´/´-HXZ[ˆXİ[Û‰Î‰ô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4/´-4/t/´,ô/ˆ4.4-ÈÈ4/ô`4-t-4`t`´,4,´.4`´-t.ô-t.IÊNÜ™]\›ßBšYŠZ\Ôİ[™\™›Ú™Xİ
+›Ú™XİY
+I‰ˆ\œÜ›Û[Ëš[˜ÛY\Ê›Ú™XİY
+J^ÜÚİÕØ\İ
+	ô'ô`4/´-t.´`ˆ4`ô-´-H4/t-t-4/´`t`´`ô/ô-t/IÊNÜ™]\›ßBœİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Âœİ]Kœ[™[™ĞÛÛœİXİ[Û^Ü^Y\’Y›Ú™XİY\ÙP\™X]PÛÛ˜Xİ™˜[Ù_NÂšYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ]O\Ú]NÙš\™PXİ[Û‘˜Y[[Ú\İXÙQ˜Y[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÚYŠÚ]J^Üİ]KœÙ[XİY\İšXİY\Ú]K™\İšXİYÜİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİÛİ\Ú]Kœ™Y]™[ÜYÛ[œÚ]KœİÛİÜİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİ\İšXİY\Ú]Kœ™Y]™[ÜYÛ[œÚ]K™\İšXİYß_Bœİ]KšY]ÏIØÚ]IÎÜİ]KœÙ[XİY\İšXİY\İ]KœÙ[XİY\İšXİY	ØÚ]šXÉÎÂ›[Øš[PÛÛ^Ü[Y˜[ÙNØÛÜÙQ˜]Ù\œÊ
+NÜ™[™\Š
+NÂ›X\š\œİÚ[ËœÚİÊÚ]OÉÙ]Z[ÉÎ‰ØXİ[ÛœÉËÜ™\Ù]Y_JNÂœÚİÕØ\İ
+4$´bô,t-t`4.4`´-H4`4,4.t/´/H4-4.ôcÈ0ªÉÜ‹›˜[Y_p®Ø
+NÂŸB™[˜İ[ÛˆÛÛ™š\›PÛÛœİXİ[Û’[‘\İšXİ
+™Y]™[ÜY[[
+^Â˜ÛÛœİ[™[™Ï\İ]Kœ[™[™ĞÛÛœİXİ[ÛÚYŠ\[™[™Ê\™]\›Â˜ÛÛœİİÛİTTÒPĞSÔVUTÕ	‰ˆ\™Y]™[ÜY	‰œ[™[™Ëœİ\İšXİYOO\İ]KœÙ[XİY\İšXİYÜ[™[™ËœİÛİ›[Â˜ÛÛœİX™YÚ[ÛÛœİXİ[ÛŠİ]K[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİYİ]KœÙ[XİY\İšXİYÜ™Y]™[ÜYİÛİ\ÙP\™X]PÛÛ˜Xİœ[™[™Ë\ÙP\™X]PÛÛ˜XİOO]Y_JNÂšYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛœÏË–Ì_	ô't-t.ôc4-ôcÈ4/t,4aô,4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/ˆ4-ô-4-t`tc	ÊNÜ™[™\Š
+NÜ™]\›ßB›[Øš[PÛÛ^Ü[Y˜[ÙNÂšYŠPTÑ’T”ÕÓSÑJ^ÛX\š\œİÚ]O[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÛX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉËÜ™\Ù]Y_JNßB˜ÛÛœİ[™QMŒMÓSÑI‰œ‹˜\™X]Q\ØÛİ[ŒØ4%ô-t/4.ôcÎˆ	
+4.´/´/t`´`4,4.´`ˆ4,tc´`4/ŠIÜ‹œİ[™\™™YOÉÈ0­È4`t,t/´`4-ô,4/´a4/´`4/4.ô-t/t.4-H		ÊÜ‹œİ[™\™™YN‰ÉßXœ‹™LTİXœÚYOÉÑLNˆ4-ô-t/4.ôcÈ	
+È4/ô`4/´-t.´`´/tbô.H4`t,t/´`		Îœ‹œİ[™\™™YOØ4-ô-t/4.ôcÈ		Ü‹›[™ÛÜİH
+È4/ô`4/´-t.´`ˆ		Ü‹œİ[™\™™Y_HH		Ü‹˜ÛÜİXœ‹˜\™X]Q\ØÛİ[ŒØ4-ô-t/4.ôcÈ		Ü‹›[™ÛÜİH0­ÈÛÛ˜Xİ8¢$‰	Ü‹˜\™X]Q\ØÛİ[X˜4-ô-t/4.ôcÈ		Ü‹›[™ÛÜİXÂœÚİÕØ\İ
+4'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-Nˆ	Ü‹œ™Y]™[ÜY[Éô/ô-t`4-t`t`´`4/´.t.´,0­È[X™\ˆ0åÉÊÜ‹œ™YY[YY[X™\‰ô`t`´`4/´.t.´,4/t,4aô,4`´,	ßH0­È	Û[™IÜ‹˜ÛÛ\]Y[[YYX][OÉÈ0­È4`t`4,4-ô`È4-ô,4,´-t`4b4-t/t/‰Î‰ÉßKˆÛÜšÙ\ˆÉÜ‹ÛÜšÙ\Ë›[X™\ŸH4`´-t/ô-t`4c4,ˆ	Ù\İšXİRY
+İ]KœÙ[XİY\İšXİY
+OË›˜[Y_K˜
+NÂœ™[™\Š
+NÂŸB™[˜İ[ÛˆÛÛ™š\›S[İ™UÛÜšÙ\’[‘\İšXİ
+\™Ù]\İšXİY\İ]KœÙ[XİY\İšXİY
+^ÂˆÛÛœİ[™[™Ï\İ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛÂˆYŠ\[™[™ß[™[™Ë\HOOIÛ[İ™UÛÜšÙ\‰Ê\™]\›ÂˆÛÛœİÛÜšÙ\XXİ]™UÛÜšÙ\Šİ]K[™[™Ëœ^Y\’Y
+NÂˆYŠ]ÛÜšÙ\Š^ÜÚİÕØ\İ
+	ô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4`t,´/´,t/´-4/t/´,ô/ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊNÜ™]\›ßBˆYŠ\™Ù]\İšXİYOO]ÛÜšÙ\‹™\İšXİY
+^ÜÚİÕØ\İ
+	ô%4.ôcÈ4/ô-t`4-t/4-tbt-t/t.4cÈ4,´bô,t-t`4.4`´-H4`t/´`t-t-4/t.4.H4`4,4.t/´/K4/t-H4`´-t.´`ôbt.4.IÊNÜ™]\›ßBˆYŠ]ÛÜšÙ\Ø[”™XXÚ\İšXİ
+İ]K[™[™Ëœ^Y\’Y\™Ù]\İšXİYÛÜšÙ\‹šY
+J^ÜÚİÕØ\İ
+	ô+t`´/´`ˆ4`4,4.t/´/H4/t-t-4/´`t`´`ô/ô-t/H4-ô,4/´-4.4/H4b4,4,ÉÊNÜ™]\›ßBˆÛÛœİœ›ÛO]ÛÜšÙ\‹™\İšXİYÂˆÛÛœİ[[İ™UÛÜšÙ\Šİ]K[™[™Ëœ^Y\’Y\™Ù]\İšXİY
+NÂˆYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô+t`´/´`ˆ4`4,4.t/´/H4/t-t-4/´`t`´`ô/ô-t/H4-ô,4/´-4.4/H4b4,4,ÉÎ‰ô'ô-t`4-t/4-tbt-t/t.4-H4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô/t/‰ÊNÜ™]\›ßBˆİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Âˆİ]KœÙ[XİY\İšXİY]\™Ù]\İšXİYÂˆ[Øš[PÛÛ^Ü[Y˜[ÙNÂˆÚİÕØ\İ
+4'ô-t`4-t/4-tbt-t/t.4-H0­ÈÉÜ‹ÛÜšÙ\‹›[X™\ŸNˆ	Ù\İšXİRY
+œ›ÛJOË›˜[Y_œ›Û_H8¡¤ˆ	Ù\İšXİRY
+\™Ù]\İšXİY
+OË›˜[Y_\™Ù]\İšXİYH0­È4,t-t-È4-4/´at/´-4,
+NÂˆ™[™\Š
+NÂŸB™[˜İ[Ûˆ™Y]™[ÜY[Ü[ÛœÊ[™[™Ë\İšXİY
+^Âˆ™]\›ˆ
+İ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠÏO˜Ëœ^Y\’YOO\[™[™Ëœ^Y\’Y	‰˜Ëœ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÉ‰˜Ëœİ]\ÏOOIØÛÛ\]IÉ‰˜Ë™\İšXİYOOY\İšXİY
+Bˆ›X\
+ÛÛOŠØÛÛ‹ÚXÚÎ˜ÛÛœİXİ[Û‘[YÚXš[]Jİ]K[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİY\İšXİYÜ™Y]™[ÜY˜ÛÛ‹šYJ_JJNÂŸB™[˜İ[ÛˆØ[Z[Ü”™Y]™[Ü
+[™[™Ë\İšXİY
+^Âˆ™]\›ˆÛÛœİXİ[Û‘[YÚXš[]Jİ]K[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİY\İšXİY
+K›Úß™Y]™[ÜY[Ü[ÛœÊ[™[™Ë\İšXİY
+KœÛÛYJO˜ÚXÚË›ÚÊNÂŸB‹ËÈVˆÛÛ^X[›Ú™Xİ[ÛˆÙˆH^\İ[™ÈRH[™™XY[Û›HÛÜ™HÙ[XİÜœË‚‹ËÈ]ÛœÈ›Üˆ^\İ[™ÈXİ[ÛœÈ[YØ]HÈH[™XYHÚ\™YØ[›ÛšXØ[]ÛœÎÂ‹ËÈ˜YÈ[™ÛÛ™š\›X][ÛˆÛÛ[YH›İYÚHØ[YH[™\œÈ\ÈHYØXŞHRK‚™[˜İ[ÛˆX\š\œİÛİ\˜ÙPÛXÚÊÛİ\˜ÙJ^ÂˆYŠ[]™\Q˜YËœİ\OOIÜ›İ]IÊ^ÂˆYŠ[]™\TXÚİ\Ûİ\˜Ù\Ê
+KœÛÛYJOšÚ[™OO\Ûİ\˜ÙKšÚ[™	‰šYOO\Ûİ\˜ÙKšY
+J^Âˆ[]™\Q˜Yœ›İ]Q›ÜÜ[Y˜[ÙNÙ[]™\Q˜Y™›Øİ\Õ\™Ù]Y[[ØÚÛÜÙQ^˜TXÚİ\
+Ûİ\˜ÙKšÚ[™Ûİ\˜ÙKšY
+NÂˆY[ÙHÚİÕØ\İ
+	ô'ô/´,ô`4`ô-ô.´,4,´/´-ô/4/´-´/t,4`´/´.ôc4.´/ˆ4/t,4`´-t.´`ôbt-t.H4/´`t`´,4/t/´,´.´-K‰ÊNÂˆ™]\›ÂˆBˆYŠ[]™\Q˜Yİ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŠ\™]\›ÂˆÛÛœİ›ÙOVË‹‹“ÑÒTÕPÔ×Ó“ÑTË‹‹“‘UUSÓPUT’PSÔÕTQT”×K™š[™
+O›‹šYOO\Ûİ\˜ÙKšY
+NÂˆYŠ[›ÙJ\™]\›Âˆ›Øİ\ÙYÛÛœİXİ[Û’Y[[Üİ]KœÙ[XİY\İšXİY[›ÙK™\İšXİYÂˆX\š\œİÚ]O^ÜÛİ\˜Ù_NÜ™[™\Š
+NÛX\š\œİÚ[œÚİÊ	Ù]Z[ÉËÜ™\Ù]Y_JNÂŸB™[˜İ[ÛˆX\š\œİ]ÛŠX™[Xİ[Û‹Ù\ØX›YY˜[ÙKÙXÛÛ™\OY˜[ÙK]OIÉßO^ßJ^ÂˆÛÛœİYØİ[Y[˜Ü™X]Q[[Y[
+	Ø]Û‰ÊNØ‹\OIØ]Û‰ÎØ‹˜Û\ÜÓ˜[YO\ÙXÛÛ™\OÉÜÙXÛÛ™\KXˆ[	Î‰Üš[X\KXˆ[	ÎØ‹^ÛÛ[[X™[Ø‹™\ØX›YY\ØX›YÂˆYŠ]JX‹]O]]NÂˆ‹›Û˜ÛXÚÏXXİ[ÛÜ™]\›ˆÂŸB™[˜İ[ÛˆX\š\œİ›Ú™XİÊÚ]KY
+^ÂˆÛÛœİÙXİ[ÛYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÙXİ[Û‰ÊNÜÙXİ[Û‹˜Û\ÜÓ˜[YOIÛX\Yš\œİ\›Ú™Xİ\XÚÙ\‰ÎÂˆÛÛœİXY[™ÏYØİ[Y[˜Ü™X]Q[[Y[
+	ÚÉÊNÂˆXY[™Ë^ÛÛ[\Ú]K™\İšXİYÙ\İšXİRY
+Ú]K™\İšXİY
+K›˜[YJÊÚ]Kœ™Y]™[ÜYÉÈ0­È4/ô-t`4-t`t`´`4/´.t.´,	Î‰È0­È4`ôaô,4`t`´/´.ˆ	ÊÜÚ]KœİÛİ
+N‰ô$´bô,t-t`4.4`´-H4/ô`4/´-t.´`‰ÎÂˆÛÛœİ›İÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÜ›İË˜Û\ÜÓ˜[YOIÛX\Yš\œİXÛÛ^ZXY[™ÉÎÂˆ›İË˜\[™
+XY[™ËX\š\œİ]ÛŠ	ô'´`´/4-t/t,	Ë
+
+OOÛX\š\œİÚ]O[[Ü™[™\Š
+NÛX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉËÜ™\Ù]Y_JNßKÜÙXÛÛ™\NY_JJNÂˆÙXİ[Û‹˜\[™
+›İÊNÂˆÛÛœİÙ[XİYXXİ]™UÛÜšÙ\Šİ]KY
+NÂˆÛÛœİ›Ú™XİÏVË‹‹›™]ÈÙ]
+Ë‹‹Šİ]Kœ^Y\œÖÜYOËœÜ›Û[ß×JK‹‹”ÕS‘T‘Ô“Ò‘PÕË›X\
+OœšY
+WJWNÂˆÛÛœİØ[™Y]\Ï\^Y\•ÛÜšÙ\œÊİ]KY
+K™š[\ŠÏOˆ]Ë\ÙY	‰ˆ]Ëš˜Z[Y
+NÂˆ›ÜŠÛÛœİYÙˆ›Ú™XİÊ^ÂˆÛÛœİ\›Ú™XİRY
+Yİ]JNÚYŠ\ŠXÛÛ[YNÂˆÛÛœİÜÏ^ÜİÛİœÚ]Kœ™Y]™[ÜYÛ[œÚ]KœİÛİ™Y]™[ÜYœÚ]Kœ™Y]™[ÜY[NÂˆÛÛœİÚXÚÏ\Ú]K™\İšXİYØÛÛœİXİ[Û‘[YÚXš[]Jİ]KYYÚ]K™\İšXİYÜÊN›[ÂˆÛÛœİ[XÚXÚÉ‰ˆXÚXÚË›ÚÏØØ[™Y]\Ë™š[™
+ÏO˜ÛÛœİXİ[Û‘[YÚXš[]JË‹‹œİ]KXİ]™UÛÜšÙ\’YËšYKYYÚ]K™\İšXİYÜÊK›ÚÉ‰˜Ø[•ZÙSXZ[Xİ[ÛŠË‹‹œİ]KXİ]™UÛÜšÙ\’YËšYKY
+JN›[ÂˆÛÛœİ[˜X›YXÚXÚÏÊ
+ÚXÚË›ÚÉ‰˜Ø[•ZÙSXZ[Xİ[ÛŠİ]KY
+J_HX[
+N˜Ø[•ZÙSXZ[Xİ[ÛŠİ]KY
+NÂˆÛÛœİØ\™YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNØØ\™˜Û\ÜÓ˜[YOIÛX\Yš\œİ\›Ú™XİXÚÚXÙIÎÂˆÛÛœİX™[YØİ[Y[˜Ü™X]Q[[Y[
+	Ø‰ÊNÛX™[^ÛÛ[\‹›˜[YNÂˆÛÛœİY]OYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÛX[	ÊNÛY]K^ÛÛ[\‹œİ[™\™Éô$t-t-È4`´-t/t-4-t`4,0­È	ÊÜİ[™\™›Ú™Xİ™YJİ]KY
+JÉÉ4-ô,4/´a4/´`4/4.ô-t/t.4-IÎŠ‹œ™\İYÙ_
+JÉÈ”0­È	ÊØÛÛ\XİØ\™[˜ÛÛYJŠNÂˆÛÛœİX]\šX[ÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÛX]\šX[Ë˜Û\ÜÓ˜[YOIÜ›Ú™Xİ[X]\šX[[[™IÎÛX]\šX[Ëš[›™\’S\™\Ûİ\˜ÙT[Ê‹›X]\šX[ß×JNÂˆÛÛœİ›İOYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÛX[	ÊNÛ›İK^ÛÛ[XÚXÚÏÊÚXÚË˜\™X]Q\ØÛİ[]˜Z[X›OÉô%ô-t/4.ôcÈ		ÊØÚXÚË˜˜\ÙPÛÜİ
+ÉÈ4.4.ô.	4`H4-4/´,ô/´,´/´`4/´/0­È	Î‰ô%ô-t/4.ôcÈ		ÊØÚXÚË›[™ÛÜİ
+ÉÈ0­È	ÊJÊÚXÚËœİ[™\™™YOÉô(t,t/´`		ÊØÚXÚËœİ[™\™™YJÉÈ0­È	Î‰ÉÊJÉô&4`´/´,ô/ˆ4/´`ˆ		ÊØÚXÚË˜ÛÜİœ‹œİ[™\™Éô%ô-t/4.ôcÈ4/ô/ˆ4`4,4.t/´/t`ÉÎ‰ÉÎÂˆÛÛœİ]Û[X\š\œİ]ÛŠ	ÉË
+
+OOÂˆYŠ[
+^ØÛÛœİ\Ù[XİÛÜšÙ\Šİ]KY[šY
+NÚYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+	ô'ô`4-t-4`t`´,4,´.4`´-t.ôc4/t-t-4/´`t`´`ô/ô-t/IÊNÜ™]\›ß_Bˆİ\ÛÛœİXİ[Û‘›İÊYYÚ]K™\İšXİYŞË‹‹œÚ]_N›[
+NÂˆKÙ\ØX›YˆY[˜X›YJNÂˆ]Û‹™]\Ù]›X\š\œİ›Ú™XİZYÂˆ]Û‹˜Û\ÜÓ˜[YOIÛX\Yš\œİ\›Ú™Xİ\Ù[Xİ	ÎÂˆ]Û‹˜\[™
+X™[X]\šX[ËY]JNÂˆYŠ›İK^ÛÛ[
+X]Û‹˜\[™
+›İJNÂˆYŠ[
+^ØÛÛœİÛÜšÙ\YØİ[Y[˜Ü™X]Q[[Y[
+	ÜÛX[	ÊNİÛÜšÙ\‹^ÛÛ[Iô'ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊØ[›[X™\Ø]Û‹˜\[™
+ÛÜšÙ\ŠNßBˆYŠY[˜X›Y
+^ØÛÛœİ™X\ÛÛYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÛX[	ÊNÜ™X\ÛÛ‹˜Û\ÜÓ˜[YOIÛX\Yš\œİX›ØÚÙY\™X\ÛÛ‰ÎÜ™X\ÛÛ‹^ÛÛ[XÚXÚÏËœ™X\ÛÛœËš›Ú[Š	È0­È	Ê_	ô$´bô,t-t`4.4`´-H4`t,´/´,t/´-4/t/´,ô/ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÈ4.4`t,´/´cˆ4,4.´`´.4,´,4a´.4c‹‰ÎØ]Û‹˜\[™
+™X\ÛÛŠNßBˆØ\™˜\[™
+]ÛŠNÂˆÙXİ[Û‹˜\[™
+Ø\™
+NÂˆBˆ™]\›ˆÙXİ[ÛÂŸB™[˜İ[Ûˆ™[™\“X\š\œİÛÛ^
+
+^ÂˆÛÛœİ[™[I
+	ÈØÛÛ^[™[	ÊNÚYŠ\[™[[X\š\œİÚ[İ]KšY]ÈOOIØÚ]IÊ\™]\›Âˆ[™[œ]Y\TÙ[XİÜ[
+	Ë›X\Yš\œİXÛÛ^]Ü	ÊK™›Ü‘XXÚ
+O›‹œ™[[İ™J
+JNÛX\š\œİÚ[˜ÛX\ÛÛ^›Ûİ\Š
+NÂˆYŠ[]™\Q˜Y
+\™]\›ÂˆÛÛœİYXİ\œ™[]™[Ü\Šİ]JK\YO[[Û[œİ]Kœ^Y\œÖÜYNÂˆÛÛœİY\İšXİRY
+İ]KœÙ[XİY\İšXİY
+NÂˆÛÛœİÙ[XİY\YO[[Û[˜Xİ]™UÛÜšÙ\Šİ]KY
+NÂˆÛÛœİÜYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÙXİ[Û‰ÊNİÜ˜Û\ÜÓ˜[YOIÛX\Yš\œİXÛÛ^]Ü	ÎÂˆÛÛœİXY[™Ï[X™[OØÛÛœİ[YØİ[Y[˜Ü™X]Q[[Y[
+	ÚÉÊNÙ[^ÛÛ[[X™[İÜ˜\[™
+[
+NßNÂˆÛÛœİ›İO[X™[OØÛÛœİ[YØİ[Y[˜Ü™X]Q[[Y[
+	Ü	ÊNÙ[˜Û\ÜÓ˜[YOIÛX\Yš\œİ[›İIÎÙ[^ÛÛ[[X™[İÜ˜\[™
+[
+NßNÂˆÛÛœİÛİ\˜ÙP]ÛJÛİ\˜ÙKX™[Iô't,4aô,4`´c4-4/´`t`´,4,´.´`È4/´`´`tc´-4,	ÊOOÂˆYŠYO[[
+\™]\›ÂˆÛÛœİ[™›ÏY[]™\TÛİ\˜ÙR[™›Êİ]KYÛİ\˜ÙJNÚYŠZ[™›Ê\™]\›ÂˆÛÛœİ™XYOXØ[•\ÙQœ™YPXİ[ÛŠİ]KY
+I‰œİ]K›\İ[]™\RÙ^HOOXİ\œ™[[]™\RÙ^Jİ]KY
+I‰ˆ\İ]Kœ[™[™ĞÛÛœİXİ[Û‰‰ˆ\İ]Kœ[™[™ÕÛÜšÙ\Xİ[Û‰‰ˆYš\™PXİ[Û‘˜Y	‰ˆZ\İXÙQ˜YÂˆÛÛœİ[X\š\œİ]ÛŠX™[
+
+OOœİ\[]™\Q›İÊYÛİ\˜ÙJKÙ\ØX›Yˆ\™XY_Z[™›Ëš[™[ÜOË›[™İJNÂˆ‹™]\Ù]›X\š\œİÛİ\˜ÙO\Ûİ\˜ÙKšYİÜ˜\[™
+ŠNÂˆYŠ\™XYJ[›İJ	ô%4/´`t`´,4,´.´,4/t-t-4/´`t`´`ô/ô/t,4,ˆ4ct`´/´.H4,4.´`´.4,´,4a´.4.4.4.ô.4`t/t,4aô,4.ô,4-ô,4,´-t`4b4.4`´-H4`´-t.´`ôbt`ôcˆ4/´/ô-t`4,4a´.4c‹‰ÊNÂˆNÂˆËÈØ[YHØ[›ÛšXØ[]ÛœË[˜ÛY[™ÈZ\ˆ\ØX›Yİ]H[™^[˜]ÜH^‚ˆÛÛœİ›ŞOJÙ[XİÜ‹X™[
+OOÂˆÛÛœİÜšYÚ[˜[I
+	ÈØÚ]PXİ[ÛœÉÊOËœ]Y\TÙ[XİÜŠÙ[XİÜŠNÂˆYŠ[ÜšYÚ[˜[
+\™]\›ÂˆÛÛœİ[[ÜšYÚ[˜[œ]Y\TÙ[XİÜŠ	Üİ›Û™ÉÊOË^ÛÛ[ÜšYÚ[˜[˜ÛÜÙ\İ
+	Ë™š\™Zİ\ÙKXÚÚXÙIÊOËœ]Y\TÙ[XİÜŠ	ÜÛX[	ÊOË^ÛÛ[	ÉÎÂˆÛÛœİ[X\š\œİ]ÛŠX™[
+
+OOØÛÛœİ]™OI
+	ÈØÚ]PXİ[ÛœÉÊOËœ]Y\TÙ[XİÜŠÙ[XİÜŠNÚYŠ]™I‰ˆ[]™K™\ØX›Y
+^Û]™K˜ÛXÚÊ
+Nß_KÙ\ØX›Y›ÜšYÚ[˜[™\ØX›Y]Nš[JNÂˆ‹™]\Ù]›X\š\œİXİ[Û\Ù[XİÜİÜ˜\[™
+ŠNÂˆYŠÜšYÚ[˜[™\ØX›Y	‰š[
+[›İJ[
+NÂˆNÂˆÛÛœİ]J˜[YK˜[YJOO‰ÖÉÊÛ˜[YJÉÏH‰ÊĞÔÔË™\ØØ\Jİš[™Ê˜[YJJJÉÈ—IÎÂˆÛÛœİÛÛ\İ]K˜ÛÛœİXİ[ÛœË™š[™
+ÏO˜ËšYOOY›Øİ\ÙYÛÛœİXİ[Û’Y	‰˜Ë™\İšXİYOOYËšY	‰ˆVÉØX˜[™Û™Y	Ë	Ü™Y]™[ÜY	×Kš[˜ÛY\ÊËœİ]\ÊJNÂˆYŠİ]Kœ[™[™ĞÛÛœİXİ[ÛŠ^ÂˆÛÛœİ[™[™Ï\İ]Kœ[™[™ĞÛÛœİXİ[Û‹\›Ú™XİRY
+[™[™Ëœ›Ú™XİYİ]JNÂˆËÈÛ›H[ˆ^XİİÜˆHXİX[^\İ[™ÈZ[[™È\ÈHX\Yš\œİÛÛœİXİ[Ûˆ\™Ù]‚ˆÛÛœİÚ]O[X\š\œİÚ]OË™\İšXİYOOYËšYÛX\š\œİÚ]N›[ÂˆXY[™Ê‹›˜[YJÊÚ]OËœİÛİÉÈ0­È	ÊÙ›˜[YJÉÈ8¡%‰ÊÜÚ]KœİÛİ‰È0­È4,´bô,t-t`4.4`´-H4`ôaô,4`t`´/´.‰ÊJNÂˆÛÛœİ]T›İÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNİ]T›İË˜Û\ÜÓ˜[YOIÛX\Yš\œİXÛÛ^ZXY[™ÉÎÂˆ]T›İË˜\[™
+Ü™š\œİ[[Y[Ú[
+NÂˆÛÛœİØ[˜Ù[[X\š\œİ]ÛŠ	ô'´`´/4-t/t,	Ë
+
+OOÉ
+	ÈØØ[˜Ù[ÛÛœİXİ[Û‰ÊOË˜ÛXÚÊ
+NßKÜÙXÛÛ™\NY_JNÂˆØ[˜Ù[œÙ]]šX]J	Ø\šXK[X™[	Ë	ô'´`´/4-t/t.4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/‰ÊNİ]T›İË˜\[™
+Ø[˜Ù[
+NİÜ˜\[™
+]T›İÊNÂˆYŠ\Ú]J^Âˆ›İJ	ô%ô-t.ôdt/tbô-H4`ôaô,4`t`´.´.4-4/´`t`´`ô/ô/tbÈ4,´bô,t`4,4/t/t/´/4`È4/ô`4-t-4`t`´,4,´.4`´-t.ôc‹4cô/t`´,4`4/tbô-H8 %4-4`4`ô,ô/´/4`Ë4`t-t`4bô-H4/t-t-4/´`t`´`ô/ô/tbË‰ÊNÂˆÛÛœİİÏTÕË™š[\ŠO™\İšXİYOOYËšY	‰ˆ\İ]K˜ÛÛœİXİ[ÛœËœÛÛYJÏO˜Ë™\İšXİYOO^™\İšXİY	‰˜ËœİÛİOO^›Ü™[˜[	‰ˆVÉØX˜[™Û™Y	Ë	Ü™Y]™[ÜY	×Kš[˜ÛY\ÊËœİ]\ÊJJNÂˆ›ÜŠÛÛœİİÙˆİÊ^ÂˆÛÛœİ[X\š\œİ]ÛŠ	ô(ôaô,4`t`´/´.ˆ	ÊÜİ›Ü™[˜[
+
+OOÚ[™SX\\İšXİÛXÚÊİ™\İšXİYİ›Ü™[˜[
+NÛX\š\œİÚ[™›Øİ\Ê	Üİ	ËİšY
+NßKÜÙXÛÛ™\NY_JNİÜ˜\[™
+ŠNÂˆBˆÛÛœİÛÛ™š\›O\[™[œ]Y\TÙ[XİÜŠ	ÈØÛÛ™š\›PÛÛœİXİ[Û‰ÊNÚYŠÛÛ™š\›JXÛÛ™š\›KšY[]YNÂˆ[™[œ]Y\TÙ[XİÜ[
+	ÖÙ]K\™Y]™[Ü]ØYÛÛ—IÊK™›Ü‘XXÚ
+O˜‹šY[]YJNÂˆY[Ù^ÂˆÛÛœİÜÏ^ÜİÛİœÚ]Kœ™Y]™[ÜYÛ[œÚ]KœİÛİ™Y]™[ÜYœÚ]Kœ™Y]™[ÜY[\ÙP\™X]PÛÛ˜Xİœ[™[™Ë\ÙP\™X]PÛÛ˜XİOO]Y_NÂˆÛÛœİÚXÚÏXÛÛœİXİ[Û‘[YÚXš[]Jİ]K[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİYÚ]K™\İšXİYÜÊNÂˆÛÛœİİ\\^Y\•ÛÜšÙ\œÊİ]K[™[™Ëœ^Y\’Y
+K™š[\ŠÏOËšYOO\Ù[XİYËšY	‰ˆ]Ë\ÙY	‰ˆ]Ëš˜Z[Y	‰˜ÛÛœİXİ[Û‘[YÚXš[]JË‹‹œİ]KXİ]™UÛÜšÙ\’YËšYK[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİYÚ]K™\İšXİYÜÊK›ÚÉ‰˜Ø[•ZÙSXZ[Xİ[ÛŠË‹‹œİ]KXİ]™UÛÜšÙ\’YËšYK[™[™Ëœ^Y\’Y
+JNÂˆYŠXÚXÚË›ÚÉ‰›İ\‹›[™İ
+Y›ÜŠÛÛœİÈÙˆİ\Š^ÂˆÛÛœİ[X\š\œİ]ÛŠ	ô$´bô,t`4,4`´c4/ô`4-t-4`t`´,4,´.4`´-t.ôcÈÉÊİË›[X™\‹
+
+OOÚYŠÙ[XİÛÜšÙ\Šİ]K[™[™Ëœ^Y\’YËšY
+K›ÚÊ^Ü™[™\Š
+NÛX\š\œİÚ[œÚİÊ	Ù]Z[ÉËÜ™\Ù]Y_JNß_KÜÙXÛÛ™\NY_JNÂˆ‹™]\Ù]›X\š\œİ[\›˜]]™UÛÜšÙ\]ËšYİÜ˜\[™
+ŠNÂˆBˆÛÛœİ›Ûİ\YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÙ›Ûİ\‹˜Û\ÜÓ˜[YOIÛX\Yš\œİXÛÛœİXİ[Û‹Y›Ûİ\‰ÎÂˆÛÛœİÛÜİYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNØÛÜİ˜Û\ÜÓ˜[YOIÛX\Yš\œİ\šXÙK[[™\ÉÎÂˆ›ÜŠÛÛœİ^ÙˆØÚXÚË˜\™X]Q\ØÛİ[Éô%ô-t/4.ôcÎˆ	
+4.´/´/t`´`4,4.´`ˆ4,tc´`4/ŠIÎ‰ô%ô-t/4.ôcÎˆ		ÊØÚXÚË›[™ÛÜİ	ô(t,t/´`4-ô,4/´a4/´`4/4.ô-t/t.4-Nˆ		ÊØÚXÚËœİ[™\™™YK	ô&4`´/´,ô/ˆ		ÊØÚXÚË˜ÛÜİJ^ØÛÛœİÜ[YØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÜÜ[‹^ÛÛ[]^ØÛÜİ˜\[™
+Ü[ŠNßBˆYŠÚXÚË˜\™X]Q\ØÛİ[]˜Z[X›OŒ
+^ÂˆÛÛœİX™[YØİ[Y[˜Ü™X]Q[[Y[
+	ÛX™[	ÊNÛX™[˜Û\ÜÓ˜[YOIÛX\Yš\œİX\™X]KXÚÚXÙIÎÂˆX™[œİ[K˜ÜÜÕ^IÙ\Ü^N™›^Ø[YÛ‹Z][\Î˜Ù[\ÙØ\ÜY[™Î\Ù›Û\Ú^™NŒLÜÙ›Û]ÙZYÚŒØİ\œÛÜœÚ[\‰ÎÂˆÛÛœİ[œ]YØİ[Y[˜Ü™X]Q[[Y[
+	Ú[œ]	ÊNÚ[œ]\OIØÚXÚØ›Ş	ÎÚ[œ]šYIİ\ÙP\™X]PÛÛ˜Xİ	ÎÚ[œ]˜ÚXÚÙY\[™[™Ë\ÙP\™X]PÛÛ˜XİOO]YNÂˆ[œ]œİ[K˜ÜÜÕ^IİÚYŒNÚZYÚŒNÙ›^\Úš[šÎŒØXØÙ[XÛÛÜˆÍÎMXÌÍÉÎÂˆ[œ]›Û˜Ú[™ÙOJ
+OOÜ[™[™Ë\ÙP\™X]PÛÛ˜XİZ[œ]˜ÚXÚÙYÜ™[™\Š
+NßNÂˆÛÛœİ\ØÏYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÙ\ØË^ÛÛ[Iô&4`t/ô/´.ôc4-ô/´,´,4`´c4-4/´,ô/´,´/´`
+8¢$‰	ÊØÚXÚË˜\™X]Q\ØÛİ[]˜Z[X›JÉÊIÎÂˆX™[˜\[™
+[œ]\ØÊNÙ›Ûİ\‹˜\[™
+X™[
+NÂˆBˆ›Ûİ\‹˜\[™
+ÛÜİ
+NÂˆÛÛœİXİX[\Ú]Kœ™Y]™[ÜYÜ[™[œ]Y\TÙ[XİÜŠ]Š	Ù]K\™Y]™[Ü]ØYÛÛ‰ËÚ]Kœ™Y]™[ÜY
+JNœ[™[œ]Y\TÙ[XİÜŠ	ÈØÛÛ™š\›PÛÛœİXİ[Û‰ÊNÂˆYŠXİX[
+^ØXİX[šY[]YNßBˆÛÛœİYØXŞPÛÛ™š\›O\[™[œ]Y\TÙ[XİÜŠ	ÈØÛÛ™š\›PÛÛœİXİ[Û‰ÊNÚYŠYØXŞPÛÛ™š\›J[YØXŞPÛÛ™š\›KšY[]YNÂˆËÈÛÜ™H™YÚ[ÛÛœİXİ[Ûˆ\Èİ[HÛÛHİX›Z]]‚ˆÛÛœİÛÛ™š\›O[X\š\œİ]ÛŠÚ]Kœ™Y]™[ÜYÉô'ô-t`4-t`t`´`4/´.4`´c	Î‰ô't,4aô,4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/‰Ë
+
+OO˜ÛÛ™š\›PÛÛœİXİ[Û’[‘\İšXİ
+Ú]Kœ™Y]™[ÜY[
+KÙ\ØX›YˆXÚXÚË›ÚßXØ[•ZÙSXZ[Xİ[ÛŠİ]K[™[™Ëœ^Y\’Y
+_JNÂˆÛÛ™š\›K™]\Ù]›X\š\œİÛÛ™š\›PZ[IİYIÎÙ›Ûİ\‹˜\[™
+ÛÛ™š\›JNÂˆYŠXÚXÚË›ÚÊ[›İJÚXÚËœ™X\ÛÛœËš›Ú[Š	È0­È	ÊJNÂˆX\š\œİÚ[›[İ[ÛÛ^›Ûİ\Š›Ûİ\ŠNÂˆÛÛœİX]\šX[YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÛX]\šX[˜Û\ÜÓ˜[YOIÜ›Ú™Xİ[X]\šX[[[™IÎÛX]\šX[š[›™\’S\™\Ûİ\˜ÙT[Ê‹›X]\šX[ß×JNİÜ˜\[™
+X]\šX[
+NÂˆ›İJ
+Ù[XİYÉô'ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊÜÙ[XİY›[X™\‰ô$´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊJÊÚ]Kœ™Y]™[ÜYÉÈ0­È4.4`t/ô/´.ôc4-ô/´,´,4/t/ˆ4-4-t`4-t,´,ˆ	ÊØÚXÚËœ™YY[YY[X™\‰ÉÊJNÂˆYŠ‹œ™\]Z\™\Ê^ØÛÛœİ™\OYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÜ™\K˜Û\ÜÓ˜[YOIÛX\Yš\œİXZ[\™\]Z\™[Y[ÉÎÜ™\Kš[›™\’SIÏ´(´`4-t,t/´,´,4/t.4cÏØ]ˆÛ\ÜÏHœ™\]Z\™[Y[XÚ\\›İÈ‰ÊÜ™\]Z\™[Y[Ú\ÊŠJÉÏÙ]‰ÎİÜ˜\[™
+™\JNßBˆÛÛœİš\ÚÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÜš\ÚË˜Û\ÜÓ˜[YOIÛX\Yš\œİXZ[\š\ÚÉÎÜš\ÚËš[›™\’SXÛÛœİXİ[Û”š\ÚÔ™]šY]Ò[
+Ú]K™\İšXİY‹šYÚ]Kœ™Y]™[ÜY[
+NÚYŠš\ÚË™š\œİ[[Y[Ú[
+]Ü˜\[™
+š\ÚÊNÂˆYŠÚXÚË™LTİXœÚYJ[›İJ	ÑLH0­È4,ô/´`4/´-4/´/ô.ô,4aô.4,´,4-t`ˆ4-ô-t/4.ôcˆ4.4/´a4/´`4/4.ô-t/t.4-IÊNÂˆËÈÛ›HHÚÜÙ[ˆ™Y]™[ÜY[›İY˜XÙ[[\›˜]]™\ËØ[ˆ™HÛÛ™š\›YY\™K‚ˆ[™[œ]Y\TÙ[XİÜ[
+	ÖÙ]K\™Y]™[Ü]ØYÛÛ—IÊK™›Ü‘XXÚ
+O˜‹šY[]YJNÂˆBˆ[™[œ™\[™
+Ü
+NÜ™]\›ÂˆBˆYŠX\š\œİÚ]OËœÛİ\˜ÙJ^ÂˆÛÛœİÛİ\˜ÙO[X\š\œİÚ]KœÛİ\˜ÙK[™›Ï\YO[[Ù[]™\TÛİ\˜ÙR[™›Êİ]KYÛİ\˜ÙJN›[ÂˆÛÛœİVË‹‹“ÑÒTÕPÔ×Ó“ÑTË‹‹“‘UUSÓPUT’PSÔÕTQT”×K™š[™
+O›‹šYOO\Ûİ\˜ÙKšY
+NÂˆXY[™Ê[™›ÏË›˜[Y_Ë›˜[Y_	ô&4`t`´/´aô/t.4.‰ÊNÂˆ›İJË›˜[Y_	ÉÊNÂˆYŠ[™›Ê^ØÛÛœİ[YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÚ[‹˜Û\ÜÓ˜[YOIÜ›Ú™Xİ[X]\šX[[[™IÎÚ[‹š[›™\’S\™\Ûİ\˜ÙT[Ê[™›Ë[›[Z]YÖÛ‹œ™\Ûİ\˜ÙWNš[™›Ëš[™[Ü_×JNİÜ˜\[™
+[ŠNÚYŠ[™›Ë[›[Z]Y
+[›İJ	ô$´`t-t,ô-4,4-4/´`t`´`ô/ô-t/IÊNßBˆÛİ\˜ÙP]ÛŠÛİ\˜ÙJNÜ[™[œ™\[™
+Ü
+NÜ™]\›ÂˆBˆYŠX\š\œİÚ]I‰ŠX\š\œİÚ]K˜ÚÛÜÙT›Ú™XİX\š\œİÚ]K™\İšXİYOOYËšY
+I‰œYO[[
+^Âˆ[™[œ™\[™
+X\š\œİ›Ú™XİÊX\š\œİÚ]KY
+JNÜ™]\›ÂˆBˆYŠÛÛŠ^ÂˆÛÛœİ\›Ú™XİRY
+ÛÛ‹œ›Ú™XİYİ]JNÂˆËÈH^\İ[™È]™H\ÚXØ[˜XÙH\ÈHš\œİ[™ÈÚİÛˆÛˆH›Ü›X[ˆËÈZ[[™È\ˆ[İ™H]^Xİ›ÙK›İHÙXÛÛ™™[™\ˆÜˆH\ØÛÜİ\™K‚ˆËÈ[™[™ÈÛÛœİXİ[Û‹Ü›İ]KÜÜXÚX[XXİ[Ûˆœ˜[˜Ú\ÈÙY\Z\ˆİÛˆ›İË‚ˆÛÛœİ[œÜXİÜ\[™[œ]Y\TÙ[XİÜŠ	Ë™Ø[YK][KZ[œÜXİÜ‰ÊNÂˆYŠ[œÜXİÜ‰‰ˆ\İ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŠ^ÂˆÜ˜Û\ÜÓ\İ˜Y
+	ÛX\Yš\œİXZ[[™Ë\™]šY]ÉÊNÂˆÜ™]\Ù]œ™]šY]ĞZ[[™ÏXÛÛ‹šYÂˆÛÛœİ˜XÙOZ[œÜXİÜ‹œ]Y\TÙ[XİÜŠ	ÎœØÛÜHˆİ™ÉÊNÂˆYŠ˜XÙJ^ØÛÛœİY]OZ[œÜXİÜ‹œ]Y\TÙ[XİÜŠ	ÎœØÛÜHˆ™Ø[YK][KZ[œÜXİÜ‹[Y]IÊNÚYŠY]J[Y]K˜Y\Š˜XÙJNÙ[ÙH[œÜXİÜ‹œ™\[™
+˜XÙJNßBˆÜ˜\[™
+[œÜXİÜŠNÂˆBˆÛÛœİİ[[X\O\[™[œ]Y\TÙ[XİÜŠ	Ë™›Øİ\ÙY[Øš™XİY]Z[	ÊNÂˆYŠİ[[X\J]Ü˜\[™
+İ[[X\JNÂˆ[ÙHXY[™Ê‹›˜[YJNÂˆYŠ‹™Y™™Xİ
+[›İJ‹™Y™™Xİ
+NÂˆYŠÛÛ‹œİ]\ÏOOIİ[™\‹XÛÛœİXİ[Û‰Ê^ÂˆYŠÛÛ‹œ^Y\’YOO\Y
+^ÂˆÛÛœİ™XYOXØ[•\ÙQœ™YPXİ[ÛŠİ]KY
+I‰œİ]K›\İ[]™\RÙ^HOOXİ\œ™[[]™\RÙ^Jİ]KY
+I‰ˆ\İ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛÂˆÜ˜\[™
+X\š\œİ]ÛŠ	ô%4/´`t`´,4,´.4`´c4/4,4`´-t`4.4,4.ôbÉË
+
+OOœİ\[]™\Q›İÊY
+KÙ\ØX›Yˆ\™XY_JJNÂˆËÈœ™YHÛÛ\][Ûˆ™]\Ù\È]ÈØ[›ÛšXØ[ÛÜ™H[™\‹ÚXÚÚXÚÜÈ[™\]Z\™[Y[Ë‚ˆÛÛœİÛÛ\]OJ
+OOÚ[œÜXİYÙ™šXÙO\YÜ™[™\“Ù™šXÙJ
+NØÛÛœİ]ÛI
+	ÈÛÙ™šXÙPÛÛ[	ÊOËœ]Y\TÙ[XİÜŠ]Š	Ù]KXÛÛ\]KXZ[	ËÛÛ‹šY
+JNÚYŠ]ÛŠ^Ø]Û‹˜ÛXÚÊ
+NßY[ÙHÚİÕØ\İ
+	ô'ô/´.ô/t/´,ô/ˆ4/t,4,t/´`4,4/4,4`´-t`4.4,4.ô/´,ˆ4/ô/´.´,4/t-t`‹‰ÊNßNÂˆÛÛœİİÜ™YXØ[ÛÛ\]PÛÛœİXİ[ÛŠİ]KÛÛ‹šY
+NÂˆYŠİÜ™Y›ÚÊ]Ü˜\[™
+X\š\œİ]ÛŠ	ô%ô,4,´-t`4b4.4`´c4`t/ˆ4`t.´.ô,4-4,	ËÛÛ\]KÙ\ØX›YˆXØ[•\ÙQœ™YPXİ[ÛŠİ]KY
+_JJNÂˆBˆY[ÙHYŠÛÛ‹œİ]\ÏOOIØÛÛ\]IÊ^ÂˆÛÛœİYœÏ^Ø˜[šÎ–ÉÙ]KX˜[šËXXİ[Û‰Ë	ô$´-ôcô`´c4.´`4-t-4.4`ˆ0­È
+ÉI×K\™X]N–ÉÙ]KX\™X]KXXİ[Û‰Ë	ô'ô/´.ô`ôaô.4`´c4.´/´/t`´`4,4.´`ˆ4/t,4-ô-t/4.ôc‰×KYØYÙ[˜ŞN–ÉÙ]KXY™\\Ú[™ËXXİ[Û‰Ë	ô(4-t.´.ô,4/4,0­È	ˆ8¡¤ˆ
+Ìˆ[˜ÛÛYI×KÚÜÎ–ÉÙ]K\ÚÜËXXİ[Û‰Ë	ô%ô,4.´`ô/ô.´,0­È	I×KÛX–ÉÙ]KXÛX‹XXİ[Û‰Ë	ô'ô`4.4dt/0­È	H8¡¤ˆ
+ÌH4$´.ô.4cô/t.4-I×KÛ]XÚšX×ØØ[\\Î–ÉÙ]KXØ[\\Ë\™\ÙX\˜Ú	Ë	ô'ô/´.ô`ôaô.4`´c4.4`t`t.ô-t-4/´,´,4/t.4-I×_NÂˆYŠYœÖØÛÛ‹œ›Ú™XİYJ^ØÛÛœİÚÙ^KX™[OYYœÖØÛÛ‹œ›Ú™XİYNÜ›ŞJ]ŠÙ^KÛÛ‹šY
+KX™[
+NßBˆYŠÛÛ‹œ›Ú™XİYOOIÙš\™Zİ\ÙIÊ^Âˆ›ŞJ]Š	Ù]KYš\™Zİ\ÙKZY	ËÛÛ‹šY
+JÉÖÙ]KYš\™K[[ÙOH\Ü˜YH—IË	ô'ô/´-´,4`4/t,4cÈ4/4/´-4-t`4/t.4-ô,4a´.4cÉÊNÂˆ›ŞJ]Š	Ù]KYš\™Zİ\ÙKZY	ËÛÛ‹šY
+JÉÖÙ]KYš\™K[[ÙOHš[œÜXİ—IË	ô&4/t`t/ô-t.´a´.4cÉÊNÂˆBˆYŠÛÛ‹œ›Ú™XİYOOIÚ[ÛÙ—Ú\İXÙIÊ^Âˆ›ŞJ]Š	Ù]KZ\İXÙKZ[	ËÛÛ‹šY
+JÉÖÙ]KZ\İXÙK[[ÙOHœ™YÚ\İ\ˆ—IË	ô'ô`4,4,´/ˆ4`t/´,t`t`´,´-t/t/t/´`t`´.0­È	IÊNÂˆ›ŞJ]Š	Ù]KZ\İXÙKZ[	ËÛÛ‹šY
+JÉÖÙ]KZ\İXÙK[[ÙOHœ™[Ü™Ø[š^™H—IË	ô(4-t/´`4,ô,4/t.4-ô,4a´.4cÈ0­È	‰ÊNÂˆBˆYŠÛÛ‹œ›Ú™XİYOOIØÛÛ[Z\ÜÚ[Û—Úİ\ÙIÉ‰œYO[[
+^ÂˆÛÛœİ[˜X›YXØ[•ZÙSXZ[Xİ[ÛŠİ]KY
+I‰˜Xİ[Û”ÜXÙSØØİ\[
+İ]KÛÛ‹šY
+OO[[	‰ÛÜšÙ\Ø[”™XXÚ\İšXİ
+İ]KYÛÛ‹™\İšXİYÙ[XİYËšY
+NÂˆ›ÜŠÛÛœİÚKYHÙˆœÜ›Û[Ë™[šY\Ê
+J]Ü˜\[™
+X\š\œİ]ÛŠ	ô'ô`4/´-4,4`´c0ªÉÊÜ›Ú™XİRY
+Yİ]JK›˜[YJÉğ®È0­È
+É	Ë
+
+OOÂˆÛÛœİ]\ÙPÛÛ[Z\ÜÚ[Û’İ\ÙJİ]KYÛÛ‹šYJNÜÚİÕØ\İ
+‹›ÚÏÉô'ô`4/´-t.´`ˆ4/ô-t`4-t/ô`4/´-4,4/Nˆ
+É0­È4/ô`4-t-4`t`´,4,´.4`´-t.ôc4.4`t/ô/´.ôc4-ô/´,´,4/IÎ‰ô'ô-t`4-t/ô`4/´-4,4-´,4/t-t-4/´`t`´`ô/ô/t,ˆ	ÊÜ‹œ™X\ÛÛŠNÜ™[™\Š
+NÂˆKÙ\ØX›YˆY[˜X›YJJNÂˆYŠ\œÜ›Û[Ë›[™İ
+[›İJ	ô't-t`ˆ4/ô`4/´-t.´`´,4-4.ôcÈ4/ô-t`4-t/ô`4/´-4,4-´.‰ÊNÂˆBˆYŠÛÛ‹œ^Y\’YOO\Y
+^ÂˆÛÛœİÛXÚÓÙ™šXÙO\Ù[XİÜOÚ[œÜXİYÙ™šXÙO\YÜ™[™\“Ù™šXÙJ
+NØÛÛœİ[I
+	ÈÛÙ™šXÙPÛÛ[	ÊOËœ]Y\TÙ[XİÜŠÙ[XİÜŠNÚYŠ[	‰ˆY[™\ØX›Y
+Y[˜ÛXÚÊ
+NÙ[ÙHÚİÕØ\İ
+	ô%4-t.t`t`´,´.4-H4/t-t-4/´`t`´`ô/ô/t/‰ÊNßNÂˆYŠÛÛ‹œ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÊ^ÂˆÛÛœİ[˜X›YXØ[•\ÙQœ™YPXİ[ÛŠİ]KY
+I‰ŠÛÛ‹ØYÛÛ“]™[JOÉ‰˜ÛÛ‹ØYÛÛ•\Ü˜YY›İ[™OO\İ]Kœ›İ[™	‰œ˜Ø\][LÂˆÜ˜\[™
+X\š\œİ]ÛŠ	ô'ô`4.4`t`´`4/´.4`´c4,´,4,ô/´/H0­È	‰Ë
+
+OO˜ÛXÚÓÙ™šXÙJ]Š	Ù]K]\Ü˜YK]ØYÛÛ‰ËÛÛ‹šY
+JKÙ\ØX›YˆY[˜X›YÙXÛÛ™\NY_JJNÂˆBˆYŠÛÛ‹œ›Ú™XİYOOIØ˜ZÙ\IÊ^ÂˆYŠÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™
+[›İJ	ô(t-t-ô/´/H4-ô,4,´-t`4b4dt/H0­È4.´`ô,t.4.ˆ4/´`t`´,4dt`´`tcÈ4-4/ˆ4.´/´/ta´,4,ô/´-4,‰ÊNÂˆÛÛœİ[˜X›YXØ[•\ÙQœ™YPXİ[ÛŠİ]KY
+I‰˜˜ZÙ\QY[Ûİ\˜Ù\Êİ]KYÛÛ‹šY
+K›[™İŒ	‰˜ÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™Âˆ›ÜŠÛÛœİØÚÚXÙKX™[HÙˆÖÉØØ\Ú	Ë	ô%4-t`4-t,´/ˆ8¡¤ˆ	É×KÉİœ	Ë	ô%4-t`4-t,´/ˆ8¡¤ˆ
+ÌH”	×WJ]Ü˜\[™
+X\š\œİ]ÛŠX™[
+
+OO˜ÛXÚÓÙ™šXÙJ]Š	Ù]KX˜ZÙ\KZY	ËÛÛ‹šY
+JØ]Š	Ù]KX˜ZÙ\KXÚÚXÙIËÚÚXÙJJKÙ\ØX›YˆY[˜X›YÙXÛÛ™\NY_JJNÂˆBˆBˆYŠÛÛ‹œ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÉ‰˜ÛÛ‹œ^Y\’YOO\Y
+^ÂˆÜ˜\[™
+X\š\œİ]ÛŠ	ô$´bô,t`4,4`´c4/ô`4/´-t.´`ˆ4-4.ôcÈ4/ô-t`4-t`t`´`4/´.t.´.	Ë
+
+OOÛX\š\œİÚ]O^Ù\İšXİY˜ÛÛ‹™\İšXİYİÛİ˜ÛÛ‹œİÛİ™Y]™[ÜY˜ÛÛ‹šYNÜ™[™\ÛÛ^
+
+NÛX\š\œİÚ[œÚİÊ	Ù]Z[ÉËÜ™\Ù]Y_JNßKÙ\ØX›Yˆ\ËœÜ›Û[Ë›[™İİ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYJJNÂˆBˆYŠYO[[
+^ÂˆÛÛœİÛİ\˜Ù\ÏVÖÉÜİ\Y\‰Ë‹œİ\OË[›[Z]YKÉİØ\™Zİ\ÙIË\ÕØ\™Zİ\ÙPÛÛœİXİ[ÛŠÛÛŠI‰˜ÛÛ‹œ^Y\’YOO\YKÉÚ[™\İIËHRS‘TÕ’PSÔ“ÑPÕSÓ–ØÛÛ‹œ›Ú™XİYWKÉÙÛÛÙÉËH\[šÔ›ÙXÙ\’[™›ÊÛÛ‹œ›Ú™XİY
+WKÉØÛÛ˜X˜[™	ËÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]JŠOŒWNÂˆ›ÜŠÛÛœİÚÚ[™Y\×HÙˆÛİ\˜Ù\ÊZYŠY\É‰™[]™\TÛİ\˜ÙR[™›Êİ]KYÚÚ[™Y˜ÛÛ‹šYJOËš[™[ÜOË›[™İ
+\Ûİ\˜ÙP]ÛŠÚÚ[™Y˜ÛÛ‹šYKÚ[™OOIÙÛÛÙÉÏÉô%ô,4,t`4,4`´c4`4/´-ô/´,´bô-H4`´/´,´,4`4bÈ0­È4-4/´`t`´,4,´.´,	ÎšÚ[™OOIØÛÛ˜X˜[™	ÏÉô%ô,4,t`4,4`´c4.´/´/t`´`4,4,t,4/t-4`È0­È4-4/´`t`´,4,´.´,	Î‰ô%ô,4,t`4,4`´c4,ô`4`ô-È0­È4-4/´`t`´,4,´.´,	ÊNÂˆBˆBˆYŠ[œÜXİÜ‰‰Ü˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÛX\Yš\œİXZ[[™Ë\™]šY]ÉÊJ^ÂˆÛÛœİ]ÛœÏVË‹‹Ü˜Ú[™[—K™š[\Š[O™[›X]Ú\Ê	Ø]Û‰ÊJNÂˆYŠ]ÛœË›[™İ
+^ÂˆÛÛœİXİ[ÛœÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNØXİ[ÛœË˜Û\ÜÓ˜[YOIÛX\Yš\œİXZ[[™ËXXİ[ÛœÉÎÂˆXİ[ÛœË™]\Ù]˜Ûİ[Tİš[™Ê]ÛœË›[™İ
+NØXİ[ÛœË˜\[™
+‹‹˜]ÛœÊNÂˆËÈÙY\ÛÛ[[Ûˆ]˜Z[X›HXİ[ÛœÈ[ˆH^\İ[™Èš^Y›Ûİ\ˆBˆËÈ[XYÙHš]ÈH™[XZ[š[™ÈØÜ›ÛšY]ÜÜ[™›È^˜H\\È™YYY‚ˆËÈÛ™È\İÈ[™\ÙY[XZ[‹XXİ[ÛˆšY]ÜÈ™]Z[ˆHÚ[™ÛHØÜ›Û[™È[™[ˆËÈ[™H\İX[[™XXİ]˜][Ûˆ›Ûİ\‹‚ˆYŠ]ÛœË›[™İL‰‰˜]ÛœËœÛÛYJOˆX‹™\ØX›Y
+I‰ˆ\İ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙY
+[X\š\œİÚ[›[İ[ÛÛ^›Ûİ\ŠXİ[ÛœÊNÂˆ[ÙH[œÜXİÜ‹˜Y\ŠXİ[ÛœÊNÂˆBˆBˆ[™[œ™\[™
+Ü
+NÜ™]\›ÂˆBˆYŠYO[[	‰™
+^ÂˆXY[™Ê›˜[YJNÂˆYŠšYOOIØÚ]šXÉÊ\›ŞJ	ÖÙ]K\™\ÙX\˜Ú[Ü[‹\Ûİ\˜ÙOH˜Ú]šXÈ—IË	ô'ô/´.ô`ôaô.4`´c4.4`t`t.ô-t-4/´,´,4/t.4-IÊNÂˆYŠÙ[XİY	‰™šYOO\Ù[XİY™\İšXİY	‰˜Ø[•ZÙSXZ[Xİ[ÛŠİ]KY
+I‰ÛÜšÙ\Ø[”™XXÚ\İšXİ
+İ]KYšYÙ[XİYšY
+J^ÂˆÜ˜\[™
+X\š\œİ]ÛŠ	ô'ô-t`4-t/4-t`t`´.4`´c4/ô`4-t-4`t`´,4,´.4`´-t.ôcÈÉÊÜÙ[XİY›[X™\ŠÉÈ4`tc´-4,	Ë
+
+OOÂˆİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û^İ\N‰Û[İ™UÛÜšÙ\‰Ë^Y\’YœYNØÛÛ™š\›S[İ™UÛÜšÙ\’[‘\İšXİ
+šY
+NÛX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉËÜ™\Ù]Y_JNÂˆKÜÙXÛÛ™\NY_JJNÂˆBˆYŠÜ˜Ú[[[Y[Ûİ[ŒJ\[™[œ™\[™
+Ü
+NÂˆBŸB™[˜İ[ÛˆX\š\œİ˜Y\™Ù]
+Ú[™Y
+^ÂˆYŠYš\™PXİ[Û‘˜Y	‰ˆZ\İXÙQ˜Y
+\™]\›ˆ˜[ÙNÂˆÛÛœİX]ÚZÚ[™OOIÙ\İšXİ	É‰™š\™PXİ[Û‘˜YËšÚ[™OOIÚ[œÜXİ	ÏÉÙ]KYš\™K]\™Ù]	ÎšÚ[™OOIØZ[[™ÉÉ‰™š\™PXİ[Û‘˜YËšÚ[™OOIİ\Ü˜YIÏÉÙ]KYš\™K]\™Ù]	ÎšÚ[™OOIØZ[[™ÉÉ‰š\İXÙQ˜YËšÚ[™OOIÜ™YÚ\İ\‰ÏÉÙ]KZ\İXÙK]\™Ù]	ÎšÚ[™OOIØZ[[™ÉÉ‰š\İXÙQ˜YËšÚ[™OOIÜ™[Ü™Ø[š^™IÉ‰ˆZ\İXÙQ˜YœÚ]RYÉÙ]KZ\İXÙK\Ú]IÎ›[ÂˆÛÛœİ[X]ÚÉ
+	ÈØÚ]PXİ[ÛœÉÊOËœ]Y\TÙ[XİÜŠ	ÖÉÊÛX]Ú
+ÉÏH‰ÊĞÔÔË™\ØØ\Jİš[™ÊY
+JJÉÈ—IÊN›[ÂˆYŠXŸ‹™\ØX›Y
+^ÜÚİÕØ\İ
+	ô$´bô,t-t`4.4`´-H4-4/´`t`´`ô/ô/t`ôcˆ4a´-t.ôc4.4.ô.4/´`´/4-t/t.4`´-H4`´-t.´`ôbt-t-H4-4-t.t`t`´,´.4-K‰ÊNÜ™]\›ˆYNßBˆX\š\œİÚ[œÚİÊ	ØXİ[ÛœÉÊNÂˆÛÛœİ\İ[X\š\œİÚ[œØÜ›ÛÂˆ\İœØÜ›ÛÜ
+ÏX‹™Ù]›İ[™[™ĞÛY[™Xİ
+
+KÜ[\İ™Ù]›İ[™[™ĞÛY[™Xİ
+
+KÜLLÂˆ‹™›Øİ\ÊÜ™]™[ØÜ›ÛY_JNÂˆ‹˜Û\ÜÓ\İ˜Y
+	ÛX\Yš\œİ\Ù[XİY]\™Ù]	ÊNÂˆÚİÕØ\İ
+	ô)´-t.ôc4,´bô,t`4,4/t,ˆ4'ô/´-4`´,´-t`4-4.4`´-H4-4-t.t`t`´,´.4-H4,ˆ4/ô,4/t-t.ô.‰ÊNÂˆ™]\›ˆYNÂŸB™[˜İ[Ûˆ™[™\“X\š\œİXİ[ÛœÊ
+^ÂˆYŠ[X\š\œİÚ[İ]KšY]ÈOOIØÚ]IÊ\™]\›ÂˆÛÛœİ›ÛİI
+	ÈØÚ]PXİ[ÛœÉÊKÜšY\›ÛİËœ]Y\TÙ[XİÜŠ	Ë˜Ú]KXXİ[Û‹YÜšY	ÊNÂˆX\š\œİÚ[›[İ[\›‘›Ûİ\Š[
+NÂˆYŠYÜšY
+\™]\›ÂˆËÈÙY\HÜšYÚ[˜[›İ[™ÓH›Ù\Ëˆ\Ü^HÛ›HÛ™HÙ]Ùˆš[X\HXİ[ÛœË‚ˆÛÛœİ˜Y\›Ûİœ]Y\TÙ[XİÜŠ	ÈÙš\™U\™Ù][™[Ú\İXÙU\™Ù][™[	ÊNÂˆYŠ˜Y
+\›Ûİœ™\[™
+˜Y
+NÂˆ›Ûİ˜Û\ÜÓ\İÙÙÛJ	ÛX\Yš\œİ\ÜXÚX[XÚÚXÙIËHY˜Y
+NÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë›X\Yš\œİXXİ[Û‹]\™Ù]	ÊK™›Ü‘XXÚ
+O›‹˜Û\ÜÓ\İœ™[[İ™J	ÛX\Yš\œİXXİ[Û‹]\™Ù]	ÊJNÂˆYŠ˜Y
+^Âˆ›ÜŠÛÛœİˆÙˆ˜Yœ]Y\TÙ[XİÜ[
+	Ø]Û››İ
+™\ØX›Y
+IÊJ^ÂˆÛÛœİYX‹™]\Ù]™š\™U\™Ù]‹™]\Ù]š\İXÙU\™Ù]‹™]\Ù]š\İXÙTÚ]NÚYŠZY
+XÛÛ[YNÂˆÛÛœİ]Yš\™PXİ[Û‘˜YËšÚ[™OOIÚ[œÜXİ	ÏÉÙ]KXÛİ[\‹Y\İšXİ	Î‰Ù]KXÛÛœİXİ[Û‹]ÚÙ[‰ÎÂˆØİ[Y[œ]Y\TÙ[XİÜŠ	Ë˜Ú]KX›Ø\™ÉÊØ]ŠÉÏH‰ÊĞÔÔË™\ØØ\JY
+JÉÈ—IÊOË˜Û\ÜÓ\İ˜Y
+	ÛX\Yš\œİXXİ[Û‹]\™Ù]	ÊNÂˆBˆBˆYŠYÜšYœ]Y\TÙ[XİÜŠ	Ë›X\Yš\œİXXİ[Û‹Y\™XİÜIÊJ^ÂˆÛÛœİ^˜OVË‹‹™ÜšY˜Ú[™[—K™š[\ŠOˆVÉØXİ[ÛZ[	Ë	ØXİ[Û“[İ™UÛÜšÙ\‰Ë	ØXİ[Û‘[]™\I×Kš[˜ÛY\ÊšY
+JNÂˆÛÛœİ\İYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]Z[ÉÊNÛ\İ˜Û\ÜÓ˜[YOIÛX\Yš\œİXXİ[Û‹Y\™XİÜIÎÂˆÛÛœİİ[[X\OYØİ[Y[˜Ü™X]Q[[Y[
+	Üİ[[X\IÊNÜİ[[X\K^ÛÛ[Iô$´`t-H4-ô-4,4/t.4cÈ4.4-4-t.t`t`´,´.4cÉÎÛ\İ˜\[™
+İ[[X\K‹‹™^˜JNÙÜšY˜\[™
+\İ
+NÂˆBˆÛÛœİYXİ\œ™[]™[Ü\Šİ]JK\İ]Kœ^Y\œÖÜYKÙ[XİYXXİ]™UÛÜšÙ\Šİ]KY
+NÂˆÛÛœİXZ[•\ÙY\İ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYÙ\šXÙSÛ›OH[XZ[•\ÙY	‰œÛÜšÙ\œÓYOOLÂˆÛÛœİ˜[›™\\›Ûİœ]Y\TÙ[XİÜŠ	Ë\›‹X˜[›™\‰ÊNÂˆYŠ˜[›™\Š^Âˆ˜[›™\‹˜Û\ÜÓ\İ˜Y
+	ÛX\Yš\œİ]\›‹\İ]\ÉÊNÂˆÛÛœİİ]\Ï\Ù\šXÙSÛ›OÉô't-t`ˆ4`t,´/´,t/´-4/tbôaH4/ô`4-t-4`t`´,4,´.4`´-t.ô-t.IÎ›XZ[•\ÙYÉô'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4,´bô/ô/´.ô/t-t/t/‰ÎœÙ[XİYÉø¡%‰ÊÜÙ[XİY›[X™\ŠÉÈ0­È	ÊÜÚÜ\İšXİ˜[YJÙ[XİY™\İšXİY
+N‰ô$´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÈ4/t,4.´,4`4`´-IÎÂˆ˜[›™\‹^ÛÛ[Iô$4.´`´.4,´,4a´.4cÈ	ÊÊÓÔ’ÑT”×ÔT—ÔVQT‹Y]™[ÜY[ÛİÔ™[XZ[š[™Êİ]KY
+JÌJJÉËÌÈ0­È	ÊÜİ]\ÎÂˆBˆÛÛœİ]ZXÚÏJYX™[[\ØX›Y[
+OOÂˆÛÛœİ\›Ûİœ]Y\TÙ[XİÜŠ	ÈÉÊÚY
+NÚYŠXŠ\™]\›Âˆ‹˜Û\ÜÓ\İ˜Y
+	ÛX\Yš\œİ\]ZXÚËXXİ[Û‰ÊNØ‹œ]Y\TÙ[XİÜŠ	Ø‰ÊK^ÛÛ[[X™[ÂˆÛÛœİİXX‹œ]Y\TÙ[XİÜŠ	ÜÜ[‰ÊNÜİX‹^ÛÛ[X‹™\ØX›YÙ\ØX›Y[š[Âˆ‹œ]Y\TÙ[XİÜŠ	Üİ›Û™ÉÊOËœ™[[İ™J
+NÂˆNÂˆ]ZXÚÊ	ØXİ[ÛZ[	Ë	ô(t`´`4/´.4`´-t.ôc4`t`´,´/‰Ë	ô$´bô,t`4,4`´c4/ô`4/´-t.´`ˆ4.4.ô.4`ôaô,4`t`´/´.‰Ë	ô't-t`ˆ4`t,´/´,t/´-4/t/´,ô/ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊNÂˆ]ZXÚÊ	ØXİ[Û“[İ™UÛÜšÙ\‰Ë	ô'ô-t`4-t/4-tbt-t/t.4-IË	ô't,4`t/´`t-t-4/t.4.H4`4,4.t/´/IË	ô't-t`ˆ4`t,´/´,t/´-4/t/´,ô/ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊNÂˆ]ZXÚÊ	ØXİ[Û‘[]™\IË	ô%4/´`t`´,4,´.´,	Ë	ÌÈ4.´`ô,t.4.´,0­È4/t,4.t/	IËİ]K›\İ[]™\RÙ^OOOXİ\œ™[[]™\RÙ^Jİ]KY
+OÉô(4-t.t`H4`ô-´-H4,´bô/ô/´.ô/t-t/IÎ‰ô't-t-4/´`t`´`ô/ô/t,4`t-t.taô,4`IÊNÂˆÜšY˜Û\ÜÓ\İÙÙÛJ	ÛX\Yš\œİYœ™YK[Û›IËXZ[•\ÙYÙ\šXÙSÛ›JNÂˆÛÛœİœ™YO\›Ûİœ]Y\TÙ[XİÜŠ	ÈÛX\š\œİœ™YPXİ[ÛœÉÊ_X\š\œİ]ÛŠ	ô(t,´/´,t/´-4/tbô-H4-4-t.t`t`´,´.4cÉËÜ[Xİ]™Qœ™YPXİ[ÛœËÜÙXÛÛ™\NY_JNÂˆœ™YKšYIÛX\š\œİœ™YPXİ[ÛœÉÎÙœ™YK˜Û\ÜÓ\İ˜Y
+	ÛX\Yš\œİ\]ZXÚËXXİ[Û‰ÊNÙÜšYš[œÙ\™Y›Ü™Jœ™YKÜšYœ]Y\TÙ[XİÜŠ	Ë›X\Yš\œİXXİ[Û‹Y\™XİÜIÊJNÂˆÛÛœİYÙ[™\›Ûİœ]Y\TÙ[XİÜŠ	Ë˜Xİ[Û‹[YÙ[™	ÊNÂˆYŠYÙ[™
+^ÂˆYÙ[™šY[H\İ]Kœ›Øİ\™[Y[™[XZ[š[™ÎÂˆYŠİ]Kœ›Øİ\™[Y[™[XZ[š[™Ê[YÙ[™^ÛÛ[Iô%ô,4.´`ô/ô.´,ˆ4-tbtdH	ÊÜİ]Kœ›Øİ\™[Y[™[XZ[š[™ÊÉÈ4,t-t`t/ô.ô,4`´/Kˆ4/4,4`´-t`4.4,4.ô,	ÎÂˆBˆÛÛœİš[š\Ú\›Ûİœ]Y\TÙ[XİÜŠ	ËœÙ\šXÙK]\›‹XXİ[ÛœÉÊ_›Ûİœ]Y\TÙ[XİÜŠ	ÈØXİ[Û‘[™Xİ]˜][Û‰ÊNÂˆYŠš[š\Ú
+^ÂˆÛÛœİ™^Yš[š\Ú›X]Ú\Ê	ÈØXİ[Û‘[™Xİ]˜][Û‰ÊOÙš[š\Ú™š[š\Úœ]Y\TÙ[XİÜŠ	ÈØXİ[Û‘[™Xİ]˜][Û‰ÊNÂˆ™^^ÛÛ[\Ù\šXÙSÛ›OÉô'ô,4`H0­È4`t.ô-t-4`ôc´bt.4.H4.4,ô`4/´.‰Î‰ô%ô,4,´-t`4b4.4`´c4,4.´`´.4,´,4a´.4cˆ8¡¤‰ÎÂˆYŠÙ\šXÙSÛ›J^ØÛÛœİ\ÜÏYš[š\Úœ]Y\TÙ[XİÜŠ	ÈØXİ[Û”\ÜÔ™[XZ[š[™ÉÊNÚYŠ\ÜÊ\\ÜË^ÛÛ[\\ÜË^ÛÛ[š[˜ÛY\Ê	ô/t,4.t/	ÊOÉô$t-t-È4/t,4.t/4,0­È4-ô,4,´-t`4b4.4`´c4at/´-4bÉÎ‰ô%ô,4,´-t`4b4.4`´c4/4/´.4at/´-4bÉÎßBˆX\š\œİÚ[›[İ[\›‘›Ûİ\Šš[š\Ú
+NÂˆBˆYŠİ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŠ^ÂˆÛÛœİ[ÙOI
+	ÈØÛÛœİXİ[Û“[ÙIÊNÚYŠ[ÙI‰›[ÙK˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ØXİ]™IÊJ\›Ûİ˜™Y›Ü™J[ÙJNÂˆBŸB‹ËÈØš™XİYš\œİˆÛ‰İ[]HÜˆ\XØ]H\İšXİ]Kˆ[İ™H]ÈXİX[‹ËÈ[œÜXİÜˆ›Ù\È[ÈH\ØÛÜİ\™NÈ]™[Xİ[ÛœÈ[™^XİÛÛœİXİ[Û‚‹ËÈ[YÚXš[]KÜš\ÚÈ™[XZ[ˆ[ˆHš\ÚX›HÛÛ^X[›İË‚™[˜İ[ÛˆÛÛ\XİX\š\œİÛÛ^
+[™[
+^ÂˆÛÛœİÜ\[™[œ]Y\TÙ[XİÜŠ	ÎœØÛÜHˆ›X\Yš\œİXÛÛ^]ÜœØÛÜHˆ›X\Yš\œİ\›Ú™Xİ\XÚÙ\‰ÊNÂˆYŠ]Ü
+\™]\›ÂˆÛÛœİ^˜OYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]Z[ÉÊNÙ^˜K˜Û\ÜÓ˜[YOIÛX\Yš\œİXÛÛ^[[Ü™IÎÂˆÛÛœİX™[YØİ[Y[˜Ü™X]Q[[Y[
+	Üİ[[X\IÊNÛX™[^ÛÛ[Iô(4,4.t/´/H4.4/ô/´-4`4/´,t/t/´`t`´.	ÎÙ^˜K˜\[™
+X™[
+NÂˆ›ÜŠÛÛœİÚ[ÙˆË‹‹œ[™[˜Ú[™[—J^ÂˆYŠÚ[OO]ÜÚ[›X]Ú\Ê	Ë˜ÛÛ^XÛÜÙK™L‹XÛÛ^\[™[™LXÛÛ^\[™[	ÊJXÛÛ[YNÂˆYŠÚ[›X]Ú\Ê	Ë˜ÛÛœİXİ[Û‹XÛÛ™š\›IÊI‰œİ]Kœ[™[™ĞÛÛœİXİ[ÛŠ^ØÚ[šY[]YNØÛÛ[YNßBˆ^˜K˜\[™
+Ú[
+NÂˆBˆYŠ^˜K˜Ú[[[Y[Ûİ[ŒJ\[™[˜\[™
+^˜JNÂŸB‚™[˜İ[Ûˆ™[™\ÛÛ^
+
+^Â˜ÛÛœİ[™[I
+	ÈØÛÛ^[™[	ÊNÂ˜ÛÛœİÛÜÙOZ\Ó[Øš[J
+OÉÏ]ÛˆÛ\ÜÏH˜ÛÛ^XÛÜÙHˆYH˜ÛÛ^ÛÜÙHˆ\šXK[X™[H´%ô,4.´`4bô`´c4/ô/´-4`4/´,t/t/´`t`´.°åÏØ]Û‰Î‰ÉÎÂšYŠİ]KšY]ÏOOIÚ[	Ê^Â˜ÛÛœİO\İ]K›X\šÙ]™š[™
+O	‰ZYOO\İ]KœÙ[XİYX\šÙ]ZY
+_İ]K›X\šÙ]™š[™
+›ÛÛX[ŠNÂšYŠ[J^Ü[™[š[›™\’SXÛÜÙJÉÏ]ˆÛ\ÜÏH™[\K\İ]H´'t,4`4bô/t.´-H4/t-t`ˆ4/ô`4/´-t.´`´,Ù]‰ÎİÚ\™PÛÛ^ÛÜÙJ
+NÜ™]\›ßB˜ÛÛœİ\›Ú™XİRY
+KšYİ]JKÛZ[\Ï[K˜ÛZ[\Ë›X\
+ÏOœİ]Kœ^Y\œÖØËœ^Y\—K›˜[YJKš›Ú[Š	Ë	Ê_	ô/t-t`‰ÎÂœ[™[š[›™\’SX	ØÛÜÙ_O]ˆÛ\ÜÏH™]Z[]\K\İš\Hˆ	Ü›Ú™Xİ\Tİ[J
+_OÙ]]ˆÛ\ÜÏH™]Z[]\H‰Ü›Ú™Xİ\SX™[
+
+_OÙ]Ï‰Ü›˜[Y_OÚÏ]ˆÛ\ÜÏH™]Z[\šXÙH‰	ÛÜ[š[™ÔšXÙJJ_HÜ[ˆİ[OH™›Û\Ú^™NŒL\ØÛÛÜˆÎÎ˜H›Ü[š[™ÏÜÜ[Ù]]ˆÛ\ÜÏHœ›Ú™Xİ]œXØ[İ]ŠÉÜœ™\İYÙ_H”Øˆ4/ô/´`t.ô-H4-ô,4,´-t`4b4-t/t.4cÏÙ]]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´'4,4`´-t`4.4,4.ôbÏÙ]]ˆÛ\ÜÏHœ›Ú™Xİ[X]\šX[[[™H‰Ü™\Ûİ\˜ÙT[Ê›X]\šX[Ê_OÙ]Ù]‰ÑMŒMÓSÑOÉÏ]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´$ô/´-4/´,´/´.H4-4/´at/´-Ù]]ˆÛ\ÜÏH™]Z[]^‰ÊØÛÛ\XİØ\™[˜ÛÛYJ
+JÉÏÙ]Ù]‰Î‰ÉßIÊQMŒMÓSÑ_ÚİÛ”›Ú™Xİš\ÚÊ
+K™X\]XZÙ_ÚİÛ”›Ú™Xİš\ÚÊ
+K™š\™JOÉÏ]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´$´.ô.4cô/t.4-H4/t,4`4.4`t.ˆ4`4,4.t/´/t,Ù]‰ÊÜ›Ú™Xİš\ÚĞÚ\Ê
+JÉÏÙ]‰Î‰ÉßIÊQMŒMÓSÑ_œ™\]Z\™\ÊOÉÏ]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´(ô`t.ô/´,´.4cÈ4`t`´`4/´.4`´-t.ôc4`t`´,´,Ù]]ˆÛ\ÜÏH™]Z[]^‰ÊÙ\ØØ\R[
+œ™\]Z\™\ÊJÉÏÙ]Ù]‰Î‰ÉßIÊQMŒMÓSÑ_™Y™™Xİ
+OÉÏ]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´'ô/´`t.ô-H4/ô/´`t`´`4/´.t.´.Ù]]ˆÛ\ÜÏH™]Z[]^‰ÊÙ\ØØ\R[
+™Y™™Xİ
+JÉÏÙ]Ù]‰Î‰ÉßO]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´(´-t/t-4-t`Ù]]ˆÛ\ÜÏH™]Z[]^´%ô,4cô,´.´.ˆ	ØÛZ[\ßOœ‰ÛK˜YÙOOOLOÉô'ô/´`t.ô-t-4/t.4.H4b4,4/t`H0­È4`t.´.4-4.´,	IÎ‰ô't/´,´bô.H4/ô`4/´-t.´`‰ßIÛKœ™\İ[	‰\[ÙˆKœ™\İ[OOIÛØš™Xİ	ÏØœ´(4-t-ô`ô.ôc4`´,4`ˆ	Üİ]Kœ^Y\œÖÛKœ™\İ[œ^Y\—K›˜[Y_H4-ô,		ÛKœ™\İ[œšXÙ_OØ˜›Kœ™\İ[ÉÏœ‰ÊÙ\ØØ\R[
+Kœ™\İ[
+N‰ÉßOÙ]Ù]˜ÂŸY[Ù^Â˜ÛÛœİY\İšXİRY
+İ]KœÙ[XİY\İšXİY
+_TÕ’PÕË™š[™
+OšYOOIØÚ]šXÉÊ_TÕ’PÕÖÌKÏ\İ]K™\İšXİÖÙšYKXØÙ\ÜÏY\İšXİXØÙ\ÜÊİ]KšY
+NÂ˜ÛÛœİ\ÙYY\İšXİÛÛœİXİ[ÛÛİ[
+İ]KšY
+Kœ™YOY˜Z[X›OOOY˜[ÙOÌ“X]›X^
+ËœÚ]\Ë]\ÙY
+NÂ˜ÛÛœİZ[\™OJİ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠO™\İšXİYOOYšY	‰ˆVÉØX˜[™Û™Y	Ë	Ü™Y]™[ÜY	×Kš[˜ÛY\Êœİ]\ÊJNÂ˜ÛÛœİ›Øİ\ÙY\™OXZ[\™K™š[™
+OšYOOY›Øİ\ÙYÛÛœİXİ[Û’Y
+NÂ›]›Øİ\ÙY[IÉÎÂšYŠ›Øİ\ÙY\™J^Â˜ÛÛœİœ\›Ú™XİRY
+›Øİ\ÙY\™Kœ›Ú™XİY
+KİÛ™\\İ]Kœ^Y\œÖÙ›Øİ\ÙY\™Kœ^Y\’YNÂšYŠ›Øİ\ÙY\™Kœİ]\ÏOOIİ[™\‹XÛÛœİXİ[Û‰Ê^Â˜ÛÛœİ›ÙÏXÛÛœİXİ[Û”›ÙÜ™\ÜÊİ]K›Øİ\ÙY\™KšY
+KZ\ÜÚ[™Ï[Z\ÜÚ[™ĞÛÛœİXİ[Û“X]\šX[Ê›Øİ\ÙY\™JNÂ™›Øİ\ÙY[X]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™XİY]Z[]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™Xİ]]HÜ[ˆÛ\ÜÏHœ^Y\‹Yİ	ÛİÛ™\‹šÙ^_HÜÜ[Ü[‰Ùœ›˜[Y_OØÛX[‰ÛİÛ™\‹›˜[Y_H0­È4`t`´`4/´.t.´,	Ü›ÙË™[]™\™YKÉÜ›ÙËœ™\]Z\™YOÜÛX[ÜÜ[Ù]]ˆÛ\ÜÏHœ›Ú™Xİ[X]\šX[[[™H‰Ü™\Ûİ\˜ÙT[Êœ›X]\šX[Ë›Øİ\ÙY\™K›X]\šX[Ñ[]™\™Y×J_OÙ]]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™Xİ[›İH‰ÛZ\ÜÚ[™Ë›[™İÉô't`ô-´/t/ˆ	ÊÛZ\ÜÚ[™Ëš›Ú[Š	Ë	ÊN‰ô$´`t-H4/4,4`´-t`4.4,4.ôbÈ4-4/´`t`´,4,´.ô-t/tbÉßOÙ]Ù]˜ÂŸY[ÙHYŠ\ÕØ\™Zİ\ÙPÛÛœİXİ[ÛŠ›Øİ\ÙY\™JJ^Â˜ÛÛœİ[]Ø\™Zİ\ÙR[™[ÜJ›Øİ\ÙY\™JNÂ™›Øİ\ÙY[X]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™XİY]Z[Ø\™Zİ\ÙH]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™Xİ]]HÜ[ˆÛ\ÜÏHœ^Y\‹Yİ	ÛİÛ™\‹šÙ^_HÜÜ[Ü[´(t.´.ô,4-ØÛX[‰ÛİÛ™\‹›˜[Y_H0­È	Ù›˜[Y_H0­È	Ú[‹›[™İKÉİØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]J›Øİ\ÙY\™J_OÜÛX[ÜÜ[Ù]]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™Xİ[›İH´'t,4`t.´.ô,4-4-Nˆ	ÛX]\šX[Ûİ[^
+[Š_OÙ]Ù]˜ÂŸY[Ù^Â™›Øİ\ÙY[X]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™XİY]Z[]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™Xİ]]HÜ[ˆÛ\ÜÏHœ^Y\‹Yİ	ÛİÛ™\‹šÙ^_HÜÜ[Ü[‰Ùœ›˜[Y_OØÛX[‰ÛİÛ™\‹›˜[Y_H0­È4,ô/´`´/´,´/ÜÛX[ÜÜ[Ù]]ˆÛ\ÜÏH™›Øİ\ÙY[Øš™Xİ[›İH•”
+ÉÙœœ™\İYÙ_H0­È4%4/´at/´-
+ÉØÛÛ\]YÛÛœİXİ[Û˜\ÙR[˜ÛÛYJœ›Øİ\ÙY\™JJÊ›Øİ\ÙY\™Kœ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÏÊ›Øİ\ÙY\™KØYÛÛ“]™[JKLNŒ
+JØØ[›™\R[˜ÛÛYP›Û\Êİ]K›Øİ\ÙY\™JJİÛÜšÙ›Ü˜ÙR[˜ÛÛYP›Û\Êİ]K›Øİ\ÙY\™J_HÈ4`4,4`ô/t-Ù]Ù]˜ÂŸBŸB˜ÛÛœİš\™TÛİ\˜ÙO\Ù\šXÙTÛİ\˜ÙU^
+XØÙ\ÜË™š\™TÛİ\˜Ù\ÊKÛ[šXÔÛİ\˜ÙO\Ù\šXÙTÛİ\˜ÙU^
+XØÙ\ÜË˜Û[šXÔÛİ\˜Ù\ÊNÂ˜ÛÛœİXØÙ\ÜÒ[X]ˆÛ\ÜÏH˜XØÙ\ÜËYÜšY‰ØXØÙ\ÜĞÚ\
+	ÔRS	ËXØÙ\ÜËœ˜Z[
+_IØXØÙ\ÜĞÚ\
+	ÔÔ•	ËXØÙ\ÜËœÜ
+_IØXØÙ\ÜĞÚ\
+	Ñ’T‘IËXØÙ\ÜË™š\™J_IØXØÙ\ÜĞÚ\
+	ĞÓS’PÉËXØÙ\ÜË˜Û[šXÊ_IØXØÙ\ÜĞÚ\
+	ÔÓPÑIËXØÙ\ÜËœÛXÙJ_OÙ]‰Ùš\™TÛİ\˜ÙOØ]ˆÛ\ÜÏH˜XØÙ\ÜË\Ûİ\˜ÙH‘š\™H›İXİ[Ûˆ	Ùš\™TÛİ\˜Ù_OÙ]˜‰ÉßIØÛ[šXÔÛİ\˜ÙOØ]ˆÛ\ÜÏH˜XØÙ\ÜË\Ûİ\˜ÙHÛ[šXÈXØÙ\ÜÎˆ	ØÛ[šXÔÛİ\˜Ù_OÙ]˜‰ÉßXÂšYŠTÒPĞSÔVUTÕ	‰™›Øİ\ÙY\™J^ÂˆÛÛœİYØ[YU[UšY]Êİ]K›Øİ\ÙY\™JNÂˆÛÛœİ[™›ÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÚ[™›Ë˜Û\ÜÓ˜[YOIÙØ[YK][KZ[œÜXİÜ‰ÎÂˆÛÛœİØ\[ÛYØİ[Y[˜Ü™X]Q[[Y[
+	Ø‰ÊNØØ\[Û‹^ÛÛ[][S^[İ]Ú[™
+‹œ›Ú™XİY
+OOOIÜ™]šY]ÙY	ÏÉô(ô`´,´-t`4-´-4dt/t/tbô.H4/4,4.´-t`ˆ0­È4`´-t.´`ôbt,4cÈ4`t`´/´`4/´/t,	Î‰ô$´`4-t/4-t/t/tbô.H4/4,4.´-t`ˆ0­È4`´-t.´`ôbt,4cÈ4`t`´/´`4/´/t,	ÎÂˆÛÛœİ[XYÙOYØİ[Y[˜Ü™X]Q[[Y[”Ê	Ú‹ËİİİËÌË›Ü™ËÌŒÜİ™ÉË	Üİ™ÉÊNÂˆ[XYÙKœÙ]]šX]J	İšY]Ğ›Ş	Ë	ËLˆLˆLˆL‰ÊNÚ[XYÙKœÙ]]šX]J	Ü›ÛIË	Ú[YÉÊNÂˆ[XYÙKœÙ]]šX]J	Ø\šXK[X™[	Ë‹›˜[YJÉÈ0­È	Êİ[Q]Z[^
+ŠJNÂˆ[XYÙK˜\[™
+™[™\‘Ø[YU[JØİ[Y[‹ÙX[Y]\L˜[Y\ÜXÙN‰ÙØ[YKZ[œÜXİ	Ë[œÜXİ[Û“PTÑ’T”ÕÓSÑ_JJNÂˆÛÛœİ\ØÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ü	ÊNÙ\ØË^ÛÛ[][Q]Z[^
+ŠNÂˆÛÛœİ[\ÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ü	ÊNÜ[\Ë^ÛÛ[Y›Øİ\ÙY\™Kœİ]\ÏOOIİ[™\‹XÛÛœİXİ[Û‰ÏÊ‹˜Ø][ÙËœ™\]Z\™\ß‹›]™Kœ™\]Z\™[Y[ß	ÉÊNŠ‹˜Ø][ÙË™Y™™Xİ	ÉÊNÂˆYŠPTÑ’T”ÕÓSÑJ^ÂˆËÈÙ\\˜]H™XY[™ÈÜšY[][Ûˆœ›ÛH\ÚXØ[İÛ™\œÚ\ˆHXİ[Û‚ˆËÈX™[[™ØØİ\[˜ŞH\™Hš\ÚX›HX›İ™HH[H]™[ˆÛˆÛX[ØÜ™Y[œË‚ˆÛÛœİY]OYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÛY]K˜Û\ÜÓ˜[YOIÙØ[YK][KZ[œÜXİÜ‹[Y]IÎÂˆÛÛœİ^Y\\İ]Kœ^Y\œÖÙ›Øİ\ÙY\™Kœ^Y\’YNÂˆÛÛœİİÛ™\“X™[YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÛİÛ™\“X™[˜Û\ÜÓ˜[YOIÙØ[YK][K[İÛ™\‰ÎÂˆİÛ™\“X™[™]\Ù]œ^Y\’YTİš[™Ê^Y\‹šY
+NÂˆİÛ™\“X™[š[›™\’SIÏÜ[ˆÛ\ÜÏHœ^Y\‹Yİ	ÊÜ^Y\‹šÙ^JÉÈÜÜ[´$´.ô,4-4-t.ô-taˆ	ÊÙ\ØØ\R[
+^Y\‹›˜[YJJÉÏØÜ[‰ÊÙ\ØØ\R[
+›˜[YJJÉÏÜÜ[‰ÎÂˆY]K˜\[™
+İÛ™\“X™[
+NÂˆYŠ‹›]™Kš\ĞXİ[ÛŠ^Âˆ[™›Ë˜Û\ÜÓ\İ˜Y
+	ÙØ[YK][KZ[œÜXİÜ‹Z\ËXXİ[Û‰ÊNÂˆÛÛœİ›İÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÜ›İË˜Û\ÜÓ˜[YOIÙØ[YK][KXXİ[Û‹\İ]\ÉÎÂˆÛÛœİX™[YØİ[Y[˜Ü™X]Q[[Y[
+	Ø‰ÊNÛX™[^ÛÛ[]‹˜Ø][ÙË˜Xİ[Û“˜[YI‰‹˜Ø][ÙË˜Xİ[Û“˜[YHOOIø %	Ïİ‹˜Ø][ÙË˜Xİ[Û“˜[YN‰ô'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-IÎÂˆÛÛœİØØİ\YYXXİ[Û”ÜXÙSØØİ\[
+İ]K›Øİ\ÙY\™KšY
+KXİÜ[ØØİ\YYO[[Û[œİ]Kœ^Y\œÖÛØØİ\YYNÂˆÛÛœİİ]\ÏYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÜİ]\Ë˜Û\ÜÓ˜[YOIÙØ[YK][KXXİ[Û‹[ØØİ\[	ÎÂˆYŠXİÜŠ^Üİ]\Ë™]\Ù]›ØØİ\[YTİš[™ÊXİÜ‹šY
+NÜİ]\Ëš[›™\’SIÏÜ[ˆÛ\ÜÏHœ^Y\‹Yİ	ÊØXİÜ‹šÙ^JÉÈÜÜ[´%ô,4/tcô`´/ˆ	ÊÙ\ØØ\R[
+XİÜ‹›˜[YJNßBˆ[Ù^Üİ]\Ë^ÛÛ[Iô(t,´/´,t/´-4/t/‰ÎÜİ]\Ë˜Û\ÜÓ\İ˜Y
+	Ùœ™YIÊNßBˆ›İË˜\[™
+X™[İ]\ÊNÛY]K˜\[™
+›İÊNÂˆBˆ[™›Ë˜\[™
+Y]K[XYÙKØ\[Û‹\ØÊNÂˆY[ÙH[™›Ë˜\[™
+Ø\[Û‹[XYÙK\ØÊNÂˆYŠ[\Ë^ÛÛ[	‰ˆJPTÑ’T”ÕÓSÑI‰™›Øİ\ÙY\™Kœİ]\ÏOOIØÛÛ\]IÊJZ[™›Ë˜\[™
+[\ÊNÂˆYŠ
+QMŒMÓSÑ_PTÑ’T”ÕÓSÑI‰‹›]™Kš\ĞXİ[ÛŠI‰™›Øİ\ÙY\™Kœİ]\ÏOOIØÛÛ\]IÉ‰‹˜Ø][ÙË˜Xİ[Û•^	‰‹˜Ø][ÙË˜Xİ[Û•^OOIø %	Ê^ÂˆÛÛœİXİ[ÛYØİ[Y[˜Ü™X]Q[[Y[
+	Ü	ÊNØXİ[Û‹^ÛÛ[]‹˜Ø][ÙË˜Xİ[Û•^Ú[™›Ë˜\[™
+Xİ[ÛŠNÂˆBˆ›Øİ\ÙY[
+ÏZ[™›Ë›İ]\’SÂŸB›]ÛÜšÙ\Xİ[Û’[IÉÎÂšYŠİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛË\OOOIÛ[İ™UÛÜšÙ\‰Ê^Â˜ÛÛœİY\İ]Kœ[™[™ÕÛÜšÙ\Xİ[Û‹œ^Y\’YÏXXİ]™UÛÜšÙ\Šİ]KY
+NÂ˜ÛÛœİØ[“[İ™OHH]É‰™šYOO]Ë™\İšXİY	‰ÛÜšÙ\Ø[”™XXÚ\İšXİ
+İ]KYšYËšY
+NÂÛÜšÙ\Xİ[Û’[X]ˆÛ\ÜÏH˜ÛÛœİXİ[Û‹XÛÛ™š\›H	ØØ[“[İ™OÉÛÚÉÎ‰Ø›ØÚÙY	ßH]ˆÛ\ÜÏH™]Z[[X™[´'ô-t`4-t/4-tbt-t/t.4-H0­È4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-OÙ]İ›Û™Ï´'ô`4-t-4`t`´,4,´.4`´-t.ôcÉİÏË›[X™\Ÿ	ø %	ßH0­È4,t-t-È4-4/´at/´-4,Üİ›Û™Ï]ˆÛ\ÜÏH™]Z[]^‰ØØ[“[İ™OØ4'ô-t`4-t.t-4dt`ˆ4,ˆ	Ù›˜[Y_H4.4-ô,4,´-t`4b4.4`ˆ4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-K˜™šYOO]ÏË™\İšXİYÉô$´bô,t-t`4.4`´-H4`t/´`t-t-4/t.4.H4`4,4.t/´/K4/t-H4`´-t.´`ôbt.4.K‰Î‰ô(t.ô.4b4.´/´/4-4,4.ô-t.´/ˆ4.4.ô.4`4,4.t/´/H4-ô,4.´`4bô`ˆ4-4.ôcÈ4-4,´.4-´-t/t.4cË‰ßOÙ]‰ØØ[“[İ™OÉÏ]ÛˆÛ\ÜÏHœš[X\KXˆ[ˆYH˜ÛÛ™š\›S[İ™UÛÜšÙ\ˆ´'ô-t`4-t/4-t`t`´.4`´c4`tcÈ4`tc´-4,Ø]Û‰Î‰ÉßOÙ]˜ÂŸB›]ÛÛœİXİ[Û’[IÉÎÂšYŠİ]Kœ[™[™ĞÛÛœİXİ[ÛŠ^Â˜ÛÛœİ[™[™Ï\İ]Kœ[™[™ĞÛÛœİXİ[Û‹\İ]Kœ^Y\œÖÜ[™[™Ëœ^Y\’YK\›Ú™XİRY
+[™[™Ëœ›Ú™XİYİ]JKÚXÚÏXÛÛœİXİ[Û‘[YÚXš[]Jİ]K[™[™Ëœ^Y\’Y[™[™Ëœ›Ú™XİYšYÜİÛİ”TÒPĞSÔVUTÕ	‰œ[™[™Ëœİ\İšXİYOOYšYÜ[™[™ËœİÛİ›[\ÙP\™X]PÛÛ˜Xİœ[™[™Ë\ÙP\™X]PÛÛ˜XİOO]Y_JNÂ˜ÛÛœİ™YY[R[\™Y]™[ÜY[Ü[ÛœÊ[™[™ËšY
+K›X\
+
+ØÛÛ‹ÚXÚÎœ˜ßJOO‰Ï]ˆÛ\ÜÏHœ™Y]™[Ü[Ü[Ûˆ´'ô-t`4-t`t`´`4/´.4`´c0ªô$´.4`t`´,t-4-t.ôct'4,4`0®È0­È4`ô`4/´,´-t/tc	ÊÊÛÛ‹ØYÛÛ“]™[JJÉÏØÛX[´$t-t-È4/ô/´,´`´/´`4/t/´.H4/ô/´.´`ô/ô.´.4-ô-t/4.ô.0­È[X™\ˆ0åÉÊÜ˜Ëœ™YY[YY[X™\ŠÉÈ0­ÈH4`4,4,t/´aô.4.OÜÛX[]ÛˆÛ\ÜÏHœš[X\KXˆ[ˆ]K\™Y]™[Ü]ØYÛÛH‰ÊØÛÛ‹šY
+ÉÈˆ	ÊÊ˜Ë›ÚÏÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´'ô-t`4-t`t`´`4/´.4`´c4/t,4ct`´/´/4`ôaô,4`t`´.´-OØ]Û‰ÊÊ˜Ë›ÚÏÉÉÎ‰ÏÛX[‰ÊÜ˜Ëœ™X\ÛÛœËš›Ú[Š	È0­È	ÊJÉÏÜÛX[‰ÊJÊTÒPĞSÔVUTÕ	‰œ˜Ë›ÚÏØÛÛœİXİ[Û”š\ÚÔ™]šY]Ò[
+šY‹šYÛÛ‹šY
+N‰ÉÊJÉÏÙ]‰ÊKš›Ú[Š	ÉÊNÂ˜ÛÛœİ[™šXÙS[™OXÚXÚË™LTİXœÚYOÉÏÜ[ˆÛ\ÜÏH™LKY\ØÛİ[[›İH‘LH0­È4,ô/´`4/´-4/´/ô.ô,4aô.4,´,4-t`ˆ4-ô-t/4.ôcˆ4.4/´a4/´`4/4.ô-t/t.4-OÜÜ[Ü[´%ô-t/4.ôcÈ‰ØÜÜ[Ü[´(t`´,4/t-4,4`4`´/tbô.H4/ô`4/´-t.´`ˆ‰ØÜÜ[‰Î˜ÚXÚË˜\™X]Q\ØÛİ[ŒÊMŒMÓSÑOÉÏÜ[ˆÛ\ÜÏH˜\™X]K[[™]ØZ]™\ˆ´%ô-t/4.ôcÎˆ	
+4.´/´/t`´`4,4.´`ˆ4,tc´`4/ŠOÜÜ[‰Î˜Ü[´%ô-t/4.ôcÈ‰	ØÚXÚË˜˜\ÙPÛÜİH8¡¤ˆ		ØÚXÚË›[™ÛÜİOØÜÜ[Ü[ÛÛ˜Xİ¸¢$‰	ØÚXÚË˜\™X]Q\ØÛİ[OØÜÜ[˜
+N˜Ü[´%ô-t/4.ôcÈ‰	ØÚXÚË›[™ÛÜİOØÜÜ[˜Â˜ÛÛœİšXÙS[™O[[™šXÙS[™JÊÚXÚËœİ[™\™™YOØÜ[‰ÑMŒMÓSÑOÉô(t,t/´`4-ô,4/´a4/´`4/4.ô-t/t.4-N‰Î‰ô'ô`4/´-t.´`‰ßH‰	ØÚXÚËœİ[™\™™Y_OØÜÜ[Ü[´&4`´/´,ô/ˆ‰	ØÚXÚË˜ÛÜİOØÜÜ[˜˜ÚXÚË™LTİXœÚYOÉÏÜ[´&4`´/´,ô/ˆ‰ØÜÜ[Ü[´'ô`4-t-4`t`´,4,´.4`´-t.ôcŒOØÜÜ[‰Î‰ÏÜ[´'ô`4-t-4`t`´,4,´.4`´-t.ôcŒOØÜÜ[‰ÊNÂ˜ÛÛœİXİ[Û’[X]ˆÛ\ÜÏH˜ÛÛœİXİ[Û‹XÛÛ™š\›H	ØÚXÚË›ÚÏÉÛÚÉÎ‰Ø›ØÚÙY	ßH]ˆÛ\ÜÏH™]Z[[X™[´'t,4aô,4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/‰ÔTÒPĞSÔVUTÕ	‰˜ÚXÚËœİÛİÉÈ0­È4`ôaô,4`t`´/´.ˆ	ÊØÚXÚËœİÛİ‰ÉßOÙ]İ›Û™Ï‰Ü›˜[Y_H0­È	Ü‹›˜[Y_OÜİ›Û™Ï‰Ü™YY[R[IÊQMŒMÓSÑ_‹œ™\]Z\™\ÊOÉÏ]ˆÛ\ÜÏH˜ÛÛ^\™\]Z\™[Y[È´(´`4-t,t/´,´,4/t.4cÏØ]ˆÛ\ÜÏHœ™\]Z\™[Y[XÚ\\›İÈ‰ÊÜ™\]Z\™[Y[Ú\ÊŠJÉÏÙ]Ù]‰Î‰ÉßIØÛÛœİXİ[Û”š\ÚÔ™]šY]Ò[
+šY‹šY
+_O]ˆÛ\ÜÏH˜ÛÛœİXİ[Û‹XÛÜİ‰ÜšXÙS[™_OÙ]‰ØÚXÚË›ÚÏÉÏ]ÛˆÛ\ÜÏHœš[X\KXˆ[ˆYH˜ÛÛ™š\›PÛÛœİXİ[Ûˆ´'t,4aô,4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/Ø]Û‰Î˜]ˆÛ\ÜÏH™[YÚXš[]KY\œ›ÜœÈ‰ØÚXÚËœ™X\ÛÛœË›X\
+O˜]¸ (ˆ	ŞOÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜OÙ]˜ÂŸB˜ÛÛœİØš™XİÏXZ[\™K›[™İØZ[\™K›X\
+OÂ˜ÛÛœİ\›Ú™XİRY
+œ›Ú™XİY
+K›ÙÏXÛÛœİXİ[Û”›ÙÜ™\ÜÊİ]KšY
+K\İ]Kœ^Y\œÖŞœ^Y\’YNÂ˜ÛÛœİ[™^œ›Ú™XİYOOIÙ˜XİÜIÉ‰œİ]\ÏOOIØÛÛ\]IÏÉÈ0­È[™8¢$ŒIÎ–ÉÙš\™Zİ\ÙIË	ØÛ[šXÉË	ÜÛXÙIË	ÜX›XİÛÜšÜÉË	Üİ™Y]Ø\‰Ë	ÜİÙš\™IË	ÜİÜÛXÙIË	ÜİØÛ[šXÉ×Kš[˜ÛY\Êœ›Ú™XİY
+I‰œİ]\ÏOOIØÛÛ\]IÏÉÈ0­È[™
+ÌIÎ‰ÉÎÂ˜ÛÛœİÛÛ˜X˜[™ÛİÏ^œİ]\ÏOOIØÛÛ\]IÉ‰˜ÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]Jœ›Ú™XİY
+OÉÈ0­È4&´/´/t`´`4,4,t,4/t-4,	ÊØÛÛ˜X˜[™[™[ÜJ
+K›[™İ
+ÉËÉÊØÛÛ˜X˜[™Ûİ\˜ÙPØ\XÚ]Jœ›Ú™XİY
+N‰ÉÎÂ˜ÛÛœİÛÛÙÔÛİÏ^œİ]\ÏOOIØÛÛ\]IÉ‰™ÛÛÙĞ^Y\Ø\XÚ]Jœ›Ú™XİY
+OÉÈ0­È4(4/´-ô/´,´bô-H	ÊÙÛÛÙĞ^Y\•\ÙY
+İ]K
+JÉËÉÊÙÛÛÙĞ^Y\Ø\XÚ]Jœ›Ú™XİY
+Nœİ]\ÏOOIØÛÛ\]IÉ‰œ[šÔ›ÙXÙ\’[™›Êœ›Ú™XİY
+OÉÈ0­È	ÊÜ[šĞØ\™ÛÓX™[
+[šÔ›ÙXÙ\’[™›Êœ›Ú™XİY
+K˜Ø\™ÛÊJÉÈ	ÊÜ[šÒ[™[ÜJ
+K›[™İ
+ÉËÉÊÜ[šÔ›ÙXÙ\Ø\XÚ]J
+N‰ÉÎÂœ™]\›ˆ]ˆÛ\ÜÏH›Z[šKXÛÛœİXİ[Ûˆ\Y\›Ú™Xİ\K\İš\KXÛÛ\Xİ	Şœİ]\ÏOOIØÛÛ\]IÏÉÙÛ™IÎ‰ÉßHˆ	Ü›Ú™Xİ\Tİ[JŠ_OÜ[ˆÛ\ÜÏHœ^Y\‹Yİ	ÜšÙ^_HÜÜ[Ü[‰Ü‹›˜[Y_OØÛX[‰Ü›˜[Y_H0­È	Şœİ]\ÏOOIØÛÛ\]IÏØ4,ô/´`´/´,´/ˆ0­È”
+ÉÜ‹œ™\İYÙ_H0­È4%4/´at/´-
+É	ØÛÛ\]YÛÛœİXİ[Û˜\ÙR[˜ÛÛYJ‹
+JÊœ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÏÊØYÛÛ“]™[JKLNŒ
+JØØ[›™\R[˜ÛÛYP›Û\Êİ]K
+JİÛÜšÙ›Ü˜ÙR[˜ÛÛYP›Û\Êİ]K
+_IÛ[™IÙÛÛÙÔÛİßIØÛÛ˜X˜[™ÛİßX˜4/4,4`´-t`4.4,4.ôbÈ	Ü›ÙË™[]™\™YKÉÜ›ÙËœ™\]Z\™YXOÜÛX[ÜÜ[]ÛˆÛ\ÜÏH›Z[šK[Ü[ˆˆ]K[Ü[‹XÛÛœİXİ[ÛH‰ŞšYH´'´`´.´`4bô`´cØ]ÛÙ]˜ÂŸJKš›Ú[Š	ÉÊN‰ô'ô/´.´,4/t-t`‹‰ÎÂ‚˜ÛÛœİ˜YQ]Xİ\œ™[]™[Ü\Šİ]JNÂ˜ÛÛœİ˜YSÜÏXXİ]™S™]ÜÜ\\Šİ]JOËšYOOIÑL‰É‰˜YQ]ˆO[[ÙL•˜YSÜ[ÛœÊİ]K˜YQ]ŠN›[Â˜ÛÛœİ˜YU™[Y\ÏJ˜YSÜÏË™[Y\ß×JK™š[\ŠO‹™\İšXİYOOYšY
+NÂ˜ÛÛœİ˜YR[]˜YU™[Y\Ë›[™İˆÉÏ]ˆÛ\ÜÏH™]Z[\ÙXİ[ÛˆL‹XÛÛ^\[™[]ˆÛ\ÜÏH™]Z[[X™[´(´/´`4,ô/´,´,4cÈ4/t-t-4-t.ôcÈLˆ0­È	Êİ˜YU™[Y\ÖÌK˜YPÛİ[
+ÉÈ4(´/´`4,ô/´,´bôaOÙ]‰ÊÂˆ	Ï]ˆÛ\ÜÏH™]Z[]^´'´-4/t/ˆ4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-NÈ4/´`4,ô,4/t.4-ô,4`´/´`4`È4-4-t/t-t-´/t,4cÈ4/t,4,ô`4,4-4,4.
+ÌH”4,´.ô,4-4-t.ôc4a´`È4,´bô,t`4,4/t/t/´.H4/ô.ô/´bt,4-4.´.
+ÌH[™›Y[˜ÙKÙ]‰ÊÂˆ˜YU™[Y\Ë›X\
+O‰Ï]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœš[X\KXˆ[L‹XÛÛ^Xˆˆ]KYL‹XÛÛ^]™[YOH‰ÊÂˆ\ØØ\R[
+İš[™Ê‹˜ÛÛœİXİ[Û’Y
+JJÉÈˆ	ÊÊ‹˜]˜Z[X›OÉÉÎ‰Ù\ØX›Y	ÊJÉÏ‰ÊÂˆ\ØØ\R[
+›Ú™XİRY
+‹œ›Ú™XİY
+OË›˜[Y_‹œ›Ú™XİY
+JÉÈ0­È	ÊÙ\ØØ\R[
+İ]Kœ^Y\œÖİ‹›İÛ™\’YOË›˜[Y_	ô$´.ô,4-4-t.ô-ta‰ÊJÂˆ	È0­È		Êİ‹˜Ø\Ú
+Ê‹œ™XXÚX›OÉÉÎ‰È0­È4,´/t-H4`4,4-4.4`ô`t,	ÊJÉÏØ]Û‰ÊKš›Ú[Š	ÉÊJÂˆ
+˜YSÜË\ÙYÉÏÛX[´$´bÈ4`ô-´-H4/ô`4/´,´-t.ô.4/4-t`4/´/ô`4.4cô`´.4-H4,ˆ4ct`´/´/4,ô/´-4`ËÜÛX[‰Î‚ˆ]˜YSÜË˜Xİ[Û]˜Z[X›OÉÏÛX[´'t`ô-´-t/H4`t,´/´,t/´-4/tbô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4.4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-KÜÛX[‰Î‰ÉÊJÉÏÙ]‰Âˆ‰ÉÎÂ‚˜ÛÛœİL]Xİ\œ™[]™[Ü\Šİ]JNÂ˜ÛÛœİLÜÏXXİ]™S™]ÜÜ\\Šİ]JOËšYOOIÑL	É‰™L]ˆO[[ˆÙLÙ][Y[Ü[ÛœÊİ]KL]ŠN›[Â˜ÛÛœİLÜYLÜÏË™\İšXİË™š[™
+ÜOœÜ™\İšXİYOOYšY
+NÂ˜ÛÛœİL[YLÜ	‰™LÜÏËš\ÜİYSÜ[‚ˆÉÏ]ˆÛ\ÜÏH™]Z[\ÙXİ[ÛˆLXÛÛ^\[™[]ˆÛ\ÜÏH™]Z[[X™[´%ô,4,t,4`t`´/´,´.´,L0­È4/ô-t`4-t,ô/´,´/´`4bÈ4,ˆ4/ô/´`4`´`ÏÙ]‰ÊÂˆ	Ï]ˆÛ\ÜÏH™]Z[]^‰ÊÊLÜËœÙ]YÉô&´/´/ta4.ô.4.´`ˆ4`ô`4-t,ô`ô.ô.4`4/´,´,4/NÈ4/ô/´`4`´/´,´,4cÈ4/t,4-4,t,4,´.´,4`t/tcô`´,‰Î‚ˆ	ô%ô,	H4.4/´-4/t/ˆ4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4/ô/´.ô`ôaô.4`´-H
+ÌÈ”4.
+ÌH[™›Y[˜ÙKˆ4't,4-4,t,4,´.´,
+Éˆ4-ô,4/4/´`4`t.´/´.H4`4-t.t`H4.4`taô-t-ô/t-t`ˆ4-4.ôcÈ4,´`t-taK‰ÊJÉÏÙ]‰ÊÂˆ	Ï]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœš[X\KXˆ[ˆ]KYLXÛÛ^\ÜH‰ÊÙ\ØØ\R[
+šY
+JÉÈˆ	ÊÂˆ
+LÜ˜]˜Z[X›OÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´'ô/´/4/´aôc4`t-t/4c4cô/4-4/´.´-t`4/´,ˆ4.4`ô`4-t,ô`ô.ô.4`4/´,´,4`´cØ]Û‰ÊÂˆ
+LÜËœÙ]YÉÏÛX[´'ô/´,´`´/´`4.4`´c4/ô-t`4-t,ô/´,´/´`4bÈ4/t-t.ôc4-ôcËÜÛX[‰Î‚ˆYLÜË™[™YÉÏÛX[´'t`ô-´/t/ˆ	KÜÛX[‰Î‚ˆYLÜœ™XXÚX›OÉÏÛX[´$´bô,t`4,4/t/tbô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4`t.ô.4b4.´/´/4-4,4.ô-t.´/‹ÜÛX[‰Î‰ÉÊJÂˆ	ÏÙ]‰Î‰ÉÎÂ˜ÛÛœİ™ZYÚ›Ü“˜[Y\ÏY\İšXİ™ZYÚ›ÜœÊšY
+K›X\
+YO™\İšXİRY
+Y
+OË›˜[YJK™š[\Š›ÛÛX[ŠKš›Ú[Š	Ë	ÊNÂ˜ÛÛœİİ]Ò[Y˜Z[X›OOOY˜[ÙBØ]ˆÛ\ÜÏH™\İšXİ\İ]ÈÜXÚX[\İ]È]Ü[´(t(´$4(´(ô(OÜÜ[İ›Û™Ï‰Ùœ\ÜØX›OOOY˜[ÙOÉĞÓÔÑQ	Î‰ÔTÔĞQÑIßOÜİ›Û™ÏÙ]]Ü[´(t(´(4'´&4(´+ÜÜ[İ›Û™Ï´'t%t(Üİ›Û™ÏÙ]]Ü[´'ô%t(4%t%4$´&4%´%t't&4%OÜÜ[İ›Û™Ï‰Ùœ\ÜØX›OOOY˜[ÙOÉô't%t(‰Î‰ô%4$	ßOÜİ›Û™ÏÙ]Ù]˜˜]ˆÛ\ÜÏH™\İšXİ\İ]È]Ü[“S‘SQOÜÜ[İ›Û™Ï‰ÙË›[™˜[Y_OÜİ›Û™ÏÙ]]Ü[´'ô&ô'´*t$4%4&´&ÜÜ[İ›Û™Ï‰İ\ÙYHÈ	ÙËœÚ]\ßOÜİ›Û™ÏÙ]]Ü[´(t$´'´$t'´%4't'ÜÜ[İ›Û™Ï‰Ùœ™Y_OÜİ›Û™ÏÙ]Ù]˜Â˜ÛÛœİš\ÚÔ[™[[Y˜Z[X›OOOY˜[ÙOÉÉÎ™\İšXİš\ÚÔ[™[[
+šY
+NÂ˜ÛÛœİÛÚ[Û\ÜÏY\İšXİÛÚ[Û\ÜÊšY
+NÂ˜ÛÛœİÛÚ[X™[\ÛÚ[Û\ÜÏOOIÜÛÜ‰ÏÉô't-t,t.ô,4,ô/´/ô`4.4cô`´/tbô.H4,ô`4`ô/t`‰ÎœÛÚ[Û\ÜÏOOIÜİX›IÏÉô(ô`t`´/´.taô.4,´bô.H4,ô`4`ô/t`‰Î‰ô'´,tbôaô/tbô-HÈ4`t/4-tb4,4/t/tbô-H4,ô`4`ô/t`´bÉÎÂ˜ÛÛœİX\šÙ]İ™Y]›İOY\İšXİ\ÓX\šÙ]İ™Y]
+šY
+OÉÏ]ˆÛ\ÜÏH˜XØÙ\ÜË\Ûİ\˜ÙH“X\šÙ]İ™Y]Øˆ4,ô-t/´,ô`4,4a4.4aô-t`t.´,4cÈ4/´`´/4-t`´.´,4/4,4,ô.4`t`´`4,4.ô.4-4.ôcÈ4`´`4-t,t/´,´,4/t.4.H4,t`ô-4`ôbt.4aH4/ô`4/´-t.´`´/´,È4/t-H4`ô`t.´/´`4cô-t`ˆ4/ô-t`4-t-4,´.4-´-t/t.4-H4/ô`4-t-4`t`´,4,´.4`´-t.ô-t.KÙ]‰Î‰ÉÎÂœ[™[š[›™\’SX	ØÛÜÙ_O]ˆÛ\ÜÏH™]Z[]\H‰Ù˜Z[X›OOOY˜[ÙOÉÔÔPÒPST‘PIÎ‰ÑTÕ’PÕ	ßOÙ]Ï‰Ù›˜[Y_OÚÏ‰Üİ]Ò[IØÛÛœİXİ[Û’[IÛX\š\œİÚ[Ù›Øİ\ÙY[
+Üš\ÚÔ[™[[œš\ÚÔ[™[[
+Ù›Øİ\ÙY[Iİ˜YR[IÙL[O]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´%4/´`t`´`ô/È4.4,ô/´`4/´-4`t.´.4-H4`t.ô`ô-´,tbÏÙ]‰Ù˜Z[X›OOOY˜[ÙOÉÉÎ˜XØÙ\ÜÒ[IÛX\šÙ]İ™Y]›İ_O]ˆÛ\ÜÏH˜XØÙ\ÜË[™ZYÚ›ÜœÈ´(t/´`t-t-4/t.4-H4-4/´`t`´`ô/ô/tbô-H4-ô/´/tbÎˆ	Û™ZYÚ›Ü“˜[Y\ß	ô/t-t`‰ßOÙ]Ù]]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´$ô`4`ô/t`ˆ4.4at,4`4,4.´`´-t`4`4,4.t/´/t,Ù]]ˆÛ\ÜÏH™]Z[]^‰ÜÛÚ[X™[OØˆ0­È	Ùš[OÙ]Ù]‰İÛÜšÙ\Xİ[Û’[O]ˆÛ\ÜÏH™]Z[\ÙXİ[Ûˆ]ˆÛ\ÜÏH™]Z[[X™[´'´,tb´-t.´`´bÈ4,ˆ4`4,4.t/´/t-OÙ]]ˆÛ\ÜÏH™]Z[]^‰ÛØš™XİßOÙ]Ù]]ˆÛ\ÜÏH™\İšXİ\XÙZÛ\ˆŒĞNØˆ4/´,tbôaô/tbô-H4`ô.ô.4a´bÈ4,t/´.ôc4b4-H4/t-H4cô,´.ôcôc´`´`tcÈ4/´`´-4-t.ôc4/tbô/4.4,ô`4/´,´bô/4-4/´`t`´`ô/ô/´/ˆX\šÙ]İ™Y]8 %4,ô-t/´,ô`4,4a4.4aô-t`t.´/´-H4`t,´/´.t`t`´,´/‹4,4/t-H4`´`4,4/t`t/ô/´`4`´/t,4cÈ4`t,´cô-ôc4/ô`4-t-4`t`´,4,´.4`´-t.ô-t.NÈ˜Z[ÔÜ4-ô,4-4,4/tbÈ4.´,4`4`´/´.KÙ]˜Â˜ÛÛœİ]Z[˜XÙO\[™[œ]Y\TÙ[XİÜŠ	Ë™Ø[YK][KZ[œÜXİÜˆÙ]K\™]šY]ÙY[^[İ]IÊNÂšYŠ]Z[˜XÙJX[YÛ”™]šY]ÙY›İÜÊ]Z[˜XÙKYX\İ\™U[P›ØÚÜÊNÂ˜ÛÛœİÛÛ™š\›S[İ™OI
+	ÈØÛÛ™š\›S[İ™UÛÜšÙ\‰ÊNÚYŠÛÛ™š\›S[İ™JXÛÛ™š\›S[İ™K›Û˜ÛXÚÏJ
+OO˜ÛÛ™š\›S[İ™UÛÜšÙ\’[‘\İšXİ
+šY
+NÂ˜ÛÛœİÛÛ™š\›OI
+	ÈØÛÛ™š\›PÛÛœİXİ[Û‰ÊNÚYŠÛÛ™š\›JXÛÛ™š\›K›Û˜ÛXÚÏJ
+OO˜ÛÛ™š\›PÛÛœİXİ[Û’[‘\İšXİ
+
+NÂ‰	
+	ÖÙ]KYLXÛÛ^\ÜIÊK™›Ü‘XXÚ
+]ÛO˜]Û‹›Û˜ÛXÚÏJ
+OOÂˆYŠ[]™\Q˜Yİ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŸš\™PXİ[Û‘˜Y\İXÙQ˜Y
+^ÂˆÚİÕØ\İ
+	ô(t/t,4aô,4.ô,4-ô,4,´-t`4b4.4`´-H4.4.ô.4/´`´/4-t/t.4`´-H4`´-t.´`ôbt`ôcˆ4/´/ô-t`4,4a´.4c‰ÊNÜ™]\›ÂˆBˆÛÛœİ™\İ[\Ù]QLİšZÙJİ]Kİ\œ™[]™[Ü\Šİ]JK]Û‹™]\Ù]™LÛÛ^Ü
+NÂˆÚİÕØ\İ
+™\İ[›ÚÏÉô'ô-t`4-t,ô/´,´/´`4bÈ4-ô,4,´-t`4b4-t/tbÎˆ8¢$‰K
+ÌÈ”4.
+ÉÊÜ™\İ[œ™\ÛÛ][Û‹š[™›Y[˜ÙTİ\ÊÉÈ[™›Y[˜ÙIÎ‚ˆ™\İ[œ™X\ÛÛOOIØØ\][	ÏÉô't-H4at,´,4`´,4-t`ˆ	IÎœ™\İ[œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô'ô`4-t-4`t`´,4,´.4`´-t.ôc4-4,4.ôc4b4-H4/´-4/t/´,ô/ˆ4`4,4.t/´/t,	Î‚ˆ	ô't`ô-´/t/ˆ4`t,´/´,t/´-4/t/´-H4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4,ˆ4/ô/´`4`´/´,´/´/4`4,4.t/´/t-IÊNÂˆ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]KYL‹XÛÛ^]™[YWIÊK™›Ü‘XXÚ
+]ÛO˜]Û‹›Û˜ÛXÚÏJ
+OOÂˆYŠ[]™\Q˜Yİ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŸš\™PXİ[Û‘˜Y\İXÙQ˜Y
+^ÂˆÚİÕØ\İ
+	ô(t/t,4aô,4.ô,4-ô,4,´-t`4b4.4`´-H4.4.ô.4/´`´/4-t/t.4`´-H4`´-t.´`ôbt`ôcˆ4/´/ô-t`4,4a´.4c‰ÊNÜ™]\›ÂˆBˆÛÛœİ[Ü™Ø[š^™QL•˜YQ]™[
+İ]Kİ\œ™[]™[Ü\Šİ]JK]Û‹™]\Ù]™LÛÛ^™[YJNÂˆYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô'ô`4-t-4`t`´,4,´.4`´-t.ôc4/t-H4-4/´`t`´.4,ô,4-t`ˆ4ct`´/´,ô/ˆ4`4,4.t/´/t,	Î‚ˆ‹œ™X\ÛÛOOIØ[™XYK[Ü™Ø[š^™Y	ÏÉô'4-t`4/´/ô`4.4cô`´.4-H4`ô-´-H4/ô`4/´,´-t-4-t/t/‰Î‚ˆ	ô't`ô-´/t/ˆ4`t,´/´,t/´-4/t/´-H4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4.4,ô/´`´/´,´/´-H4(´/´`4,ô/´,´/´-H4-ô-4,4/t.4-IÊNÜ™[™\Š
+NÜ™]\›ßBˆÚİÕØ\İ
+	ô(´/´`4,ô/´,´/´-H4/4-t`4/´/ô`4.4cô`´.4-Nˆ
+É	ÊÜ‹™]™[˜Ø\Ú
+ÉÈ4.
+ÌH”È4,´.ô,4-4-t.ôc4a´`È
+ÉÊÜ‹™]™[š[™›Y[˜ÙTİ\ÊÉÈ[™›Y[˜ÙIÊNÂˆ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]K\™Y]™[Ü]ØYÛÛ—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OO˜ÛÛ™š\›PÛÛœİXİ[Û’[‘\İšXİ
+‹™]\Ù]œ™Y]™[ÜØYÛÛŠJNÂ‰	
+	ÖÙ]K[Ü[‹XÛÛœİXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİÛÛ\İ]K˜ÛÛœİXİ[ÛœË™š[™
+OšYOOX‹™]\Ù]›Ü[ÛÛœİXİ[ÛŠNÚYŠXÛÛŠ\™]\›ÚYŠX\š\œİÚ[
+^Ù›Øİ\ĞÛÛœİXİ[ÛŠÛÛ‹šY
+NÜ™]\›ßZ[œÜXİYÙ™šXÙOXÛÛ‹œ^Y\’YØÛÜÙS[Øš[PÛÛ^
+
+NÛÜ[‘˜]Ù\Š	ÛÙ™šXÙQ˜]Ù\‰ÊNÜ™[™\“Ù™šXÙJ
+NßJNÂŸBšYŠX\š\œİÚ[	‰œİ]KšY]ÏOOIØÚ]IÊ^É	
+	ÖÙ]K[Ü[‹XÛÛœİXİ[Û—IÊK™›Ü‘XXÚ
+O˜‹^ÛÛ[Iô't,4.´,4`4`´-IÊNÜ™[™\“X\š\œİÛÛ^
+
+NØÛÛ\XİX\š\œİÛÛ^
+[™[
+NßBÚ\™PÛÛ^ÛÜÙJ
+NÂŸB™[˜İ[ÛˆÚ\™PÛÛ^ÛÜÙJ
+^ØÛÛœİI
+	ÈØÛÛ^ÛÜÙIÊNÚYŠŠX‹›Û˜ÛXÚÏXÛÜÙS[Øš[PÛÛ^ßB™[˜İ[Ûˆ™[™\“Ù™šXÙJ
+^ÂšYŠİ]Kœ\ÙOOOIÙ˜Y	Ê^ÂˆËÈX›XÈ[›š[™È™Y™\™[˜ÙHÛ›Nˆ™]™\ˆ™[™\ˆš]˜]Hİ\[™È[™ËˆËÈİ\ˆ^Y\ˆÜ›Û[ÜÈÜˆXİ]™HÙ™šXÙHXİ[ÛœÈÚ[H˜Y[™Ë‚ˆÛÛœİYXİ\œ™[˜Y^Y\Šİ]JOÏÜİ]K™š\œİ^Y\Âˆ	
+	ÈÛÙ™šXÙU]IÊK^ÛÛ[Iô'´a4.4`H0­È4/ô.ô,4/t.4`4/´,´,4/t.4-IÎÂˆ	
+	ÈÛÙ™šXÙPÛÛ[	ÊKš[›™\’SIÏ]ˆ]K[Ù™šXÙKYÜ›İ\Hœ[›š[™ÈˆÛ\ÜÏH›Ù™šXÙK[Z[šK[›İH´(t`4,4,´/t.4`´-H4`´`4-t,t/´,´,4/t.4cÈ4/´`´-4-t.ô/´,ˆ4/ô-t`4-t-4,´bô,t/´`4/´/4/ô`4/´-t.´`´/´,‹ˆ4'ô/´.ô`ôaô-t/t.4-H4/´/ôbô`´,4.4-4-t.t`t`´,´.4cÈ4`4`ô.´/´,´/´-4.4`´-t.ôcÈ4/t,4aô/t`ô`´`tcÈ4/ô/´`t.ô-H4-4`4,4a4`´,4/t,4ct`´,4/ô-H4`4,4-ô,´.4`´.4cÈ4,ô/´`4/´-4,Ù]]ˆYH˜ÛÛ\[SÙ™šXÙT›Ûİˆ]K[Ù™šXÙKYÜ›İ\H˜ÛÛ\[HÙ]‰ÎÂˆ™[™\ÛÛ\[SÙ™šXÙJ	
+	ÈØÛÛ\[SÙ™šXÙT›Ûİ	ÊKİ]KYÜ™Yœ™\Úœ™[™\‹›İYNœÚİÕØ\İİ\[]™\NŠ
+OOßK\ŞNYK[›š[™ÎY_JNÂˆ[İ[Ù™šXÙUX›]
+	
+	ÈÛÙ™šXÙPÛÛ[	ÊKÜİ]KY[›š[™ÎYK[Øš[Nš\Ó[Øš[J
+_JNÂˆ™]\›ÂŸB˜ÛÛœİ\İ]Kœ^Y\œÖÚ[œÜXİYÙ™šXÙW_İ]Kœ^Y\œÖÌNÉ
+	ÈÛÙ™šXÙU]IÊK^ÛÛ[X4'´a4.4`H0­È	Ü›˜[Y_XÂ˜ÛÛœİXİ]™T^Y\’YXİ\œ™[]™[Ü\Šİ]JNÂ˜ÛÛœİ\ĞXİ]™O\İ]Kœ\ÙOOOIÙ]™[ÜY[	É‰ˆ\İ]K™]™[ÜY[ÛÛ\]I‰˜Xİ]™T^Y\’YOO\šYÂ˜ÛÛœİXİ]™OJİ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠOœ^Y\’YOO\šY	‰ˆVÉØX˜[™Û™Y	Ë	Ü™Y]™[ÜY	×Kš[˜ÛY\Êœİ]\ÊJNÂ˜ÛÛœİ\ÙY\XÛÛœİXİ[Û•\ÙY\YJİ]KšY
+NÂ˜ÛÛœİØ[œÏ\›Ø[œß×K[\™\İ[Ø[’[\™\İ
+İ]KšY
+NÂ˜ÛÛœİ›Øİ\™[Y[Z\ĞXİ]™OÊİ]Kœ›Øİ\™[Y[™[XZ[š[™ß
+NŒÂ˜ÛÛœİš\™Qš[™O\™š\™R[˜ÛÛYT[˜[_Â˜ÛÛœİœ™XYš[™O\˜œ™XY[˜ÛÛYT[˜[_Â˜ÛÛœİ]˜Z[X›O\œÜ›Û[Ë›X\
+
+Y[™[™^
+OOÂ˜ÛÛœİ\›Ú™XİRY
+Y
+K\Õ\›XØ[•ZÙSXZ[Xİ[ÛŠİ]KšY
+NÂ˜ÛÛœİ]Û•^\İ]Kœ\ÙHOOIÙ]™[ÜY[	ÏÉô'ô/´`t.ô-H4`´-t/t-4-t`4/´,‰ÎˆZ\ĞXİ]™OÉô't-H4,´,4b4,4,4.´`´.4,´,4a´.4cÉÎœİ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYÉô'´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰Î‰ô't,4aô,4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/‰ÎÂ˜ÛÛœİÛÛ[Z\ÜÚ[Û’İ\Ù\ÏJİ]K˜ÛÛœİXİ[Ûœß×JK™š[\ŠÏO˜Ëœ›Ú™XİYOOIØÛÛ[Z\ÜÚ[Û—Úİ\ÙIÉ‰˜Ëœİ]\ÏOOIØÛÛ\]IÊNÂ˜ÛÛœİÙ[XİYXXİ]™UÛÜšÙ\Šİ]KšY
+NÂ˜ÛÛœİXØÙ\ÜÚX›Rİ\ÙOXÛÛ[Z\ÜÚ[Û’İ\Ù\Ë™š[™
+ÏOœÙ[XİY	‰˜Xİ[Û”ÜXÙSØØİ\[
+İ]KËšY
+OO[[	‰ÛÜšÙ\Ø[”™XXÚ\İšXİ
+İ]KšYË™\İšXİYÙ[XİYšY
+JNÂ˜ÛÛœİØ[”Ù[Z\Õ\›‰‰ˆHXXØÙ\ÜÚX›Rİ\ÙNÂ˜ÛÛœİØ[OXÛÛ[Z\ÜÚ[Û’İ\Ù\Ë›[™İˆØ]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆ[ˆ]K\Ù[\›Ú™XİZ[™^H‰Ú[™[™^Hˆ]K\Ù[Zİ\ÙOH‰ØXØÙ\ÜÚX›Rİ\ÙOËšY	ÉßHˆ	ØØ[”Ù[ÉÉÎ‰Ù\ØX›Y	ßO‰ØØ[”Ù[Éô'ô`4/´-4,4`´c4/ô`4/´-t.´`ˆ4-ô,		ÎˆZ\ĞXİ]™OÉô'ô-t`4-t/ô`4/´-4,4-´,ˆ4aô`ô-´,4cÈ4,4.´`´.4,´,4a´.4cÉÎˆ\Ù[XİYÉô$´bô,t-t`4.4`´-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÈ4-4.ôcÈ4/ô-t`4-t/ô`4/´-4,4-´.	Î‰ô%4/´/4,t`4/´.´-t`4/´,ˆ4/t-t-4/´`t`´`ô/ô-t/IßOØ]Û˜ˆ‰ÉÎÂ˜ÛÛœİ›Ûİ\X]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆ[[™XZ[Xˆˆ]K\İ\\›Ú™XİH‰ÚYHˆ]K\^Y\H‰ÜšYHˆ	Ú\Õ\›ÉÉÎ‰Ù\ØX›Y	ßO‰Ø]Û•^OØ]Û˜
+ÜØ[NÂœ™]\›ˆ›Ú™XİÛÜ™PØ\™
+‹İÜY˜S‘	Ú[™[™^
+Ì_KÉÒS‘ÓSRUXÜšYÚ‰ÒSˆS‘	ËšXÙSX™[‰Ø˜\ÙHÜ[‰ËšXÙU˜[YNœ‹›Ü[‹^˜PÛ\ÜÎ‰Ú[™XØ\™	Ë›Ûİ\ŸJNÂŸJKš›Ú[Š	ÉÊNÂ˜ÛÛœİXİ]™R[XXİ]™K›X\
+ÛÛOÂ˜ÛÛœİ\›Ú™XİRY
+ÛÛ‹œ›Ú™XİYİ]JKY\İšXİRY
+ÛÛ‹™\İšXİY
+K›ÙÏXÛÛœİXİ[Û”›ÙÜ™\ÜÊİ]KÛÛ‹šY
+NÂšYŠÛÛ‹œİ]\ÏOOIØÛÛ\]IÊ^Â˜ÛÛœİš\™SX\šÙ\XÛÛ‹™š\™TØY™]S[Ù\›š^™YÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü¼'æèH4'ô'´%´$4(4't$4+È4'4'´%4%t(4't&4%ô$4)´&4+È0­È4/ô/´`t`´/´cô/t/tbô.H4-´-t`´/´/H0­È4,´.´.ô,4-4'È8¢$ŒOÙ]‰Î‰ÉÎÂ˜ÛÛœİÚZ\ÕØ\™Zİ\ÙPÛÛœİXİ[ÛŠÛÛŠOØ]ˆÛ\ÜÏHØ\™Zİ\ÙK[›İH‰ÑMŒMÓSÑOÉÉÎ‰ô(t.´.ô,4-0­È	ßt)t`4,4/t-t/t.4-H‰İØ\™Zİ\ÙR[™[ÜJÛÛŠK›[™İKÉİØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]JÛÛŠ_OØ‰ÑMŒMÓSÑOÉÉÎ‰È0­È4/4/´-´-t`ˆ4,tbô`´c4.4`t`´/´aô/t.4.´/´/ô`´/´aô.´/´.H4-4/´`t`´,4,´.´.4.4`t/t,4,t-´,4`´c4`t`´`4/´.t.´.4,ˆ4ct`´/´/4`4,4.t/´/t-K‰ßOÙ]˜‰ÉÎÂ›]Xİ[Û“›İOIÉÎÂšYŠÉØ˜[šÉË	Ø\™X]IË	ØYØYÙ[˜ŞIË	ÜÚÜÉË	ØÛX‰Ë	ØÛÛ[Z\ÜÚ[Û—Úİ\ÙIË	Ùš\™Zİ\ÙIË	Ú[ÛÙ—Ú\İXÙI×Kš[˜ÛY\ÊÛÛ‹œ›Ú™XİY
+J^Â˜ÛÛœİØØİ\[XXİ[Û”ÜXÙSØØİ\[
+İ]KÛÛ‹šY
+NÂ˜ÛÛœİX™[Ï^Ø˜[šÎ‰Ğ˜[šÈØ[‰Ë\™X]N‘MŒMÓSÑOÉô&´/´/t`´`4,4.´`ˆ4,tc´`4/ˆ0­È4/´-4.4/H4/ô.ô,4`´/tbô.H4`ôaô,4`t`´/´.ˆ4/t,4,´bô,t/´`4-ô,		Î‰ĞÛÛœİXİ[ÛˆÛÛ˜Xİ8¢$‰ˆ[™	ËYØYÙ[˜ŞN‰ô(4-t.´.ô,4/4/t,4cÈ4.´,4/4/ô,4/t.4cÈ0­È	ˆ8¡¤ˆ
+Ìˆ[˜ÛÛYIËÚÜÎ‰Ô›Øİ\™[Y[ˆ	H8¡¤ˆ4-4/ˆˆ4`t`´`4/´.t/4,4`´-t`4.4,4.ô/´,ˆ4/ô/ˆ	4.4-È4.ôc´,tbôaH4/ô.ô,4`´/tbôaH4.4`t`´/´aô/t.4.´/´,È4/ô-t`4-t,´/´-ô.´,4/´/ô.ô,4aô.4,´,4-t`´`tcÉËÛX‰Ó™]ÛÜšÚ[™È[›™\ˆ8¢$‰H8¡¤ˆ
+ÌH4$´.ô.4cô/t.4-IËÛÛ[Z\ÜÚ[Û—Úİ\ÙN‰ô'ô-t`4-t/ô`4/´-4,4-´,4/t-t/t,4aô,4`´/´,ô/ˆ4/ô`4/´-t.´`´,4-ô,	
+4aô-t`4-t-È4.´,4`4`´`È4,ˆ4/´a4.4`t-JIË[ÛÙ—Ú\İXÙN‰ô'ô`4,4,´/ˆ4`t/´,t`t`´,´-t/t/t/´`t`´.
+	JHÈ4(4-t/´`4,ô,4/t.4-ô,4a´.4cÈ
+	ŠIËš\™Zİ\ÙN‰ô'4/´-4-t`4/t.4-ô,4a´.4cÈÈ4/ô/´-´,4`4/t,4cÈ4.4/t`t/ô-t.´a´.4cÈ
+4,ˆ4-4-t.t`t`´,´.4côaH4,ô/´`4/´-4,
+IßNÂ˜Xİ[Û“›İOX]ˆÛ\ÜÏH˜Xİ[Û‹XZ[[™Ë[›İH	ÛØØİ\[O[[Éİ\ÙY	Î‰ÉßH´+ôaô-t.t.´,4-4-t.t`t`´,´.4cÎˆ	ÑMŒMÓSÑOÉÉÎ›X™[ÖØÛÛ‹œ›Ú™XİYJÉÈ0­È	ßIÛØØİ\[O[[Ø4&4(t'ô'´&ô+4%ô'´$´$4't'ˆ4$ˆ4+t(´'´'4(4$4(ô't%4%H0­È	Üİ]Kœ^Y\œÖÛØØİ\[K›˜[Y_X‰ô-4/´`t`´`ô/ô/t/ˆ4,ˆ4ct`´/´/4`4,4`ô/t-4-IßOÙ]˜ÂŸY[ÙHYŠQMŒMÓSÑI‰–ÉÙš\™Zİ\ÙIË	ØÛ[šXÉË	ÜÛXÙIË	ÜX›XİÛÜšÜÉË	Üİ™Y]Ø\‰Ë	ÜİÙš\™IË	ÜİÜÛXÙIË	ÜİØÛ[šXÉ×Kš[˜ÛY\ÊÛÛ‹œ›Ú™XİY
+J^Â˜Xİ[Û“›İOXÛÛ‹œ›Ú™XİYOOIÜİ™Y]Ø\‰ÏÉÏ]ˆÛ\ÜÏH›[™XZ[[™Ë[›İH´$4`4at.4,´/tbô.H4/´,tb´-t.´`ˆ4.4-È4/ô`4-t-´/t-t,ô/ˆ4`t/´at`4,4/t-t/t.4cËˆ4'ô`4.4-ô,4,´-t`4b4-t/t.4.4/ô/´,´bô`t.4.È4`t`´/´.4/4/´`t`´c4-ô-t/4.ô.4/t,	NÈ4-4/´/ô/´.ô/t.4`´-t.ôc4/tbôaH4/ô-t`4-tat/´-4/´,ˆ4/t-H4-4,4dt`‹Ù]‰Î‰Ï]ˆÛ\ÜÏH›[™XZ[[™Ë[›İH´'ô/´`t.ô-H4-ô,4,´-t`4b4-t/t.4cÈ4ct`´/´`ˆ4/´,tb´-t.´`ˆ4/ô/´,´bô`t.4.È4`t`´/´.4/4/´`t`´c4-ô-t/4.ô.4`4,4.t/´/t,4/t,	KÙ]‰ÎÂŸY[ÙHYŠQMŒMÓSÑI‰˜ÛÛ‹œ›Ú™XİYOOIÙ˜XİÜIÊ^Â˜Xİ[Û“›İOIÏ]ˆÛ\ÜÏH™˜XİÜKXZ[[™Ë[›İH´'ô/´`t.ô-H4-ô,4,´-t`4b4-t/t.4cÈ4a4,4,t`4.4.´,4`t/t.4-ô.4.ô,4`t`´/´.4/4/´`t`´c4-ô-t/4.ô.4`4,4.t/´/t,4/t,	KÙ]‰ÎÂŸBœ™]\›ˆ]ˆÛ\ÜÏHœÜ›Û[ËXØ\™ÛÛœİXİ[Û‹XØ\™ÛÛ\]Y\Y\›Ú™Xİˆ	Ü›Ú™Xİ\Tİ[JŠ_O]ˆÛ\ÜÏH˜ÛÛœİXİ[Û‹XØ\™ZXYÜ[İ›Û™Ï‰Ü‹›˜[Y_OÜİ›Û™ÏÛX[‰Ù›˜[Y_OÜÛX[ÜÜ[Ü[ˆÛ\ÜÏHœİ]\ËX˜YÙHÛ™H´$ô'´(´'´$´'ÜÜ[Ù]]ˆÛ\ÜÏHœ›Ú™Xİ[X]\šX[[[™H\™ÙH‰Ü™\Ûİ\˜ÙT[Ê‹›X]\šX[ËÛÛ‹›X]\šX[Ñ[]™\™Y
+_OÙ]]ˆÛ\ÜÏH˜ÛÛ\]YYY™™XİŠÉÊ‹œ™\İYÙ_
+JÊÛÛ‹œØÚÛÛİ\Ú[™Õœ]Ø\™Y
+_H”Øˆ0­È4%4/´at/´-
+ÉØÛÛ\]YÛÛœİXİ[Û˜\ÙR[˜ÛÛYJ‹ÛÛŠJØØ[›™\R[˜ÛÛYP›Û\Êİ]KÛÛŠJÊÛÛ‹œ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÏÊÛÛ‹ØYÛÛ“]™[JKLNŒ
+JİÛÜšÙ›Ü˜ÙR[˜ÛÛYP›Û\Êİ]KÛÛŠ_HÈ4,ô/´-	Ü‹™Y™™XİÉÈ0­È	ÊÜ‹™Y™™Xİ‰ÉßIØÛÛ‹˜ÛİYÙP›Û\Ğ]Ø\™YÉÈ0­È4/´`t,´/´-t/t.4-H
+É	ÊØÛÛ‹˜ÛİYÙP›Û\Ğ]Ø\™Y‰ÉßIØÛÛ‹œØÚÛÛİ\Ú[™Õœ]Ø\™YÉÈ0­È4b4.´/´.ô,
+ÉÊØÛÛ‹œØÚÛÛİ\Ú[™Õœ]Ø\™Y
+ÉÈ”4-ô,4`t/´`t-t-4/t-t-H4-´.4.ôc4dIÎ‰ÉßOÙ]‰ØÛÛ‹œ›Ú™XİYOOIİÛÜšÙ\œ×ØÛÛ\^	ÏÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü´'t/´aô/t,4cÈ4`t/4-t/t,ˆ	ÊÊÛÛ‹›[šÙY[™\İRYÊ›Ú™XİRY
+İ]K˜ÛÛœİXİ[ÛœË™š[™
+OšYOOXÛÛ‹›[šÙY[™\İRY
+OËœ›Ú™XİY
+OË›˜[Y_	ô/ô`4-t-4/ô`4.4cô`´.4-IÊJÉÈ0­È4`ô-4,´/´-t/tbÈ4-4/´at/´-4.4,´bô/ô`ô`t.ˆ4/4,4`´-t`4.4,4.ô/´,‰Î‰ô/´-´.4-4,4-t`´`tcÈ4,´bô,t/´`4/ô`4-t-4/ô`4.4cô`´.4cÉÊJÉÏÙ]‰Î‰ÉßIØÛÛ‹œ›Ú™XİYOOIÜ™\Ü×İİÙ\‰ÏÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü´$ô,4-ô-t`´/t,4cÈ4.´,4/4/ô,4/t.4cÎˆ	ÊÊÛÛ‹œ™\ÜĞØ[\ZYÛ”›İ[™OO\İ]Kœ›İ[™Éô.4`t/ô/´.ôc4-ô/´,´,4/t,	Î‰ô`t`4,4,t,4`´bô,´,4-t`ˆ4/ô`4.4-ô,4,´-t`4b4-t/t.4.4-t-´-t,ô/´-4/t/´,ô/ˆ4,ô,4-ô-t`´/t/´,ô/ˆ4,´bô/ô`ô`t.´,	ÊJÊMŒMÓSÑOÉÉÎ‰È0­È
+Éˆ4.4.ô.8¢$‰ˆÈ
+ÌH4$´.ô.4cô/t.4-IÊJÉÏÙ]‰Î‰ÉßIØÛÛ‹œ›Ú™XİYOOIØ˜ZÙ\IÏÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü¼'éeˆ4'ô-t.´,4`4/tbô.H4`t-t-ô/´/Nˆ	ÊÊÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™Éô.4`t/ô/´.ôc4-ô/´,´,4/IÎ‰ô-4/´`t`´`ô/ô-t/H4/ô`4.4/t,4.ô.4aô.4.4%4-t`4-t,´,	ÊJÉÈ0­È4,ˆ4/ô-t.´,4`4/t-H	ÊØ˜ZÙ\R[™[ÜJÛÛŠK›[™İ
+ÉËÌH0­È4,ˆ4/4-t`t`´/t/´/4`t.´.ô,4-4-H	ÊØÛÛ\]YØ\™Zİ\Ù\Êİ]KšYÛÛ‹™\İšXİY
+Kœ™YXÙJ
+‹ÊOO›ŠİØ\™Zİ\ÙR[™[ÜJÊK™š[\ŠOOOIÓ[X™\‰ÊK›[™İ
+JÉÈ4%4-t`4-t,´/Ù]‰Î‰ÉßIÈQMŒMÓSÑI‰˜ÛÛ‹œ›Ú™XİYOOIÛÜœ[˜YÙIÏÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü¼'ãæÈ4'ô`4.4c´`ˆ
+ÌH4$´.ô.4cô/t.4-H4/ô`4.4-ô,4,´-t`4b4-t/t.4.0­È
+Í”4/ô/´`t.ô-H4.´,4`´,4`t`´`4/´a4bÈNLˆ4/ô`4.4,´bô-´.4,´,4/t.4.
+4)4,4-ô,RH4/´`´-4-t.ôc4/t/ŠOÙ]‰Î‰ÉßIØÛÛ‹œ›Ú™XİYOOIÜØZ[Ü›ÙÚ[™ÉÏÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü´$´-t`4,t/´,´.´,ˆ	ÊÊÛÛ‹œØZ[Ü”™XÜZ]Y[›İ[™OO\İ]Kœ›İ[™Éô,ˆ4ct`´/´/4,ô/´-4`È4.4`t/ô/´.ôc4-ô/´,´,4/t,	Î‰ô/´-´.4-4,4-t`ˆ4/ô/´,ô`4`ô-ô.´.4,ˆ4/4-t`t`´/t/´/4/ô/´`4`´`ÉÊJÊMŒMÓSÑOÉÉÎ‰È0­È4-ô,4.´/´/t/t/ˆ
+Éˆ4.4.ô.4/t-t-ô,4.´/´/t/t/ˆ
+Éˆ4.
+ÌH8¦!H
+4/t,8¦!x¦!x¦!H8 %4,4`4-t`t`ŠIÊJÉÏÙ]‰Î‰ÉßIİÚIÒS‘TÕ’PSÔ“ÑPÕSÓ–ØÛÛ‹œ›Ú™XİYOÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü´%ô,4/ô,4`H4-ô,4,´/´-4,ˆ‰ÊÚ[™\İšX[[™[ÜJÛÛŠK›[™İ
+ÉËÉÊÚ[™\İšX[›ÙXİ[ÛØ\XÚ]Jİ]KÛÛŠJÉÏØ‰ÊÊMŒMÓSÑOÉÉÎ‰È0­È4,´bô,´/´-È4/´,tbôaô/t/´.H4-4/´`t`´,4,´.´/´.H0­È4/ô/´/ô/´.ô/t-t/t.4-H4,ˆ4`t.ô-t-4`ôc´bt-t/4,ô/´-4`ÉÊJÉÏÙ]‰Î‰ÉßIÙš\™SX\šÙ\ŸIØÛÛ‹œ›Ü\U]T™YÚ\İ\™YÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü¸¦¥ˆ4'ô`4,4,´/ˆ4`t/´,t`t`´,´-t/t/t/´`t`´.0­ÈH4.4`´/´,ô/´,´bô.H”4-4,4-´-H4/ô`4.4`ô/t.4aô`´/´-´-t/t.4.4,ˆNLÙ]‰Î‰ÉßIØXİ[Û“›İ_OÙ]˜ÂŸB˜ÛÛœİš[š\ÚXØ[ÛÛ\]PÛÛœİXİ[ÛŠİ]KÛÛ‹šY
+NÂ˜ÛÛœİ™[XZ[š[™ÓX]\šX[Ï[Z\ÜÚ[™ĞÛÛœİXİ[Û“X]\šX[ÊÛÛŠNÂ˜ÛÛœİ™[XZ[š[™Õ^J™[XZ[š[™ÓX]\šX[Ë›[™İÉô'´`t`´,4.ô/´`tc4/ô`4.4,´-t-ô`´.ˆ	ÊÜ™[XZ[š[™ÓX]\šX[Ëš›Ú[Š	Ë	ÊN‰ô$´`t-H4/4,4`´-t`4.4,4.ôbÈ4-4/´`t`´,4,´.ô-t/tbÉÊJÊZ\Ô™\]Z\™YÛÛœİXİ[Û•Ø\™Zİ\ÙJİ]KÛÛŠOÉÈ0­È4%4.ôcÈ4-ô,4,´-t`4b4-t/t.4cÈ4/t`ô-´-t/H4`t,´/´.H4,ô/´`´/´,´bô.H4`t.´.ô,4-4-ô-4-t`tc	Î‰ÉÊNÂ˜ÛÛœİØ\™Zİ\Ù\ÏXÛÛ\]YØ\™Zİ\Ù\Êİ]KšYÛÛ‹™\İšXİY
+NÂ˜ÛÛœİİÜ™Y]Ø\™Zİ\Ù\Ëœ™YXÙJ
+İ[KÊOOœİ[JİØ\™Zİ\ÙR[™[ÜJÊK›[™İ
+NÂ˜ÛÛœİØ\™Zİ\ÙS[™O]Ø\™Zİ\Ù\Ë›[™İØ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü´'ô/´-4-4-t`4-´.´,4`t.´.ô,4-4,ˆ‰ÜİÜ™YKÉİØ\™Zİ\Ù\Ëœ™YXÙJ
+KÊOO˜JİØ\™Zİ\ÙTİÜ˜YÙPØ\XÚ]JÊK
+_OØˆ4at`4,4/t.4`´`tcÈ4,ˆ	Ù›˜[Y_OÙ]˜‰ÉÎÂ˜ÛÛœİš[š\ÚZ\ĞXİ]™I‰™š[š\Ú›ÚÂØ]ÛˆÛ\ÜÏHœš[X\KXˆ[ÛÛ\]K\İÜ˜YÙKXˆˆ]KXÛÛ\]KXZ[H‰ØÛÛ‹šYH‰Ùš[š\ÚØ\™Zİ\ÙU\ÙOŒÈ´%ô,4,´-t`4b4.4`´c0­È4.4`t/ô/´.ôc4-ô/´,´,4`´cØ\™Zİ\ÙHˆ´%ô,4,´-t`4b4.4`´c4`t`´`4/´.4`´-t.ôc4`t`´,´/ˆŸOØ]Û˜‰ÉÎÂœ™]\›ˆ]ˆÛ\ÜÏHœÜ›Û[ËXØ\™ÛÛœİXİ[Û‹XØ\™Xİ]™KXZ[\Y\›Ú™Xİˆ	Ü›Ú™Xİ\Tİ[JŠ_O]ˆÛ\ÜÏH˜ÛÛœİXİ[Û‹XØ\™ZXYÜ[İ›Û™Ï‰Ü‹›˜[Y_OÜİ›Û™ÏÛX[‰Ù›˜[Y_OÜÛX[ÜÜ[Ü[ˆÛ\ÜÏHœİ]\ËX˜YÙH‰Ü›ÙË™[]™\™YKÉÜ›ÙËœ™\]Z\™YOÜÜ[Ù]]ˆÛ\ÜÏHœ›Ú™Xİ[X]\šX[[[™H\™ÙH‰Ü™\Ûİ\˜ÙT[Ê‹›X]\šX[ËÛÛ‹›X]\šX[Ñ[]™\™Y
+_OÙ]]ˆÛ\ÜÏH˜ÛÛœİXİ[Û‹[™YY[X™[‰Ü™[XZ[š[™Õ^OÙ]]ˆÛ\ÜÏHœÚ]KXØ\XÚ]HÜ[‰ÑMŒMÓSÑOÉô't,4`t`´`4/´.t.´-IÎ‰ÔİYÚ[™ÉßOÜÜ[‰Ü›ÙË™[]™\™YHÈ	ĞÓÓ”Õ•PÕSÓ—ÔÕQÒS‘×ĞĞTPÒU_OØ‰ÑMŒMÓSÑOÉÉÎ‰ÏÛX[´(4-t`t`ô`4`tbÈ4/ô`4.4,´/´-ôcô`´`tcÈ4aô-t`4-t-È[]™\OÜÛX[‰ßOÙ]‰ÑMŒMÓSÑOÉÉÎ‰Ï]ˆÛ\ÜÏH\ÙY\[›İH´'ô`4/´`t`´/´.Nˆ¸¢$‰	ÊĞÓÓ”Õ•PÕSÓ—ÕTÑQTĞÓÔÕ
+ÉÏØˆ4/ô/´`t.ô-H[˜ÛÛYH4/ô`4.4/ô-t`4-tat/´-4-H4,ô/´-4,4/ô/´.´,4/´,tb´-t.´`ˆ4/t-H4-ô,4,´-t`4b4dt/KÙ]‰ßIİØ\™Zİ\ÙS[™_IØÛÛ‹š\İXÙT™[Ü™Ø[š^™YÉÏ]ˆÛ\ÜÏHØ\™Zİ\ÙK\İ\Ü¸¦¥ˆ4(t`ô-4-t,t/t,4cÈ4`4-t/´`4,ô,4/t.4-ô,4a´.4cÈ4/ô`4/´,´-t-4-t/t,Ù]‰Î‰ÉßIÙš[š\ÚŸOÙ]˜ÂŸJKš›Ú[Š	ÉÊNÂ˜ÛÛœİÛÛ˜XİJ˜\™X]PÛÛ˜Xİß
+OŒÊMŒMÓSÑOÉÏÜ[ˆÛ\ÜÏH˜ÛÛ˜XİXÚ\´&´/´/t`´`4,4.´`ˆ4,tc´`4/ˆ0åÌH0­È4/´-4.4/H4/ô.ô,4`´/tbô.H4`ôaô,4`t`´/´.ˆ4/t,4,´bô,t/´`4-ô,	0­È4/t-H4`t,ô/´`4,4-t`ÜÜ[‰Î‰ÏÜ[ˆÛ\ÜÏH˜ÛÛ˜XİXÚ\ÛÛœİXİ[ÛˆÛÛ˜Xİ0­È8¢$‰ˆ™^ZY[™ÜÜ[‰ÊNŠMŒMÓSÑOÉÏÜ[ˆÛ\ÜÏH˜ÛÛ˜XİXÚ\[\H´'t-t`ˆ4.´/´/t`´`4,4.´`´,4,tc´`4/ÜÜ[‰Î‰ÏÜ[ˆÛ\ÜÏH˜ÛÛ˜XİXÚ\[\H“›ÈÛÛœİXİ[ÛˆÛÛ˜XİÜÜ[‰ÊNÂ˜ÛÛœİ›Øİ\™[Y[Ú\\›Øİ\™[Y[ØÜ[ˆÛ\ÜÏHœ›Øİ\™[Y[XÚ\”›Øİ\™[Y[0­È	Ü›Øİ\™[Y[HX]\šX[	Ü›Øİ\™[Y[OOLOÉÉÎ‰ÜÉßH]	ÜÜ[˜‰ÉÎÂ˜ÛÛœİXİ]˜][Û“›İOZ\ĞXİ]™BØ]ˆÛ\ÜÏH›Ù™šXÙKXXİ]˜][ÛˆXİ]™H´$4&´(´&4$´$4)´&4+È	Ü›˜[Y_OØÜ[´%4/´`t`´,4,´.´,È4-ô,4,´-t`4b4-t/t.4-H4`t/ˆ4`t.´.ô,4-4,4-4/´`t`´`ô/ô/tbÈ4-4/ˆ4.4/ô/´`t.ô-H4/´`t/t/´,´/t/´,ô/ˆ4-4-t.t`t`´,´.4cËˆ4)t/´-4/t-H4/ô-t`4-t.t-4dt`ˆ4-4,4.ôc4b4-K4/ô/´.´,4,´bÈ4/t-H4-ô,4,´-t`4b4.4`´-H4,4.´`´.4,´,4a´.4c‹ÜÜ[Ù]˜œİ]Kœ\ÙOOOIÙ]™[ÜY[	É‰ˆ\İ]K™]™[ÜY[ÛÛ\]BØ]ˆÛ\ÜÏH›Ù™šXÙKXXİ]˜][ÛˆØÚÙY´(´'´&ô+4&´'ˆ4'ô(4'´(t'4'´(´(ØÜ[´(t-t.taô,4`H4,4.´`´.4,´,4a´.4cÎˆ	Üİ]Kœ^Y\œÖØXİ]™T^Y\’YK›˜[Y_Kˆ4%4/´`t`´,4,´.´,È4-ô,4,´-t`4b4-t/t.4-H4-4/´`t`´`ô/ô/tbÈ4`´/´.ôc4.´/ˆ4,4.´`´.4,´/t/´/4`È4.4,ô`4/´.´`ËÜÜ[Ù]˜‰ÉÎÂ˜ÛÛœİÛØ[[J™ÛØ[ß×JK›[™İÊ™ÛØ[ß×JK›X\
+[OOÂ˜ÛÛœİÏXÚ]QÛØ[RY
+[KšY
+K]XÚ]QÛØ[]˜[X][ÛŠİ]KšY[JK\™Ù]XÚ]QÛØ[\™Ù]
+[KšY
+NÂ˜ÛÛœİİ]\ÏY[Kœİ]\ÏOOIØÛÛ\]Y	ÏÉô$´*ô'ô'´&ô't%t't'‰Î™[Kœİ]\ÏOOIÙ˜Z[Y	ÏÉô'ô(4'´$´$4&ô%t't'‰Î™]‹˜ÛÛ\]OÉô$ô'´(´'´$´'ˆ4&ˆ4'´(´)ô t(´(ÉÎ‰ô$4&´(´&4$´'t'‰ÎÂ˜ÛÛœİY˜[˜ÙYS[X™\‹š\Ò[YÙ\Š[K˜Y˜[˜ÙP[[İ[
+I‰™[K˜Y˜[˜ÙP[[İ[ŒÂ˜ÛÛœİY˜[˜ÙU\›\ÏT‘TÑPTÒĞĞT‘Ë™š[™
+Ø\™O˜Ø\™™Y™™XİË\OOOIØÚ]KYÛØ[XY˜[˜ÙK[Ü[Û‰ÊOË™Y™™XİÂ˜ÛÛœİ™YXÙY™]Ø\™XY˜[˜ÙYØY˜[˜ÙU\›\ÏË›Û”İXØÙ\ÜÓ[Û™^T™]Ø\™™YXİ[ÛÏÙ[K˜Y˜[˜ÙP[[İ[ŒÂ˜ÛÛœİY][Û˜[[˜[OXY˜[˜ÙYØY˜[˜ÙU\›\ÏË›Û‘˜Z[\™PY][Û˜[œ[˜[OÏÌŒÂ˜ÛÛœİ[™ÏXY˜[˜ÙYÉÈ0­ÈŒˆ4,4,´,4/t`H		ÊÙ[K˜Y˜[˜ÙP[[İ[
+ÉÈ4`ô-´-H4,´bô-4,4/NÈ4/ô`4.4`ô`t/ô-tat-H4-4-t/t-t-´/t,4cÈ4/t,4,ô`4,4-4,		ÊÂˆX]›X^
+Ëœ™]Ø\™˜Ø\][\™YXÙY™]Ø\™
+JÉÎÈ4/ô`4.4/ô`4/´,´,4.ô-H4-4/´/ô/´.ô/t.4`´-t.ôc4/t/ˆ8¢$‰ÊØY][Û˜[[˜[JÉÈ”	Î‰ÉÎÂœ™]\›ˆ	Ï\XÛHÛ\ÜÏH›Ù™šXÙKYÛØ[Ù™šXÙKYÛØ[\\ÚXØ[	ÊÙ[Kœİ]\ÊÉÈ	ÊÊ]‹˜ÛÛ\]OÉÜ™XYIÎ‰ÉÊJÉÈ]ˆÛ\ÜÏH™ÛØ[Y˜XÙKZÜİˆ]KYÛØ[Y˜XÙOH‰ÊÙËšY
+ÉÈÙ]]ˆÛ\ÜÏH›Ù™šXÙKYÛØ[\İ]\Èİ›Û™Ï‰ÊÜİ]\ÊÉÏÜİ›Û™ÏÜ[´'ô`4/´,ô`4-t`t`H	ÊÙ]‹œ›ÙÜ™\ÜÊÉËÉÊİ\™Ù]
+Ê]‹˜ÛÛ\]OÉÈ8§$ÉÎ‰ÉÊJÉÏÜÜ[Ù]‰ÊÊ[™ÏÉÏÛX[Û\ÜÏH™ÛØ[XY˜[˜ÙK[›İH‰ÊÙ[™ËœÛXÙJÊJÉÏÜÛX[‰Î‰ÉÊJÉÏØ\XÛO‰ÎÂŸJKš›Ú[Š	ÉÊN‰Ï]ˆÛ\ÜÏH™[\K\İ]HÛÛ\Xİ´$ô/´`4/´-4`t.´.4aH4a´-t.ô-t.H4/ô/´.´,4/t-t`‹Ù]‰ÎÂ˜ÛÛœİØYÛÛXİ[ÛœÏXXİ]™K™š[\ŠÛÛO˜ÛÛ‹œ›Ú™XİYOOIİØYÛÛ˜›Ø\™[™ÉÉ‰˜ÛÛ‹œİ]\ÏOOIØÛÛ\]IÊK›X\
+ÛÛOÂˆÛÛœİ]™[XÛÛ‹ØYÛÛ“]™[KÛ™OXÛÛ‹ØYÛÛ•\Ü˜YY›İ[™OO\İ]Kœ›İ[™[˜X›YZ\ĞXİ]™I‰›]™[É‰ˆYÛ™I‰œ˜Ø\][LÂˆÛÛœİİ]U^[]™[LÏÉô'4$4&´(t&4'4(ô'RRIÎ™Û™OÉô(ô&ô(ô)ô*4%t't'ˆ4$ˆ4+t(´'´'4$ô'´%4(ÉÎˆZ\ĞXİ]™OÉô(´'´&ô+4&´'ˆ4$ˆ4(t$´'´+ˆ4$4&´(´&4$´$4)´&4+‰Îœ˜Ø\][Éô't(ô%´'t*È	‰Î‰ô'ô(4&4(t(´(4'´&4(´+4$´$4$ô'´'H0­È8¢$‰‰ÎÂˆ™]\›ˆ	Ï]ˆÛ\ÜÏHØYÛÛ‹]\Ü˜YK\›İÈ]´$´.4`t`´,t-4-t.ôct'4,4`0­È	ÊÊ\İšXİRY
+ÛÛ‹™\İšXİY
+OË›˜[Y_	ÉÊJÉÏØÛX[´(ô`4/´,´-t/tc	ÊÛ]™[
+ÉËÌÈ0­È4-4/´at/´-
+É	ÊÛ]™[
+ÉËô,ô/´-0­È4`4.4`t.ˆ4'ÊÉÊÛ]™[
+ÉÈ0­È4/ô-t`4-t`t`´`4/´.t.´,ˆ[X™\ˆ0åÉÊÛ]™[
+ÉÏÜÛX[Ù]]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆˆ]K]\Ü˜YK]ØYÛÛH‰ÊØÛÛ‹šY
+ÉÈˆ	ÊÊ[˜X›YÉÉÎ‰Ù\ØX›Y	ÊJÉÏ‰ÊÜİ]U^
+ÉÏØ]ÛÙ]‰ÎÂˆJKš›Ú[Š	ÉÊNÂ˜ÛÛœİØYÛÛ”]ZXÚÏ]ØYÛÛXİ[ÛœÏÉÏ]ˆÛ\ÜÏHØYÛÛ‹]\Ü˜Y\È¼'æ¢È4$´,4,ô/´/t/tbô.H4/ô,4/t`t.4/´/H0­È4,tbô`t`´`4/´-H4`ô.ô`ôaôb4-t/t.4-OØÛX[´$t-t-È4`4,4,t/´aô-t,ô/‹ˆ4'´-4.4/H4`4,4-È4-ô,4,ô/´-4/t,4/ô,4/t`t.4/´/K4,ˆ4`t,´/´-t.H4,4.´`´.4,´,4a´.4.È4/ô-t`4-t`t`´`4/´.t.´,8 %4aô-t`4-t-È4/´,tbôaô/t/´-H4`t`´`4/´.4`´-t.ôc4`t`´,´/‹ÜÛX[‰ÊİØYÛÛXİ[ÛœÊÉÏÙ]‰Î‰ÉÎÂ˜ÛÛœİ˜ZÙ\T›İÜÏXXİ]™K™š[\ŠÏO˜Ëœ›Ú™XİYOOIØ˜ZÙ\IÉ‰˜Ëœİ]\ÏOOIØÛÛ\]IÊK›X\
+ÛÛOÂˆÛÛœİÛİ\˜Ù\ÏX˜ZÙ\QY[Ûİ\˜Ù\Êİ]KšYÛÛ‹šY
+K\ÙYXÛÛ‹˜˜ZÙ\U\ÙY›İ[™OO\İ]Kœ›İ[™ÂˆÛÛœİ]˜Z[X›OHH\Ûİ\˜Ù\Ë›[™İ	‰ˆ]\ÙY	‰š\ĞXİ]™I‰˜Ø[•\ÙQœ™YPXİ[ÛŠİ]KšY
+NÂˆÛÛœİİ]\Ï]\ÙYÉô(t-t-ô/´/H4-ô,4,´-t`4b4dt/IÎˆZ\ĞXİ]™OÉô(´/´.ôc4.´/ˆ4,ˆ4`t,´/´cˆ4,4.´`´.4,´,4a´.4c‰ÎœÛİ\˜Ù\Ë›[™İÉô'4/´-´/t/ˆ4/ô-t`4-t`4,4,t/´`´,4`´cH4%4-t`4-t,´/‰Î‰ô't`ô-´/t/ˆH4%4-t`4-t,´/ˆ4,ˆ4/ô-t.´,4`4/t-H4.4.ô.4/4-t`t`´/t/´/4`t.´.ô,4-4-IÎÂˆ™]\›ˆ	Ï]ˆÛ\ÜÏHØYÛÛ‹]\Ü˜YK\›İÈ˜ZÙ\KXXİ[Û‹\›İÈ]‰ÊÙ\İšXİRY
+ÛÛ‹™\İšXİY
+K›˜[YJÉÈ0­È4/ô-t.´,4`4/tcÏØÛX[´%4-t`4-t,´/ˆ4,ˆ4/ô-t.´,4`4/t-Nˆ	ÊØ˜ZÙ\Q\Ü^R[™[ÜJİ]KÛÛŠK›[™İ
+ÉËÌH0­È	ÊÜİ]\ÊÉÏÜÛX[Ù]]ˆÛ\ÜÏH˜˜ZÙ\KX]ÛœÈ]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆˆ]KX˜ZÙ\KZYH‰ÊØÛÛ‹šY
+ÉÈˆ]KX˜ZÙ\KXÚÚXÙOH˜Ø\Úˆ	ÊÊ]˜Z[X›OÉÉÎ‰Ù\ØX›Y	ÊJÉÏŒH4%8¡¤ˆ	ÏØ]Û]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆˆ]KX˜ZÙ\KZYH‰ÊØÛÛ‹šY
+ÉÈˆ]KX˜ZÙ\KXÚÚXÙOHœˆ	ÊÊ]˜Z[X›OÉÉÎ‰Ù\ØX›Y	ÊJÉÏŒH4%8¡¤ˆ
+ÌH”Ø]ÛÙ]Ù]‰ÎÂŸJKš›Ú[Š	ÉÊNÂ˜ÛÛœİ˜ZÙ\T]ZXÚÏX˜ZÙ\T›İÜÏÉÏ]ˆÛ\ÜÏHØYÛÛ‹]\Ü˜Y\È˜ZÙ\KXXİ[ÛœÈ¼'éeˆ4'ô-t.´,4`4/tbô.H4`t-t-ô/´/H0­È4,tbô`t`´`4/´-H4-4-t.t`t`´,´.4-OØÛX[´(4,4-È4,ˆ4,ô/´-4/t,4/ô-t.´,4`4/tc‹ˆ4'ô/´`t.ô-H4-4/´`t`´,4,´.´.4,´bô,t-t`4.4`´-H4/t,4,ô`4,4-4`È4`t`4,4-ô`ÎÈ4.´`ô,t.4.ˆ4/´`t`´,4dt`´`tcÈ4-4/ˆ4.´/´/ta´,4,ô/´-4,ˆ4'4/´-´/t/ˆ4,´-ôcô`´c4-4-t`4-t,´/ˆ4.4-È4`t,´/´-t,ô/ˆ4`t.´.ô,4-4,4,ˆ4ct`´/´/4-´-H4`4,4.t/´/t-Kˆ4$t-t-È4`4,4,t/´aô-t,ô/‹ÜÛX[‰ÊØ˜ZÙ\T›İÜÊÉÏÙ]‰Î‰ÉÎÂ˜ÛÛœİØ\ÙSÜ[ÛœÏ[YØ[Ø\ÙSÜ[ÛœÊİ]KšY
+NÂ˜ÛÛœİØ\ÙU\ÙYXØ\ÙSÜ[ÛœË›ÚÉ‰˜Ø\ÙSÜ[ÛœË\ÙYÂ˜ÛÛœİØ\ÙUš\ÚX›OXØ\ÙSÜ[ÛœË›ÚÉ‰ŠØ\ÙSÜ[ÛœË›]™[ŒØ\ÙU\ÙY
+NÂ˜ÛÛœİİ\ÜXÚ[Û“]™[›İÏ[›Ü›X[^™Tİ\ÜXÚ[ÛŠœİ\ÜXÚ[ÛŠNÂˆÛÛœİš[™U^\İ\ÜXÚ[Û“]™[›İÏÉô,ô/´-4/´,´/´.H4b4`´`4,4a4/´`´`t`ô`´`t`´,´`ô-t`‰Îœİ\ÜXÚ[Û“]™[›İÏOOL‚ˆÉô,ˆ4.´/´/ta´-H4,ô/´-4,ˆ	È4.4.ô.8¢$ŒH4b4,4,È4,´.ô.4cô/t.4cÉÂˆ‰ô,ˆ4.´/´/ta´-H4,ô/´-4,ˆ	‹8¢$Œˆ4b4,4,ô,4,´.ô.4cô/t.4cÈ4.ô.4,t/ˆ	È4.8¢$ŒH4b4,4,È4,´.ô.4cô/t.4cÉÎÂˆÛÛœİİ\ÜXÚ[Û’[™›ÏIÏÜ[ˆÛ\ÜÏH›Ù™šXÙK\İ\ÜXÚ[Û‹Y]Z[Èˆ]K[Ù™šXÙK\İ\ÜXÚ[ÛH‰ÊÜİ\ÜXÚ[Û“]™[›İÊÉÈ´'ô/´-4/´-ô`4-t/t.4-H‰ÊÜİ\ÜXÚ[Û”İ\œÊİ\ÜXÚ[Û“]™[›İÊJÉÏØˆ0­È	ÊÙš[™U^
+Êİ\ÜXÚ[Û“]™[›İÏLÉÎÈ4-t`t.ô.4/t.4/´-4.4/H4/ô/´.ô/tbô.H4/ô.ô,4`´dt-ˆ4/t-t-4/´`t`´`ô/ô-t/H8 %4,4`4-t`t`‰Î‰ÉÊJÉËˆ4'ô/´`t.ô-H4/´/ô.ô,4`´bÈ4-ô,´dt-ô-4bÈ4`t/´at`4,4/tcôc´`´`tcËÜÜ[‰ÎÂˆÛÛœİØ\ÙTİ]\ÏXØ\ÙU\ÙYÉô$ˆ4ct`´/´/4,ô/´-4`È4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰Î‚ˆXØ\ÙSÜ[ÛœËœÛXÙPXØÙ\ÜÏÉô't`ô-´-t/H4`t,´/´.H4/t-t,4`4-t`t`´/´,´,4/t/tbô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4,ˆ4-ô/´/t-H4-ô,4,´-t`4b4dt/t/t/´.H4/ô/´.ô.4a´.4.
+4aô`ô-´,4cÈ4`´/´-´-H4/ô/´-4at/´-4.4`ŠIÎ‚ˆØ\ÙSÜ[ÛœË˜Xİ]™OÉô$tbô`t`´`4/´-H4-4-t.t`t`´,´.4-H0­È4/´-4.4/H4`4,4-È4,ˆ4,ô/´-0­È8¢$ŒH4/ô/´-4/´-ô`4-t/t.4-IÎ‰ô%4/´`t`´`ô/ô/t/ˆ4,ˆ4`t/´,t`t`´,´-t/t/tbô.H4at/´-	ÎÂ˜ÛÛœİØ\ÙR[™›ÏXØ\ÙUš\ÚX›OÉÏ]ˆÛ\ÜÏHØYÛÛ‹]\Ü˜Y\ÈYØ[XØ\ÙKXXİ[ÛœÈ¸¦¥ˆ4'ô/´.ô.4a´.4cÈ0­È4(ô.ô,4-4.4`´c4-4-t.ô/ˆ0­È	ÊÊ	ø¦!IËœ™\X]
+Ø\ÙSÜ[ÛœË›]™[
+_	ø¦!¸¦!¸¦!‰ÊJÉÏØÛX[‰ÊØØ\ÙTİ]\ÊÉÏÜÛX[‰ÊÊØ\ÙU\ÙYÉÉÎ‰Ï]ˆÛ\ÜÏH›YØ[XØ\ÙKX]ÛœÈ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœÙXÛÛ™\KXˆˆ]K[YØ[XØ\ÙOH˜Ø\Úˆ	ÊÊØ\ÙSÜ[ÛœË˜Ø\ÚÉÉÎ‰Ù\ØX›Y	ÊJÉÏ¸¢$‰	ÊØØ\ÙSÜ[ÛœË˜Ø\][ÛÜİ
+ÉÈ0­È8¢$ŒH8¦!OØ]Û]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœÙXÛÛ™\KXˆˆ]K[YØ[XØ\ÙOHš[™›Y[˜ÙHˆ	ÊÊØ\ÙSÜ[ÛœËš[™›Y[˜ÙOÉÉÎ‰Ù\ØX›Y	ÊJÉÏ¸¢$‰ÊØØ\ÙSÜ[ÛœËš[™›Y[˜ÙPÛÜİ
+ÉÈ4b4,4,ô,4$´.È0­È8¢$ŒH8¦!OØ]ÛÙ]‰ÊJÉÏÙ]‰Î‰ÉÎÂ‹ËÈËŒNˆÙY\H[›Üİ\ˆ[ˆ\ÈÙ™šXÙNÈ›È™]ÈX\^Y\‹RQÜˆ›Ø][™È^Y\‹‚˜ÛÛœİ›Üİ\]ÛÜšÙ\”›Üİ\”™]šY]Êİ]KšY
+NÂ˜ÛÛœİ›Üİ\’[\›Üİ\‹›ÚÏÉÏÙXİ[ÛˆÛ\ÜÏH›Ù™šXÙK\İY™‹\›Üİ\ˆˆ\šXK[X™[H´*4`´,4`ˆ4.4`t`4/´.´.4-ô,4.´.ôc´aô-t/t.4cÈ‰Âˆ
+ÉÏ]ˆÛ\ÜÏH›Ù™šXÙK\İY™‹ZXY´*4`´,4`ˆ0­ÈÈ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÏØÛX[´$ô/´`´/´,´bÈ	ÊÜ›Üİ\‹œ™XYJÉÈ0­È4,4`4-t`t`´/´,´,4/tbÈ	ÊÜ›Üİ\‹š˜Z[Y
+ÉÈ0­È4.4`t/ô/´.ôc4-ô/´,´,4/tbÈ	ÊÜ›Üİ\‹\ÙY
+ÉÏÜÛX[Ù]‰Âˆ
+Ü›Üİ\‹ÛÜšÙ\œË›X\
+ÏOÂˆÛÛœİØØ][ÛY\İšXİRY
+Ë™\İšXİY
+OË›˜[Y_Ë™\İšXİY	ĞÚ]šXÈÙ[\‰ÎÂˆÛÛœİ]O]Ëš˜Z[YÉô$ˆ4-ô,4.´.ôc´aô-t/t.4.	ÎËœ™\XÙ[Y[Ú[™OOIÜZY	ÏÉô't/´,´bô.H0­È4/t,4dt/4-ô,	ÉÎËœ™\XÙ[Y[Ú[™OOIÙœ™YIÏÉô't/´,´bô.H0­È4,t-t`t/ô.ô,4`´/t/‰ÎË\ÙYÉô%4-t.t`t`´,´.4-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰Î‰ô$ô/´`´/´,‰ÎÂˆ]]Z[ÂˆYŠËš˜Z[Y
+^ÂˆÛÛœİ\œ™\İ]Ë˜\œ™\İYX\OO[[Éô$ô/´-4,4`4-t`t`´,4/t-t.4-ô,´-t`t`´-t/IÎ‰ô$4`4-t`t`ˆ	ÊİË˜\œ™\İYX\ÂˆÛÛœİZY]ËœZYYX\OO[[Éô/ô.ô,4`´/tbô.H4/t,4dt/4-4/ˆ4.´/´/ta´,4)4,4-ôbÈH4/t-t-4/´`t`´`ô/ô-t/IÎ‰ô/t,4dt/4-ô,	Îˆ	ÊİËœZYYX\ŠÉÈ4/ô/´`t.ô-H4/4ct`4.4.	ÎÂˆÛÛœİœ™YO]Ë™œ™YVYX\OO[[Éô,t-t`t/ô.ô,4`´/t/´.H4-ô,4/4-t/tbÈ4-4/ˆ4.´/´/ta´,4)4,4-ôbÈH4/t-t`‰Î‰ô,t-t`t/ô.ô,4`´/t,4cÈ4-ô,4/4-t/t,ˆ4/t,4aô,4.ô/ˆ	ÊİË™œ™YVYX\Âˆ]Z[X\œ™\İ
+ÉÈ0­È	ÊÜZY
+ÉÈ0­È	ÊÙœ™YNÂˆY[ÙHYŠËœ™\XÙ[Y[Ú[™
+^Âˆ]Z[JËœ™\XÙ[Y[Ú[™OOIÜZY	ÏÉô%ô,4/4-t/tdt/H4-ô,	ÉÎ‰ô*4`´,4`ˆ4/ô/´/ô/´.ô/t-t/H4,t-t`t/ô.ô,4`´/t/‰ÊBˆ
+ÉÈ4,ˆ	ÊİËœ™\XÙ[Y[YX\ŠÉÈ0­È4`t-t.taô,4`Nˆ	ÊÛØØ][ÛŠÉÈ0­È	ÊÊË\ÙYÉô-4-t.t`t`´,´.4-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰Î‰ô`4,4,t/´`´/t.4.ˆ4/t-H4.4`t/ô/´.ôc4-ô/´,´,4/IÊNÂˆY[Ù^Âˆ]Z[Iô(t-t.taô,4`Nˆ	ÊÛØØ][ÛŠÉÈ0­È	ÊÊË\ÙYÉô/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4.4`t/ô/´.ôc4-ô/´,´,4/t/‰Î‰ô`4,4,t/´`´/t.4.ˆ4/t-H4.4`t/ô/´.ôc4-ô/´,´,4/IÊNÂˆBˆ™]\›ˆ	Ï]ˆÛ\ÜÏH›Ù™šXÙK\İY™‹\›İÈ	ÊÊËš˜Z[YÉÚ˜Z[Y	ÎËœ™\XÙ[Y[Ú[™ÉÜ™\XÙY	Î‰Ü™Yİ[\‰ÊJÉÈˆ]K[Ù™šXÙK]ÛÜšÙ\H‰ÊÙ\ØØ\R[
+ËšY
+JÉÈˆ]K[Ù™šXÙK]ÛÜšÙ\‹\İ]\ÏH‰ÊİËœİ]\ÊÉÈ‰Âˆ
+ÉÏÜ[ˆÛ\ÜÏH›Ù™šXÙK\İY™‹[[X™\ˆˆÉÊİË›[X™\ŠÉÏÜÜ[Ü[ˆÛ\ÜÏH›Ù™šXÙK\İY™‹[XZ[ˆ‰Êİ]JÉÏØÛX[‰ÊÙ]Z[
+ÉÏÜÛX[ÜÜ[Ù]‰ÎÂˆJKš›Ú[Š	ÉÊJÉÏÜÙXİ[Û‰Î‰ÉÎÂ‹ËÈˆ™]\ÙHH^\İ[™ÈÙ™šXÙHÈ[Øš[H´(t,´/´,t/´-4/tbô-Hˆ˜]Ù\ˆ›ÜˆZY\™\Ë‚˜ÛÛœİ\™SÜ[ÛœÏ\ZY™\XÙ[Y[Ü[ÛœÊİ]KšY
+NÂ˜ÛÛœİ\™R[™›ÏZ\™SÜ[ÛœË›ÚÉ‰š\™SÜ[ÛœËš˜Z[Y›[™İˆÉÏÙXİ[ÛˆÛ\ÜÏHœZY\™\XÙ[Y[XXİ[ÛœÈˆ\šXK[X™[H´'t,4dt/4`t/´`´`4`ô-4/t.4.´/´,ˆ´'t,4dt/4/t/´,´/´,ô/ˆ4`t/´`´`4`ô-4/t.4.´,0­È	ÏØÛX[´(t,´/´,t/´-4/t/´-H4-4-t.t`t`´,´.4-H4,ˆ4`t,´/´.H4at/´-4`´/´.ôc4.´/ˆ4,ˆ4`t.ô-t-4`ôc´bt-t/4,ô/´-4`È4/ô/´`t.ô-H4,4`4-t`t`´,4.4/ô/´`t.ô-H4/4ct`4.4.ˆ4't/´,´bô.H4/ô`4-t-4`t`´,4,´.4`´-t.ôc4/ô`4.4at/´-4.4`ˆ4,ˆÚ]šXÈÙ[\È4/ô`4-t-´/t.4.H4/´`t`ô-´-4dt/t/tbô.H4.4`t.´.ôc´aô,4-t`´`tcÈ4.4-È4b4`´,4`´,4.4.4-È4a4.4/t,4.ôc4/t/´,ô/ˆ4b4`´`4,4a4,ÜÛX[‰Âˆ
+Ú\™SÜ[ÛœËš˜Z[Y›X\
+ÏOÂˆÛÛœİ™XYO]Ë™[YÚX›I‰š\™SÜ[ÛœË˜Xİ]™I‰š\™SÜ[ÛœË˜Y™›Ü™X›NÂˆÛÛœİYX\LNNJİË˜\œ™\İY›İ[™ÂˆÛÛœİ™[XZ[š[™ÔÛİÏY]™[ÜY[ÛİÔ™[XZ[š[™Êİ]KšY
+NÂˆÛÛœİİ]\ÏH]Ë™[YÚX›OÊË˜\œ™\İY›İ[™SPVÔ“ÕS‘ÏÉô$ˆ4)4,4-ô-HH4/t,4dt/4/t-t-4/´`t`´`ô/ô-t/IÎœİ]Kœ›İ[™Ë˜\œ™\İY›İ[™
+ÌOÉô'ô-t`4.4/´-4/ô.ô,4`´/t/´,ô/ˆ4/t,4.t/4,4-ô,4,´-t`4b4dt/IÎ‰ô't,4dt/4`H	ÊÊYX\ŠÌJJÉÈ4,ô/´-4,4/ô/´`t.ô-H4/4ct`4.4.	ÊBˆˆZ\™SÜ[ÛœË˜Xİ]™OÉô(´/´.ôc4.´/ˆ4,ˆ4`t/´,t`t`´,´-t/t/t`ôcˆ4,4.´`´.4,´,4a´.4cˆ4,ô/´`4/´-4,	ÂˆˆZ\™SÜ[ÛœË˜Y™›Ü™X›OÉô't`ô-´/t/ˆ	ÉÂˆœİ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYÊ™[XZ[š[™ÔÛİÏŒOÉô't/´,´bô.H4`t/´`´`4`ô-4/t.4.ˆ4-4-t.t`t`´,´`ô-t`ˆ4,ˆ4`t.ô-t-4`ôc´bt-t/4-4/´`t`´`ô/ô/t/´/4/´.´/t-IÎ‰ô't/´,´/´,ô/ˆ4/´`t/t/´,´/t/´,ô/ˆ4-4-t.t`t`´,´.4cÈ4,ˆ4ct`´/´/4,ô/´-4`È4`ô-´-H4/t-H4,t`ô-4-t`‰ÊN‰ô'4/´-´/t/ˆ4.4`t/ô/´.ôc4-ô/´,´,4`´c4/´`t/t/´,´/t/´-H4-4-t.t`t`´,´.4-H4,ˆ4ct`´/´.H4,4.´`´.4,´,4a´.4.	ÎÂˆ™]\›ˆ	Ï]ˆÛ\ÜÏHœZY\™\XÙ[Y[\›İÈÜ[´'ô`4-t-4`t`´,4,´.4`´-t.ôcÉÊİË›[X™\ŠÉÏØÛX[´$4`4-t`t`ˆ	ÊŞYX\ŠÉÈ0­È	ÊÜİ]\ÊÉÏÜÛX[ÜÜ[‰Âˆ
+ÉÏ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœÙXÛÛ™\KXˆˆ]KZ\™K]ÛÜšÙ\H‰ÊÙ\ØØ\R[
+ËšY
+JÉÈˆ	ÊÊ™XYOÉÉÎ‰Ù\ØX›Y	ÊJÉÏ´'t,4/tcô`´c0­È	ÏØ]ÛÙ]‰ÎÂˆJKš›Ú[Š	ÉÊJÉÏÜÙXİ[Û‰Âˆ‰ÉÎÂ˜ÛÛœİ™\ÙX\˜ÚÙ™šXÙS[šÏIÏ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœÙXÛÛ™\KXˆ[Ù™šXÙK\™\ÙX\˜Ú[[šÈˆYH›Ù™šXÙT™\ÙX\˜Úˆ´&4`t`t.ô-t-4/´,´,4/t.4cÈ0­È4/´`´.´`4bô`´bô-K4/4/´.4.4/ô`4/´a4.4/t,4/t`t.4`4/´,´,4/t/tbô-OØ]Û‰ÎÂ˜ÛÛœİX\Øš™XİĞXXİ]™K›[™İØ]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆ[Ù™šXÙK[X\[Øš™XİÈˆYHœÚİÓÙ™šXÙSØš™XİÓX\´'ô/´.´,4-ô,4`´c4/´,tb´-t.´`´bÈ	Ü›˜[Y_H4/t,4.´,4`4`´-OØ]Û˜˜]ÛˆÛ\ÜÏHœÙXÛÛ™\KXˆ[Ù™šXÙK[X\[Øš™XİÈˆ\ØX›Y´'´,tb´-t.´`´/´,ˆ4/t,4.´,4`4`´-H4/ô/´.´,4/t-t`Ø]Û˜Â˜ÛÛœİ^T™\ÙX\˜ÚT‘TÑPTÒĞĞT‘Ë™š[\ŠÏOœ™\ÙX\˜ÚØ\™İ]Jİ]KËšY
+OËšÛ\’YOO\šY
+NÂ˜ÛÛœİ™\ÙX\˜Ú[Øš[R[Z\Ó[Øš[J
+OÉÏ]ˆÛ\ÜÏH›Ù™šXÙK\™\ÙX\˜Ú[İÛ™Y´&4`t`t.ô-t-4/´,´,4/t.4cÈ4.´/´/4/ô,4/t.4.Ú‰ÊÊ^T™\ÙX\˜Ú›[™İÛ^T™\ÙX\˜Ú›X\
+ÏOØÛÛœİ\™\ÙX\˜ÚØ\™İ]Jİ]KËšY
+NÜ™]\›ˆ	Ï\XÛHÛ\ÜÏH›Ù™šXÙK\™\ÙX\˜Ú[Z[šH‰ÊÙ\ØØ\R[
+Ë›˜[YJJÉÏØÛX[‰ÊÊ‹œİ]\ÏOOIÙ[™Y	ÏÉô'ô`4/´a4.4/t,4/t`t.4`4/´,´,4/t/ˆ0­È4cta4a4-t.´`ˆ4/´`´.´`4bô`ˆ4,´`t-t/	Î‰ô'ô/´.ô`ôaô-t/t/ˆ0­È4a4.4/t,4/t`t.4`4/´,´,4/t.4-H		ÊØË™[™[™ĞÛÜİ
+JÉÏÜÛX[Ø\XÛO‰ÎßJKš›Ú[Š	ÉÊN‰Ï´'ô/´.´,4/t-t`ˆ4/ô/´.ô`ôaô-t/t/tbôaH4.4`t`t.ô-t-4/´,´,4/t.4.KÜ‰ÊJÉÏÙ]‰Î‰ÉÎÂ‰
+	ÈÛÙ™šXÙPÛÛ[	ÊKš[›™\’SX]ˆÛ\ÜÏH›Ù™šXÙK]XœÈ‰Üİ]Kœ^Y\œË›X\
+
+JOO˜]ÛˆÛ\ÜÏH›Ù™šXÙK]Xˆ	ÚOOOZ[œÜXİYÙ™šXÙOÉØXİ]™IÎ‰ÉßHˆ]K[Ù™šXÙK]XH‰Ú_H‰Ş›˜[Y_OØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]]ˆYH˜ÛÛ\[SÙ™šXÙT›Ûİˆ]K[Ù™šXÙKYÜ›İ\H˜ÛÛ\[HÙ]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\HœİY™ˆ‰ØXİ]˜][Û“›İ_IÜ›Üİ\’[IØØ\ÙR[™›ßIÚ\™R[™›ßOÙ]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\H˜Z[[™ÜÈ‰ÛX\Øš™XİĞŸOÙ]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\\™\‹[Ù™šXÙK\[™[ˆ]K[Ù™šXÙKYÜ›İ\Hœ\™\œÈˆYHœ\™\“Ù™šXÙT[™[Ù]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\Hœ™\ÙX\˜Ú‰Ü™\ÙX\˜Ú[Øš[R[IÜ™\ÙX\˜ÚÙ™šXÙS[šßOÙ]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\HœİY™ˆ‰İØYÛÛ”]ZXÚßIØ˜ZÙ\T]ZXÚßOÙ]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\H™š[˜[˜Ù\È]ˆÛ\ÜÏH›Ù™šXÙK\İ[[X\H›İ\ˆ]ˆÛ\ÜÏH›Ù™šXÙK\İ]Ü[´&´,4/ô.4`´,4.ÏÜÜ[İ›Û™Ï‰	Ü˜Ø\][OÜİ›Û™ÏÙ]]ˆÛ\ÜÏH›Ù™šXÙK\İ]Ü[•”ÜÜ[İ›Û™Ï‰Üœ™\İYÙ_OÜİ›Û™ÏÙ]]ˆÛ\ÜÏH›Ù™šXÙK\İ]Ü[´$´.ô.4cô/t.4-HÈ4/ô/´`4cô-4/´.ÜÜ[İ›Û™Ï‰Üš[™›Y[˜Ù_H0­ÈÉÓX]›X^
+\›“Ü™\Šİ]JKš[™^ÙŠšY
+JJÌ_OÜİ›Û™ÏÙ]]ˆÛ\ÜÏH›Ù™šXÙK\İ]Ü[’[˜ÛÛYHÈ4/ô`4/´`t`´/´.OÜÜ[İ›Û™ÏŠÉ	Ü›İ[™[˜ÛÛYJİ]KšY
+_HÈ8¢$‰	İ\ÙY\IÙš\™Qš[™OÉÈ0­È4/ô/´-´,4`4/tbô.H4b4`´`4,4a8¢$‰	ÊÙš\™Qš[™JÉËô,ô/´-	Î‰ÉßIØœ™XYš[™OÉÈ0­È4/ô/´`4aô,4at.ô-t,t,ˆ4/ô/´`t`´/´cô/t/tbô.H[˜ÛÛYH8¢$‰ÊØœ™XYš[™N‰ÉßOÜİ›Û™ÏÙ]Ù]]ˆÛ\ÜÏH›Ù™šXÙK[Z[šK[›İH´'ô`4-t-4`t`´,4,´.4`´-t.ô.ˆ‰ÜÛÜšÙ\œÓYÏÌKÌÏØˆ0­È4(4`ô.´,ˆ‰ÜœÜ›Û[Ë›[™İKÉÒS‘ÓSRUOØˆ0­È4%4/´`t`´,4,´.´,È4-ô,4,´-t`4b4-t/t.4-H4`t/ˆ4`t.´.ô,4-4,H4`t,´/´,t/´-4/tbô-H4-4-t.t`t`´,´.4cÈ4`´/´.ôc4.´/ˆ4,´/ˆ4,´`4-t/4cÈ4`t/´,t`t`´,´-t/t/t/´.H4,4.´`´.4,´,4a´.4.‰Üİ\ÜXÚ[Û’[™›ßOÙ]]ˆÛ\ÜÏH›Ø[‹\[™[]ˆÛ\ÜÏH›Ø[‹ZXYÜ[´&´(4%t%4&4(´*È	ÛØ[œË›[™İKÉÓPVĞPÕU‘WÓĞS”ßOØÛX[´'ô/´`t`´/´cô/t/tbô.H[˜ÛÛYH8¢$‰Ú[\™\İKô,ô/´-ÜÛX[ÜÜ[Ù]Ù]]ˆÛ\ÜÏH˜ÛÛ˜Xİ[[™H‰ØÛÛ˜XİIÜ›Øİ\™[Y[Ú\OÙ]Ù]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\H™ÛØ[È]ˆÛ\ÜÏH™]Z[[X™[´$ô/´`4/´-4`t.´.4-H4a´-t.ô.Ù]]ˆÛ\ÜÏH›Ù™šXÙKYÛØ[È‰ÙÛØ[[OÙ]Ù]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\Hœ›Ú™XİÈ]ˆÛ\ÜÏH™]Z[[X™[Ù™šXÙK\İXšXY´%4/´`t`´`ô/ô/tbô-H4/ô`4/´-t.´`´bÈ0­È	ÜœÜ›Û[Ë›[™İKÉÒS‘ÓSRUOÙ]‰ÜœÜ›Û[Ë›[™İŒOÉÏÛX[Û\ÜÏH›Ù™šXÙK\›Ú™Xİ\İÚ\H´&ô.4`t`´,4.t`´-H4.´,4`4`´bÈ4,´.ô-t,´/ˆ4.4,´/ô`4,4,´/ÜÛX[‰Î‰ÉßO]ˆÛ\ÜÏH›Ù™šXÙK\›Ú™XİZ[™ˆİ[OH›X\™Ú[‹]ÜÜ‰Ø]˜Z[X›_	Ï]ˆÛ\ÜÏH™[\K\İ]H´'t-t`ˆ4-4/´`t`´`ô/ô/tbôaH4/ô`4/´-t.´`´/´,‹ˆ4'ô/´.ô`ôaô.4`´-H4.4aH4/t,4`t-t`t`t.4.4/4ct`4.4.Ù]‰ßOÙ]Ù]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\H˜Z[[™ÜÈ]ˆÛ\ÜÏH™]Z[[X™[Ù™šXÙK\İXšXYˆYH›Ù™šXÙPÛÛœİXİ[ÛœÕ]H´(t`´`4/´.t.´.4.4-ô-4,4/t.4cÏÙ]]ˆİ[OH›X\™Ú[‹]ÜÜ‰ØXİ]™R[	Ï]ˆÛ\ÜÏH™[\K\İ]HÛÛ\Xİ´'´,tb´-t.´`´/´,ˆ4/ô/´.´,4/t-t`‹Ù]‰ßOÙ]Ù]]ˆÛ\ÜÏH›Ù™šXÙK\ÙXİÜ‹YÜ›İ\ˆ]K[Ù™šXÙKYÜ›İ\H™ÛØ[È]ˆÛ\ÜÏH™\İšXİ\XÙZÛ\ˆŒØˆÚ]H[ÛØ[È4`ôaô.4`´bô,´,4c´`ˆ4,´`t-H4/ô/´`t`´`4/´-t/t/tbô-H4-ô-4,4/t.4cË4,´.´.ôc´aô,4cÈ4-ô,4,´-t`4b4dt/t/tbô-H4-4/ˆ4/ô/´.ô`ôaô-t/t.4cÈ4a´-t.ô.4,t-t-È4-4/´/ô.ô,4`´bËˆ4'´`´aôdt`ˆ4.4/t,4,ô`4,4-4,8 %4,ˆ4`t.ô-t-4`ôc´bt-t.HÚ]H[Ù\ÜÚ[Û‹Ù]Ù]˜Â›[İ[ÛØ[Ø\™Ê	
+	ÈÛÙ™šXÙPÛÛ[	ÊKÚ]QÛØ[RY
+NÂšYŠX\š\œİÚ[
+^ÂˆË‹‹‰
+	ÈÛÙ™šXÙPÛÛ[	ÊKœ]Y\TÙ[XİÜ[
+	Ë˜ÛÛœİXİ[Û‹XØ\™	ÊWK™›Ü‘XXÚ
+
+Ø\™[™^
+OOÂˆÛÛœİÛÛXXİ]™VÚ[™^NÚYŠXÛÛŠ\™]\›ÂˆÛÛœİ[šÏYØİ[Y[˜Ü™X]Q[[Y[
+	Ø]Û‰ÊNÛ[šË\OIØ]Û‰ÎÛ[šË˜Û\ÜÓ˜[YOIÜÙXÛÛ™\KXˆ[X\Yš\œİ[Øš™Xİ[[šÉÎÛ[šË™]\Ù]›Ù™šXÙSX\Øš™XİXÛÛ‹šYÛ[šË^ÛÛ[Iô't,4.´,4`4`´-IÎÂˆ[šË›Û˜ÛXÚÏJ
+OOØÛÜÙQ˜]Ù\œÊ
+NÙ›Øİ\ĞÛÛœİXİ[ÛŠÛÛ‹šY
+NßNØØ\™˜\[™
+[šÊNÂˆJNÂŸBœ™[™\ÛÛ\[SÙ™šXÙJ	
+	ÈØÛÛ\[SÙ™šXÙT›Ûİ	ÊKİ]KšYÜ™Yœ™\Úœ™[™\‹›İYNœÚİÕØ\İİ\[]™\NœYOœİ\[]™\Q›İÊY[YJK\ŞNˆHJ[]™\Q˜Yİ]Kœ[™[™ĞÛÛœİXİ[ÛŸİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛŠ_JNÂœ™[™\”\™\“Ù™šXÙT[™[
+	
+	ÈÜ\™\“Ù™šXÙT[™[	ÊKšY
+NÂ›[İ[Ù™šXÙUX›]
+	
+	ÈÛÙ™šXÙPÛÛ[	ÊKÜİ]KYœšY[Øš[Nš\Ó[Øš[J
+K™\ÙX\˜ÚÛİ[›^T™\ÙX\˜Ú›[™İXİ]™T™\ÙX\˜Ú›^T™\ÙX\˜Ú™š[\ŠÏOœ™\ÙX\˜ÚØ\™İ]Jİ]KËšY
+OËœİ]\ÏOOIÚ[	ÊK›[™İ[˜ÛÛYNœ›İ[™[˜ÛÛYJİ]KšY
+K\ÙY\JNÂ‰	
+	ÖÙ]K[Ù™šXÙK]X—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÚ[œÜXİYÙ™šXÙOJØ‹™]\Ù]›Ù™šXÙUXÜ™[™\“Ù™šXÙJ
+NßJNÂ‰	
+	ÖÙ]KZ\™K]ÛÜšÙ\—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ™\İ[Z\™T™\XÙ[Y[ÛÜšÙ\Šİ]KšY‹™]\Ù]š\™UÛÜšÙ\ŠNÂˆYŠ\™\İ[›ÚÊ^ÂˆÚİÕØ\İ
+™\İ[œ™X\ÛÛOOIØØ\][	ÏÉô't`ô-´/t/ˆ	ÉÎœ™\İ[œ™X\ÛÛOOIÜØ[YK^YX\‰ÏÉô't,4.t/4,ˆ4,ô/´-4,4`4-t`t`´,4-ô,4/ô`4-tbtdt/IÎœ™\İ[œ™X\ÛÛOOIÛ›İXXİ]™K]\›‰ÏÉô't,4dt/4-4/´`t`´`ô/ô-t/H4`´/´.ôc4.´/ˆ4,ˆ4`t,´/´cˆ4,4.´`´.4,´,4a´.4cˆ4,ô/´`4/´-4,	Î‰ô+t`´/´`ˆ4`t/´`´`4`ô-4/t.4.ˆ4-tbtdH4/t-t-4/´`t`´`ô/ô-t/H4-4.ôcÈ4/t,4.t/4,	ÊNÂˆ™[™\Š
+NÜ™]\›ÂˆBˆÚİÕØ\İ
+	ô't/´,´bô.H4`t/´`´`4`ô-4/t.4.ˆÉÊÜİ]Kœ^Y\œÖÜšYKÛÜšÙ\œË™š[™
+ÏOËšYOO\™\İ[ÛÜšÙ\’Y
+OË›[X™\ŠÉÈ4/t,4/tcô`ˆ4-ô,	È0­ÈÚ]šXÈÙ[\‰ÊNÂˆ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]K[YØ[XØ\ÙWIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ™\İ[\Ù]SYØ[Ø\ÙJİ]KšY‹™]\Ù]›YØ[Ø\ÙJNÂˆYŠ\™\İ[›ÚÊ^ÂˆÛÛœİY\ÜØYÙO\™\İ[œ™X\ÛÛOOIØØ\][	ÏÉô't`ô-´/tbÈ	ÊØØ\ÙSÜ[ÛœË˜Ø\][ÛÜİ
+ÉÈ4-4/´.ô.ô,4`4/´,‰Î‚ˆ™\İ[œ™X\ÛÛOOIÚ[™›Y[˜ÙIÏÉô't`ô-´/tbÈ	ÊØØ\ÙSÜ[ÛœËš[™›Y[˜ÙPÛÜİ
+ÉÈ4-4/´`t`´`ô/ô/tbôaH4b4,4,ô,4,´.ô.4cô/t.4cÉÎ‚ˆ™\İ[œ™X\ÛÛOOIÛ›Ë\ÛXÙKXXØÙ\ÜÉÏÉô't-t`ˆ4/t-t,4`4-t`t`´/´,´,4/t/t/´,ô/ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÈ4,ˆ4-ô/´/t-H4/ô/´.ô.4a´.4.	Î‚ˆ™\İ[œ™X\ÛÛOOIØ[™XYK]\ÙY	ÏÉô$ˆ4ct`´/´/4,ô/´-4`È4`ô-´-H4`ô.ô,4-´.4,´,4.ô.4-4-t.ô/‰Î‰ô%4-t.t`t`´,´.4-H4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô/t/‰ÎÂˆÚİÕØ\İ
+Y\ÜØYÙJNÜ™]\›ÂˆBˆÚİÕØ\İ
+	ô%4-t.ô/ˆ4`ô.ô,4-´-t/t/ˆ0­È4/ô/´-4/´-ô`4-t/t.4-H8¢$ŒIÊNÜ™[™\Š
+NÂŸJNÂ‰
+	ÈÜÚİÓÙ™šXÙSØš™XİÓX\	ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OOœÚİÓØš™XİÓÛ“X\
+šY
+JNÂ‰
+	ÈÛÙ™šXÙT™\ÙX\˜Ú‰ÊOË˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OO›Ü[”™\ÙX\˜Ú˜]Ù\Š[Ùœ›ÛSÙ™šXÙNš\Ó[Øš[J
+_JJNÂ‰	
+	ÖÙ]K\İ\\›Ú™XİIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOœİ\ÛÛœİXİ[Û‘›İÊ
+Ø‹™]\Ù]œ^Y\‹‹™]\Ù]œİ\›Ú™Xİ
+JNÂ™Øİ[Y[œ]Y\TÙ[XİÜ[
+	ÖÙ]KX˜ZÙ\KXÚÚXÙWIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİXXİ]˜]P˜ZÙ\Jİ]KšY‹™]\Ù]˜˜ZÙ\RY‹™]\Ù]˜˜ZÙ\PÚÚXÙJNÂˆYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIÛ[X™\‰ÏÉô'ô`4.4,´-t-ô.4`´-H4%4-t`4-t,´/ˆ4,ˆ4/ô-t.´,4`4/tcˆ4.4.ô.4`t,´/´.H4`t.´.ô,4-	Îœ‹œ™X\ÛÛOOIØ[™XYK]\ÙY	ÏÉô'ô-t.´,4`4/tbô.H4`t-t-ô/´/H4`ô-´-H4-ô,4,´-t`4b4dt/IÎ‰ô%4-t.t`t`´,´.4-H4/ô-t.´,4`4/t.4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô/t/‰ÊNÜ™[™\Š
+NÜ™]\›ßBˆÚİÕØ\İ
+	ô'ô-t.´,4`4/tbô.H4`t-t-ô/´/Nˆ	ÊÊ‹˜ÚÚXÙOOOIØØ\Ú	ÏÉÊÉÉÎ‰ÊÌH”	ÊJÉÈ0­È4.´`ô,t.4.ˆ4/´`t`´,4dt`´`tcÈ4-4/ˆ4.´/´/ta´,4,ô/´-4,	ÊNÜ™[™\Š
+NÂŸJNÂ™Øİ[Y[œ]Y\TÙ[XİÜ[
+	ÖÙ]K]\Ü˜YK]ØYÛÛ—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ]\Ü˜YUØYÛÛ›Ø\™[™Êİ]KšY‹™]\Ù]\Ü˜YUØYÛÛŠNÂˆYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIØ[™XYK]\Ü˜YY	ÏÉô+t`´/´`ˆ4/ô,4/t`t.4/´/H4`ô-´-H4`ô.ô`ôaôb4,4.ô`tcÈ4,ˆ4ct`´/´/4,ô/´-4`ÉÎœ‹œ™X\ÛÛOOIØØ\][	ÏÉô't`ô-´/tbÈ	‰Îœ‹œ™X\ÛÛOOIÛX^[]™[	ÏÉô%4/´`t`´.4,ô/t`ô`ˆRRH4`ô`4/´,´-t/tc	Î‰ô(ô.ô`ôaôb4-t/t.4-H4/t-t-4/´`t`´`ô/ô/t/‰ÊNÜ™]\›ßBˆÚİÕØ\İ
+	ô$´,4,ô/´/t/tbô.H4/ô,4/t`t.4/´/Nˆ4`ô`4/´,´-t/tc	ÊÜ‹›]™[
+ÉÈ0­È8¢$‰‹4,t-t-È4`4,4,t/´aô-t,ô/‰ÊNÜ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]K\Ù[\›Ú™XİZ[™^IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÂˆÛÛœİ]\ÙPÛÛ[Z\ÜÚ[Û’İ\ÙJİ]KšY‹™]\Ù]œÙ[İ\ÙK[X™\Š‹™]\Ù]œÙ[›Ú™Xİ[™^
+JNÂˆYŠ\‹›ÚÊ^ÜÚİÕØ\İ
+‹œ™X\ÛÛOOIİÛÜšÙ\‹\˜[™ÙIÏÉô'ô`4-t-4`t`´,4,´.4`´-t.ôc4`t.ô.4b4.´/´/4-4,4.ô-t.´/ˆ4/´`ˆ4%4/´/4,4,t`4/´.´-t`4/´,‰Îœ‹œ™X\ÛÛOOIÛØØİ\YY	ÏÉô%4/´/4,t`4/´.´-t`4/´,ˆ4`ô-´-H4.4`t/ô/´.ôc4-ô/´,´,4/H4,ˆ4ct`´/´/4,ô/´-4`ÉÎœ‹œ™X\ÛÛOOIÛ›Ë\›Ú™Xİ	ÏÉô't-t`ˆ4-4/´`t`´`ô/ô/t/´,ô/ˆ4/ô`4/´-t.´`´,	Î‰ô'ô-t`4-t/ô`4/´-4,4-´,4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô/t,	ÊNÜ™]\›ßBˆÚİÕØ\İ
+	ô'ô`4/´-t.´`ˆ4/ô-t`4-t/ô`4/´-4,4/Nˆ
+É0­È4/ô`4-t-4`t`´,4,´.4`´-t.ôc4.4`t/ô/´.ôc4-ô/´,´,4/IÊNÂˆ™[™\Š
+NÂŸJNÂ‰	
+	ÖÙ]KXÛÛ\]KXZ[IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİXÛÛ\]PÛÛœİXİ[Û‘œ›ÛTİÜ˜YÙJİ]K‹™]\Ù]˜ÛÛ\]PZ[
+NÚYŠ\‹›ÚÊ^ÚYŠ‹œ™X\ÛÛOOIÜ™Z[™›Ü˜Ù[Y[XÚÚXÙK\™\]Z\™Y	Ê^ÜÚİÕØ\İ
+	ÔŒˆ4,´bô,t-t`4.4`´-H4`ô.´`4-t/ô.ô-t/t.4-H4.4.ô.4,t-t`t/ô.ô,4`´/t/´-H4-ô,4,´-t`4b4-t/t.4-IÊNÜ™[™\Š
+NÜ™]\›ß\ÚİÕØ\İ
+‹œ™X\ÛÛOOIÛ›İXXİ]™K\^Y\‰ÏÉô't-H4,´,4b4,4,4.´`´.4,´,4a´.4cÉÎ‰ô't,4`t`´`4/´.t.´-H4.Ø\™Zİ\ÙH4/ô/´.´,4/t-t`ˆ4/ô/´.ô/t/´,ô/ˆ4/t,4,t/´`4,4/4,4`´-t`4.4,4.ô/´,‰ÊNÜ™]\›ß\ÚİÕØ\İ
+	ô(t`´`4/´.4`´-t.ôc4`t`´,´/ˆ4-ô,4,´-t`4b4-t/t/ˆ4.4-ÈØ\™Zİ\ÙIÊNÜ™[™\Š
+NßJNÂŸB™[˜İ[Ûˆ™[™\“ÙÊ
+^ØÛÛœİ[I
+	ÈÙØ[YSÙÉÊNÙ[š[›™\’S\İ]K›ÙË›X\
+O˜]ˆÛ\ÜÏH‰Ş˜Ûß	ÉßH‰Ù\ØØ\R[
+›\ÙÊ_OÙ]˜
+Kš›Ú[Š	ÉÊNÙ[œØÜ›ÛÜY[œØÜ›ÛZYÚßB™[˜İ[Ûˆ™[™\‘XYÊ
+^Â˜ÛÛœİ^Y\œÏ\İ]Kœ^Y\œË›X\
+
+JOO˜]ˆÛ\ÜÏH™XYË\^Y\ˆ]ˆÛ\ÜÏH™XYËZXYÜ[‰Ü›˜[Y_OÜÜ[Ü[‰Ü˜Ø\][H0­È”	Üœ™\İYÙ_H0­È
+ÉÜ›İ[™[˜ÛÛYJİ]KšY
+_IÙXYÒ[˜ÛÛYPY\İY[
+İ]KšY
+OÉÈ
+4`´-t`t`ˆ	ÊÊXYÒ[˜ÛÛYPY\İY[
+İ]KšY
+OŒÉÊÉÎ‰ÉÊJÙXYÒ[˜ÛÛYPY\İY[
+İ]KšY
+JÉÊIÎ‰ÉßH0­È[™ˆ	Üš[™›Y[˜Ù_H0­È<'äi	ÜÛÜšÙ\œÓYÏÌOÜÜ[Ù]]ˆÛ\ÜÏH™XYËXXİ[ÛœÈ]ÛˆÛ\ÜÏH›Z[šKXˆˆ]K[[Û™^OH‰Ú_Hˆ]KY[OHHŠÉOØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]K[[Û™^OH‰Ú_Hˆ]KY[OH‹MH¸¢$‰OØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]K[[Û™^OH‰Ú_Hˆ]KY[OHŒHŠÉOØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]K[[Û™^OH‰Ú_Hˆ]KY[OH‹LH¸¢$‰OØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KYXYËZ[˜ÛÛYOH‰Ú_Hˆ]KY[OHŒHˆ]OH´'ô/´`t`´/´cô/t/t/ˆ4`ô,´-t.ô.4aô.4`´c4,ô/´-4/´,´/´.H4-4/´at/´-4/t,	H’[˜ÛÛYH
+ÌOØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KYXYËZ[˜ÛÛYOH‰Ú_Hˆ]KY[OH‹LHˆ]OH´'ô/´`t`´/´cô/t/t/ˆ4`ô/4-t/tc4b4.4`´c4,ô/´-4/´,´/´.H4-4/´at/´-4/t,	Hˆ	Ü›İ[™[˜ÛÛYJİ]KšY
+OOOLÉÙ\ØX›Y	Î‰ÉßO’[˜ÛÛYH8¢$ŒOØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KZ[™H‰Ú_Hˆ]KY[OHŒH’[™ˆ
+ÌOØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KZ[™H‰Ú_Hˆ]KY[OH‹LH’[™ˆ8¢$ŒOØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]K]ÛÜšÙ\œÏH‰Ú_H¼'äiHÏØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KYXYË[Ù™šXÙK\\™\H‰Ú_H´(´-t`t`ˆ4/ô,4`4`´/tdt`Ø]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KYXYË\İ\ÜXÚ[ÛH‰Ú_Hˆ]KY[OHŒH¸¦!H
+ÌOØ]Û]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KYXYË\İ\ÜXÚ[ÛH‰Ú_Hˆ]KY[OH‹LH¸¦!H8¢$ŒOØ]Û‰Üİ]Kœ\ÙOOOIÙ]™[ÜY[	É‰˜İ\œ™[]™[Ü\Šİ]JOOO\šYØ]ÛˆÛ\ÜÏH›Z[šKXˆˆ]KXŒ‹Z˜Z[X[H‰Ú_H´(´-t`t`ˆŒˆ4,´`t-H4,ˆ4`´c´`4c4/4-OØ]Û˜‰ÉßOÙ]Ù]˜
+Kš›Ú[Š	ÉÊNÂ˜ÛÛœİ[™ÏQTÕ’PÕË›X\
+O˜]ˆÛ\ÜÏH™XYË[[™Ü[‰Ù›˜[Y_OÜÜ[]]ÛˆÛ\ÜÏH›Z[šKXˆˆ]K[[™H‰ÙšYHˆ]KY[OH‹LH¸¢$Ø]Û‰Üİ]K™\İšXİÖÙšYK›[™˜[Y_OØ]ÛˆÛ\ÜÏH›Z[šKXˆˆ]K[[™H‰ÙšYHˆ]KY[OHŒHŠÏØ]ÛÙ]Ù]˜
+Kš›Ú[Š	ÉÊNÂ‰
+	ÈÙXYÔ^Y\œÉÊKš[›™\’S\^Y\œÊØ]ˆÛ\ÜÏH™XYË\ÙXİ[Û‹]]H“[™˜[YOÙ]‰Û[™ßXÂ‰	
+	ÖÙ]K[[Û™^WIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİ\İ]Kœ^Y\œÖÊØ‹™]\Ù]›[Û™^WNÜ˜Ø\][SX]›X^
+˜Ø\][
+Ê
+Ø‹™]\Ù]™[JJNÜ™[™\Š
+NßJNÂ‰	
+	ÖÙ]KYXYË[Ù™šXÙK\\™\—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİYJØ‹™]\Ù]™XYÓÙ™šXÙT\™\ÚYŠÜ˜[XYÔ\™\Šİ]KY
+J^Üİ]K›ÙËœ\Ú
+Û\ÙÎœİ]Kœ^Y\œÖÚYK›˜[YJÉÎˆ4,´bô-4,4/t,4`´-t`t`´/´,´,4cÈ4.´,4`4`´/´aô.´,4/ô,4`4`´/tdt`4`t`´,´,
+4,t-t-È4`4-t,4.ôc4/t/´,ô/ˆ4-4/´,ô/´,´/´`4,
+K‰ËÛÎ‰ØXØÙ[	ßJNÜ™[™\Š
+Nß_JNÂ‰	
+	ÖÙ]KYXYËZ[˜ÛÛYWIÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİ\İ]Kœ^Y\œÖÊØ‹™]\Ù]™XYÒ[˜ÛÛYWK[OJØ‹™]\Ù]™[NÚYŠ[O	‰œ›İ[™[˜ÛÛYJİ]KšY
+OOOL
+\™]\›Ü™XYÒ[˜ÛÛYPY\İY[YXYÒ[˜ÛÛYPY\İY[
+İ]KšY
+JÙ[NÜ™[™\Š
+NßJNÂ‰	
+	ÖÙ]KZ[™—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÛ[İ™R[™›Y[˜ÙJİ]K
+Ø‹™]\Ù]š[™‹
+Ø‹™]\Ù]™[JNÜ™[™\Š
+NßJNÂ‰	
+	ÖÙ]KYXYË\İ\ÜXÚ[Û—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÚ[™ÙTİ\ÜXÚ[ÛŠİ]K
+Ø‹™]\Ù]™XYÔİ\ÜXÚ[Û‹
+Ø‹™]\Ù]™[JNÜ™[™\Š
+NßJNÂ‰	
+	ÖÙ]K]ÛÜšÙ\œ×IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİYJØ‹™]\Ù]ÛÜšÙ\œÎÜİ]Kœ^Y\œÖÜYKÛÜšÙ\œÓYLÎÚYŠİ]Kœ\ÙOOOIÙ]™[ÜY[	Ê^Üİ]K™]™[ÜY[ÛÛ\]OY˜[ÙNÚYŠİ\œ™[]™[Ü\Šİ]JOO[[
+^Üİ]K™]™[ÜY[^Y\\YÜİ]K˜Xİ]˜][Û“XZ[Xİ[Û•\ÙYY˜[ÙNß_\™[™\Š
+NßJNÂ‰	
+	ÖÙ]KXŒ‹Z˜Z[X[IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİYJØ‹™]\Ù]˜Œ’˜Z[[ÚYŠİ]Kœ\ÙHOOIÙ]™[ÜY[	ßİ\œ™[]™[Ü\Šİ]JHOO\Y
+\™]\›Ù›ÜŠÛÛœİÈÙˆ^Y\•ÛÜšÙ\œÊİ]KY
+J^ÚYŠ]Ëš˜Z[Y
+Z˜Z[ÛÜšÙ\Šİ]KYËšY
+Nß\ÚİÕØ\İ
+	ô(´-t`t`´-t`Œˆ4`t/´`´`4`ô-4/t.4.´.4/ô/´-4`t`´`4,4-´-t.H4,t-t-È4b4`´`4,4a4/´,‹ˆ4(t-t`4,´.4`t/tbô.H4at/´-4-4/´`t`´`ô/ô-t/K‰ÊNÜ™[™\Š
+NßJNÂ‰	
+	ÖÙ]K[[™IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOØÛÛœİYX‹™]\Ù]›[™ÜÙ][™˜[YJİ]KYİ]K™\İšXİÖÚYK›[™˜[YJÊ
+Ø‹™]\Ù]™[JJNÜ™[™\Š
+NßJNÂŸB™[˜İ[ÛˆÜ[‘˜]Ù\ŠY
+^ØÛÜÙS[Øš[PÛÛ^
+
+NØÛÜÙQ˜]Ù\œÊ
+NÚYŠYOOIÛÙ™šXÙQ˜]Ù\‰Ê\™\Ù]Ù™šXÙUX›]
+
+NÙØİ[Y[˜›ÙK˜Û\ÜÓ\İ˜Y
+	Ù˜]Ù\‹[Ü[‰ÊNÉ
+	ÈÙ˜]Ù\˜XÚÙ›Ü	ÊK˜Û\ÜÓ\İ˜Y
+	ÛÜ[‰ÊNÉ
+	ÈÉÊÚY
+K˜Û\ÜÓ\İ˜Y
+	ÛÜ[‰ÊNßB™[˜İ[ÛˆÛÜÙQ˜]Ù\œÊ
+^ØÛÛœİ™\ÙX\˜ÚØ\ÓÜ[I
+	ÈÜ™\ÙX\˜Ú˜]Ù\‰ÊOË˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÛÜ[‰ÊNÙØİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Ù˜]Ù\‹[Ü[‰ÊNÉ
+	ÈÙ˜]Ù\˜XÚÙ›Ü	ÊK˜Û\ÜÓ\İœ™[[İ™J	ÛÜ[‰ÊNÉ	
+	Ë™˜]Ù\‰ÊK™›Ü‘XXÚ
+O™˜Û\ÜÓ\İœ™[[İ™J	ÛÜ[‰ÊJNÚYŠ™\ÙX\˜ÚØ\ÓÜ[ŠI
+	ÈÜ™\ÙX\˜Ú‰ÊOË™›Øİ\Ê
+NßB™[˜İ[Ûˆ™]ÑØ[YJ
+^ÚYŠXÛÛ™š\›JPTÑ’T”ÕÓSÑOÉô't,4aô,4`´c4/t/´,´`ôcˆ4/´a4.4`t/t`ôcˆ4/ô,4`4`´.4cÈ4&4`tat/´-4/tbô.H“Õˆ4/´`t`´,4/t-t`´`tcÈ4,t-t-È4.4-ô/4-t/t-t/t.4.K‰Î”TÒPĞSÔVUTÕÉô't,4aô,4`´c4/t/´,´bô.H4a4.4-ô.4aô-t`t.´.4.H4/ô.ô-t.t`´-t`t`È4'´,tbôaô/t,4cÈ4/ô,4`4`´.4cÈ4/t-H4.4-ô/4-t/t.4`´`tcË‰Î‰ô't,4aô,4`´c4/t/´,´`ôcˆ4`´-t`t`´/´,´`ôcˆ4/ô,4`4`´.4cÉÊJ\™]\›Ü™\ÙX\˜ÚÛİ\˜ÙQ˜Y[[Ù[]™\Q˜Y[[Ûİ™\šY]Ô^Y\’Y[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÛX\š\œİÚ]O[[Üš\ÚÕšY]ĞXİ]™OY˜[ÙNÛ™]ÜÓX\š\ÚX›OY˜[ÙNÛ™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÛ™]ÜÔÚY]Ü[Y˜[ÙNÛ™]ÜĞ[››İ[˜Ù[Y[™XY[™ÏY˜[ÙNÛ™]ÜĞ\˜Ú]™R[™^[[É
+	ÈØ[›X[™]ÜÑX[ÙÉÊOË˜ÛÜÙJ
+Nİ\ÙY\Ù[XİYÛÛœİXİ[Û’Y[[Ø›İROËœ]\ÙJ	ô't/´,´,4cÈ4/ô,4`4`´.4cÉÊNÜİ]OYœ™\ÚØ[YTİ]J
+NÚ[œÜXİYÙ™šXÙOLİ[™Ò\İÜOV×NÛ\İØ]™YÛ˜\ÚİR”ÓÓ‹œİš[™ÚYJİ]JNÛ\İØ]™Yš[™Ù\œš[YØ[Y\^Qš[™Ù\œš[
+İ]JNÛØØ[İÜ˜YÙKœ™[[İ™R][JÕÔQÑWÒÑVJNÓQĞPÖWÔÕÔQÑWÒÑVTË™›Ü‘XXÚ
+ÏO›ØØ[İÜ˜YÙKœ™[[İ™R][JÊJNØÛÜÙQ˜]Ù\œÊ
+NØÛÜÙS[Øš[PÛÛ^
+
+NÜ™[™\Š
+NßB™[˜İ[Ûˆ\ØØ\R[
+Ê^Ü™]\›ˆİš[™ÊÊKœ™\XÙJÖÉˆ‰×KÙËÏOŠÉÉ‰Î‰É˜[\ÉË	Ï	Î‰É›ÉË	Ï‰Î‰É™İÉË	È‰Î‰Éœ][İÉË‰È‰ÉˆÌÎNÉßVØ×JJNßB‰	
+	Ë›˜]‹X–Ù]K]šY]×IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏJ
+OOÛ[Øš[PÛÛ^Ü[Y˜[ÙNÜİ]KšY]ÏX‹™]\Ù]šY]ÎÜ™[™\Š
+NßJNÂ‰
+	ÈÛÙ™šXÙP‰ÊK›Û˜ÛXÚÏJ
+OOÚYŠİ]Kœ\ÙOOOIÙ˜Y	Ê^ÛÜ[‘˜YÙ™šXÙJ
+NÜ™]\›ßZ[œÜXİYÙ™šXÙO\™Y™\œ™YÙ™šXÙT^Y\Š
+NÛÜ[‘˜]Ù\Š	ÛÙ™šXÙQ˜]Ù\‰ÊNÜ™[™\“Ù™šXÙJ
+NßNÂ‰
+	ÈÜ™\ÙX\˜Ú‰ÊK›Û˜ÛXÚÏJ
+OO›Ü[”™\ÙX\˜Ú˜]Ù\Š
+NÂ‰
+	ÈÜ™\ÙX\˜ÚÙ™šXÙP˜XÚÉÊK›Û˜ÛXÚÏJ
+OOÛÜ[‘˜]Ù\Š	ÛÙ™šXÙQ˜]Ù\‰ÊNÜ™[™\“Ù™šXÙJ
+NÜÙ[XİÙ™šXÙUX›]ÙXİÜŠ	Ü™\ÙX\˜Ú	ÊNßNÂ‰
+	ÈÛÙĞ‰ÊK›Û˜ÛXÚÏJ
+OO›Ü[‘˜]Ù\Š	ÛÙÑ˜]Ù\‰ÊNÂ‰
+	ÈÜÙ][™ÜĞ‰ÊK›Û˜ÛXÚÏJ
+OO›Ü[‘˜]Ù\Š	ÜÙ][™ÜÑ˜]Ù\‰ÊNÂ‰
+	ÈÛ™]ÜÓÜ[‰ÊK›Û˜ÛXÚÏJ
+OO›Ü[“™]ÜÜ\\Š
+NÂ‰
+	ÈÛ™]ÜÕÜ‰ÊK›Û˜ÛXÚÏJ
+OO›Ü[“™]ÜÜ\\Š
+NÂ‰
+	ÈØ[›X[™]ÜĞÛÛ[YIÊK›Û˜ÛXÚÏJ
+OO‰
+	ÈØ[›X[™]ÜÑX[ÙÉÊK˜ÛÜÙJ
+NÂ‰
+	ÈØ[›X[™]ÜÔ™XY	ÊK›Û˜ÛXÚÏJ
+OOÛ™]ÜĞ[››İ[˜Ù[Y[™XY[™Ï]YNÉ
+	ÈØ[›X[™]ÜÑX[ÙÉÊK˜ÛÜÙJ
+NÛÜ[“™]ÜÜ\\Š
+NßNÂ‰
+	ÈØ[›X[™]ÜÑX[ÙÉÊK˜Y]™[\İ[™\Š	ØÛÜÙIË
+
+OO˜›İRKœ™Yœ™\Ú
+
+JNÂ‰
+	ÈÛ™]ÜĞÛÜÙP‰ÊK›Û˜ÛXÚÏXÛÜÙS™]ÜÜ\\Â‰
+	ÈÛ™]ÜĞ˜XÚÙ›Ü	ÊK›Û˜ÛXÚÏXÛÜÙS™]ÜÜ\\Â‰
+	ÈÛ™]ÜÓX\‰ÊK›Û˜ÛXÚÏ]ÙÙÛS™]ÜÜ\\“X\Â‰
+	ÈÛ™]ÜÑ[Y\™Ù[˜ŞPØ[˜Ù[	ÊK›Û˜ÛXÚÏJ
+OOÛ™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÜ™[™\Š
+NßNÂ‰
+	ÈÛ™]ÜÑ[Y\™Ù[˜ŞPØ[˜Ù[[Øš[IÊK›Û˜ÛXÚÏJ
+OOÛ™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÜ™[™\Š
+NßNÂ˜ÛÛœİØ[›ÙOI
+	ÈØØ[Z[[™Ó›ÙIÊNÂšYŠØ[›ÙJ^ÂˆØ[›ÙK˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OO›Ü[“™]ÜÜ\\Š
+JNÂˆØ[›ÙK˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰Ë]™[OÂˆYŠ]™[šÙ^OOOIÑ[\‰ß]™[šÙ^OOOIÈ	Ê^Ù]™[œ™]™[Y˜][
+
+NÛÜ[“™]ÜÜ\\Š
+NßBˆJNÂŸB™Øİ[Y[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰Ë]™[OÂˆYŠ	
+	ÈÜ[\ÑX[ÙÉÊK›Ü[Š\™]\›ÂˆYŠ]™[šÙ^OOOIÑ\ØØ\IÉ‰Š	
+	ÈÜ™\ÙX\˜Ú˜]Ù\‰ÊOË˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÛÜ[‰Ê_	
+	ÈÜ\™\‘˜]Ù\‰ÊOË˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÛÜ[‰ÊJJXÛÜÙQ˜]Ù\œÊ
+NÂˆ[ÙHYŠ]™[šÙ^OOOIÑ\ØØ\IÉ‰›™]ÜÔÚY]Ü[ŠXÛÜÙS™]ÜÜ\\Š
+NÂˆ[ÙHYŠ]™[šÙ^OOOIÑ\ØØ\IÉ‰›™]ÜÑ[Y\™Ù[˜ŞS[ÙJ^Û™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÜ™[™\Š
+NßBŸJNÂ‰
+	Èİ[™Ğ‰ÊK›Û˜ÛXÚÏ][™Ó\İØ[YPXİ[ÛÂ˜ÛÛœİ[\ÑİZYO[[İ[[\ÑİZYJ	
+	ÈÜ[\ÑX[ÙÉÊKÙÙ]İ]NŠ
+OOœİ]KÛÛÜÙNŠ
+OO˜›İRKœ™Yœ™\Ú
+
+_JNÂ‰
+	ÈÚ[‰ÊK›Û˜ÛXÚÏJ
+OOœ[\ÑİZYK›Ü[Š
+NÂ‰
+	ÈÙ˜]Ù\˜XÚÙ›Ü	ÊK›Û˜ÛXÚÏXÛÜÙQ˜]Ù\œÎÂ‰
+	ÈØÛÛ^˜XÚÙ›Ü	ÊK›Û˜ÛXÚÏXÛÜÙS[Øš[PÛÛ^É	
+	ÖÙ]KXÛÜÙKY˜]Ù\—IÊK™›Ü‘XXÚ
+O˜‹›Û˜ÛXÚÏXÛÜÙQ˜]Ù\œÊNÂ‰
+	ÈÛ[Ù[˜XÚÙ›Ü	ÊK›Û˜ÛXÚÏJ
+OOßNÂ‰
+	ÈÛ™]ÑØ[YP‰ÊK›Û˜ÛXÚÏ[™]ÑØ[YNÂ‰
+	ÈØÛÜSÙĞ‰ÊK›Û˜ÛXÚÏX\Ş[˜Ê
+OOØÛÛœİ^\İ]K›ÙË›X\
+O›\ÙÊKš›Ú[Š	×‰ÊNİ^Ø]ØZ]˜]šYØ]Ü‹˜Û\›Ø\™Üš]U^
+^
+NÜÚİÕØ\İ
+	ô&ô/´,È4`t.´/´/ô.4`4/´,´,4/IÊNßXØ]ÚÜ›Û\
+	ô(t.´/´/ô.4`4`ô.t`´-H4.ô/´,Î‰Ë^
+Nß_NÂ‰
+	ÈÙ[™›İ[™‰ÊK›Û˜ÛXÚÏJ
+OOÂ™[]™\Q˜Y[[Ûİ™\šY]Ô^Y\’Y[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÛX\š\œİÚ]O[[Üİ]Kœ[™[™ĞÛÛœİXİ[Û[[Üİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Û[Øš[PÛÛ^Ü[Y˜[ÙNÂ˜ÛÛœİXÛX[\X\šÙ]
+İ]JNÂšYŠ\‹›ÚÊ^ÂšYŠ‹œ™X\ÛÛOOIÙ]™[ÜY[[›İXÛÛ\]IÊ\ÚİÕØ\İ
+	ô(t/t,4aô,4.ô,4.4`t/ô/´.ôc4-ô`ô.t`´-H4,´`t-taH4/ô`4-t-4`t`´,4,´.4`´-t.ô-t.IÊNÂ™[ÙHYŠ‹œ™X\ÛÛOOIİ\ÙY\XÚÚXÙIÊ\ÚİÕØ\İ
+	Ò[˜ÛÛYH4/t,4aô.4`t.ô-t/Kˆ4't-H4at,´,4`´,4-t`ˆ4-4-t/t-t,È4/t,4/ô`4/´`t`´/´.H8 %4,´bô,t-t`4.4`´-H4`t`´`4/´.t.´`È4-4.ôcÈ4-ô,4.´`4bô`´.4cË‰ÊNÂˆ[ÙHYŠ‹œ™X\ÛÛOOIØÜš[YKXÚÚXÙIÊ\ÚİÕØ\İ
+	ô$ô/´-4/´,´,4cÈ4.´`4.4/4.4/t,4.ôc4/t,4cÈ4/ô`4/´,´-t`4.´,ˆ4,´bô,t-t`4.4`´-H4/ô/´.ô/tbô.H4/ô.ô,4`´dt-ˆ4.4.ô.4`t/´`´`4`ô-4/t.4.´,4-4.ôcÈ4,4`4-t`t`´,‰ÊNÂˆ[ÙHYŠ‹œ™X\ÛÛOOIÜ[™[™Ë\™\ÜËXØ[\ZYÛ‰Ê\ÚİÕØ\İ
+	ô'ô/´`t.ô-H4,ô,4-ô-t`´bÈ4,´bô,t-t`4.4`´-H4cta4a4-t.´`ˆ4,ô,4-ô-t`´/t/´,ô/ˆ4/t-t,t/´`t.´`4dt,t,‰ÊNÂˆ[ÙHYŠ‹œ™X\ÛÛOOIÜ[™[™ËXZ[[™ËXÚÚXÙIÊ\ÚİÕØ\İ
+	ô(t/t,4aô,4.ô,4/ô`4.4,´cô-´.4`´-H4`4,4,t/´aô.4.H4.´/´`4/ô`ô`H4.ˆ4a4,4,t`4.4.´-H4.4.ô.4.´/´/t`t-t`4,´/t/´/4`È4-ô,4,´/´-4`Ë‰ÊNÂ™[ÙHÚİÕØ\İ
+	ô'ô-t`4-tat/´-4,ô/´-4,4`t-t.taô,4`H4/t-t-4/´`t`´`ô/ô-t/IÊNÂœ™[™\Š
+NÜ™]\›ÂŸB›™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÛ™]ÜĞ\˜Ú]™R[™^[[Üİ]KšY]ÏJ‹™š[š\ÚY‹™š[˜[›ÙXİ[ÛŠOÉØÚ]IÎ‰Ú[	ÎÜ™[™\Š
+NÂœÚİÕØ\İ
+‹™š[š\ÚYÉô&4`´/´,ô/´,´bô.H4,´bô/ô`ô`t.ˆ4,ô,4-ô-t`´bÈ4,ô/´`´/´,‰Îœ‹™š[˜[›ÙXİ[ÛÉÌNLˆ0­È4'ô/´`t.ô-t-4/t-t-H4/ô`4/´.4-ô,´/´-4`t`´,´/‰Î‰ô't/´,´bô.H4,ô/´-4/t,4aô,4.ô`tcÈ0­È4/ô/´`4cô-4/´.ˆ4at/´-4,4/ô-t`4-t`taô.4`´,4/H4/ô/ˆ[™›Y[˜ÙIÊNÂŸNÂ˜ÛÛœİš\ÚÕšY]ĞI
+	ÈÜš\ÚÕšY]Ğ‰ÊNÚYŠš\ÚÕšY]ĞŠ\š\ÚÕšY]Ğ‹›Û˜ÛXÚÏJ
+OOÜš\ÚÕšY]ĞXİ]™OH\š\ÚÕšY]ĞXİ]™NÜ™[™\Š
+NÜÚİÕØ\İ
+š\ÚÕšY]ĞXİ]™OÉô(4-t-´.4/4`4.4`t.´,ˆ4(ÈÈ4'È4/ô/ˆ4,´`t-t/4`4,4.t/´/t,4/	Î‰ô'´,tbôaô/tbô.H4,´.4-4.´,4`4`´bÉÊNßNÂ˜ÛÛœİX\š]I
+	ÈÛX\›ÛÛQš]	ÊNÚYŠX\š]
+[X\š]›Û˜ÛXÚÏJ
+OOÛ[Øš[SX\]Z[Y˜[ÙNÜŞ[˜ÓX\›ÛÛJ
+NÜ™[™\‘\İšXİÛİ[\œÊ
+NßNÂ˜ÛÛœİX\]Z[I
+	ÈÛX\›ÛÛQ]Z[	ÊNÚYŠX\]Z[
+[X\]Z[›Û˜ÛXÚÏJ
+OOÛ[Øš[SX\]Z[]YNÜŞ[˜ÓX\›ÛÛJ
+NÜ™[™\‘\İšXİÛİ[\œÊ
+NßNÂ™[˜İ[Ûˆ[™SX\\İšXİÛXÚÊYİÛİ[[
+^ÂšYŠ™]ÜÑ[Y\™Ù[˜ŞS[ÙJ^ÂˆÛÛœİYXİ\œ™[]™[Ü\Šİ]JNÂˆYŠYO[[
+^Û™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÜÚİÕØ\İ
+	ô+t.´`t`´`4-t/t/tbô-H4/4-t`4bÈ4-4/´`t`´`ô/ô/tbÈ4`´/´.ôc4.´/ˆ4,´/ˆ4,´`4-t/4cÈ4`4,4-ô,´.4`´.4cÈ4,ô/´`4/´-4,	ÊNÜ™[™\Š
+NÜ™]\›ßBˆÛÛœİ]ZÙS™]ÜÜ\\‘[Y\™Ù[˜ŞJİ]KYY
+NÂˆYŠ\‹›ÚÊ^ÂˆÛÛœİ\œ›ÜœÏ^ÉİÛÜšÙ\‹\˜[™ÙIÎ‰ô%4-t.t`t`´,´`ô.t`´-H4,ˆ4`4,4.t/´/t-H4/ô`4-t-4`t`´,4,´.4`´-t.ôcÈ4.4.ô.4`t/´`t-t-4/t-t/	Ëˆ	ÜÙ[XİXXİ]™K]ÛÜšÙ\‰Î‰ô(t/t,4aô,4.ô,4,´bô,t-t`4.4`´-H4-4-t.t`t`´,´`ôc´bt-t,ô/ˆ4/ô`4-t-4`t`´,4,´.4`´-t.ôcÉËˆ	Ù\İšXİ[›İXZ[X›IÎ‰ô$ˆ4ct`´/´.H4-ô/´/t-H4/t-t`ˆ4,ô/´`4/´-4`t.´/´.H4-ô,4`t`´`4/´.t.´.	Ëˆ	Ø[™XYK\›İXİY	Î‰ô%ô-4-t`tc4`ô-´-H4/ô`4.4/tcô`´bÈ4ct.´`t`´`4-t/t/tbô-H4/4-t`4bÉËˆ	Û™YYIIÎ‰ô't-H4at,´,4`´,4-t`ˆ	IßNÂˆÚİÕØ\İ
+\œ›ÜœÖÜ‹œ™X\ÛÛ—_	ô't-t.ôc4-ôcÈ4/ô`4.4/4-t/t.4`´c4ct.´`t`´`4-t/t/tbô-H4/4-t`4bÎˆ	ÊÜ‹œ™X\ÛÛŠNÂˆ™]\›ÂˆBˆ™]ÜÑ[Y\™Ù[˜ŞS[ÙOY˜[ÙNÂˆİ]KœÙ[XİY\İšXİYZYÂˆÚİÕØ\İ
+	ô+t.´`t`´`4-t/t/tbô-H4/4-t`4bÈ4,´bô/ô/´.ô/t-t/tbÎˆ	ÊÊ\İšXİRY
+Y
+OË›˜[Y_Y
+JÉÈ0­È8¢$‰IÊNÂˆ™[™\Š
+NÜ™]\›ÂŸBšYŠ[]™\Q˜YËœİ\OOIÜ›İ]IÊ^ØY[]™\T›İ]Q\İšXİ
+Y
+NÜ™]\›ßBšYŠ[]™\Q˜Y
+\™]\›ÂšYŠPTÑ’T”ÕÓSÑI‰›X\š\œİ˜Y\™Ù]
+	Ù\İšXİ	ËY
+J\™]\›Âœİ]KœÙ[XİY\İšXİYZYÂšYŠPTÑ’T”ÕÓSÑJ^Âˆ›Øİ\ÙYÛÛœİXİ[Û’Y[[ÂˆYŠİÛİO[[	‰ˆ\İ]Kœ[™[™ÕÛÜšÙ\Xİ[Û‰‰œİ]Kœ\ÙOOOIÙ]™[ÜY[	ÊBˆX\š\œİÚ]O^Ù\İšXİYšYİÛİNÂˆ[ÙHX\š\œİÚ]O[[ÂŸBšYŠTÒPĞSÔVUTÕ	‰œİ]Kœ[™[™ĞÛÛœİXİ[ÛŠ^ÂˆYŠİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİÛİOO\İÛİİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİ\İšXİYOOZY
+\İ]Kœ[™[™ĞÛÛœİXİ[Û‹\ÙP\™X]PÛÛ˜XİY˜[ÙNÂˆİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİÛİ\İÛİÂˆİ]Kœ[™[™ĞÛÛœİXİ[Û‹œİ\İšXİY\İÛİO[[Û[šYÂŸBšYŠİ]Kœ[™[™ÕÛÜšÙ\Xİ[ÛË\OOOIÛ[İ™UÛÜšÙ\‰Ê^Â˜ÛÛ™š\›S[İ™UÛÜšÙ\’[‘\İšXİ
+Y
+NÂœ™]\›ÂŸBšYŠ\Ó[Øš[J
+J[[Øš[PÛÛ^Ü[]YNÂœ™[™\Š
+NÂ›X\š\œİÚ[ËœÚİÊ	Ù]Z[ÉËÜ™\Ù]Y_JNÂŸB‰	
+	ÖÙ]KY\İšXİIÊK™›Ü‘XXÚ
+ÏO™Ë›Û˜ÛXÚÏJ
+OOš[™SX\\İšXİÛXÚÊË™]\Ù]™\İšXİ
+JNÂÚ[™İË˜Y]™[\İ[™\Š	Ü™\Ú^™IË
+
+OOÚYŠZ\Ó[Øš[J
+J[[Øš[PÛÛ^Ü[Y˜[ÙNÜŞ[˜Ó[Øš[PÛÛ^
+
+NÜŞ[˜ÓX\›ÛÛJ
+NÜ™[™\‘\İšXİÛİ[\œÊ
+NÜŞ[˜ÔİXÚŞS^[İ]
+
+NßJNÂšYŠPTÑ’T”ÕÓSÑJ^ÂˆX\š\œİÚ[[X\š\œİ[Ù[KœÙ]\X\š\œİØ[YTÚ[
+ÛÛ‘]Z[Îœ™[™\ÛÛ^JNÂˆX]ÚYYXJ	ÊX^]ÚY
+K
+X^ZZYÚL
+H[™
+X^]ÚYMŒ
+IÊK˜Y]™[\İ[™\Š	ØÚ[™ÙIË
+
+OOÜ™[™\”^Y\œÊ
+NÜ™[™\“Ù™šXÙJ
+NÜŞ[˜ÔİXÚŞS^[İ]
+
+NßJNÂˆÛÛœİ[šÏYØİ[Y[˜Ü™X]Q[[Y[
+	ØIÊNÛ[šË˜Û\ÜÓ˜[YOIÜÙXÛÛ™\KXˆ[[šËX‰ÎÛ[šËš™YIË‹‹Ü^]\İÛX\Yš\œİYØ[YKš[Ü^]\İ\\ÚXØ[	›^[İ]YMŒM	ZO[X\Yš\œİ	ÎÛ[šË^ÛÛ[Iô'´`´.´`4bô`´c4.4`tat/´-4/tbô.H4/ô.ô-t.t`´-t`t`ˆM‹ŒM	ÎÂˆ	
+	ÈÜÙ][™ÜÑ˜]Ù\ˆ™˜]Ù\‹XXİ[ÛœÉÊKœ™\[™
+[šÊNÂŸB˜ÛÛœİ›İRO\Ù]\›İRJÂˆÙ]İ]NŠ
+OOœİ]Kˆ›ØÚÙYŠ
+OO‰
+	ÈØ[›X[™]ÜÑX[ÙÉÊK›Ü[Ÿ™]ÜĞ[››İ[˜Ù[Y[™XY[™ß	
+	ÈÜ[\ÑX[ÙÉÊK›Ü[Ÿ	
+	ÈØØ]\İ›ÜQš[˜[QX[ÙÉÊK›Ü[‹ˆ™[™\‹ˆ™Y›Ü™PXİ[ÛŠ
+OOÂˆ[]™\Q˜Y[[Ùš\™PXİ[Û‘˜Y[[Ú\İXÙQ˜Y[[Ü™\ÙX\˜ÚÛİ\˜ÙQ˜Y[[Âˆİ™\šY]Ô^Y\’Y[[Ù›Øİ\ÙYÛÛœİXİ[Û’Y[[ÛX\š\œİÚ]O[[Âˆİ]Kœ[™[™ĞÛÛœİXİ[Û[[Üİ]Kœ[™[™ÕÛÜšÙ\Xİ[Û[[Âˆ[Øš[PÛÛ^Ü[Y˜[ÙNÜ[™[™ĞšY™]™X[Y˜[ÙNØÛÜÙTš]˜XŞJ
+NØÛÜÙQ˜]Ù\œÊ
+NØÛÜÙS[Øš[PÛÛ^
+
+NÂˆKˆY\Xİ[ÛŠ™\İ[Û\ÙKÛ›İ[™
+OOÂˆYŠİ]Kœ\ÙOOOIÙ]™[ÜY[	É‰›Û\ÙHOOIÙ]™[ÜY[	Ê\İ]KšY]ÏIØÚ]IÎÂˆYŠİ]Kœ›İ[™OO[Û›İ[™
+\İ]KšY]ÏIÚ[	ÎÂˆBŸJNÂ›ØY]“X\˜XÚÙÜ›İ[™
+
+NÂœ™[™\Š
+NÂ
