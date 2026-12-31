@@ -19,7 +19,7 @@ async function load(page,width,height,s){
  await page.goto('/office-preview/map-first-game.html?office=51&ui=partners2');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 51');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{

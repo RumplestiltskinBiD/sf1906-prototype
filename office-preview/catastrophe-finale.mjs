@@ -1,9 +1,9 @@
 // Final 1906 test contract. No changes to Phase I economic actions, risk
 // counters or physical pieces. Freeze the result once after all 1905 choices.
-import {catastropheInput} from './bot-catastrophe.mjs?v=production50';
+import {catastropheInput} from './bot-catastrophe.mjs?v=commerce52';
 import {OFFICE_CATASTROPHE_PROFILE,runCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=production50';
-import {recoveryResults,awardRecoveryVp,awardOrphanageSurvivalVp,awardMedicalResearchSurvivalVp} from './catastrophe-core.js?v=production50';
-import {MAX_ROUNDS} from './game-core.js?v=production50';
+import {recoveryResults,awardRecoveryVp,awardOrphanageSurvivalVp,awardMedicalResearchSurvivalVp} from './catastrophe-core.js?v=commerce52';
+import {MAX_ROUNDS} from './game-core.js?v=commerce52';
 
 export function settleCatastropheFinale(game){
  if(!game.finished||game.phase!=='finished'||game.round!==MAX_ROUNDS)return null;

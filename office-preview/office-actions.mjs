@@ -1,6 +1,6 @@
-import * as G from './game-core.js?v=production50';
+import * as G from './game-core.js?v=commerce52';
 import {E614_ORDINALS} from './physical-playtest-e614-state.js';
-import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel,OFFICE_INVESTOR_AMOUNT} from './office-state.mjs?v=botcrime43';
+import {ensureOffice,officeLeaderReady,spendOfficeLeader,officeLevel,OFFICE_INVESTOR_AMOUNT} from './office-state.mjs?v=commerce52';
 const bad=reason=>({ok:false,reason});
 const ready=(s,p,d,l)=>G.canUseFreeAction(s,p)&&officeLeaderReady(s,p,d,l);
 const canBuy=(s,p)=>s.players[p]?.portfolio.length<G.HAND_LIMIT;
@@ -141,6 +141,8 @@ export function officePublicRelations(s,p){
 }
 export function officeActionAvailable(s,p,deptId,level){
  if(!ready(s,p,deptId,level))return false;
+ if(deptId==='commerce'&&level===2)return G.officePartnerContractOptions(s,p).length>0;
+ if(deptId==='commerce')return G.commerceDeliveryReady(s,p,level)&&G.completedPinkProducers(s).some(c=>G.pinkInventory(c).length>0)&&(level===3?G.commerceExportTargets(s,p).length>0:s.constructions.some(c=>c.status==='complete'&&G.goodsBuyerCapacity(c.projectId)>0));
  if(deptId==='finance'&&level>1)return G.officeResearchOptions(s,p,level).length>0;
  if(deptId==='secretariat'&&level===2)return G.officeGoalReportOptions(s,p).length>0;
  if(deptId==='secretariat'&&level===3)return G.officeGoalClaimOptions(s,p).length>0;

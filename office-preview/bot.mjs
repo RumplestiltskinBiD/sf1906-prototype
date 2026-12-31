@@ -1,11 +1,11 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=production50';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=economy205';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=production50';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady} from './office-state.mjs?v=production50';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=production50';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=commerce52';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=commerce52';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=commerce52';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=commerce52';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=commerce52';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=economy205';
+import * as G from './game-core.js?v=commerce52';
 import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes10';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
@@ -310,6 +310,34 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,plan
     const full=[...path,...tail.slice(1)];
     buildPlan([...a,...b],full,[drop(buyer,a,path.length-1),drop(other,b,full.length-1)],gross(buyer,a.length)+gross(other,b.length));
    }
+  }
+ }
+ // Commerce I/III: value a single actual legal pink delivery against all
+ // other freight and the shared leader action. Look at visible stock only.
+ if(!officeDelivery&&(G.commerceDeliveryReady(s,p,1)||G.commerceDeliveryReady(s,p,3))){
+  const producers=G.completedPinkProducers(s).filter(c=>G.pinkInventory(c).length);
+  const targets=[...
+    (G.commerceDeliveryReady(s,p,1)?completed(s).filter(c=>G.goodsBuyerCapacity(c.projectId)>0).map(c=>({...c,level:1,max:G.commerceBuyerRemaining(s,c,1)})):[]),
+    ...G.commerceExportTargets(s,p).map(t=>({...t,level:3}))];
+  function commercialTrip(t,a,b=null){
+   const first=G.pinkInventory(a).slice(0,Math.min(hauler.capacity,t.max));
+   const second=b?G.pinkInventory(b).slice(0,Math.min(hauler.capacity,t.max)-first.length):[];
+   if(!first.length||b&&!second.length)return;
+   const cargo=[...first,...second];
+   if(t.level===1&&cargo.length<=G.goodsBuyerRemaining(s,t))return;
+   const mid=b?freightRoute(s,a.districtId,b.districtId):[a.districtId],tail=mid&&freightRoute(s,mid.at(-1),t.districtId);
+   if(!tail)return;
+   const full=[...mid,...tail.slice(1)];
+   const gross=cargo.length*(G.PINK_CARRIER_PAYMENT+Number(t.level===1&&t.playerId===p))+first.length*Number(a.playerId===p)+second.length*Number(b?.playerId===p);
+   const plan={playerId:p,commerceLevel:t.level,haulerId:hauler.id,source:{kind:'goods',id:a.id},cargo:first,route:full,drops:[{kind:t.level===3?'commerce-export':'goods-sale',id:t.id,routeIndex:full.length-1,materials:cargo,goodsSourceIds:[...first.map(()=>a.id),...second.map(()=>b.id)]}]};
+   if(b)plan.pickups=[{source:{kind:'goods',id:b.id},cargo:second,routeIndex:mid.length-1}];
+   const bonus=(t.level===3&&cargo.length===3?(s.round>=5?3:2):0)-leaderCost(s,p);
+   const bread=[a,...(b?[b]:[])].reduce((n,c)=>n+(c.playerId===p&&c.projectId===G.BREAD_FACTORY_ID?(c===a?first.length:second.length)*Math.max(1,6-s.round):0),0);
+   consider(plan,gross,'goods',bonus+bread);
+  }
+  for(const t of targets)for(const a of producers){
+   commercialTrip(t,a);
+   if(G.pinkInventory(a).length<Math.min(hauler.capacity,t.max))for(const b of producers)if(b.id!==a.id)commercialTrip(t,a,b);
   }
  }
  // OFFICE 43: actual one-cube contraband freight is a competing action.
@@ -683,6 +711,29 @@ export function planBotActivation(s,p,style='economist',planner=null){
  // purchases and funded forecast research keep their separate policy.
  if(officeLeaderReady(s,p,'finance',1)&&(player.capital<12||last))
   addPrefix('officeInvestor',[p],officeInvestor,cashValue(s,p,2));
+ if(officeLeaderReady(s,p,'commerce',2)){
+  const years=G.MAX_ROUNDS-s.round,old=G.permanentPartner(s,p),candidates=[];
+  for(const o of G.officePartnerContractOptions(s,p)){
+   const d=structuredClone(s),r=G.officeClaimPartnerContract(d,p,o.id,o.mode);if(!r.ok)continue;
+   const permanent=o.mode==='permanent',replacement=permanent&&old?(old.id==='T03'?years*1.5:2):0;
+   let value=cashValue(s,p,d.players[p].capital-player.capital)-replacement,priority=value;
+   if(o.id==='T03')value+=permanent?years*1.7:-years*.45;
+   if(o.id==='T01'&&permanent)value+=years*.65;
+   if(o.id==='T05'){
+    const steel=[...player.portfolio,...own(s,p).filter(c=>c.status==='under-construction').map(c=>c.projectId)].some(id=>G.projectById(id)?.materials?.includes('Steel'));
+    if(!steel)continue;value+=permanent?2+years*.45:2;
+   }
+   if(['T02','T04','T06'].includes(o.id)){
+    const trip=quotePartnerFreight(d,p,o.id,false,planner),later=trip?0:futurePartnerValue(d,p,o.id,planner);
+    if(!trip&&!later)continue;
+    // Present shipment is part of ordinaryActivation; don't count it twice.
+    value+=later+(permanent?years*.65:0);priority+=(trip?.value??0);
+   }
+   if(permanent&&!old)value+=1;
+   candidates.push({o,value,priority:priority+value});
+  }
+  for(const {o,value} of candidates.sort((a,b)=>b.priority-a.priority).slice(0,2))addPrefix('officeClaimPartnerContract',[p,o.id,o.mode],G.officeClaimPartnerContract,value);
+ }
  const eligible=G.officeGoalReportOptions(s,p).sort((a,b)=>b.capital-a.capital||b.prestige-a.prestige)[0];
  if(eligible&&(eligible.capital>0||last)){
   // VP and influence of an already-completed goal would arrive next year
@@ -763,7 +814,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  if(s.developmentComplete)return global('cleanupMarket',{rng});
  const p=G.currentDeveloper(s);if(!allowed.has(p))return {ok:false,waiting:'human',playerId:p};
  // First-pass office policy, no synthetic partners and no hidden project info.
- const player=s.players[p],office=player.office,planner=plannerFor(p);
+ const player=s.players[p],office=player.office?ensureOffice(s,p):null,planner=plannerFor(p);
  const officeResult=(result,method)=>({...result,method,playerId:p});
  const follow=confirmedFollowTrips.get(s);
  if(follow){
@@ -783,7 +834,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
  if(G.canUseFreeAction(s,p)&&G.partnerMode(s,p,'T01')==='permanent'&&G.partnershipPortOptions(s).reduce((a,t)=>a+t.free,0)>=3)return act(p,'usePartnerWood',p);
  const newsFree=newspaperFreeCandidate(s,p);if(newsFree)return act(p,newsFree.method,...newsFree.args);
  if(office&&G.canUseFreeAction(s,p)){
-  const order=style(p)==='builder'?['architecture','dispatch','secretariat','finance']:['dispatch','architecture','finance','secretariat'];
+  const order=style(p)==='builder'?['architecture','dispatch','secretariat','finance','commerce']:['dispatch','architecture','commerce','finance','secretariat'];
   for(const id of order){
    const dept=OFFICE_DEPARTMENTS.find(d=>d.id===id),level=officeLevel(s,p,id);
    const tier=dept.tiers[level];if(!tier)continue;

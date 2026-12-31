@@ -1,8 +1,8 @@
-import * as G from './game-core.js?v=production50';
-import {renderGoalCard} from './goal-card-view.js?v=botcrime43';
+import * as G from './game-core.js?v=commerce52';
+import {renderGoalCard} from './goal-card-view.js?v=commerce52';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=botcrime43';
-import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=botcrime43';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=commerce52';
+import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=commerce52';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const roman=['I','II','III'];
 const labels=OFFICE_TYPE_LABELS;
@@ -10,7 +10,7 @@ const colors={...BUILDING_TYPE_COLORS,research:'#3c8490',partner:'#96725d',goal:
 const stripe=types=>types.length===1?colors[types[0]]:categoryStripe(types,colors);
 const cardChip=c=>'<span class="company-doc" style="--doc-color:'+stripe(c.types)+'" title="'+esc(c.name)+'"><b>'+esc(c.name)+'</b><small>'+esc(c.types.map(t=>labels[t]).join(' / '))+(c.debug?' · ТЕСТ':'')+'</small></span>';
 const reasonText=r=>({'office-turn':'Доступно в свою активацию','office-leader-unavailable':'Лидер уже занят или отдел не открыт','capital':'Недостаточно денег','hand-limit':'Рука заполнена','empty-deck':'Колода пуста','empty-market':'Нет доступных проектов','project-source':'Сначала выберите источник','capital-or-hand':'Недостаточно денег или рука заполнена','office-card':'Нет подходящей свободной карты','office-slot':'Сначала завершите предыдущий уровень','office-action':'Нужен свободный представитель','first-construction':'Первая стройка или расстояние недоступны','office-transit':'Перемещение недоступно','office-goal-report':'Нет выполненной активной цели','office-goal-claim':'Нельзя взять ещё одну цель в этом году','research-unavailable':'Исследование уже занято','research-prerequisite':'Требования исследования пока не выполнены'}[r]||r);
-export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery,busy=false,planning=false}){
+export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery,startCommerceDelivery=()=>{},startCommercePartner=()=>{},busy=false,planning=false}){
  const player=state.players[pid],o=ensureOffice(state,pid);
  const docs=officeAvailableCards(state,pid);
  const onTurn=!planning&&!busy&&G.canUseFreeAction(state,pid);
@@ -34,6 +34,7 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
    const available=!planning&&!busy&&officeActionAvailable(state,pid,d.id,i+1)&&!(d.id==='architecture'&&i<2&&player.portfolio.length>=G.HAND_LIMIT)&&!(d.id==='architecture'&&i===2&&(state.activationMainActionUsed||!G.availableWorkers(state,pid).length))&&!(d.id==='dispatch'&&i<2&&!G.availableWorkers(state,pid).length);
    let unavailableLabel='Не сейчас';
    if(onTurn&&!used&&open){
+    if(d.id==='commerce')unavailableLabel=i===1?'Нет доступных партнёров':'Нужна доступная доставка и розовые товары';
     if(d.id==='finance'&&i>0)unavailableLabel='Нет доступных исследований';
     if(d.id==='secretariat'&&i===1)unavailableLabel='Нет готовых целей';
     if(d.id==='secretariat'&&i===2)unavailableLabel=player.goalTakenRound===state.round?'Цель уже взята в этом году':'Нет открытых целей';
@@ -107,6 +108,11 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
    else if(dept==='architecture'&&level===3)buildForm(key);
    else if(dept==='dispatch'&&level<=2)transitForm(key,level);
    else if(dept==='dispatch'&&level===3)startDelivery(pid);
+   else if(dept==='commerce'&&level===2){
+    const form=actionForm(key),opts=G.officePartnerContractOptions(state,pid);
+    form.innerHTML='<p>Руководитель займёт терминал вместо представителя.</p>'+[...new Set(opts.map(o=>o.route))].map(route=>'<button type="button" class="primary-btn" data-commerce-route="'+route+'">'+(route==='ferry'?'Ferry Building':'Third & Townsend')+'</button>').join(' ');
+    form.querySelectorAll('[data-commerce-route]').forEach(b=>b.onclick=()=>startCommercePartner(b.dataset.commerceRoute));
+   }else if(dept==='commerce')startCommerceDelivery(pid,level);
    else if(dept==='finance'&&level===1){const r=officeInvestor(state,pid);finish(r,r.ok?'Инвестиция +$'+r.capital:'');}
    else if(dept==='finance'&&level>1)researchForm(key,level);
    else if(dept==='secretariat'&&level===1)finish(officePublicRelations(state,pid),'Общественные связи: +1 влияние');

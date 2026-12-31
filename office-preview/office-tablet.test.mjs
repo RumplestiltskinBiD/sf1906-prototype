@@ -12,7 +12,7 @@ test('tablet overview reads real levels, missing slots and current pending choic
  s.players[0].office.projectChoice={key:s.round+':0:0',source:'deck',uids:['test']};
  const before=JSON.stringify(s),depts=officeTabletDepartments(s,0),a=depts.find(d=>d.id==='architecture');
  assert.equal(a.level,1);assert.deepEqual(a.need,['Бизнес']);assert.equal(a.pending,true);
- assert.equal(depts.find(d=>d.id==='commerce').enabled,false);
+ assert.equal(depts.find(d=>d.id==='commerce').enabled,true);
  assert.equal(officeTabletDepartments(s,1).find(d=>d.id==='architecture').level,0);
  assert.equal(JSON.stringify(s),before);
  s.developmentPlayer=1;assert.equal(officeTabletDepartments(s,0).find(d=>d.id==='architecture').pending,false);

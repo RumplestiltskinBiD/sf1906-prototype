@@ -1,5 +1,5 @@
 import {PARTNER_ROUTES,partnerMarketCards} from './partnership-market.mjs?v=52';
-import {partnerOccupied} from './partnership-effects.mjs?v=52';
+import {partnerOccupied} from './partnership-effects.mjs?v=commerce52';
 import {renderTileIcon} from './physical-tile-icons.js?v=production50';
 import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
 import {MAP_UNITS_PER_MM as U} from './physical-playtest-map.js';
@@ -40,7 +40,7 @@ export function renderPartnerMarket(doc,root,state,{onOpen,focusedRoute=null,det
   if(!grid.childElementCount)grid.append(el(doc,'p','partner-market-empty','Нет свободных предложений в этом году.'));
   section.append(grid);root.append(section);
  }
- if(details)root.append(el(doc,'p','partner-market-note',previewText+' Один постоянный договор в офисе не запрещает разовые сделки с другими партнёрами. Один представитель на каждом терминале за год.'));
+ if(details)root.append(el(doc,'p','partner-market-note',previewText+' Один постоянный договор в офисе не запрещает разовые сделки с другими партнёрами. Один визит на каждом терминале за год: представитель или руководитель коммерческого отдела II.'));
  else {const b=el(doc,'button','partner-market-help','Подробнее о партнёрах');b.type='button';b.onclick=()=>onOpen(null,null);root.append(b);}
 }
 function box(doc,r,extra={}){return svg(doc,'rect',{x:r.x,y:r.y,width:r.w,height:r.h,rx:.7,fill:'#d2e7e5',stroke:'#547273','stroke-width':.85,...extra});}
@@ -48,6 +48,7 @@ function label(doc,x,y,text,size=4.5){return svg(doc,'text',{x,y,fill:'#324c50',
 function actionSlot(doc,route,onOpen,occupant=null){
  const r=TERMINAL_DRAFT[route].worker,g=svg(doc,'g',{'data-partner-terminal':route,role:'button',tabindex:0,'aria-label':'Партнёры · '+PARTNER_ROUTES[route].terminal,class:'partner-terminal-action'});
  g.append(svg(doc,'title',{},'Партнёры · '+PARTNER_ROUTES[route].terminal),box(doc,r,{fill:occupant?.color||'#f5f0e2',stroke:'#44555a','stroke-width':.6,'stroke-dasharray':'1.4 .8'}),renderTileIcon(doc,'partnership',{x:r.x+(r.w-6.2)/2,y:r.y+(r.h-6.2)/2,size:6.2,ink:'#44555a',surface:'#f5f0e2'}));
+ if(occupant?.leader){g.setAttribute('data-leader-occupied','true');g.append(label(doc,r.x+r.w-2.8,r.y+2.8,'Р',3.3));g.querySelector('title').textContent+=' · руководитель';}
  const open=e=>{e.stopPropagation();onOpen(route,null);};g.onclick=open;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(e);}};return g;
 }
 export function renderFerryTerminal(doc,onOpen,occupant=null){

@@ -2,6 +2,7 @@
 // One achievement card can be committed once (including a two-color building).
 // OFFICE 22: balance adjustment approved after the first five bot games.
 export const OFFICE_INVESTOR_AMOUNT=2;
+export const COMMERCE_OVERFLOW=2, COMMERCE_EXPORT_LIMIT=3;
 export const OFFICE_TYPES=Object.freeze(['Жилое','Бизнес','Промышленное','Общественное','Торговое','research','partner','goal']);
 export const OFFICE_TYPE_LABELS=Object.freeze({Жилое:'Жилое',Бизнес:'Бизнес',Промышленное:'Промышленное',Общественное:'Общественное',Торговое:'Торговое',research:'Исследование',partner:'Партнёрство',goal:'Городская цель'});
 export const OFFICE_DEPARTMENTS=Object.freeze([
@@ -15,7 +16,11 @@ export const OFFICE_DEPARTMENTS=Object.freeze([
   {needs:['Торговое','partner'],title:'Дальний экипаж',text:'За $1 переместить свободного представителя на 1–3 района по существующим связям.'},
   {needs:['Промышленное','research','goal'],title:'Дополнительная доставка',text:'Дополнительный обычный рейс за год; все расходы и ограничения груза сохраняются.'}
  ]},
- {id:'commerce',name:'Коммерческий отдел',type:'Торговое',tiers:[]},
+ {id:'commerce',name:'Коммерческий отдел',type:'Торговое',tiers:[
+  {needs:['Торговое'],title:'Оптовый сбыт',text:'В одном обычном рейсе продать до '+COMMERCE_OVERFLOW+' розовых товаров сверх годового лимита одного получателя.'},
+  {needs:['Бизнес','partner'],title:'Деловые переговоры',text:'Заключить разовую сделку или постоянное партнёрство руководителем вместо представителя. Свободный терминал занят до конца года.'},
+  {needs:['Промышленное','Торговое','research'],title:'Экспорт товаров',text:'Доставить до '+COMMERCE_EXPORT_LIMIT+' розовых товаров в один морской порт. Обычная оплата перевозчику и производителю; +1 VP за три товара.'}
+ ]},
  {id:'finance',name:'Финансовый отдел',type:'Бизнес',tiers:[
   {needs:['Бизнес'],title:'Частный инвестор',text:'Получить $'+OFFICE_INVESTOR_AMOUNT+' разового финансирования из банка.'},
   {needs:['Промышленное','research'],title:'Финансирование науки',text:'Выбрать одно открытое исследование и оплатить его обычную стоимость без действия представителя.'},

@@ -1,9 +1,9 @@
 import {partnershipCardById} from './partnership-cards.js?v=routes10';
 import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=52';
-import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=52';
+import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=commerce52';
 export {partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader} from './office-state.mjs?v=botcrime43';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=commerce52';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -1261,6 +1261,24 @@ export function claimPartnerContract(state,playerId,cardId,mode,allocation=null)
   const consumed=consumeMainAction(state,playerId,PARTNER_ROUTES[check.card.route].districtId);
   if(!consumed.ok)return consumed;
   return registerPartnerContract(state,playerId,check,mode,consumed.worker,grantOfficeCard);
+}
+// Commerce II uses the same public offer/requirements and occupies the same
+// terminal, but does not choose, move, or spend an ordinary representative.
+export function officePartnerContractPreview(state,playerId,cardId,mode,allocation=null){
+  if(!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'commerce',2))return {ok:false,reason:'office-leader-unavailable'};
+  ensurePartnershipMarket(state);
+  return partnershipOfferCheck(state,playerId,cardId,mode,{projectById,projectTypes,nodes:LOGISTICS_NODES,closed:f03CurrentPortIncident(state)?.portId,canAct:true,reachable:true,allocation});
+}
+export function officePartnerContractOptions(state,playerId){
+  if(!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'commerce',2))return [];
+  return Object.keys(PARTNER_ROUTES).flatMap(route=>(state.partnershipMarket?.rows?.[route]||[]).flatMap(id=>['oneOff','permanent'].map(mode=>({route,id,mode,check:officePartnerContractPreview(state,playerId,id,mode)})).filter(o=>o.check.ok)));
+}
+export function officeClaimPartnerContract(state,playerId,cardId,mode,allocation=null){
+  const check=officePartnerContractPreview(state,playerId,cardId,mode,allocation);
+  if(!check.ok)return check;
+  if(!spendOfficeLeader(state,playerId,'commerce',2))return {ok:false,reason:'office-leader-unavailable'};
+  logEvent(state,state.players[playerId].name+': коммерческий отдел заключает договор через руководителя; представитель свободен.','accent');
+  return registerPartnerContract(state,playerId,check,mode,null,grantOfficeCard);
 }
 export function usePartnerWood(state,playerId,allocation=null){
   if(!canUseFreeAction(state,playerId))return {ok:false,reason:'not-active-player'};
@@ -2948,6 +2966,24 @@ export function goodsBuyerUsed(state,construction){
   return Math.max(0,Math.min(capacity,Number.isInteger(construction.goodsIntakeCount)?construction.goodsIntakeCount:0));
 }
 export function goodsBuyerRemaining(state,construction){return Math.max(0,goodsBuyerCapacity(construction?.projectId)-goodsBuyerUsed(state,construction));}
+// Commercial boosts modify a single real delivery, never its capacity or price.
+export function commerceDeliveryReady(state,p,level){
+  return [1,3].includes(level)&&canUseFreeAction(state,p)&&officeLeaderReady(state,p,'commerce',level)&&state.lastDeliveryKey!==currentDeliveryKey(state,p);
+}
+export function commerceExportTargets(state,p){
+  if(!commerceDeliveryReady(state,p,3))return [];
+  const closed=f03CurrentPortIncident(state)?.portId;
+  return LOGISTICS_NODES.filter(n=>n.kind.includes('port')&&n.id!==closed).map(n=>({id:'commerce-export:'+n.id,kind:'commerce-export',districtId:n.districtId,name:'Экспорт товаров · '+n.shortName,max:COMMERCE_EXPORT_LIMIT,money:PINK_CARRIER_PAYMENT}));
+}
+export function commerceExportDistrict(id){
+  return LOGISTICS_NODES.find(n=>n.kind.includes('port')&&id==='commerce-export:'+n.id)?.districtId??null;
+}
+export function commerceBuyerRemaining(state,construction,level,drops=[]){
+  const remaining=goodsBuyerRemaining(state,construction);
+  const otherOverflow=drops.some(d=>d.kind==='goods-sale'&&d.id!==construction.id&&
+    drops.filter(x=>x.kind==='goods-sale'&&x.id===d.id).reduce((n,x)=>n+x.materials.length,0)>goodsBuyerRemaining(state,state.constructions.find(c=>c.id===d.id)));
+  return remaining+(level===1&&!otherOverflow?COMMERCE_OVERFLOW:0);
+}
 export function currentDeliveryKey(state,playerId){return `${state.round}:${playerId}:${(state.developmentSlotsUsed||[])[playerId]||0}`;}
 // Contraband partners declare capabilities on their project cards, not in route code.
 export function contrabandSourceCapacity(projectOrId){
@@ -3166,6 +3202,7 @@ function validateRoute(route,sourceDistrictId){
 }
 
 function targetDistrictId(state,target){
+  if(target.kind==='commerce-export')return commerceExportDistrict(target.id);
   if(isPartnerDrop(target.kind))return partnerDropDistrict(target.kind,target.id);
   if(target.kind==='e03-aid')return E03_AID_DISTRICTS.includes(target.id)?target.id:null;
   if(target.kind==='construction'){
@@ -3206,6 +3243,7 @@ export function validateDeliveryPlan(state,plan){
   const player=state.players[plan.playerId];
   if(!player)return {ok:false,reason:'player'};
   if(!canUseFreeAction(state,plan.playerId))return {ok:false,reason:'not-active-player'};
+  if(plan.commerceLevel!=null&&plan.commerceLevel!==0&&(!commerceDeliveryReady(state,plan.playerId,plan.commerceLevel)||plan.officeDelivery===true))return {ok:false,reason:'office-leader-unavailable'};
   if(plan.officeDelivery===true){
     if(!officeLeaderReady(state,plan.playerId,'dispatch',3))return {ok:false,reason:'office-leader-unavailable'};
   }else if(state.lastDeliveryKey===currentDeliveryKey(state,plan.playerId))return {ok:false,reason:'delivery-once-per-activation'};
@@ -3260,6 +3298,7 @@ export function validateDeliveryPlan(state,plan){
   const aidDrops=drops.filter(d=>d?.kind==='e03-aid');
   if(aidDrops.length>1)return {ok:false,reason:'aid-limit'};
   const dropsByStop=new Map(),constructionDraft=new Map(),warehouseDraft=new Map(),goodsBuyerDraft=new Map();
+  let overflowBuyer=null,exportUnits=0;
   for(const drop of drops){
     if(!drop||!Array.isArray(drop.materials)||!drop.materials.length)continue;
     const districtId=targetDistrictId(state,drop);
@@ -3275,13 +3314,21 @@ export function validateDeliveryPlan(state,plan){
       const check=e03ValidateMaterials(state,plan.playerId,drop.id,drop.materials,
         drop.warehouseContributions||[],pickups);
       if(!check.ok)return check;
+    }else if(drop.kind==='commerce-export'){
+      const t=commerceExportTargets(state,plan.playerId).find(t=>t.id===drop.id);
+      if(plan.commerceLevel!==3||!t||drops.filter(d=>d.kind==='commerce-export').length!==1||drop.materials.length>t.max||drop.materials.some(t=>!PINK_GOODS.includes(t))||!Array.isArray(drop.goodsSourceIds)||drop.goodsSourceIds.length!==drop.materials.length)return {ok:false,reason:'commerce-export'};
+      exportUnits=drop.materials.length;
     }else if(drop.kind==='goods-sale'){
       const target=(state.constructions||[]).find(c=>c.id===drop.id);
       if(!target||target.status!=='complete'||!goodsBuyerCapacity(target.projectId)
         ||drop.materials.some(t=>!PINK_GOODS.includes(t))||!Array.isArray(drop.goodsSourceIds)
         ||drop.goodsSourceIds.length!==drop.materials.length)return {ok:false,reason:'goods-buyer'};
       const planned=goodsBuyerDraft.get(target.id)||0;
-      if(drop.materials.length>goodsBuyerRemaining(state,target)-planned)return {ok:false,reason:'goods-buyer-capacity'};
+      const overflow=planned+drop.materials.length-goodsBuyerRemaining(state,target);
+      if(overflow>0){
+        if(plan.commerceLevel!==1||overflow>COMMERCE_OVERFLOW||(overflowBuyer!==null&&overflowBuyer!==target.id))return {ok:false,reason:'goods-buyer-capacity'};
+        overflowBuyer=target.id;
+      }
       goodsBuyerDraft.set(target.id,planned+drop.materials.length);
     }else if(drop.kind==='contraband-sale'){
       const shop=(state.constructions||[]).find(c=>c.id===drop.id);
@@ -3315,6 +3362,7 @@ export function validateDeliveryPlan(state,plan){
       warehouseDraft.set(wh.id,stored);
     }else return {ok:false,reason:'target'};
   }
+  if((plan.commerceLevel===1&&overflowBuyer===null)||(plan.commerceLevel===3&&!exportUnits))return {ok:false,reason:'commerce-unused'};
   // At each stop, unload existing cargo before loading more; this allows a full
   // wagon to replenish in the same district without exceeding its capacity.
   let onBoard=[],peakLoad=0;
@@ -3360,7 +3408,7 @@ export function validateDeliveryPlan(state,plan){
   if(!cost)return {ok:false,reason:'cost'};
   if(player.capital<cost.total)return {ok:false,reason:'capital',cost};
   if(illegalCount&&drops.filter(d=>d.kind==='contraband-sale').length!==1)return {ok:false,reason:'contraband-destination'};
-  return {ok:true,cost,source:firstSource,sources,hauler,peakLoad};
+  return {ok:true,cost,source:firstSource,sources,hauler,peakLoad,overflowBuyer,exportUnits};
 }
 
 export function executeDelivery(state,plan){
@@ -3434,9 +3482,16 @@ function executeDeliveryCore(state,plan){
       con.materialsDelivered=con.materialsDelivered||[];
       con.materialsDelivered.push(...drop.materials);
       if(!constructionIds.includes(con.id))constructionIds.push(con.id);
+    }else if(drop.kind==='commerce-export'){
+      for(let i=0;i<drop.materials.length;i++){
+        const producer=state.constructions.find(c=>c.id===drop.goodsSourceIds[i]);
+        player.capital+=PINK_CARRIER_PAYMENT;state.players[producer.playerId].capital+=1;
+      }
+      if(drop.materials.length===COMMERCE_EXPORT_LIMIT)player.prestige+=1;
+      logEvent(state,player.name+': экспорт розовых товаров ×'+drop.materials.length+' · +$'+(PINK_CARRIER_PAYMENT*drop.materials.length)+' перевозчику'+(drop.materials.length===COMMERCE_EXPORT_LIMIT?' · +1 VP':'')+'.','good');
     }else if(drop.kind==='goods-sale'){
       const receiving=state.constructions.find(c=>c.id===drop.id);
-      receiving.goodsIntakeCount=goodsBuyerUsed(state,receiving)+drop.materials.length;
+      receiving.goodsIntakeCount=Math.min(goodsBuyerCapacity(receiving.projectId),goodsBuyerUsed(state,receiving)+drop.materials.length);
       receiving.goodsIntakeRound=state.round;
       for(let i=0;i<drop.goodsSourceIds.length;i++){
         const sourceId=drop.goodsSourceIds[i],product=drop.materials[i];
@@ -3467,6 +3522,10 @@ function executeDeliveryCore(state,plan){
       else newWarehouseDrops.push({wh,materials:drop.materials});
     }
   }
+  if(plan.commerceLevel===1||plan.commerceLevel===3){
+    spendOfficeLeader(state,plan.playerId,'commerce',plan.commerceLevel);
+    logEvent(state,player.name+': коммерческий отдел · '+(plan.commerceLevel===1?'оптовый сбыт':'экспорт товаров')+'.','accent');
+  }
   if(plan.officeDelivery===true){
     spendOfficeLeader(state,plan.playerId,'dispatch',3);
     logEvent(state,player.name+': руководитель организовал дополнительную доставку через диспетчерскую.','accent');
@@ -3475,8 +3534,8 @@ function executeDeliveryCore(state,plan){
   const pickupText=pickups.map(p=>p.source.kind==='stolen'?('Похищенная партия · '+(LOGISTICS_NODES.find(n=>n.id===p.source.id)?.name||p.source.id)):(deliverySourceInfo(state,plan.playerId,p.source)?.name||p.source.id)).join(' + ');
   const dropText=(plan.drops||[]).map(d=>{
     const con=d.kind==='e03-aid'?null:state.constructions.find(c=>c.id===d.id);
-    const districtName=isPartnerDrop(d.kind)?districtById(partnerDropDistrict(d.kind,d.id))?.name:d.kind==='e03-aid'?districtById(d.id)?.name:districtById(con?.districtId)?.name;
-    const dest=d.kind==='partner-export'?'Экспорт стали':d.kind==='partner-grid'?'Электрификация':d.kind==='e03-aid'?'Фонд помощи E03':
+    const districtName=d.kind==='commerce-export'?districtById(commerceExportDistrict(d.id))?.name:isPartnerDrop(d.kind)?districtById(partnerDropDistrict(d.kind,d.id))?.name:d.kind==='e03-aid'?districtById(d.id)?.name:districtById(con?.districtId)?.name;
+    const dest=d.kind==='commerce-export'?'Экспорт товаров':d.kind==='partner-export'?'Экспорт стали':d.kind==='partner-grid'?'Электрификация':d.kind==='e03-aid'?'Фонд помощи E03':
       d.kind==='warehouse'?'Warehouse':d.kind==='bakery'?'Пекарня':'«'+(projectById(con?.projectId)?.name||'стройка')+'»';
     const count=materialCounts(d.materials);
     return dest+' ('+districtName+'): '+Object.entries(count).map(([t,n])=>materialNameRu(t)+' ×'+n).join(', ');

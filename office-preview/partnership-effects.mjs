@@ -67,7 +67,7 @@ function resolveMode(s,p,id,mode){if(mode==='oneOff')finishOneOff(s,p,id);else u
 export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
  const {card:c,wood}=check, m=ensurePartnershipMarket(s),id=c.id;
  m.rows[c.route]=m.rows[c.route].filter(v=>v!==id);
- m.usedTerminals[c.route]={playerId:p,workerId:worker.id};
+ m.usedTerminals[c.route]={playerId:p,workerId:worker?.id??null,...(worker?{}:{leader:true})};
  if(mode==='permanent'){
   const previous=m.permanentByPlayer[p]||null;
   m.permanentByPlayer[p]=id;m.newPermanentRound[p]=s.round;
@@ -81,7 +81,7 @@ export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
   else if(id==='T03'){m.financeUsed[p]=true;m.creditPenalty[p]=c.oneOff.effect.annualIncomeDeduction;s.players[p].capital+=c.oneOff.effect.amount;log(s,p,'кредит +$'+c.oneOff.effect.amount+' · Income −'+m.creditPenalty[p]+' до конца партии.');}
   else m.pendingDeals.push({cardId:id,playerId:p,round:s.round});
  }
- m.history.push({kind:'contract',playerId:p,cardId:id,mode,round:s.round,workerId:worker.id});
+ m.history.push({kind:'contract',playerId:p,cardId:id,mode,round:s.round,workerId:worker?.id??null,...(worker?{}:{leader:true})});
  return {ok:true,cardId:id,mode};
 }
 export function activatePartnerWood(s,p,nodes,closed,allocation){

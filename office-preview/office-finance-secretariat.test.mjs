@@ -9,15 +9,15 @@ function unlock(s,dept,level,p=0){const d=OFFICE_DEPARTMENTS.find(d=>d.id===dept
 function built(id,d,p=0,projectId='tenement'){return {id,playerId:p,projectId,districtId:d,status:'complete'}}
 function coastal(s){s.constructions=['marina','financial','sunset'].map((d,i)=>built('C'+i,d));}
 const workerSnapshot=s=>JSON.stringify({workers:s.players[0].workers,workersLeft:s.players[0].workersLeft,activeWorkerId:s.activeWorkerId,activationMainActionUsed:s.activationMainActionUsed,lastDeliveryKey:s.lastDeliveryKey});
-test('four working departments, unchanged old slots and additive migration including empty legacy placeholders',()=>{
+test('five working departments, unchanged old slots and additive migration including empty legacy placeholders',()=>{
  const s=fixture();unlock(s,'architecture',1);
  const prev=JSON.stringify(s.players[0].office.assignments.architecture);
  delete s.players[0].office.assignments.finance;s.players[0].office.assignments.secretariat=[];
  const o=ensureOffice(s,0);assert.equal(JSON.stringify(o.assignments.architecture),prev);
  assert.deepEqual(o.assignments.finance,[[null],[null,null],[null,null,null]]);
  assert.deepEqual(o.assignments.secretariat,[[null],[null,null],[null,null,null]]);
- assert.equal(OFFICE_DEPARTMENTS.filter(d=>d.tiers.length).length,4);
- assert.equal(OFFICE_DEPARTMENTS.find(d=>d.id==='commerce').tiers.length,0);
+ assert.equal(OFFICE_DEPARTMENTS.filter(d=>d.tiers.length).length,5);
+ assert.equal(OFFICE_DEPARTMENTS.find(d=>d.id==='commerce').tiers.length,3);
 });
 test('finance I +$2, secretariat I exactly one free influence step; one shared leader per year',()=>{
  const s=fixture();unlock(s,'finance',1);unlock(s,'secretariat',1);

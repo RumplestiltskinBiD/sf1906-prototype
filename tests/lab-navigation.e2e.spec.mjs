@@ -53,7 +53,7 @@ test('game settings open labs in a separate tab and leave the game save unchange
  await page.setViewportSize({width:390,height:844});
  await page.addInitScript(()=>localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']})));
  await page.goto('/office-preview/map-first-game.html?office=50&nav=1');
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 51');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
  const saved=await page.evaluate(()=>localStorage.getItem('sf1906_office_preview_v1'));
  const url=page.url();

@@ -1,9 +1,9 @@
 {
-  "reviewed": "OFFICE 51 economy205 · 2026-12-29 · new games $20 start, base $5; legacy saves keep base $3 and their own adjustment; other income components unchanged.",
+  "reviewed": "OFFICE 52 · 2026-12-31 · Commerce I actual overflow, II same market and terminal via leader, III legal pink export with three-cube VP; ordinary validation and shared annual leader remain. Reviewed trade, office, partnership, delivery wording and examples.",
   "sources": {
-    "game-core.js": "62619232691695646cea3d13fe5228bd7bf8593fd45a4bee1f15de63d38a4127",
-    "office-state.mjs": "d29f6fa6973ac54a19dd495601b5ed8cb9e307a15b4db3c0bff24fd0d2012e87",
-    "office-actions.mjs": "b272d01bd7a2f6dc4f66d774bc31e9be5bb563ceb23b66bb4e11c917c4aa4eb6",
+    "game-core.js": "995a0a338ffe6df862866c99a67c13818616baee254d7524fb90cb13d778a984",
+    "office-state.mjs": "3b56fbaa093b920658f964edfb96c2ee82a9119b24eac7fa77c5897b8724771e",
+    "office-actions.mjs": "ef03c3959fd4f0aa19f523e5eadb7c08bf6763dcd1dfc2bec85e7440b7731fa3",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
     "research-state.js": "3bf1aa8b70c1ba385df4189174bc60262497ba6876daea1f4040a5028c7bd300",
     "newspaper-cards.js": "a25ed62b9f2a4f6f252df905e890eba36e0bec8c8d9357af3f756f9aeebedec0",
@@ -21,6 +21,6 @@
     "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47",
     "partnership-market.mjs": "04a1846cc14e49e87ed5c92e4af5ac0783886c354253e61ff9d1ee3c939efd74",
     "partnership-cards.js": "be646d49509f9c1b7a1a298f4e56eade1bb5caac89cd11187f1b34e575d24feb",
-    "partnership-effects.mjs": "bd7a12c6bfc6c39a921a8b8a423b917c364065089cf8c97e5638d5b08a28ba65"
+    "partnership-effects.mjs": "16c715e1ec8642ef8e695ed1264b91669eb54a7056a38a2d95bbc9e437237fb9"
   }
 }

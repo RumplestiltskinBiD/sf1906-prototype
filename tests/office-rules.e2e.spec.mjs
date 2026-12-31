@@ -8,7 +8,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await page.setViewportSize({width,height});
   await page.addInitScript(()=>localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']})));
   await page.goto(ENTRY);
-  await expect(page.locator('.version-badge')).toHaveText('ОФИС 51');
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
   if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
   const original=await page.evaluate(key=>localStorage.getItem(key),KEY);
   await page.locator('#helpBtn').click();
@@ -43,7 +43,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await page.keyboard.press('Escape');
   await expect(page.locator('#rulesDialog')).not.toBeVisible();
   await page.reload();
-  await expect(page.locator('.version-badge')).toHaveText('ОФИС 51');
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
   if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
   await page.locator('#helpBtn').click();
   await expect(page.locator('#rulesDialog')).toBeVisible();
@@ -53,7 +53,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
 }
 test('rules pause automatic players, close resumes without altering state',async({page})=>{
  await page.goto(ENTRY);
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 51');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
  await expect(page.locator('#botSetup')).toBeVisible();
  for(const role of await page.locator('#botRoleRows select').all())await role.selectOption('economist');
  await page.locator('#botSpeed').selectOption('800');

@@ -27,7 +27,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await expect(page.locator('#productionColors [data-production-resource]')).toHaveCount(5);
   await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:fixture()});
   await page.goto('/office-preview/map-first-game.html?office=50');
-  await expect(page.locator('.version-badge')).toHaveText('ОФИС 51');
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
   if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
   if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
   const source=page.locator('[data-construction-token=C1]');
