@@ -1,9 +1,9 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes14';
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=55';
-import {coldStorageActive,coldStorageRetainedAtYearEnd,renewColdStorage,partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=ice56';
-export {coldStorageActive,currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
+import {partnershipCardById} from './partnership-cards.js?v=routes15';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=57';
+import {coldStorageActive,coldStorageRetainedAtYearEnd,renewColdStorage,partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets as standardPartnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=northern57';
+export {coldStorageActive,currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=ice56';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=northern57';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -2993,6 +2993,7 @@ export function goodsBuyerRemaining(state,construction){return Math.max(0,goodsB
 export function commerceDeliveryReady(state,p,level){
   return [1,3].includes(level)&&canUseFreeAction(state,p)&&officeLeaderReady(state,p,'commerce',level)&&state.lastDeliveryKey!==currentDeliveryKey(state,p);
 }
+export function partnerDeliveryTargets(state,p){return standardPartnerDeliveryTargets(state,p,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId,PINK_GOODS);}
 export function commerceExportTargets(state,p){
   if(!commerceDeliveryReady(state,p,3))return [];
   const closed=f03CurrentPortIncident(state)?.portId;
@@ -3331,7 +3332,7 @@ export function validateDeliveryPlan(state,plan){
     if(!dropsByStop.has(idx))dropsByStop.set(idx,[]);
     dropsByStop.get(idx).push(...drop.materials);
     if(isPartnerDrop(drop.kind)){
-      const checked=validatePartnerDrop(state,plan.playerId,{...drop,routeIndex:idx},drops,pickups);if(!checked.ok)return checked;
+      const checked=validatePartnerDrop(state,plan.playerId,{...drop,routeIndex:idx},drops,pickups,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId,PINK_GOODS);if(!checked.ok)return checked;
     }else if(drop.kind==='e03-aid'){
       if(drop.materials.length<1||drop.materials.length>2)
         return {ok:false,reason:'aid-materials'};
@@ -3497,7 +3498,7 @@ function executeDeliveryCore(state,plan){
   if(cost.procurementUsed)state.procurementRemaining=Math.max(0,(state.procurementRemaining||0)-cost.procurementUsed);
   const constructionIds=[],newWarehouseDrops=[];
   for(const drop of plan.drops||[]){
-    if(isPartnerDrop(drop.kind)){settlePartnerDrop(state,plan.playerId,drop);}
+    if(isPartnerDrop(drop.kind)){settlePartnerDrop(state,plan.playerId,drop,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId,PINK_GOODS);}
     else if(drop.kind==='e03-aid'){
       for(const item of drop.warehouseContributions||[]){
         const wh=state.constructions.find(c=>c.id===item.warehouseId);
@@ -3565,7 +3566,7 @@ function executeDeliveryCore(state,plan){
   const dropText=(plan.drops||[]).map(d=>{
     const con=d.kind==='e03-aid'?null:state.constructions.find(c=>c.id===d.id);
     const districtName=d.kind==='commerce-export'?districtById(commerceExportDistrict(d.id))?.name:isPartnerDrop(d.kind)?districtById(partnerDropDistrict(d.kind,d.id))?.name:d.kind==='e03-aid'?districtById(d.id)?.name:districtById(con?.districtId)?.name;
-    const dest=d.kind==='commerce-export'?'Экспорт товаров':d.kind==='partner-export'?'Экспорт стали':d.kind==='partner-grid'?'Электрификация':d.kind==='e03-aid'?'Фонд помощи E03':
+    const dest=d.kind==='commerce-export'?'Экспорт товаров':d.kind==='partner-northern'?'Northern Supply':d.kind==='partner-export'?'Экспорт стали':d.kind==='partner-grid'?'Электрификация':d.kind==='e03-aid'?'Фонд помощи E03':
       d.kind==='warehouse'?'Warehouse':d.kind==='bakery'?'Пекарня':'«'+(projectById(con?.projectId)?.name||'стройка')+'»';
     const count=materialCounts(d.materials);
     return dest+' ('+districtName+'): '+Object.entries(count).map(([t,n])=>materialNameRu(t)+' ×'+n).join(', ');
@@ -5331,9 +5332,9 @@ export function settleE04Strike(state,playerId,districtId){
   return {ok:true,resolution:{...resolution},action};
 }
 function e04DeliverySurcharge(state,plan){
-  return e04StrikePreview(state).active&&deliveryPickups(plan).some(p=>
+  return e04StrikePreview(state).active&&((plan.drops||[]).some(d=>d.kind==='partner-northern')||deliveryPickups(plan).some(p=>
     (p?.source?.kind==='node'&&E04_MARINE_NODE_IDS.includes(p.source.id)||p?.source?.kind==='contraband'&&p.source.id==='raven:'+plan.playerId&&E04_MARINE_NODE_IDS.includes(ravenCargo(state,plan.playerId)?.portId))&&
-    Array.isArray(p.cargo)&&p.cargo.length>0)?E04_MARINE_SURCHARGE:0;
+    Array.isArray(p.cargo)&&p.cargo.length>0))?E04_MARINE_SURCHARGE:0;
 }
 function resolveE04Newspaper(state,card){
   const preview=e04StrikePreview(state);

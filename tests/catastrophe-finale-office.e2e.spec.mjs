@@ -18,7 +18,7 @@ function game(){
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE 50 final round, replay and reload '+width+'×'+height,async({page})=>{
  await page.setViewportSize({width,height});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:game()});
- await page.goto('/office-preview/map-first-game.html?office=50');await expect(page.locator('.version-badge')).toHaveText('ОФИС 56');
+ await page.goto('/office-preview/map-first-game.html?office=50');await expect(page.locator('.version-badge')).toHaveText('ОФИС 57');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  await expect(page.locator('#catastropheFinaleDialog')).not.toBeVisible();
  await page.locator('#endRoundBtn').click();

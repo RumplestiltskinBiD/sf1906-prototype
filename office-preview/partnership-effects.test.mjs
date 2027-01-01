@@ -315,3 +315,33 @@ test('T10 lawful pink goods in a surviving warehouse count as recovery stock onc
  const w=con(s,'W','std_warehouse','soma',0,'complete',[G.FISH_CARGO,'Steel','Contraband']);
  assert.deepEqual(ownedLegalRecoveryStock(s,w,G),[G.FISH_CARGO,'Steel']);
 });
+
+test('T11 full mixed shipment consumes actual materials and goods, pays exporter and producer exactly once',()=>{
+ for(const mode of ['oneOff','permanent']){
+  const s=fresh();s.partnershipMarket.rows.ferry=['T11'];s.logisticsSupply.pacificmail=['Lumber','Steel'];
+  const producer=con(s,'P','brewery','soma',1);producer.beerStock=2;
+  assert.ok(G.claimPartnerContract(s,0,'T11',mode).ok);
+  const target=G.partnerDeliveryTargets(s,0).find(t=>t.portId==='pacificmail');
+  const plan={playerId:0,haulerId:'standard',source:{kind:'node',id:'pacificmail'},cargo:['Lumber','Steel'],pickups:[{source:{kind:'goods',id:'P'},cargo:['Beer'],routeIndex:0}],route:['soma'],drops:[{kind:target.kind,id:target.id,materials:['Lumber','Steel','Beer'],goodsSourceIds:[null,null,'P'],routeIndex:0}]};
+  const before=structuredClone(s),cost=G.deliveryPlanCost(s,plan).total;
+  for(const bad of [{...plan,drops:[{...plan.drops[0],goodsSourceIds:[null,null,'wrong']}]},{...plan,cargo:['Steel'],drops:[{...plan.drops[0],materials:['Steel','Beer'],goodsSourceIds:[null,'P']}]},{...plan,drops:[{...plan.drops[0],id:'partner-northern:mission'}]}]){
+   assert.equal(G.executeDelivery(s,bad).ok,false);assert.deepEqual(s,before);
+  }
+  assert.ok(G.executeDelivery(s,plan).ok);
+  assert.equal(s.players[0].capital,before.players[0].capital-cost+(mode==='oneOff'?14:12));
+  assert.equal(s.players[0].prestige,before.players[0].prestige+1);
+  assert.equal(s.players[1].capital,before.players[1].capital+1);
+  assert.equal(producer.beerStock,1);assert.deepEqual(s.logisticsSupply.pacificmail,[]);
+  assert.equal(G.partnerDeliveryTargets(s,0).filter(t=>t.cardId==='T11').length,0);
+  assert.equal(G.partnerDeliveryTargets(s,1).filter(t=>t.cardId==='T11').length,0);
+  const saved=JSON.parse(JSON.stringify(s));assert.equal(G.partnerMode(saved,0,'T11'),null);
+  saved.round++;ensurePartnershipMarket(saved);assert.equal(G.partnerMode(saved,0,'T11'),mode==='permanent'?'permanent':null);
+ }
+});
+test('T11 no target at a closed port, no rail-only terminal, and no new public supplies',()=>{
+ const s=fresh();s.partnershipMarket.rows.ferry=['T11'];assert.ok(G.claimPartnerContract(s,0,'T11','permanent').ok);
+ const supply=structuredClone(s.logisticsSupply);s.newsCurrentIds=['F03'];s.newsF03Incident={round:s.round,portId:'pacificmail'};
+ const targets=G.partnerDeliveryTargets(s,0).filter(t=>t.cardId==='T11');
+ assert.ok(targets.length);assert.equal(targets.some(t=>t.portId==='pacificmail'||t.portId==='southernpacific'),false);
+ assert.deepEqual(s.logisticsSupply,supply);
+});

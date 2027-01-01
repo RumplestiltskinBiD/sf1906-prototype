@@ -1,5 +1,5 @@
 // Canonical physical partnership market, one queue per departure route.
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes14';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes15';
 export const PARTNER_MARKET_LIMIT=2;
 export const PARTNER_ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',districtId:'financial',icon:'port'}),

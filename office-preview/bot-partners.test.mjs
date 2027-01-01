@@ -100,3 +100,12 @@ test('Chicago Ice bot selects the empty own producer for a real subsequent sale'
  let r=next(s);if(r.method==='selectWorker')r=next(s);assert.equal(r.method,'claimPartnerContract');assert.ok(r.ok);
  r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);assert.equal(s.constructions[0].beerStock,0);assert.equal(s.players[0].capital,31);
 });
+
+test('Northern Supply bot quotes and actually delivers complete mixed cargo with correct producer',()=>{
+ const s=fixture('T11');s.partnershipMarket.rows.ferry=['T11'];s.logisticsSupply.pacificmail=['Lumber','Steel'];
+ s.constructions=[{...site('P','brewery','soma',1),beerStock:2}];
+ const p=planBotActivation(s,0);assert.equal(p.first.candidate?.method,'claimPartnerContract');assert.equal(p.followTrip.plan.drops[0].kind,'partner-northern');
+ let r=next(s);if(r.method==='selectWorker')r=next(s);assert.equal(r.method,'claimPartnerContract');assert.ok(r.ok);
+ r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);
+ assert.equal(s.constructions[0].beerStock,1);assert.equal(s.partnershipMarket.history.filter(h=>h.kind==='delivery'&&h.cardId==='T11').length,1);
+});

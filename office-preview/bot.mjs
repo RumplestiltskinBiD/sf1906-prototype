@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=ice56';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=ice56';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=ice56';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=ice56';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=ice56';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=northern57';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=northern57';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=northern57';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=northern57';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=northern57';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=ice56';
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes14';
+import * as G from './game-core.js?v=northern57';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes15';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -296,6 +296,26 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,plan
  if(targetId!==null||onlyWells)return allKinds?[...byKind.values()].sort((a,b)=>b.value-a.value):best;
  // Quote actual legal partner freight, including 2 steel from separate sources.
  for(const t of G.partnerDeliveryTargets(s,p).filter(t=>!onlyPartnerCard||t.cardId===onlyPartnerCard)){
+  if(t.kind==='partner-northern'){
+   const goods=[...G.completedPinkProducers(s).map(c=>({kind:'goods',id:c.id})),...G.completedWarehouses(s,p).map(c=>({kind:'warehouse',id:c.id}))].map(source=>({source,info:G.deliverySourceInfo(s,p,source)})).filter(a=>a.info?.inventory.some(x=>G.PINK_GOODS.includes(x)));
+   const wood=sources.filter(a=>a.info.inventory.includes('Lumber')),steel=sources.filter(a=>a.info.inventory.includes('Steel'));
+   const paths=new Map(),path=(a,b)=>{const k=a+'>'+b;if(!paths.has(k))paths.set(k,freightRoute(s,a,b));return paths.get(k);};
+   const orders=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+   for(const a of wood)for(const b of steel)for(const g of goods){
+    const pink=g.info.inventory.find(x=>G.PINK_GOODS.includes(x));
+    const items=[{...a,cargo:['Lumber']},{...b,cargo:['Steel']},{...g,cargo:[pink]}];
+    const seenOrders=new Set();
+    for(const order of orders){
+     const picks=[];for(const i of order){const x=items[i],same=picks.find(y=>y.source.kind===x.source.kind&&y.source.id===x.source.id);if(same)same.cargo.push(...x.cargo);else picks.push({...x,cargo:[...x.cargo]});}
+     const key=picks.map(x=>x.source.kind+':'+x.source.id).join('|');if(seenOrders.has(key))continue;seenOrders.add(key);
+     let route=[picks[0].info.districtId];const extra=[];
+     for(const x of picks.slice(1)){const leg=path(route.at(-1),x.info.districtId);if(!leg){route=null;break;}route.push(...leg.slice(1));extra.push({source:x.source,cargo:x.cargo,routeIndex:route.length-1});}
+     if(!route)continue;const tail=path(route.at(-1),t.districtId);if(!tail)continue;route.push(...tail.slice(1));
+     consider({playerId:p,haulerId:hauler.id,source:picks[0].source,cargo:picks[0].cargo,pickups:extra,route,drops:[{kind:t.kind,id:t.id,routeIndex:route.length-1,materials:['Lumber','Steel',pink],goodsSourceIds:[null,null,g.source.id]}]},t.money+Number(g.source.kind==='warehouse'||g.info.ownerId===p),'partner',t.vp*1.5);
+    }
+   }
+   continue;
+  }
   const eligible=sources.filter(a=>t.kind!=='partner-export'||['node','warehouse'].includes(a.source.kind));
   for(const a of eligible){
    const n=Math.min(t.max,a.info.inventory.filter(x=>x===t.material).length),path=freightRoute(s,a.info.districtId,t.districtId);
@@ -598,7 +618,7 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    const steelPlans=[...player.portfolio,...open.map(c=>c.projectId)].map(id=>G.projectById(id)).filter(c=>c?.materials?.includes('Steel'));
    let score=-Infinity;
    if(card.id==='T01')score=mode==='oneOff'?(available.wood?.units===3?5:1):2+years*.45;
-   if(['T02','T04','T06'].includes(card.id)){
+   if(['T02','T04','T06','T11'].includes(card.id)){
     const key=card.id+':'+mode;
     if(!partnerQuotes.has(key)){
      const draft=structuredClone(probe);let trip=null,later=0;
@@ -845,7 +865,7 @@ export function planBotActivation(s,p,style='economist',planner=null){
     const steel=[...player.portfolio,...own(s,p).filter(c=>c.status==='under-construction').map(c=>c.projectId)].some(id=>G.projectById(id)?.materials?.includes('Steel'));
     if(!steel)continue;value+=permanent?2+years*.45:2;
    }
-   if(['T02','T04','T06'].includes(o.id)){
+   if(['T02','T04','T06','T11'].includes(o.id)){
     const trip=quotePartnerFreight(d,p,o.id,false,planner),later=trip?0:futurePartnerValue(d,p,o.id,planner);
     if(!trip&&!later)continue;
     // Present shipment is part of ordinaryActivation; don't count it twice.

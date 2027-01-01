@@ -16,10 +16,10 @@ async function load(page,width,height,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
- await page.goto('/office-preview/map-first-game.html?office=56&ui=ice1');
+ await page.goto('/office-preview/map-first-game.html?office=57&ui=north1');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 56');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 57');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{
@@ -225,4 +225,22 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Chicago Ice o
  expect(result.constructions.find(c=>c.id==='ICE-B').breadStock).toBe(4);expect(result.constructions.find(c=>c.id==='ICE-A').beerStock).toBe(1);expect(result.constructions.find(c=>c.id==='ICE-R').beerStock).toBe(0);
  expect(result.partnershipMarket.pendingDeals.length).toBe(0);expect(result.partnershipMarket.permanentByPlayer[0]).toBeUndefined();
  await page.reload();expect((await saved()).constructions.find(c=>c.id==='ICE-B').breadStock).toBe(4);expect(errors).toEqual([]);
+});
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Northern Supply actual mixed pickup and export '+width+'×'+height,async({page})=>{
+ const s=game();s.partnershipMarket.rows.ferry=['T11'];s.logisticsSupply.pacificmail=['Lumber','Steel'];
+ s.constructions=[{id:'NORTH-P',projectId:'brewery',playerId:1,districtId:'soma',plotSlot:E614_ORDINALS.soma[0],status:'complete',materialsDelivered:[...projectById('brewery').materials],beerStock:2,startedRound:1,completedRound:1}];
+ const {errors,saved}=await load(page,width,height,s);
+ await page.locator('[data-partner-terminal=ferry]').click();
+ await page.locator('[data-partner-claim=T11][data-partner-claim-mode=oneOff]').click();
+ await page.locator('#actionDelivery').dispatchEvent('click');
+ await page.locator('[data-delivery-node=pacificmail]').dispatchEvent('click');
+ await page.locator('[data-load=Lumber]').click();await page.locator('[data-load=Steel]').click();await page.locator('#deliveryBeginRoute').click();
+ await page.locator('#deliveryShowPickups').click();
+ await page.locator('[data-extra-source-id=NORTH-P]').click();await page.locator('[data-extra-cargo=Beer]').click();await page.locator('#deliveryFinishPickup').click();
+ await page.locator('[data-partner-delivery-target="partner-northern:soma"]').dispatchEvent('click');
+ for(const t of ['Lumber','Steel','Beer'])await page.locator('[data-drop-kind=partner-northern][data-drop-type='+t+']').click();
+ await page.locator('#deliveryLockRoute').click();await page.locator('#deliveryConfirm').click();
+ const result=await saved();expect(result.players[0].capital).toBe(59);expect(result.players[0].prestige).toBe(s.players[0].prestige+1);expect(result.players[1].capital).toBe(51);
+ expect(result.constructions[0].beerStock).toBe(1);expect(result.logisticsSupply.pacificmail).toEqual([]);expect(result.partnershipMarket.pendingDeals.length).toBe(0);
+ await page.reload();expect((await saved()).partnershipMarket).toEqual(result.partnershipMarket);expect(errors).toEqual([]);
 });

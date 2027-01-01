@@ -1,5 +1,5 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes14';
-import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=55';
+import {partnershipCardById} from './partnership-cards.js?v=routes15';
+import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=57';
 const market=s=>s.partnershipMarket;
 const key=(p,id)=>p+':'+id;
 const pending=(s,p,id)=>market(s)?.pendingDeals?.find(d=>d.playerId===p&&d.cardId===id);
@@ -237,13 +237,14 @@ export function consumePartnerHauler(s,p,h,peakLoad,totalCargo){
  if(!h?.partnerMode)return;
  resolveMode(s,p,'T06',h.partnerMode);market(s).history.push({kind:'carriage',playerId:p,cardId:'T06',mode:h.partnerMode,round:s.round,peakLoad,totalCargo});log(s,p,'Sierra Dispatch · перевозка вместимостью 5 (на борту одновременно до '+peakLoad+').');
 }
-export const isPartnerDrop=kind=>kind==='partner-export'||kind==='partner-grid';
+export const isPartnerDrop=kind=>kind==='partner-export'||kind==='partner-grid'||kind==='partner-northern';
 export function partnerDropDistrict(kind,id){
  if(kind==='partner-export')return id==='partner-export:marina'?'marina':null;
+ if(kind==='partner-northern'&&typeof id==='string'&&id.startsWith('partner-northern:'))return id.slice('partner-northern:'.length);
  if(kind==='partner-grid'&&typeof id==='string'&&id.startsWith('partner-grid:'))return id.slice('partner-grid:'.length);
  return null;
 }
-export function partnerDeliveryTargets(s,p){
+export function partnerDeliveryTargets(s,p,nodes=[],closed=null,pinkGoods=[]){
  const targets=[],exportMode=partnerMode(s,p,'T02'),gridMode=partnerMode(s,p,'T04');
  if(exportMode){
   const effect=partnershipCardById('T02')[exportMode].effect;
@@ -256,11 +257,20 @@ export function partnerDeliveryTargets(s,p){
    targets.push({id:'partner-grid:'+districtId,kind:'partner-grid',districtId,name:'Электрификация',material:'Lumber',max:1,money:Math.min(effect.maxMoney??Infinity,effect.moneyPerCompletedBuilding*n),mode:gridMode,cardId:'T04'});
   }
  }
+ const northernMode=partnerMode(s,p,'T11');
+ if(northernMode){
+  const e=partnershipCardById('T11')[northernMode].effect;
+  for(const n of nodes.filter(n=>n.kind.includes('port')&&n.id!==closed))targets.push({id:'partner-northern:'+n.districtId,kind:'partner-northern',districtId:n.districtId,portId:n.id,name:'Northern Supply · '+n.shortName,max:e.materials.length+e.pinkGoods,kitMaterials:e.materials,pinkGoods:e.pinkGoods,allowedPink:pinkGoods,money:e.money,vp:e.vp,mode:northernMode,cardId:'T11'});
+ }
  return targets;
 }
-export function validatePartnerDrop(s,p,drop,drops,pickups){
- const target=partnerDeliveryTargets(s,p).find(t=>t.id===drop.id&&t.kind===drop.kind);
- if(!target||drop.materials.length<1||drop.materials.length>target.max||drop.materials.some(t=>t!==target.material))return {ok:false,reason:'partner-target'};
+export function validatePartnerDrop(s,p,drop,drops,pickups,nodes,closed,pinkGoods){
+ const target=partnerDeliveryTargets(s,p,nodes,closed,pinkGoods).find(t=>t.id===drop.id&&t.kind===drop.kind);
+ if(!target)return {ok:false,reason:'partner-target'};
+ if(target.cardId==='T11'){
+  const cargo=drop.materials;
+  if(cargo.length!==target.max||!target.kitMaterials.every(t=>cargo.filter(x=>x===t).length===1)||cargo.filter(t=>target.allowedPink.includes(t)).length!==target.pinkGoods||!Array.isArray(drop.goodsSourceIds)||drop.goodsSourceIds.length!==cargo.length)return {ok:false,reason:'northern-kit'};
+ }else if(drop.materials.length<1||drop.materials.length>target.max||drop.materials.some(t=>t!==target.material))return {ok:false,reason:'partner-target'};
  if(drops.filter(d=>d.kind===drop.kind).length!==1)return {ok:false,reason:'partner-delivery-limit'};
  // Export is sourced from ordinary public transport nodes or the player's
  // own completed warehouse, as specified by the approved T02 draft.
@@ -270,13 +280,20 @@ export function validatePartnerDrop(s,p,drop,drops,pickups){
  }
  return {ok:true,target};
 }
-export function settlePartnerDrop(s,p,drop){
- const t=partnerDeliveryTargets(s,p).find(a=>a.id===drop.id&&a.kind===drop.kind);
+export function settlePartnerDrop(s,p,drop,nodes,closed,pinkGoods){
+ const t=partnerDeliveryTargets(s,p,nodes,closed,pinkGoods).find(a=>a.id===drop.id&&a.kind===drop.kind);
  if(!t)throw Error('validated partner destination disappeared');
- const money=t.money*drop.materials.length;s.players[p].capital+=money;
+ const money=t.cardId==='T11'?t.money:t.money*drop.materials.length;s.players[p].capital+=money;
+ if(t.cardId==='T11'){
+  s.players[p].prestige=(s.players[p].prestige||0)+t.vp;
+  for(let i=0;i<drop.materials.length;i++)if(t.allowedPink.includes(drop.materials[i])){
+   const producer=s.constructions.find(c=>c.id===drop.goodsSourceIds[i]);
+   s.players[producer.playerId].capital+=1;
+  }
+ }
  if(t.cardId==='T04')market(s).electrifiedDistricts[t.districtId]={playerId:p,round:s.round};
- resolveMode(s,p,t.cardId,t.mode);market(s).history.push({kind:'delivery',playerId:p,cardId:t.cardId,mode:t.mode,round:s.round,districtId:t.districtId,units:drop.materials.length,money});
- log(s,p,t.name+' · +$'+money+'.');return {money,target:t};
+ resolveMode(s,p,t.cardId,t.mode);market(s).history.push({kind:'delivery',playerId:p,cardId:t.cardId,mode:t.mode,round:s.round,districtId:t.districtId,units:drop.materials.length,money,...(t.vp?{vp:t.vp,portId:t.portId}: {})});
+ log(s,p,t.name+' · +$'+money+(t.vp?' · +'+t.vp+' VP, производитель +$1':'')+'.');return {money,target:t};
 }
 // Preview the exact net growth, clamped only after adding both effects.
 export function partnerLandCompletionPreview(s,p,districtId,baseChange){

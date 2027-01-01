@@ -252,6 +252,14 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     permanent:{requirementText:'1 свой готовый склад.',text:'Платите $1 раз в год за лёд. Храните свои розовые товары на складах. После прекращения поставок остатки портятся в конце года.',
       effect:{type:'cold-storage-service',annualFee:1},requirement:{completedOwnedWarehousesAtLeast:1}},
     note:'Обычные доставки, общая вместимость с материалами. Сбыт со склада по обычным правилам. Разовая поставка льда даёт дополнительную партию продукции сразу, без права хранения. Без постоянных поставок новые товары не принимаются. Контрабанда не хранится. Холод защищает товары только от порчи, не от катастрофы.'
+  },
+  {
+    id:'T11',route:'ferry',name:'Northern Supply',status:'approved-for-test',type:'northern-supply-export',
+    oneOff:{text:'Доставьте в любой открытый морской порт 1 дерево, 1 сталь и 1 розовый товар. Получите $14 и 1 ВП.',
+      effect:{type:'mixed-export-kit',materials:['Lumber','Steel'],pinkGoods:1,money:14,vp:1}},
+    permanent:{text:'Раз в год доставьте в любой открытый морской порт 1 дерево, 1 сталь и 1 розовый товар. Получите $12 и 1 ВП.',
+      effect:{type:'mixed-export-kit',materials:['Lumber','Steel'],pinkGoods:1,money:12,vp:1,frequency:'once-per-game-year'}},
+    note:'Полный комплект за одну обычную доставку. Производителю товара стандартный $1; перевозчику выплата карты вместо обычной оплаты за товар. Порт не получает кубики в общий запас. Исторический прообраз — снабжение приисков Аляски из Сан-Франциско (Alaska Commercial Company, 1900); название вымышленное.'
   }
 ]);
 
