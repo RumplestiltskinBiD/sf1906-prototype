@@ -1,27 +1,27 @@
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=54';
-import {partnershipCardById} from './partnership-cards.js?v=routes12';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=55';
+import {partnershipCardById} from './partnership-cards.js?v=routes13';
 import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
-import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=raven54';
-import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,ravenAvailablePorts,ravenArrivalPending,ravenCargo,useRavenArrival,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets as standardPartnerTargets,isPartnerDrop as isStandardPartnerDrop,partnerDropDistrict as standardPartnerDistrict,currentPartnerCompletion,choosePartnerCompletion,commerceDeliveryReady,commerceBuyerRemaining,commerceExportDistrict,commerceExportTargets,officePartnerContractPreview,officeClaimPartnerContract} from './game-core.js?v=raven54';
-import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=raven54';
-import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=raven54';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=raven54';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=raven54';
-import {mountGoalCards} from './goal-card-view.js?v=raven54';
+import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=basin55';
+import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,ravenAvailablePorts,ravenArrivalPending,ravenCargo,useRavenArrival,basinAvailableSwaps,currentBasinExchange,useBasinExchange,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets as standardPartnerTargets,isPartnerDrop as isStandardPartnerDrop,partnerDropDistrict as standardPartnerDistrict,currentPartnerCompletion,choosePartnerCompletion,commerceDeliveryReady,commerceBuyerRemaining,commerceExportDistrict,commerceExportTargets,officePartnerContractPreview,officeClaimPartnerContract} from './game-core.js?v=basin55';
+import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=basin55';
+import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=basin55';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=basin55';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=basin55';
+import {mountGoalCards} from './goal-card-view.js?v=basin55';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
-import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=raven54';
-import {renderCompanyOffice} from './office-ui.mjs?v=raven54';
-import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=raven54';
+import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=basin55';
+import {renderCompanyOffice} from './office-ui.mjs?v=basin55';
+import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=basin55';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=raven54';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=basin55';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=partners52';
-import {setupBotUI} from './bot-ui.mjs?v=raven54';
+import {setupBotUI} from './bot-ui.mjs?v=basin55';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=raven54';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=basin55';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
 import {alignReviewedRows} from './physical-tile-layouts.js?v=production50';
@@ -37,7 +37,7 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=raven54';
+} from './game-core.js?v=basin55';
 import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -47,7 +47,7 @@ const E614_MODE=true;
 const MAP_FIRST_MODE=true;
 const mapFirstModule=MAP_FIRST_MODE?await import('./map-first-game-shell.js?v=2.3'):null;
 const activePhysicalMap=E614_MODE?await import('./physical-playtest-e614-map.js'):legacyPhysicalMap;
-const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=production50'):null;
+const e614Components=E614_MODE?await import('./physical-playtest-e614-components.js?v=basin55'):null;
 const e614Workers=E614_MODE?await import('./physical-playtest-e614-workers.js?v=physical-playtest-e614-r6'):null;
 const {PLOTS,plotByOrdinal,plotPoints,districtPath,PLAYTEST_DISTRICT_POS,PLAYTEST_NODE_POS,DIGITAL_TILE_DIAMETER}=activePhysicalMap;
 const {panelStatusPosition,panelWorkerPosition,panelEventPosition,PANEL_WORKER_SCALE,PANEL_EVENT_SCALE}=E614_MODE?activePhysicalMap:legacyComposition;
@@ -74,9 +74,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 54';
+  document.title='Эпицентр · Офис 55';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 54';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 55';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -3169,7 +3169,7 @@ ensureProjectMarketPreview(state);
 ensurePartnershipMarket(state);
 maybeAnnounceNewspaper();
 saveState();
-renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderPartnerMarket(document,$('#partnerMarket'),state,{onOpen:openPartnerDrawer});renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderPartnerMarkers();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();renderPartnerCompletionChoice();renderRavenArrivalChoice();if($('#partnerDrawer')?.classList.contains('open'))renderPartnerDrawer();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
+renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderPartnerMarket(document,$('#partnerMarket'),state,{onOpen:openPartnerDrawer});renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderPartnerMarkers();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();renderPartnerCompletionChoice();renderBasinExchangeChoice();renderRavenArrivalChoice();if($('#partnerDrawer')?.classList.contains('open'))renderPartnerDrawer();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
 if(mapFirstShell){renderMapFirstActions();mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft,{busy:!!(state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft||mapFirstSite?.chooseProject||mapFirstSite?.plotSlot&&!mapFirstSite?.source)});}
 if(state.phase==='bids'&&!botUI?.controlsDecision(state)&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
 catastropheFinaleUI.sync(finale);
@@ -3629,8 +3629,25 @@ el.innerHTML='<div class="supply-label"><strong>ГОРОДСКИЕ ПОСТАВ�
 $('#openResearchForecast')?.addEventListener('click',()=>openResearchDrawer(null,{focusLogistics:true}));
 }
 let partnerDrawerRoute=null,partnerDrawerLeader=false;
-const partnerReasons={'office-leader-unavailable':'Руководитель уже использован или отдел не открыт','contract':'Недействительный договор','not-open':'Карта недоступна','terminal-used':'Терминал уже занят','main-action-unavailable':'Нужно свободное основное действие','worker-range':'Представитель слишком далеко','permanent-used':'В этом году уже заключён постоянный договор','requirement':'Не выполнено условие партнёра','finance-used':'Финансовый договор уже заключался','port-plan':'Выберите 1–3 свободных места в портах','raven-port':'Нужен открытый морской порт в районе без полиции','not-active':'Партнёр уже использован','not-active-player':'Не ваша активация'};
+const partnerReasons={'office-leader-unavailable':'Руководитель уже использован или отдел не открыт','contract':'Недействительный договор','not-open':'Карта недоступна','terminal-used':'Терминал уже занят','main-action-unavailable':'Нужно свободное основное действие','worker-range':'Представитель слишком далеко','permanent-used':'В этом году уже заключён постоянный договор','requirement':'Не выполнено условие партнёра','finance-used':'Финансовый договор уже заключался','port-plan':'Выберите 1–3 свободных места в портах','raven-port':'Нужен открытый морской порт в районе без полиции','basin-plan':'Выберите 1–2 допустимые пары разных материалов','basin-window':'Обмен только до первой активации года','capital':'Не хватает денег','not-active':'Партнёр уже использован','not-active-player':'Не ваша активация'};
 function partnerError(result){return partnerReasons[result.reason]||'Договор недоступен: '+result.reason;}
+function renderBasinEditor(root,onChange){
+ const control=document.createElement('div');control.className='partner-wood-allocation';root.append(control);
+ let swaps=[];
+ const redraw=()=>{
+  control.replaceChildren();const info=document.createElement('small');info.textContent='China Basin отдаёт ↔ получает из ЖД-узла';control.append(info);
+  for(const x of swaps){const row=document.createElement('div');row.textContent=materialLabel(x.basinType)+' ↔ '+materialLabel(x.otherType)+' · '+x.nodeName;control.append(row);}
+  const options=basinAvailableSwaps(state,swaps);
+  if(options.length&&swaps.length<2){const select=document.createElement('select');select.dataset.basinSwapSelect=String(swaps.length);
+   for(const [i,x] of options.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=materialLabel(x.basinType)+' ↔ '+materialLabel(x.otherType)+' · '+x.nodeName;select.append(o);}
+   select.style.maxWidth='100%';control.append(select);
+   const add=document.createElement('button');add.type='button';add.dataset.basinSwapAdd='yes';add.textContent='Добавить обмен';add.onclick=()=>{swaps.push(options[Number(select.value)]);redraw();};control.append(add);
+  }else if(!swaps.length){const line=document.createElement('p');line.textContent='Сейчас нет допустимых обменов.';control.append(line);}
+  if(swaps.length){const undo=document.createElement('button');undo.type='button';undo.dataset.basinSwapUndo='yes';undo.textContent='Убрать последний';undo.onclick=()=>{swaps.pop();redraw();};control.append(undo);}
+  onChange({swaps:swaps.map(x=>({...x}))});
+ };
+ redraw();
+}
 function renderPartnerDrawer(){
  const root=$('#partnerContent');if(!root)return;
  renderPartnerMarket(document,root,state,{focusedRoute:partnerDrawerRoute,details:true});
@@ -3644,7 +3661,8 @@ function renderPartnerDrawer(){
    button.textContent=mode==='oneOff'?'Заключить разовую сделку':permanentPartner(state,pid)?'Заменить партнёра':'Заключить партнёрство';
    const hint=document.createElement('small');let allocation=null;
    const update=(plan=allocation)=>{allocation=plan;const preview=(partnerDrawerLeader?officePartnerContractPreview:partnerContractPreview)(state,pid,id,mode,allocation);button.disabled=!preview.ok;hint.textContent=preview.ok?(partnerDrawerLeader?'Действие руководителя, терминал будет занят.':'Одно основное действие представителя.'):partnerError(preview);};
-   if(id==='T08'){const ports=ravenAvailablePorts(state);const label=document.createElement('label'),select=document.createElement('select');label.textContent='Порт прибытия: ';select.dataset.ravenPort=mode;
+   if(id==='T09'&&mode==='oneOff')renderBasinEditor(block,update);
+   else if(id==='T08'){const ports=ravenAvailablePorts(state);const label=document.createElement('label'),select=document.createElement('select');label.textContent='Порт прибытия: ';select.dataset.ravenPort=mode;
     for(const port of ports){const o=document.createElement('option');o.value=port.id;o.textContent=port.name;select.append(o);}
     if(!ports.length){const o=document.createElement('option');o.textContent='Нет доступного порта';o.value='';select.append(o);select.disabled=true;}
     label.append(select);block.append(label);select.onchange=()=>update(select.value?{portId:select.value}:null);update(select.value?{portId:select.value}:null);
@@ -3674,7 +3692,8 @@ function renderPartnerOfficePanel(root,pid){
  const text=(message)=>{const p=document.createElement('p');p.textContent=message;root.append(p);};
  if(partner){text(partner.name);text(partner.permanent.text.replace(/\bLumber\b/g,'кубик дерева').replace(/\bSteel\b/g,'сталь'));
   if(partner.permanent.effect.rewardsBySteel)text(partner.permanent.effect.rewardsBySteel.map(t=>t.steel+' сталь → $'+t.money+(t.vp?' + '+t.vp+' ВП':'')).join(' · '));
-  if(partner.permanent.effect.frequency==='once-per-game-year')text(partnerAnnualUsed(state,pid,partner.id)?'Использовано в этом году':'Доступно в этом году');
+  if(partner.id==='T09'&&state.partnershipMarket?.newPermanentRound?.[pid]===state.round)text('Первый заказ в следующем году.');
+  else if(partner.permanent.effect.frequency==='once-per-game-year')text(partnerAnnualUsed(state,pid,partner.id)?'Использовано в этом году':'Доступно в этом году');
   if(partner.id==='T01'&&partnerMode(state,pid,'T01')==='permanent'&&canUseFreeAction(state,pid)&&!deliveryDraft){
    const b=document.createElement('button');b.type='button';b.textContent='Пополнить общие порты';b.dataset.partnerWoodActivate='yes';let allocation=null;
    renderWoodAllocation(document,root,partnershipPortOptions(state),partnershipDefaultWood(state),plan=>{allocation=plan;const n=Object.values(plan).reduce((a,b)=>a+b,0);b.disabled=n<1||n>3;});
@@ -3711,6 +3730,20 @@ function renderPartnerMarkers(){
   const pos=panelStatusPosition(districtId);const t=active.find(t=>t.kind==='partner-grid'&&t.districtId===districtId);
   marker('partner-grid:'+districtId,districtId,t?'ЭЛЕКТРО':'СЕТЬ',[pos[0]+22,pos[1]-14],!!t);
  }
+}
+function renderBasinExchangeChoice(){
+ const pending=currentBasinExchange(state);let dialog=$('#basinExchangeDialog');
+ if(!pending||botUI?.controlsDecision(state)){if(dialog?.open)dialog.close();return;}
+ if(document.querySelector('dialog[open]:not(#basinExchangeDialog)')||deliveryDraft)return;
+ if(dialog?.open)return;
+ if(!dialog){dialog=document.createElement('dialog');dialog.id='basinExchangeDialog';dialog.setAttribute('aria-label','Basin Rail · перераспределение');dialog.style.cssText='max-width:min(94vw,480px);width:100%;border:0;border-radius:16px;background:transparent;padding:0;max-height:90dvh;overflow:auto';dialog.addEventListener('cancel',e=>e.preventDefault());document.body.append(dialog);}
+ const pid=pending.playerId;
+ dialog.innerHTML='<div class="recruitment-card"><small>BASIN RAIL · '+escapeHtml(state.players[pid].name)+'</small><h2>Грузовой заказ перед началом ходов</h2><p>До двух обменов за $1. Материалы останутся общими.</p><div id="basinEditor"></div><div class="recruitment-actions"><button class="primary-btn" id="basinApply">Обменять за $1</button><button class="secondary-btn" id="basinSkip">Пропустить</button></div></div>';
+ let plan=[];const apply=dialog.querySelector('#basinApply');
+ renderBasinEditor(dialog.querySelector('#basinEditor'),a=>{plan=a.swaps;apply.disabled=!plan.length||state.players[pid].capital<1;});
+ const resolve=swaps=>{const r=useBasinExchange(state,pid,swaps);if(!r.ok){showToast(partnerError(r));return;}dialog.close();render();};
+ apply.onclick=()=>resolve(plan);dialog.querySelector('#basinSkip').onclick=()=>resolve([]);
+ dialog.showModal();
 }
 function renderRavenArrivalChoice(){
  const pid=currentDeveloper(state);let dialog=$('#ravenArrivalDialog');

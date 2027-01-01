@@ -197,3 +197,44 @@ test('T08 one-off cargo expires on year transition, other players cannot use or 
  s.round=2;ensurePartnershipMarket(s);assert.equal(G.ravenCargo(s,0),null);assert.equal(G.partnerOneOffs(s,0).length,0);
  assert.equal(G.deliverySourceInfo(s,0,{kind:'contraband',id:'raven:0'}),null);
 });
+
+test('T09 one-off exchanges two actual public pairs atomically, no private or extra resources, $1 once',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T09','T03'];ready(s,0,'soma');
+ s.logisticsSupply.chinabasin=['Lumber','Masonry'];s.logisticsSupply.pacificmail=['Steel','Steel'];s.logisticsSupply.broadway=['Steel'];s.logisticsSupply.southernpacific=[];s.logisticsSupply.unioniron=[];
+ const before=structuredClone(s);
+ assert.equal(G.claimPartnerContract(s,0,'T09','oneOff',{swaps:[{nodeId:'broadway',basinType:'Lumber',otherType:'Steel'}]}).ok,false);
+ assert.deepEqual(s,before);
+ const legs=[{nodeId:'pacificmail',basinType:'Lumber',otherType:'Steel'},{nodeId:'pacificmail',basinType:'Masonry',otherType:'Steel'}];
+ assert.equal(G.claimPartnerContract(s,0,'T09','oneOff',{swaps:[...legs,legs[0]]}).ok,false);assert.deepEqual(s,before);
+ assert.equal(G.claimPartnerContract(s,0,'T09','oneOff',{swaps:legs}).ok,true);
+ assert.deepEqual(s.logisticsSupply.chinabasin,['Steel','Steel']);assert.deepEqual(s.logisticsSupply.pacificmail,['Lumber','Masonry']);
+ assert.equal(s.players[0].capital,before.players[0].capital-1);assert.equal(s.activationMainActionUsed,true);assert.equal(G.partnerOneOffs(s,0).length,0);
+ assert.deepEqual(G.deliverySourceInfo(s,1,{kind:'node',id:'chinabasin'}).inventory,['Steel','Steel']);
+ assert.equal(G.partnerOccupied(s,'rail').playerId,0);
+});
+test('T09 permanent starts next year before any player acts, owner may differ from first player; can skip for free',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T09','T03'];ready(s,0,'soma');
+ assert.equal(G.claimPartnerContract(s,0,'T09','permanent').ok,true);assert.equal(G.currentBasinExchange(s),null);
+ s.round=2;ensurePartnershipMarket(s);ready(s,1,'financial');s.developmentSlotsUsed=[0,0,0];s.lastDeliveryKey=null;
+ s.logisticsSupply.chinabasin=['Lumber'];s.logisticsSupply.southernpacific=['Steel'];
+ assert.deepEqual(G.currentBasinExchange(s),{playerId:0,cardId:'T09',round:2});
+ assert.equal(G.canUseFreeAction(s,1),false);assert.equal(G.canTakeMainAction(s,1),false);
+ const cash=s.players[0].capital;const swaps=[{nodeId:'southernpacific',basinType:'Lumber',otherType:'Steel'}];
+ assert.equal(G.useBasinExchange(s,1,swaps).ok,false);
+ assert.equal(G.useBasinExchange(s,0,swaps).ok,true);assert.equal(s.players[0].capital,cash-1);
+ assert.deepEqual(s.logisticsSupply.chinabasin,['Steel']);assert.equal(G.currentBasinExchange(s),null);assert.equal(G.useBasinExchange(s,0,swaps).ok,false);
+ assert.equal(G.canUseFreeAction(s,1),true);assert.equal(s.activationMainActionUsed,false);
+ const loaded=JSON.parse(JSON.stringify(s));assert.equal(G.currentBasinExchange(loaded),null);
+ loaded.round=3;ensurePartnershipMarket(loaded);ready(loaded,1,'financial');loaded.developmentSlotsUsed=[0,0,0];
+ assert.equal(G.currentBasinExchange(loaded).playerId,0);assert.equal(G.useBasinExchange(loaded,0,[]).ok,true);assert.equal(loaded.players[0].capital,cash-1);
+});
+test('T09 excludes a port closed by fire, rejects empty/no money/identical or unavailable stock without mutation',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T09','T03'];ready(s,0,'soma');
+ s.newsCurrentIds=['F03'];s.newsF03Incident={round:s.round,portId:'pacificmail'};s.logisticsSupply.chinabasin=['Lumber'];s.logisticsSupply.pacificmail=['Steel'];s.logisticsSupply.southernpacific=['Steel'];s.logisticsSupply.unioniron=['Lumber'];
+ assert.ok(!G.basinAvailableSwaps(s).some(x=>x.nodeId==='pacificmail'));assert.ok(G.basinAvailableSwaps(s).some(x=>x.nodeId==='southernpacific'));
+ const before=structuredClone(s);
+ for(const swaps of [[],[{nodeId:'pacificmail',basinType:'Lumber',otherType:'Steel'}],[{nodeId:'unioniron',basinType:'Lumber',otherType:'Lumber'}],[{nodeId:'southernpacific',basinType:'Masonry',otherType:'Steel'}]])assert.equal(G.claimPartnerContract(s,0,'T09','oneOff',{swaps}).ok,false);
+ assert.deepEqual(s,before);
+ s.players[0].capital=0;
+ assert.equal(G.claimPartnerContract(s,0,'T09','oneOff',{swaps:[{nodeId:'southernpacific',basinType:'Lumber',otherType:'Steel'}]}).reason,'capital');
+});

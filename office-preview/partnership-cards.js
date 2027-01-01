@@ -236,6 +236,14 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     permanent:{text:'Раз в год выберите открытый морской порт в районе без полиции. Корабль привозит 1 кубик контрабанды только вам.',
       effect:{type:'private-contraband-arrival',units:1,frequency:'once-per-game-year'}},
     note:'Порт выбирается при прибытии; полиция, построенная позже, не убирает груз. Нет таких портов — рейса нет. Остатки уходят в конце года. Продажа обычной доставкой: максимум 1 контрабанда за активацию, обычные выплаты и подозрение.'
+  },
+  {
+    id:'T09',route:'rail',name:'Basin Rail',status:'approved-for-test',type:'rail-freight-reallocation',
+    oneOff:{text:'Заплатите $1. Обменяйте местами до 2 пар кубиков материалов между China Basin и другими ЖД-узлами.',
+      effect:{type:'rail-supply-exchange',cost:1,maxPairs:2}},
+    permanent:{text:'Раз в год после мэрии, до начала ходов, можете заплатить $1 и обменять местами до 2 пар кубиков материалов между China Basin и другими ЖД-узлами.',
+      effect:{type:'rail-supply-exchange',cost:1,maxPairs:2,frequency:'once-per-game-year',startsNextYear:true}},
+    note:'Одна пара — один кубик из China Basin в обмен на один из другого открытого ЖД-узла. Все остаются общедоступными. Число материалов в каждом узле и общие пропорции не меняются.'
   }
 ]);
 

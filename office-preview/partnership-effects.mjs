@@ -1,5 +1,5 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes12';
-import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=54';
+import {partnershipCardById} from './partnership-cards.js?v=routes13';
+import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=55';
 const market=s=>s.partnershipMarket;
 const key=(p,id)=>p+':'+id;
 const pending=(s,p,id)=>market(s)?.pendingDeals?.find(d=>d.playerId===p&&d.cardId===id);
@@ -26,6 +26,59 @@ export function checkWoodPlan(s,nodes,closed,allocation){
  const parts=Object.entries(allocation),units=parts.reduce((sum,[,n])=>sum+n,0);
  if(!Number.isInteger(units)||units<1||units>partnershipCardById('T01').oneOff.effect.maxUnits||parts.some(([id,n])=>!Number.isInteger(n)||n<0||n>(allowed[id]||0)))return {ok:false,reason:'port-plan'};
  return {ok:true,units,allocation:Object.fromEntries(parts.filter(([,n])=>n>0))};
+}
+// Reallocation of actual public cargo only, no extra resources or reservation.
+export function basinRailNodes(nodes,closed){
+ return nodes.filter(n=>n.kind.includes('rail')&&n.id!==closed);
+}
+function basinSwapStock(s,nodes,closed,swaps=[]){
+ const eligible=basinRailNodes(nodes,closed);const basin=eligible.find(n=>n.id==='chinabasin');
+ if(!basin||!Array.isArray(swaps)||swaps.length>2)return null;
+ const stock=Object.fromEntries(eligible.map(n=>[n.id,[...(s.logisticsSupply?.[n.id]||[])]]));
+ const materials=['Lumber','Masonry','Steel'];
+ for(const x of swaps){
+  if(!x||!stock[x.nodeId]||x.nodeId==='chinabasin'||!materials.includes(x.basinType)||!materials.includes(x.otherType)||x.basinType===x.otherType)return null;
+  const a=stock.chinabasin.indexOf(x.basinType),b=stock[x.nodeId].indexOf(x.otherType);if(a<0||b<0)return null;
+  stock.chinabasin[a]=x.otherType;stock[x.nodeId][b]=x.basinType;
+ }
+ return stock;
+}
+export function basinSwapOptions(s,nodes,closed,swaps=[]){
+ if(swaps.length>=2)return [];
+ const stock=basinSwapStock(s,nodes,closed,swaps);if(!stock)return [];
+ const options=[];
+ for(const node of basinRailNodes(nodes,closed).filter(n=>n.id!=='chinabasin'))for(const basinType of new Set(stock.chinabasin))for(const otherType of new Set(stock[node.id])){
+  if(basinType!==otherType)options.push({nodeId:node.id,nodeName:node.name,basinType,otherType});
+ }
+ return options;
+}
+export function checkBasinSwaps(s,p,nodes,closed,swaps,mode){
+ const effect=partnershipCardById('T09')[mode].effect;
+ if(!Array.isArray(swaps)||swaps.length<1||swaps.length>effect.maxPairs)return {ok:false,reason:'basin-plan'};
+ if(s.players[p].capital<effect.cost)return {ok:false,reason:'capital'};
+ const stock=basinSwapStock(s,nodes,closed,swaps);return stock?{ok:true,swaps:swaps.map(x=>({nodeId:x.nodeId,basinType:x.basinType,otherType:x.otherType})),stock,cost:effect.cost}:{ok:false,reason:'basin-plan'};
+}
+export function currentBasinExchange(s){
+ if(s.finished||s.phase!=='development'||s.developmentComplete||s.activationMainActionUsed||
+  (s.developmentSlotsUsed||[]).some(n=>n>0)||String(s.lastDeliveryKey||'').startsWith(s.round+':'))return null;
+ const m=market(s);if(!m)return null;
+ for(const [id,card] of Object.entries(m.permanentByPlayer||{})){
+  const playerId=Number(id);if(card==='T09'&&(m.newPermanentRound?.[playerId]||0)<s.round&&!partnerAnnualUsed(s,playerId,'T09'))return {playerId,cardId:'T09',round:s.round};
+ }
+ return null;
+}
+function settleBasinSwap(s,p,mode,check){
+ for(const [id,stock] of Object.entries(check.stock))s.logisticsSupply[id]=stock;
+ s.players[p].capital-=check.cost;
+ market(s).history.push({kind:'basin-exchange',cardId:'T09',playerId:p,mode,round:s.round,swaps:check.swaps,cost:check.cost});
+ log(s,p,'Basin Rail · обмен '+check.swaps.length+' пар материалов · −$'+check.cost+'.');
+ return {ok:true,swaps:check.swaps,cost:check.cost};
+}
+export function activateBasinExchange(s,p,nodes,closed,swaps=[]){
+ if(currentBasinExchange(s)?.playerId!==p)return {ok:false,reason:'basin-window'};
+ if(Array.isArray(swaps)&&!swaps.length){useAnnual(s,p,'T09');market(s).history.push({kind:'basin-skip',cardId:'T09',playerId:p,round:s.round});return {ok:true,skipped:true};}
+ const check=checkBasinSwaps(s,p,nodes,closed,swaps,'permanent');if(!check.ok)return check;
+ useAnnual(s,p,'T09');return settleBasinSwap(s,p,'permanent',check);
 }
 // Raven Line is a private source, never added to public material stock.
 export function ravenPortOptions(s,nodes,closed=null){
@@ -95,7 +148,12 @@ export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,node
   raven=allocation?.portId!=null?ports.find(x=>x.id===allocation.portId):ports[0];
   if(!raven&&(ports.length>0||mode==='oneOff'||allocation?.portId!=null))return {ok:false,reason:'raven-port'};
  }
- return {ok:true,card:c,wood,raven};
+ let basin=null;
+ if(id==='T09'&&mode==='oneOff'){
+  const swaps=allocation?.swaps??basinSwapOptions(s,nodes,closed).slice(0,1);
+  basin=checkBasinSwaps(s,p,nodes,closed,swaps,mode);if(!basin.ok)return basin;
+ }
+ return {ok:true,card:c,wood,raven,basin};
 }
 function log(s,p,msg){s.log?.push({msg:s.players[p].name+': '+msg,cls:'good'});}
 function woodEffect(s,p,mode,wood){
@@ -111,7 +169,7 @@ function finishOneOff(s,p,id){market(s).pendingDeals=market(s).pendingDeals.filt
 function resolveMode(s,p,id,mode){if(mode==='oneOff')finishOneOff(s,p,id);else useAnnual(s,p,id);}
 // Called only after the engine has validated and consumed a main action.
 export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
- const {card:c,wood,raven}=check, m=ensurePartnershipMarket(s),id=c.id;
+ const {card:c,wood,raven,basin}=check, m=ensurePartnershipMarket(s),id=c.id;
  m.rows[c.route]=m.rows[c.route].filter(v=>v!==id);
  m.usedTerminals[c.route]={playerId:p,workerId:worker?.id??null,...(worker?{}:{leader:true})};
  if(mode==='permanent'){
@@ -124,6 +182,7 @@ export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
  }else{
   log(s,p,'разовая сделка «'+c.name+'».');
   if(id==='T01')woodEffect(s,p,mode,wood);
+  else if(id==='T09')settleBasinSwap(s,p,mode,basin);
   else if(id==='T03'){m.financeUsed[p]=true;m.creditPenalty[p]=c.oneOff.effect.annualIncomeDeduction;s.players[p].capital+=c.oneOff.effect.amount;log(s,p,'кредит +$'+c.oneOff.effect.amount+' · Income −'+m.creditPenalty[p]+' до конца партии.');}
   else m.pendingDeals.push({cardId:id,playerId:p,round:s.round});
  }

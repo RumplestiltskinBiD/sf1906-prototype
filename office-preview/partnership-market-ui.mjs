@@ -1,5 +1,5 @@
-import {PARTNER_ROUTES,partnerMarketCards} from './partnership-market.mjs?v=54';
-import {partnerOccupied} from './partnership-effects.mjs?v=raven54';
+import {PARTNER_ROUTES,partnerMarketCards} from './partnership-market.mjs?v=55';
+import {partnerOccupied} from './partnership-effects.mjs?v=basin55';
 import {renderTileIcon} from './physical-tile-icons.js?v=production50';
 import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
 import {MAP_UNITS_PER_MM as U} from './physical-playtest-map.js';
@@ -59,7 +59,8 @@ export function renderFerryTerminal(doc,onOpen,occupant=null){
 export function renderRailTerminal(doc,node,{stock,selecting,onOpen,occupant=null}){
  const r=TERMINAL_DRAFT.rail,g=svg(doc,'g',{class:'partner-rail-site',transform:'scale('+U+')','data-partner-site':'rail'});
  const source=svg(doc,'g',{class:'supply-node node-'+node.kind+' e614-node'+(selecting?' source-available':''),'data-delivery-node':node.id,'data-stock-count':stock.length});
- source.append(svg(doc,'title',{},node.name+' · '+stock.join(', ')),box(doc,{...r,h:31.5},{class:'e614-node-box'}),label(doc,730,318.1,'SP Railway',4.5));
+ source.append(svg(doc,'title',{},node.name+' · '+stock.join(', ')),box(doc,{...r,h:31.5},{class:'e614-node-box'}),label(doc,732,318.1,'SP Railway',4.3));
+ const railKind=renderTileIcon(doc,'rail',{x:715,y:315.2,size:5.4,ink:'#44555a',surface:'#d2e7e5'});railKind.setAttribute('data-logistics-kind-icon','rail');railKind.setAttribute('pointer-events','none');source.append(railKind);
  if(stock.length<=4){for(const [i,[x,y]] of r.supply.entries()){
   source.append(box(doc,{x:x-4,y:y-4,w:8,h:8},{rx:.45,fill:'#edf4ef','stroke-width':.45}));
   if(stock[i])source.append(box(doc,{x:x-3.8,y:y-3.8,w:7.6,h:7.6},{rx:.3,fill:RESOURCE_COLORS[stock[i]],stroke:'#514b43','stroke-width':.4,'data-stock-material':stock[i],'pointer-events':'none'}));

@@ -84,3 +84,12 @@ test('Raven Line bot evaluates a viable real contract, and rejects one-off witho
  let r=next(s);if(r.method==='selectWorker')r=next(s);
  assert.equal(r.method,'claimPartnerContract');assert.ok(r.ok);assert.ok(G.ravenCargo(s,0)?.stock);
 });
+test('Basin Rail bot resolves annual order for non-first player, consolidates actual recipe materials without new stock',()=>{
+ const s=fixture('T09');s.round=2;s.partnershipMarket.round=2;s.partnershipMarket.permanentByPlayer[0]='T09';s.partnershipMarket.newPermanentRound[0]=1;
+ s.developmentPlayer=1;s.developmentSlotsUsed=[0,0,0];s.constructions=[site('c','std_clinic','missionbay',0,0,'under-construction',[])];
+ s.logisticsSupply.chinabasin=['Lumber','Masonry','Lumber'];s.logisticsSupply.pacificmail=['Steel'];s.logisticsSupply.southernpacific=[];s.logisticsSupply.unioniron=[];
+ const before=s.players[0].capital;const result=next(s);
+ assert.equal(result.method,'useBasinExchange');assert.ok(result.ok);assert.equal(result.playerId,0);assert.equal(s.players[0].capital,before-1);
+ assert.deepEqual([...s.logisticsSupply.chinabasin].sort(),['Lumber','Masonry','Steel']);
+ assert.equal(G.currentBasinExchange(s),null);assert.equal(s.developmentPlayer,1);
+});

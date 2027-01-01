@@ -16,10 +16,10 @@ async function load(page,width,height,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
- await page.goto('/office-preview/map-first-game.html?office=54&ui=raven1');
+ await page.goto('/office-preview/map-first-game.html?office=55&ui=basin1');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 54');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 55');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{
@@ -141,4 +141,34 @@ test('Raven Line annual arrival opens a free port choice and persists it once',a
  await expect(page.locator('#ravenArrivalDialog')).toBeVisible();await page.locator('[data-raven-arrival=broadway]').click();
  const result=await saved();expect(result.partnershipMarket.ravenCargo[0]).toMatchObject({portId:'broadway',stock:1,round:2});
  expect(result.activationMainActionUsed).toBe(false);await page.reload();await expect(page.locator('#ravenArrivalDialog')).not.toBeVisible();expect(errors).toEqual([]);
+});
+
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Basin Rail swaps two public cubes in the real rail terminal and displays rail and port icons '+width+'×'+height,async({page})=>{
+ const s=game('rail');s.partnershipMarket.rows.rail=['T09','T03'];s.logisticsSupply.chinabasin=['Lumber','Masonry'];s.logisticsSupply.pacificmail=['Steel','Steel'];s.logisticsSupply.southernpacific=[];s.logisticsSupply.unioniron=[];
+ const {errors,saved}=await load(page,width,height,s);
+ for(const [id,types] of [['broadway',['port']],['pacificmail',['port','rail']],['southernpacific',['rail']],['chinabasin',['port','rail']],['unioniron',['port','rail']]]){
+  const node=page.locator('[data-delivery-node='+id+']');
+  expect(await node.locator('[data-logistics-kind-icon]').evaluateAll(xs=>xs.map(x=>x.dataset.logisticsKindIcon))).toEqual(types);
+ }
+ await page.locator('[data-partner-terminal=rail]').click();
+ const block=page.locator('[data-partner-card=T09] [data-partner-mode=oneOff]');
+ await expect(block.locator('[data-partner-claim=T09]')).toBeDisabled();
+ await block.locator('[data-basin-swap-select]').selectOption({label:'Дерево ↔ Сталь · Pacific Mail / Pier 40'});
+ await block.locator('[data-basin-swap-add]').click();
+ await block.locator('[data-basin-swap-select]').selectOption({label:'Камень ↔ Сталь · Pacific Mail / Pier 40'});
+ await block.locator('[data-basin-swap-add]').click();
+ await expect(block.locator('[data-partner-claim=T09]')).toBeEnabled();
+ await block.locator('[data-partner-claim=T09]').click();const result=await saved();
+ expect(result.logisticsSupply.chinabasin).toEqual(['Steel','Steel']);expect(result.logisticsSupply.pacificmail).toEqual(['Lumber','Masonry']);expect(result.players[0].capital).toBe(49);
+ await page.reload();expect((await saved()).logisticsSupply).toEqual(result.logisticsSupply);expect(errors).toEqual([]);
+});
+test('Basin Rail annual order is offered to owner before another first player, then resumes without spending a worker',async({page})=>{
+ const s=game('rail');s.round=2;s.partnershipMarket.round=2;s.partnershipMarket.permanentByPlayer[0]='T09';s.partnershipMarket.newPermanentRound[0]=1;s.developmentPlayer=1;s.firstPlayer=1;
+ s.logisticsSupply.chinabasin=['Lumber'];s.logisticsSupply.southernpacific=['Steel'];s.logisticsSupply.pacificmail=[];s.logisticsSupply.unioniron=[];
+ const {errors,saved}=await load(page,390,844,s);
+ await expect(page.locator('#basinExchangeDialog')).toBeVisible();
+ await page.locator('#basinExchangeDialog [data-basin-swap-select]').selectOption({label:'Дерево ↔ Сталь · Southern Pacific · Third & Townsend'});
+ await page.locator('#basinExchangeDialog [data-basin-swap-add]').click();await page.locator('#basinApply').click();
+ const result=await saved();expect(result.logisticsSupply.chinabasin).toEqual(['Steel']);expect(result.players[0].capital).toBe(49);expect(result.developmentPlayer).toBe(1);expect(result.activationMainActionUsed).toBe(false);
+ await page.reload();await expect(page.locator('#basinExchangeDialog')).not.toBeVisible();expect(errors).toEqual([]);
 });

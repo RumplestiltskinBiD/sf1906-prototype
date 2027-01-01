@@ -1,5 +1,6 @@
 import {COUNTERS,NODE_PLACEMENTS} from './physical-playtest-e614-map.js';
 import {MAP_UNITS_PER_MM as U} from './physical-playtest-map.js';
+import {renderTileIcon} from './physical-tile-icons.js?v=production50';
 import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=botcrime43';
 const NS='http://www.w3.org/2000/svg';
 function el(doc,tag,attrs,text){
@@ -57,7 +58,9 @@ export function renderE614Node(doc,n,{stock=[],supplier=false,selecting=false,cl
    }
   }
   if(!stock.length)g.append(txt(0,5,'0',{class:'stock-empty'}));
-  g.append(txt(h/2-3,3.7,kindLabel||''));
+ }
+ if(!supplier){const kinds=['port','rail'].filter(k=>n.kind.includes(k));
+  kinds.forEach((k,j)=>{const a=renderTileIcon(doc,k,{x:(j-(kinds.length-1)/2)*7-2.6,y:h/2-5.7,size:5.2,ink:'#324c50',surface:'#d2e7e5'});a.setAttribute('data-logistics-kind-icon',k);a.setAttribute('pointer-events','none');g.append(a);});
  }
  return g;
 }

@@ -1,9 +1,9 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes12';
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=54';
-import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=raven54';
-export {ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
+import {partnershipCardById} from './partnership-cards.js?v=routes13';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=55';
+import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=basin55';
+export {currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=raven54';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=basin55';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -1159,6 +1159,7 @@ export function completedActionSpaces(state,projectId){
   return (state.constructions||[]).filter(c=>c.projectId===projectId&&c.status==='complete');
 }
 export function canTakeMainAction(state,playerId){
+  if(currentBasinExchange(state))return false;
   if(currentPartnerCompletion(state))return false;
   if(currentBakeryReward(state))return false;
   if(f04PendingSelections(state)||currentE01PendingContract(state))return false;
@@ -1170,6 +1171,7 @@ export function canTakeMainAction(state,playerId){
     &&developmentSlotsRemaining(state,playerId)>0&&(state.players[playerId]?.workersLeft??0)>0&&!state.activationMainActionUsed&&!!worker;
 }
 export function canUseFreeAction(state,playerId){
+  if(currentBasinExchange(state))return false;
   if(currentPartnerCompletion(state))return false;
   if(currentBakeryReward(state))return false;
   if(f04PendingSelections(state)||currentE01PendingContract(state))return false;
@@ -1194,6 +1196,7 @@ export function consumeMainAction(state,playerId,targetDistrictId=null){
 }
 
 export function endActivation(state,playerId,{skipRemainingService=false}={}){
+  if(currentBasinExchange(state))return {ok:false,reason:'basin-window'};
   if(currentPartnerCompletion(state))return {ok:false,reason:'partner-completion-choice'};
   if(currentBakeryReward(state))return {ok:false,reason:'pending-building-choice'};
   if((state.pendingReinforcements||[]).length)return {ok:false,reason:'reinforcement-choice'};
@@ -1247,6 +1250,11 @@ export function endActivation(state,playerId,{skipRemainingService=false}={}){
 
 
 // Partners use the same validated main-worker movement as research and buildings.
+export function basinAvailableSwaps(state,swaps=[]){return basinSwapOptions(state,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId,swaps);}
+export function useBasinExchange(state,playerId,swaps=[]){
+ ensurePartnershipMarket(state);
+ return activateBasinExchange(state,playerId,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId,swaps);
+}
 export function ravenAvailablePorts(state){return ravenPortOptions(state,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId);}
 export function useRavenArrival(state,playerId,portId=null){
  if(!canUseFreeAction(state,playerId))return {ok:false,reason:'not-active-player'};

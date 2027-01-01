@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 54 · 2027-01-01 · Raven Line: shared terminal, private source, at arrival unguarded open port, yearly choice, ordinary delivery and suspicion; reviewed card, market, core, rule text.",
+  "reviewed": "OFFICE 55 · 2027-01-01 · Basin Rail: exchange actual public nodes, fee $1, immediate one-off, annual before first action following round; no reservation, new materials or changes to freight; reviewed card, market, core, rule text.",
   "sources": {
-    "game-core.js": "1696049917b021b085b500270c8b36d64f5bbaf3c291b677fd468e19c4161cd8",
+    "game-core.js": "07f34631c006786d458ddb24b84cab5b85ee92780266e235ca485ea62d46a7a9",
     "office-state.mjs": "3b56fbaa093b920658f964edfb96c2ee82a9119b24eac7fa77c5897b8724771e",
     "office-actions.mjs": "ef03c3959fd4f0aa19f523e5eadb7c08bf6763dcd1dfc2bec85e7440b7731fa3",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -20,7 +20,7 @@
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
     "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47",
     "partnership-market.mjs": "a7121e08595d3a9b009c7fa0ac8e7ffd7edde85fbb7f3d58e66d7de90b2a5708",
-    "partnership-cards.js": "26837f1cf357ca4fa013adfb4e7a76f22aba40100905501f14f4e7c7a92d36cb",
-    "partnership-effects.mjs": "1d1568fe8d5fbf0ece02caad10800d11eb5c06f302c8837919059ba879d63799"
+    "partnership-cards.js": "f43a8562557730643ed12bd362f5ed92dab81e537493bacebd5cde0716fa0d9c",
+    "partnership-effects.mjs": "a698818d9d957007e2b2154b4a88bc9e2b4f155acc95d8ada30edc93f8b7d488"
   }
 }
