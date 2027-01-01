@@ -11,7 +11,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]])test('OFFICE 50 act
  await page.locator('#vpBalanceReview summary').click();await expect(page.locator('#vpBalanceSummary li')).toHaveCount(17);
  for(const [id,,vp] of projects)await expect(page.locator('[data-vp-balance-project="'+id+'"]')).toContainText(vp+' VP');
  await page.addInitScript(()=>localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']})));
- await page.goto('/office-preview/map-first-game.html?office=50');await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
+ await page.goto('/office-preview/map-first-game.html?office=50');await expect(page.locator('.version-badge')).toHaveText('ОФИС 53');
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
  await page.locator('#helpBtn').click();
  for(const [id,name,vp,income] of projects){

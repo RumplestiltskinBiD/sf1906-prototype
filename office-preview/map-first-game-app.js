@@ -1,27 +1,27 @@
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=52';
-import {partnershipCardById} from './partnership-cards.js?v=routes10';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=53';
+import {partnershipCardById} from './partnership-cards.js?v=routes11';
 import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
-import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=commerce52';
-import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets as standardPartnerTargets,isPartnerDrop as isStandardPartnerDrop,partnerDropDistrict as standardPartnerDistrict,currentPartnerCompletion,choosePartnerCompletion,commerceDeliveryReady,commerceBuyerRemaining,commerceExportDistrict,commerceExportTargets,officePartnerContractPreview,officeClaimPartnerContract} from './game-core.js?v=commerce52';
-import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=commerce52';
-import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=commerce52';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=commerce52';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=commerce52';
-import {mountGoalCards} from './goal-card-view.js?v=commerce52';
+import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=oakland53';
+import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets as standardPartnerTargets,isPartnerDrop as isStandardPartnerDrop,partnerDropDistrict as standardPartnerDistrict,currentPartnerCompletion,choosePartnerCompletion,commerceDeliveryReady,commerceBuyerRemaining,commerceExportDistrict,commerceExportTargets,officePartnerContractPreview,officeClaimPartnerContract} from './game-core.js?v=oakland53';
+import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=oakland53';
+import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=oakland53';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=oakland53';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=oakland53';
+import {mountGoalCards} from './goal-card-view.js?v=oakland53';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
-import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=commerce52';
-import {renderCompanyOffice} from './office-ui.mjs?v=commerce52';
-import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=commerce52';
+import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=oakland53';
+import {renderCompanyOffice} from './office-ui.mjs?v=oakland53';
+import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=oakland53';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=commerce52';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=oakland53';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=partners52';
-import {setupBotUI} from './bot-ui.mjs?v=commerce52';
+import {setupBotUI} from './bot-ui.mjs?v=oakland53';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=commerce52';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=oakland53';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
 import {alignReviewedRows} from './physical-tile-layouts.js?v=production50';
@@ -37,7 +37,7 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=commerce52';
+} from './game-core.js?v=oakland53';
 import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -74,9 +74,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 52';
+  document.title='Эпицентр · Офис 53';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 52';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 53';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -1481,7 +1481,7 @@ const totalNeeds=aggregateConstructionNeeds(pid);
 html+='<div class="delivery-instruction">2. '+(E614_MODE?'Выберите груз из ':'Перевозчик + груз из ')+'<b>'+src.name+'</b>.</div>';
 if(!E614_MODE||haulers.length>1){
 html+='<div class="hauler-grid '+(E614_MODE?'partner-hauler-grid':'')+'">';
-for(const h of haulers)html+='<button class="hauler-card '+(deliveryDraft.haulerId===h.id?'selected ':'')+(h.available?'':'used')+'" data-hauler="'+h.id+'" '+(h.available?'':'disabled')+'><b>'+h.capacity+'</b><span>мест</span><strong>$'+h.baseCost+'</strong><small>'+(h.partnerMode?'Wells Fargo':h.limited?(h.available?'разовый':'ИСПОЛЬЗОВАН'):'∞ обычный')+'</small></button>';
+for(const h of haulers)html+='<button class="hauler-card '+(deliveryDraft.haulerId===h.id?'selected ':'')+(h.available?'':'used')+'" data-hauler="'+h.id+'" '+(h.available?'':'disabled')+'><b>'+h.capacity+'</b><span>мест</span><strong>$'+h.baseCost+'</strong><small>'+(h.partnerMode?'Sierra Dispatch':h.limited?(h.available?'разовый':'ИСПОЛЬЗОВАН'):'∞ обычный')+'</small></button>';
 html+='</div>';
 }
 html+=(MAP_FIRST_MODE?'':deliveryConstructionNeedsHtml(pid))+'<div class="load-resource-grid">';
@@ -3677,7 +3677,7 @@ function renderPartnerOfficePanel(root,pid){
   }
  }else text('Нет постоянного партнёра. Договор заключают через Ferry Building или Third & Townsend.');
  if(partnerIncomePenalty(state,pid))text('Кредит Нью-Йорка · Income −'+partnerIncomePenalty(state,pid)+' до конца партии.');
- if(pending.length){const h=document.createElement('h4');h.textContent='Разовые сделки';root.append(h);for(const d of pending){const c=partnershipCardById(d.cardId);text(c.name+' · '+(c.id==='T05'?'до завершения подходящего здания':'до конца года')+' · '+c.oneOff.text);if(c.oneOff.effect.rewardsBySteel)text(c.oneOff.effect.rewardsBySteel.map(t=>t.steel+' сталь → $'+t.money+(t.vp?' + '+t.vp+' ВП':'')).join(' · '));}}
+ if(pending.length){const h=document.createElement('h4');h.textContent='Разовые сделки';root.append(h);for(const d of pending){const c=partnershipCardById(d.cardId);text(c.name+' · '+(c.id==='T05'?'до завершения подходящего здания':c.id==='T07'?'до следующего своего завершения':'до конца года')+' · '+c.oneOff.text);if(c.oneOff.effect.rewardsBySteel)text(c.oneOff.effect.rewardsBySteel.map(t=>t.steel+' сталь → $'+t.money+(t.vp?' + '+t.vp+' ВП':'')).join(' · '));}}
 }
 function renderPartnerMarkers(){
  const layer=$('#partnerMapLayer');if(!layer)return;layer.replaceChildren();

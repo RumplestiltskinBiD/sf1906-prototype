@@ -16,10 +16,10 @@ async function load(page,width,height,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
- await page.goto('/office-preview/map-first-game.html?office=51&ui=partners2');
+ await page.goto('/office-preview/map-first-game.html?office=53&ui=oakland1');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 52');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 53');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{
@@ -103,4 +103,18 @@ test('American Bridge asks at the actual completion and pays the selected tier',
  await page.locator('[data-construction-token=C]').dispatchEvent('click');await page.locator('[data-drop-kind=construction][data-drop-type=Steel]').click();await page.locator('#deliveryLockRoute').click();await page.locator('#deliveryConfirm').click();
  await expect(page.locator('#partnerCompletionDialog')).toBeVisible();const before=await saved();
  await page.locator('[data-partner-completion=claim]').click();const after=await saved();expect(after.players[0].capital).toBe(before.players[0].capital+2);expect(after.partnershipMarket.pendingDeals.length).toBe(0);expect(after.partnershipMarket.completionOffers.length).toBe(0);expect(errors).toEqual([]);
+});
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Oakland Land real one-off completion pays net value and persists '+width+'×'+height,async({page})=>{
+ const s=game();s.partnershipMarket.rows.ferry=['T07','T04'];s.logisticsSupply.southernpacific=['Steel'];
+ s.districts.soma.landValue=2;
+ s.constructions=[{id:'C',projectId:'std_clinic',playerId:0,districtId:'soma',plotSlot:E614_ORDINALS.soma[0],status:'under-construction',materialsDelivered:['Lumber','Masonry'],startedRound:1}];
+ const {errors,saved}=await load(page,width,height,s);
+ await page.locator('[data-partner-terminal=ferry]').click();
+ await page.locator('[data-partner-claim=T07][data-partner-claim-mode=oneOff]').click();
+ expect((await saved()).partnershipMarket.pendingDeals[0].cardId).toBe('T07');
+ await page.locator('#actionDelivery').dispatchEvent('click');await page.locator('[data-delivery-node=southernpacific]').dispatchEvent('click');await page.locator('[data-load=Steel]').click();await page.locator('#deliveryBeginRoute').click();
+ await page.locator('[data-construction-token=C]').dispatchEvent('click');await page.locator('[data-drop-kind=construction][data-drop-type=Steel]').click();await page.locator('#deliveryLockRoute').click();await page.locator('#deliveryConfirm').click();
+ const result=await saved();expect(result.districts.soma.landValue).toBe(4);expect(result.partnershipMarket.pendingDeals).toHaveLength(0);
+ expect(result.partnershipMarket.history.find(h=>h.kind==='land-completion')).toMatchObject({cardId:'T07',money:6,before:2,after:4});
+ await page.reload();expect((await saved()).partnershipMarket).toEqual(result.partnershipMarket);expect(errors).toEqual([]);
 });

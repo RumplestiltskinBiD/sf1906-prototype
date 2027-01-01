@@ -1,8 +1,8 @@
-import * as G from './game-core.js?v=commerce52';
-import {renderGoalCard} from './goal-card-view.js?v=commerce52';
+import * as G from './game-core.js?v=oakland53';
+import {renderGoalCard} from './goal-card-view.js?v=oakland53';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=commerce52';
-import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=commerce52';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=oakland53';
+import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=oakland53';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const roman=['I','II','III'];
 const labels=OFFICE_TYPE_LABELS;

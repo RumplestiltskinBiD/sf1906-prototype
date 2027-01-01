@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=commerce52';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=commerce52';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=commerce52';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=commerce52';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=commerce52';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=oakland53';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=oakland53';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=oakland53';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=oakland53';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=oakland53';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=commerce52';
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes10';
+import * as G from './game-core.js?v=oakland53';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes11';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -142,6 +142,20 @@ function tradeSiteBonus(s,id,district,style){
  const distance=Math.min(9,...partners.map(c=>(route(district,c.districtId)?.length??10)-1));
  return Math.max(0,4-distance*2)*(style==='economist'?1.5:1);
 }
+function landPartnerProspect(s,p,mode){
+ const player=s.players[p],windows=G.developmentSlotsRemaining(s,p)+3*Math.max(0,G.MAX_ROUNDS-s.round);
+ const ongoing=own(s,p).filter(c=>c.status==='under-construction');
+ if(!windows)return 0;
+ const candidates=ongoing.map(c=>({id:c.projectId,land:s.districts[c.districtId]?.landValue??6}));
+ if(windows>1)for(const id of player.portfolio){
+  const ds=G.DISTRICTS.filter(d=>d.buildable!==false&&G.districtConstructionCount(s,d.id)<(s.districts[d.id]?.sites??0));
+  const cheapest=Math.min(6,...ds.map(d=>s.districts[d.id]?.landValue??6));
+  candidates.push({id,land:cheapest});
+ }
+ const rewards=candidates.map(({id,land})=>Math.max(0,Math.min(6,land+(G.LAND_VALUE_COMPLETION_CHANGE[id]||0)+1)-land));
+ const best=Math.max(0,...rewards);
+ return mode==='oneOff'?best*3:Math.min(windows,Math.max(0,G.MAX_ROUNDS-s.round)+1)*best;
+}
 function materialSources(s,p){return [...G.LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),...G.materialSuppliers(s).map(n=>({kind:'supplier',id:n.id})),...completed(s).filter(c=>G.INDUSTRIAL_PRODUCTION[c.projectId]).map(c=>({kind:'industry',id:c.id})),...G.completedWarehouses(s,p).map(c=>({kind:'warehouse',id:c.id}))].map(source=>({source,info:G.deliverySourceInfo(s,p,source)})).filter(x=>x.info?.inventory.length)}
 function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,planner=null,{onlyPartnerCard=null,onlyWells=false,excludeWells=false}={}){
  // A targeted quote follows only worker selection + start of a new plot;
@@ -177,7 +191,8 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,plan
   const finishes=n===need.length,project=G.projectById(c.projectId);
   const bridge=G.partnerMode(s,p,'T05'),steel=project.materials.filter(t=>t==='Steel').length;
   const tier=bridge?partnershipCardById('T05')[bridge].effect.rewardsBySteel.find(t=>t.steel===steel):null;
-  return (finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(project.prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId)+(tier?tier.money*.7+tier.vp*2:0):0)+n*4+(project.income??0)*.8-(s.round===6&&!finishes?9:0);
+  const landReward=G.partnerLandCompletionPreview(s,p,c.districtId,G.LAND_VALUE_COMPLETION_CHANGE[c.projectId]||0)?.money||0;
+  return (finishes?12+goalBuildBonus(s,p,c.projectId,c.districtId)+(project.prestige??0)*(s.round>=5?2:0)+projectEventBonus(s,p,c.projectId)+(tier?tier.money*.7+tier.vp*2:0)+landReward*.8:0)+n*4+(project.income??0)*.8-(s.round===6&&!finishes?9:0);
  }
  function buildPlan(c,need,first,second=null,service=hauler){
   const a=match(first.info.inventory,need,service.capacity);if(!a.length)return;
@@ -539,6 +554,7 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    }
    if(card.id==='T03')score=mode==='oneOff'?5.5+Math.max(0,12-player.capital)*.25-years*.45:2+years*1.7;
    if(card.id==='T05'&&steelPlans.length)score=mode==='oneOff'?4.5:4+years*.9;
+   if(card.id==='T07'){const prospect=landPartnerProspect(s,p,mode);if(!prospect)continue;score=prospect*.8;}
    if(mode==='permanent'){if(G.permanentPartner(s,p))score-=2;else score+=2;if(late&&card.id==='T03')score=-Infinity;}
    if(score>0)consider(worker.id,score,'claimPartnerContract',[p,card.id,mode]);
   }
@@ -719,6 +735,7 @@ export function planBotActivation(s,p,style='economist',planner=null){
    let value=cashValue(s,p,d.players[p].capital-player.capital)-replacement,priority=value;
    if(o.id==='T03')value+=permanent?years*1.7:-years*.45;
    if(o.id==='T01'&&permanent)value+=years*.65;
+   if(o.id==='T07'){const prospect=landPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.45;}
    if(o.id==='T05'){
     const steel=[...player.portfolio,...own(s,p).filter(c=>c.status==='under-construction').map(c=>c.projectId)].some(id=>G.projectById(id)?.materials?.includes('Steel'));
     if(!steel)continue;value+=permanent?2+years*.45:2;

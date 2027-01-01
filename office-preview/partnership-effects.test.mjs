@@ -118,3 +118,43 @@ test('invalid export provenance, multiple exports or four-plus staged cubes do n
  const t=trip(a,'construction',c.id,['Lumber','Lumber','Masonry','Steel'],'southernpacific',['soma'],'partner-wells-one');
  const copy=structuredClone(a);assert.equal(G.executeDelivery(a,t).reason,'target-capacity');assert.deepEqual(a,copy);
 });
+
+test('T07 permanent: each own completion combines net land delta before clamp, no opponent payoff, no annual limit',()=>{
+ const s=fresh();s.partnershipMarket.rows.ferry=['T07','T01'];
+ assert.equal(G.claimPartnerContract(s,0,'T07','permanent').ok,true);
+ const capital=s.players[0].capital;
+ G.setLandValue(s,'soma',2);
+ const a=con(s,'land-a','tenement','soma',0,'under-construction');
+ assert.equal(G.completeConstruction(s,a).ok,true);assert.equal(s.districts.soma.landValue,3);assert.equal(s.players[0].capital,capital+1);
+ const b=con(s,'land-b','std_clinic','soma',0,'under-construction');
+ assert.equal(G.completeConstruction(s,b).ok,true);assert.equal(s.districts.soma.landValue,5);assert.equal(s.players[0].capital,capital+3);
+ const rival=con(s,'land-rival','std_fire','soma',1,'under-construction');
+ assert.equal(G.completeConstruction(s,rival).ok,true);assert.equal(s.districts.soma.landValue,6);assert.equal(s.players[0].capital,capital+3);
+ const c=con(s,'land-cap','tenement','soma',0,'under-construction');
+ assert.equal(G.completeConstruction(s,c).ok,true);assert.equal(s.districts.soma.landValue,6);assert.equal(s.players[0].capital,capital+3);
+ G.setLandValue(s,'mission',0);
+ const d=con(s,'land-industry','brickworks','mission',0,'under-construction');
+ assert.equal(G.completeConstruction(s,d).ok,true);assert.equal(s.districts.mission.landValue,0);assert.equal(s.players[0].capital,capital+3);
+ assert.equal(s.partnershipMarket.history.filter(h=>h.kind==='land-completion').length,4);
+ assert.equal(G.partnerAnnualUsed(s,0,'T07'),false);
+});
+test('T07 one-off survives yearly refresh and saved state, pays actual net steps only for next own completion',()=>{
+ const s=fresh();s.partnershipMarket.rows.ferry=['T07','T01'];
+ assert.equal(G.claimPartnerContract(s,0,'T07','oneOff').ok,true);
+ s.round=2;ensurePartnershipMarket(s);
+ const a=JSON.parse(JSON.stringify(s)),cash=a.players[0].capital;
+ G.setLandValue(a,'mission',4);
+ const c=con(a,'land-c','std_clinic','mission',0,'under-construction');
+ assert.equal(G.completeConstruction(a,c).ok,true);assert.equal(a.districts.mission.landValue,6);assert.equal(a.players[0].capital,cash+6);assert.equal(G.partnerOneOffs(a,0).length,0);
+ G.setLandValue(a,'mission',0);
+ const d=con(a,'land-after','tenement','mission',0,'under-construction');
+ assert.equal(G.completeConstruction(a,d).ok,true);assert.equal(a.districts.mission.landValue,0);assert.equal(a.players[0].capital,cash+6);
+});
+test('T07 one-off consumes on zero-growth next own completion and prevents duplicate payout',()=>{
+ const s=fresh();s.partnershipMarket.rows.ferry=['T07','T01'];
+ assert.equal(G.claimPartnerContract(s,0,'T07','oneOff').ok,true);
+ G.setLandValue(s,'soma',2);const cash=s.players[0].capital;
+ const a=con(s,'land-zero','brickworks','soma',0,'under-construction');
+ assert.equal(G.completeConstruction(s,a).ok,true);assert.equal(s.districts.soma.landValue,2);assert.equal(s.players[0].capital,cash);assert.equal(G.partnerOneOffs(s,0).length,0);
+ assert.equal(G.completeConstruction(s,a).ok,false);assert.equal(s.players[0].capital,cash);
+});

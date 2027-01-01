@@ -1,9 +1,9 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes10';
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=52';
-import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=commerce52';
-export {partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
+import {partnershipCardById} from './partnership-cards.js?v=routes11';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=53';
+import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=oakland53';
+export {partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=commerce52';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=oakland53';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -2858,7 +2858,8 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
   const roadOpened=false;
 
   const landChange=LAND_VALUE_COMPLETION_CHANGE[construction.projectId]||0;
-  if(landChange&&state.districts?.[construction.districtId]){
+  const landPartner=settlePartnerLandCompletion(state,construction,landChange);
+  if(!landPartner&&landChange&&state.districts?.[construction.districtId]){
     const before=state.districts[construction.districtId].landValue;
     const after=Math.max(0,Math.min(6,before+landChange));
     state.districts[construction.districtId].landValue=after;
@@ -2885,7 +2886,7 @@ export function completeConstruction(state,construction,{reinforce=null}={}){
   if(riskBefore&&riskAfter&&(riskBefore.earthquake.raw!==riskAfter.earthquake.raw||riskBefore.fire.raw!==riskAfter.fire.raw)){
     logEvent(state,`Риск ${districtById(construction.districtId).name}: У ${riskBefore.earthquake.raw}→${riskAfter.earthquake.raw} · П ${riskBefore.fire.raw}→${riskAfter.fire.raw}.`,'accent');
   }
-  return {ok:true,prestige:vp,schoolHousingVp,cottageBonus,landChange,roadOpened,warehouseUse:check.warehouseUse||0,
+  return {ok:true,prestige:vp,schoolHousingVp,cottageBonus,landChange:landPartner?.change??landChange,landPartner,roadOpened,warehouseUse:check.warehouseUse||0,
     reinforced:reinforce===true,reinforcementCost:reinforce===true?reinforcement.cost:0};
 }
 

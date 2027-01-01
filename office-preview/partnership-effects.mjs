@@ -1,5 +1,5 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes10';
-import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=52';
+import {partnershipCardById} from './partnership-cards.js?v=routes11';
+import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=53';
 const market=s=>s.partnershipMarket;
 const key=(p,id)=>p+':'+id;
 const pending=(s,p,id)=>market(s)?.pendingDeals?.find(d=>d.playerId===p&&d.cardId===id);
@@ -90,8 +90,8 @@ export function activatePartnerWood(s,p,nodes,closed,allocation){
  useAnnual(s,p,'T01');return {ok:true,...woodEffect(s,p,'permanent',check)};
 }
 export const PARTNER_HAULERS=Object.freeze({
- oneOff:Object.freeze({id:'partner-wells-one',name:'Wells Fargo · разовая перевозка',capacity:partnershipCardById('T06').oneOff.effect.capacity,baseCost:1,limited:false,partnerMode:'oneOff'}),
- permanent:Object.freeze({id:'partner-wells-annual',name:'Wells Fargo · ежегодная перевозка',capacity:partnershipCardById('T06').permanent.effect.capacity,baseCost:partnershipCardById('T06').permanent.effect.baseCost,limited:false,partnerMode:'permanent'})
+ oneOff:Object.freeze({id:'partner-wells-one',name:'Sierra Dispatch · разовая перевозка',capacity:partnershipCardById('T06').oneOff.effect.capacity,baseCost:1,limited:false,partnerMode:'oneOff'}),
+ permanent:Object.freeze({id:'partner-wells-annual',name:'Sierra Dispatch · ежегодная перевозка',capacity:partnershipCardById('T06').permanent.effect.capacity,baseCost:partnershipCardById('T06').permanent.effect.baseCost,limited:false,partnerMode:'permanent'})
 });
 export function partnerHauler(s,p,id){
  const mode=partnerMode(s,p,'T06');const h=PARTNER_HAULERS[mode];
@@ -102,7 +102,7 @@ export function partnerHaulerOptions(s,p){
 }
 export function consumePartnerHauler(s,p,h,peakLoad,totalCargo){
  if(!h?.partnerMode)return;
- resolveMode(s,p,'T06',h.partnerMode);market(s).history.push({kind:'carriage',playerId:p,cardId:'T06',mode:h.partnerMode,round:s.round,peakLoad,totalCargo});log(s,p,'Wells Fargo · перевозка вместимостью 5 (на борту одновременно до '+peakLoad+').');
+ resolveMode(s,p,'T06',h.partnerMode);market(s).history.push({kind:'carriage',playerId:p,cardId:'T06',mode:h.partnerMode,round:s.round,peakLoad,totalCargo});log(s,p,'Sierra Dispatch · перевозка вместимостью 5 (на борту одновременно до '+peakLoad+').');
 }
 export const isPartnerDrop=kind=>kind==='partner-export'||kind==='partner-grid';
 export function partnerDropDistrict(kind,id){
@@ -144,6 +144,27 @@ export function settlePartnerDrop(s,p,drop){
  if(t.cardId==='T04')market(s).electrifiedDistricts[t.districtId]={playerId:p,round:s.round};
  resolveMode(s,p,t.cardId,t.mode);market(s).history.push({kind:'delivery',playerId:p,cardId:t.cardId,mode:t.mode,round:s.round,districtId:t.districtId,units:drop.materials.length,money});
  log(s,p,t.name+' · +$'+money+'.');return {money,target:t};
+}
+// Preview the exact net growth, clamped only after adding both effects.
+export function partnerLandCompletionPreview(s,p,districtId,baseChange){
+ const before=s.districts?.[districtId]?.landValue;
+ if(!Number.isFinite(before))return null;
+ const mode=partnerMode(s,p,'T07');
+ const effect=mode?partnershipCardById('T07')[mode].effect:null;
+ const change=baseChange+(effect?.extraLandChange||0);
+ const after=Math.max(0,Math.min(6,before+change));
+ return {before,after,change,mode,money:Math.max(0,after-before)*(effect?.moneyPerIncrease||0)};
+}
+export function settlePartnerLandCompletion(s,construction,baseChange){
+ const p=construction.playerId,preview=partnerLandCompletionPreview(s,p,construction.districtId,baseChange);
+ if(!preview?.mode)return null;
+ const {mode,before,after,money}=preview;
+ s.districts[construction.districtId].landValue=after;
+ s.players[p].capital+=money;
+ if(mode==='oneOff')finishOneOff(s,p,'T07');
+ market(s).history.push({kind:'land-completion',cardId:'T07',playerId:p,mode,round:s.round,constructionId:construction.id,districtId:construction.districtId,before,after,money});
+ log(s,p,'Oakland Land · земля $'+before+' → $'+after+' · +$'+money+'.');
+ return preview;
 }
 export function queuePartnerCompletion(s,construction,project){
  const p=construction.playerId,mode=partnerMode(s,p,'T05');if(!mode)return;

@@ -1,8 +1,8 @@
 {
-  "version": "OFFICE 52",
-  "entry": "map-first-game.html?office=52&ui=commerce1",
+  "version": "OFFICE 53",
+  "entry": "map-first-game.html?office=53&ui=oakland1",
   "base": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
   "storage": "sf1906_office_preview_v1",
   "labNavigation": 1,
-  "uiRevision": "commerce52"
+  "uiRevision": "oakland53"
 }

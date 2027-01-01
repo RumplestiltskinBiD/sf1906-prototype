@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 52 · 2026-12-31 · Commerce I actual overflow, II same market and terminal via leader, III legal pink export with three-cube VP; ordinary validation and shared annual leader remain. Reviewed trade, office, partnership, delivery wording and examples.",
+  "reviewed": "OFFICE 53 · 2027-01-01 · Oakland Land: completion net land delta capped 0–6, one-off across years consumes next own completion, permanent unlimited, no reward at zero growth. Reviewed guide, card, market and core. T06 display renamed Sierra Dispatch; unchanged transport rules.",
   "sources": {
-    "game-core.js": "995a0a338ffe6df862866c99a67c13818616baee254d7524fb90cb13d778a984",
+    "game-core.js": "5927a6ef638ee6c28e5d7a23d7ca46963a6716b06b07ba2beaaedd8206e4af6e",
     "office-state.mjs": "3b56fbaa093b920658f964edfb96c2ee82a9119b24eac7fa77c5897b8724771e",
     "office-actions.mjs": "ef03c3959fd4f0aa19f523e5eadb7c08bf6763dcd1dfc2bec85e7440b7731fa3",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -19,8 +19,8 @@
     "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
     "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47",
-    "partnership-market.mjs": "04a1846cc14e49e87ed5c92e4af5ac0783886c354253e61ff9d1ee3c939efd74",
-    "partnership-cards.js": "be646d49509f9c1b7a1a298f4e56eade1bb5caac89cd11187f1b34e575d24feb",
-    "partnership-effects.mjs": "16c715e1ec8642ef8e695ed1264b91669eb54a7056a38a2d95bbc9e437237fb9"
+    "partnership-market.mjs": "ad6848af15af5b88ee04416ccfed3f099da8749adad8e9b4b734657249af1519",
+    "partnership-cards.js": "16f1533f0493ee026ec1671736d83f7855f4c3c11ff5550f11972e197bc06a08",
+    "partnership-effects.mjs": "a3d178a0de07cd5e1d211a8fbc3c21b0a5d4f2939b373b150d8eb8b765bf0678"
   }
 }

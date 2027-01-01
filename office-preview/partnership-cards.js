@@ -186,7 +186,7 @@ export const PARTNERSHIP_CARDS = Object.freeze([
   {
     id: 'T06',
     route: 'rail',
-    name: 'Wells Fargo — экспресс-перевозки',
+    name: 'Sierra Dispatch',
     status: 'approved-for-test',
     type: 'transport-trip-and-partnership',
     oneOff: {
@@ -212,6 +212,22 @@ export const PARTNERSHIP_CARDS = Object.freeze([
       }
     },
     implementationOpenQuestion: 'Параметры согласованы для первого теста на универсальном перевозчике (3 места, $1). Проверить фактическую ценность увеличенной одновременной вместимости; не менять обычные правила маршрута и строительства. Подключено в тестовом OFFICE 51.'
+  },
+  {
+    id: 'T07',
+    route: 'ferry',
+    name: 'Oakland Land',
+    status: 'approved-for-test',
+    type: 'land-development-trip-and-partnership',
+    oneOff: {
+      text: 'Следующее своё завершённое здание: стоимость земли +1 дополнительно. Получите $3 за каждый фактический шаг повышения.',
+      effect: {type:'land-development-completion', extraLandChange:1, moneyPerIncrease:3, persistsUntilCompleted:true}
+    },
+    permanent: {
+      text: 'При завершении каждого своего здания стоимость земли +1 дополнительно. Получите $1 за каждый фактический шаг повышения.',
+      effect: {type:'land-development-completion', extraLandChange:1, moneyPerIncrease:1, frequency:'each-building-completion'}
+    },
+    note: 'Сложите изменение земли здания с +1 партнёра, затем примените предел 0–6. Выплата только за фактический рост. Разовая сделка исполняется следующим своим завершением, даже если роста нет. Название вымышленное, вдохновлено The Realty Syndicate (Oakland, 1895).'
   }
 ]);
 

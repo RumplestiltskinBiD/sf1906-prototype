@@ -1,7 +1,7 @@
 // Shared approved goal-card face. Presentation only: claims and evaluation belong to game-core.
 
 import {E614} from './physical-playtest-e614-data.js';
-import {COASTAL_GOAL_DISTRICTS,CAPITAL_GOAL_MIN_MATERIALS,DISTRICT_GOAL_SPECS,districtGoalEligibleDistricts,cityGoalById,DISTRICTS} from './game-core.js?v=commerce52';
+import {COASTAL_GOAL_DISTRICTS,CAPITAL_GOAL_MIN_MATERIALS,DISTRICT_GOAL_SPECS,districtGoalEligibleDistricts,cityGoalById,DISTRICTS} from './game-core.js?v=oakland53';
 import {renderTileIcon} from './physical-tile-icons.js?v=botcrime43';
 import {BUILDING_TYPE_COLORS} from './building-type-palette.js';
 export const GOAL_CARD_PRESENTATION={

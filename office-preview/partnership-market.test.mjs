@@ -18,10 +18,10 @@ test('new year refreshes without filling during the year; active cards are exclu
  const s={round:1};const m=ensurePartnershipMarket(s,{rng:()=>.1});
  const prior=[...m.rows.ferry];m.permanentByPlayer[0]=prior[0];m.rows.ferry.shift();
  assert.equal(openPartnerIds(s,'ferry').length,1);assert.equal(ensurePartnershipMarket(s).rows.ferry.length,1);
- // Two hired partners leave only one free card in the whole route.
+ // Two hired partners leave two free cards in the whole route.
  m.permanentByPlayer[1]=prior[1];m.usedTerminals.ferry=0;
  s.round=2;ensurePartnershipMarket(s);
- assert.equal(openPartnerIds(s,'ferry').length,1);
+ assert.equal(openPartnerIds(s,'ferry').length,2);
  assert.ok(!openPartnerIds(s,'ferry').some(id=>prior.includes(id)));
  assert.equal(openPartnerIds(s,'rail').length,2);
  assert.deepEqual(m.usedTerminals,{});

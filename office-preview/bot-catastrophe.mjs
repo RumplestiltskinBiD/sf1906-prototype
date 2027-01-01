@@ -1,9 +1,9 @@
 // Optional opponent policy only. The actual catastrophe laboratory owns the
 // cascade algorithm; the adapter reads today's bounded physical risk counters.
 import {begin,run,stats,DISTRICT_IDS} from '../catastrophe-core.js';
-import * as G from './game-core.js?v=commerce52';
+import * as G from './game-core.js?v=oakland53';
 import {ownedLegalRecoveryStock,RECOVERY_SCORE_RULES} from '../catastrophe-survival-score.mjs?v=recovery44';
-import {cashValue} from './bot-strategy.mjs?v=commerce52';
+import {cashValue} from './bot-strategy.mjs?v=oakland53';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=production50';
 export {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile};

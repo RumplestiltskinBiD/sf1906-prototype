@@ -48,3 +48,16 @@ test('later Wells quote requires another activation, legal project, visible stoc
  const t=structuredClone(s);t.developmentSlotsUsed[0]=2;assert.equal(futurePartnerValue(t,0,'T06',null),0);
  const empty=structuredClone(s);for(const n of G.LOGISTICS_NODES)empty.logisticsSupply[n.id]=[];assert.equal(futurePartnerValue(empty,0,'T06',null),0);
 });
+test('Oakland Land bot values actual next completion, including capped and cancelling land changes',()=>{
+ const s=fixture('T07');s.partnershipMarket.rows.ferry=['T07'];
+ s.constructions=[site('c','std_clinic','soma',0,0,'under-construction',['Lumber','Masonry'])];s.logisticsSupply.southernpacific=['Steel'];
+ s.districts.soma.landValue=2;
+ assert.equal(G.partnerContractPreview(s,0,'T07','oneOff').ok,true);claim(s,'T07');
+ assert.equal(G.partnerLandCompletionPreview(s,0,'soma',1).money,6);
+ assert.equal(G.partnerLandCompletionPreview(s,0,'soma',-1).money,0);
+ G.setLandValue(s,'soma',6);assert.equal(G.partnerLandCompletionPreview(s,0,'soma',1).money,0);
+ G.setLandValue(s,'soma',2);
+ const p=planBotActivation(s,0);assert.ok(p.first.kind==='delivery'||p.followTrip);
+ let r=next(s);if(r.method==='selectWorker')r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);
+ assert.equal(s.partnershipMarket.history.find(h=>h.kind==='land-completion')?.money,6);
+});
