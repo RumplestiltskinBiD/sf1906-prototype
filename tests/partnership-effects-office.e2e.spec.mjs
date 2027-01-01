@@ -16,10 +16,10 @@ async function load(page,width,height,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
- await page.goto('/office-preview/map-first-game.html?office=53&ui=oakland1');
+ await page.goto('/office-preview/map-first-game.html?office=54&ui=raven1');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 53');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 54');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{
@@ -117,4 +117,28 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Oakland Land 
  const result=await saved();expect(result.districts.soma.landValue).toBe(4);expect(result.partnershipMarket.pendingDeals).toHaveLength(0);
  expect(result.partnershipMarket.history.find(h=>h.kind==='land-completion')).toMatchObject({cardId:'T07',money:6,before:2,after:4});
  await page.reload();expect((await saved()).partnershipMarket).toEqual(result.partnershipMarket);expect(errors).toEqual([]);
+});
+
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Raven Line port selection, private ship and ordinary contraband sale '+width+'×'+height,async({page})=>{
+ const s=game();s.partnershipMarket.rows.ferry=['T08','T04'];s.constructions=[
+  {id:'P',projectId:'std_police',playerId:1,districtId:'soma',plotSlot:E614_ORDINALS.soma[0],status:'complete',materialsDelivered:[...projectById('std_police').materials],startedRound:1,completedRound:1},
+  {id:'B',projectId:'gambling_club',playerId:0,districtId:'northbeach',plotSlot:E614_ORDINALS.northbeach[0],status:'complete',materialsDelivered:[...projectById('gambling_club').materials],startedRound:1,completedRound:1}];
+ const {errors,saved}=await load(page,width,height,s);
+ await page.locator('[data-partner-terminal=ferry]').click();
+ const port=page.locator('[data-raven-port=oneOff]');await expect(port.locator('option[value=pacificmail]')).toHaveCount(0);await port.selectOption('broadway');
+ await page.locator('[data-partner-claim=T08][data-partner-claim-mode=oneOff]').click();
+ expect((await saved()).partnershipMarket.ravenCargo[0]).toMatchObject({portId:'broadway',stock:2});
+ await page.locator('#actionDelivery').dispatchEvent('click');await page.locator('[data-delivery-raven="0"]').dispatchEvent('click');
+ await page.locator('[data-load=Contraband]').click();await page.locator('#deliveryBeginRoute').click();
+ await page.locator('[data-construction-token=B]').dispatchEvent('click');await page.locator('[data-drop-kind=contraband-sale][data-drop-type=Contraband]').click();
+ await page.locator('#deliveryLockRoute').click();await page.locator('#deliveryConfirm').click();
+ const result=await saved();expect(result.partnershipMarket.ravenCargo[0].stock).toBe(1);expect(result.partnershipMarket.history.find(h=>h.kind==='raven-pickup').units).toBe(1);
+ expect(result.players[0].capital).toBe(57);await page.reload();expect((await saved()).partnershipMarket.ravenCargo[0].stock).toBe(1);expect(errors).toEqual([]);
+});
+test('Raven Line annual arrival opens a free port choice and persists it once',async({page})=>{
+ const s=game();s.round=2;s.partnershipMarket.round=2;s.partnershipMarket.permanentByPlayer[0]='T08';
+ const {errors,saved}=await load(page,390,844,s);
+ await expect(page.locator('#ravenArrivalDialog')).toBeVisible();await page.locator('[data-raven-arrival=broadway]').click();
+ const result=await saved();expect(result.partnershipMarket.ravenCargo[0]).toMatchObject({portId:'broadway',stock:1,round:2});
+ expect(result.activationMainActionUsed).toBe(false);await page.reload();await expect(page.locator('#ravenArrivalDialog')).not.toBeVisible();expect(errors).toEqual([]);
 });

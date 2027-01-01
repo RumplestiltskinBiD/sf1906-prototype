@@ -1,9 +1,9 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes11';
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=53';
-import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=oakland53';
-export {partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
+import {partnershipCardById} from './partnership-cards.js?v=routes12';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=54';
+import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=raven54';
+export {ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=oakland53';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=raven54';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -1247,6 +1247,12 @@ export function endActivation(state,playerId,{skipRemainingService=false}={}){
 
 
 // Partners use the same validated main-worker movement as research and buildings.
+export function ravenAvailablePorts(state){return ravenPortOptions(state,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId);}
+export function useRavenArrival(state,playerId,portId=null){
+ if(!canUseFreeAction(state,playerId))return {ok:false,reason:'not-active-player'};
+ ensurePartnershipMarket(state);
+ return activateRavenArrival(state,playerId,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId,portId);
+}
 export function partnershipPortOptions(state){return partnerPortSlots(state,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId);}
 export function partnershipDefaultWood(state){return defaultPartnerWoodPlan(state,LOGISTICS_NODES,f03CurrentPortIncident(state)?.portId);}
 export function partnerContractPreview(state,playerId,cardId,mode,allocation=null){
@@ -3025,6 +3031,7 @@ export function deliverySourceInfo(state,playerId,source){
       districtId:producer.districtId,inventory:pinkInventory(producer),ownerId:producer.playerId,unitPrice:0};
   }
   if(source.kind==='contraband'){
+    const raven=ravenSource(state,playerId,source.id);if(raven)return raven;
     const wh=completedContrabandSources(state).find(c=>c.id===source.id);
     if(!wh)return null;
     return {kind:'contraband',id:wh.id,name:projectById(wh.projectId).name+' · '+(districtById(wh.districtId)?.name||wh.districtId),districtId:wh.districtId,inventory:contrabandInventory(wh),ownerId:wh.playerId};
@@ -3439,8 +3446,8 @@ function executeDeliveryCore(state,plan){
       const info=pinkProducerInfo(producer.projectId);
       producer[info.field]=Math.max(0,(producer[info.field]||0)-pickup.cargo.length);
     }else if(src.kind==='contraband'){
-      const con=state.constructions.find(c=>c.id===src.id);
-      con.contrabandStock=Math.max(0,(con.contrabandStock||0)-pickup.cargo.length);
+      if(src.raven)consumeRavenCargo(state,plan.playerId,pickup.cargo.length);
+      else{const con=state.constructions.find(c=>c.id===src.id);con.contrabandStock=Math.max(0,(con.contrabandStock||0)-pickup.cargo.length);}
     }else removeMaterials(inv,pickup.cargo);
   }
   const player=state.players[plan.playerId];
@@ -3505,9 +3512,9 @@ function executeDeliveryCore(state,plan){
     }else if(drop.kind==='contraband-sale'){
       const receiving=state.constructions.find(c=>c.id===drop.id);
       const origin=pickups.find(p=>p.cargo.includes(CONTRABAND_CARGO));
-      const warehouse=state.constructions.find(c=>c.id===origin.source.id);
+      const sourceOwner=deliverySourceInfo(state,plan.playerId,origin.source).ownerId;
       player.capital+=CONTRABAND_CARRIER_PAYMENT;
-      state.players[warehouse.playerId].capital+=1;
+      state.players[sourceOwner].capital+=1;
       state.players[receiving.playerId].capital+=1;
       state.lastContrabandDeliveryKey=currentContrabandDeliveryKey(state,plan.playerId);
       logEvent(state,`${player.name}: контрабанда продана в «${projectById(receiving.projectId).name}» — перевозчик +${CONTRABAND_CARRIER_PAYMENT}, источник +$1, получатель +$1; +1 ★ организатору.`,'bad');
@@ -5290,7 +5297,7 @@ export function settleE04Strike(state,playerId,districtId){
 }
 function e04DeliverySurcharge(state,plan){
   return e04StrikePreview(state).active&&deliveryPickups(plan).some(p=>
-    p?.source?.kind==='node'&&E04_MARINE_NODE_IDS.includes(p.source.id)&&
+    (p?.source?.kind==='node'&&E04_MARINE_NODE_IDS.includes(p.source.id)||p?.source?.kind==='contraband'&&p.source.id==='raven:'+plan.playerId&&E04_MARINE_NODE_IDS.includes(ravenCargo(state,plan.playerId)?.portId))&&
     Array.isArray(p.cargo)&&p.cargo.length>0)?E04_MARINE_SURCHARGE:0;
 }
 function resolveE04Newspaper(state,card){

@@ -61,3 +61,26 @@ test('Oakland Land bot values actual next completion, including capped and cance
  let r=next(s);if(r.method==='selectWorker')r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);
  assert.equal(s.partnershipMarket.history.find(h=>h.kind==='land-completion')?.money,6);
 });
+test('Raven Line bot selects port without police and executes real private contraband delivery',()=>{
+ const s=fixture('T08');s.partnershipMarket.rows.ferry=['T08'];
+ s.constructions=[site('guard','std_police','soma',1),site('buyer','gambling_club','northbeach',0)];
+ assert.equal(G.claimPartnerContract(s,0,'T08','oneOff',{portId:'broadway'}).ok,true);
+ const decision=planBotActivation(s,0);assert.ok(decision.first.kind==='delivery'||decision.followTrip);
+ let r=next(s);if(r.method==='selectWorker')r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);
+ assert.equal(G.ravenCargo(s,0).stock,1);assert.equal(G.suspicionLevel(s,0),1);
+});
+test('Raven Line bot chooses a legal port for annual arrival without spending a worker',()=>{
+ const s=fixture('T08');s.partnershipMarket.permanentByPlayer[0]='T08';s.constructions=[site('guard','std_police','soma',1),site('buyer','gambling_club','northbeach',0)];
+ const workers=s.players[0].workersLeft;
+ const result=next(s);assert.equal(result.method,'useRavenArrival');assert.equal(result.ok,true);
+ assert.equal(G.ravenCargo(s,0).portId,'broadway');assert.equal(s.players[0].workersLeft,workers);
+});
+test('Raven Line bot evaluates a viable real contract, and rejects one-off without a buyer or remaining shipment',()=>{
+ const s=fixture('T08');s.partnershipMarket.rows.ferry=['T08'];
+ assert.notEqual(planBotActivation(s,0).first.candidate?.method,'claimPartnerContract');
+ s.constructions=[site('buyer','gambling_club','northbeach',0)];
+ const spent=structuredClone(s);spent.lastDeliveryKey=G.currentDeliveryKey(spent,0);assert.notEqual(planBotActivation(spent,0).first.candidate?.method,'claimPartnerContract');
+ const p=planBotActivation(s,0);assert.equal(p.first.candidate?.method,'claimPartnerContract');assert.equal(p.first.candidate?.args[1],'T08');assert.deepEqual(p.first.candidate?.args[3],{portId:'broadway'});
+ let r=next(s);if(r.method==='selectWorker')r=next(s);
+ assert.equal(r.method,'claimPartnerContract');assert.ok(r.ok);assert.ok(G.ravenCargo(s,0)?.stock);
+});

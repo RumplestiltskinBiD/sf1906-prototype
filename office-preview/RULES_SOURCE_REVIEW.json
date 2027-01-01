@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 53 · 2027-01-01 · Oakland Land: completion net land delta capped 0–6, one-off across years consumes next own completion, permanent unlimited, no reward at zero growth. Reviewed guide, card, market and core. T06 display renamed Sierra Dispatch; unchanged transport rules.",
+  "reviewed": "OFFICE 54 · 2027-01-01 · Raven Line: shared terminal, private source, at arrival unguarded open port, yearly choice, ordinary delivery and suspicion; reviewed card, market, core, rule text.",
   "sources": {
-    "game-core.js": "5927a6ef638ee6c28e5d7a23d7ca46963a6716b06b07ba2beaaedd8206e4af6e",
+    "game-core.js": "1696049917b021b085b500270c8b36d64f5bbaf3c291b677fd468e19c4161cd8",
     "office-state.mjs": "3b56fbaa093b920658f964edfb96c2ee82a9119b24eac7fa77c5897b8724771e",
     "office-actions.mjs": "ef03c3959fd4f0aa19f523e5eadb7c08bf6763dcd1dfc2bec85e7440b7731fa3",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -19,8 +19,8 @@
     "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
     "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47",
-    "partnership-market.mjs": "ad6848af15af5b88ee04416ccfed3f099da8749adad8e9b4b734657249af1519",
-    "partnership-cards.js": "16f1533f0493ee026ec1671736d83f7855f4c3c11ff5550f11972e197bc06a08",
-    "partnership-effects.mjs": "a3d178a0de07cd5e1d211a8fbc3c21b0a5d4f2939b373b150d8eb8b765bf0678"
+    "partnership-market.mjs": "a7121e08595d3a9b009c7fa0ac8e7ffd7edde85fbb7f3d58e66d7de90b2a5708",
+    "partnership-cards.js": "26837f1cf357ca4fa013adfb4e7a76f22aba40100905501f14f4e7c7a92d36cb",
+    "partnership-effects.mjs": "1d1568fe8d5fbf0ece02caad10800d11eb5c06f302c8837919059ba879d63799"
   }
 }

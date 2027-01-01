@@ -1,5 +1,5 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes11';
-import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=53';
+import {partnershipCardById} from './partnership-cards.js?v=routes12';
+import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=54';
 const market=s=>s.partnershipMarket;
 const key=(p,id)=>p+':'+id;
 const pending=(s,p,id)=>market(s)?.pendingDeals?.find(d=>d.playerId===p&&d.cardId===id);
@@ -27,6 +27,46 @@ export function checkWoodPlan(s,nodes,closed,allocation){
  if(!Number.isInteger(units)||units<1||units>partnershipCardById('T01').oneOff.effect.maxUnits||parts.some(([id,n])=>!Number.isInteger(n)||n<0||n>(allowed[id]||0)))return {ok:false,reason:'port-plan'};
  return {ok:true,units,allocation:Object.fromEntries(parts.filter(([,n])=>n>0))};
 }
+// Raven Line is a private source, never added to public material stock.
+export function ravenPortOptions(s,nodes,closed=null){
+ const guarded=new Set((s.constructions||[]).filter(c=>c.status==='complete'&&['std_police','police'].includes(c.projectId)).map(c=>c.districtId));
+ return nodes.filter(n=>n.kind.includes('port')&&n.id!==closed&&!guarded.has(n.districtId))
+    .map(n=>({id:n.id,districtId:n.districtId,name:n.name}));
+}
+export const ravenArrivalPending=(s,p)=>!s.finished&&permanentPartner(s,p)?.id==='T08'&&!partnerAnnualUsed(s,p,'T08');
+export function ravenCargo(s,p){
+ const cargo=market(s)?.ravenCargo?.[p];
+ return !s.finished&&cargo?.round===s.round?cargo:null;
+}
+export function ravenSource(s,p,id){
+ const cargo=ravenCargo(s,p);
+ if(!cargo||id!=='raven:'+p)return null;
+ return {kind:'contraband',id,name:'Raven Line · '+cargo.portName,districtId:cargo.districtId,inventory:Array(cargo.stock).fill('Contraband'),ownerId:p,raven:true,portId:cargo.portId};
+}
+function ravenArrive(s,p,mode,port){
+ const m=market(s);m.ravenCargo??={};
+ if(mode==='permanent')useAnnual(s,p,'T08');
+ if(!port){m.history.push({kind:'raven-skipped',cardId:'T08',playerId:p,mode,round:s.round});log(s,p,'Raven Line · нет открытого порта без полиции.');return {ok:true,stock:0};}
+ const stock=partnershipCardById('T08')[mode].effect.units;
+ m.ravenCargo[p]={mode,round:s.round,portId:port.id,portName:port.name,districtId:port.districtId,stock};
+ m.history.push({kind:'raven-arrival',cardId:'T08',playerId:p,mode,round:s.round,portId:port.id,stock});
+ log(s,p,'Raven Line · '+port.name+' · прибыло '+stock+' контрабанды.');
+ return {ok:true,stock,portId:port.id};
+}
+export function activateRavenArrival(s,p,nodes,closed,portId){
+ if(!ravenArrivalPending(s,p))return {ok:false,reason:'not-active'};
+ const ports=ravenPortOptions(s,nodes,closed);
+ if(!ports.length&&portId==null)return ravenArrive(s,p,'permanent',null);
+ const port=ports.find(x=>x.id===portId);
+ if(!port)return {ok:false,reason:'raven-port'};
+ return ravenArrive(s,p,'permanent',port);
+}
+export function consumeRavenCargo(s,p,units){
+ const cargo=ravenCargo(s,p);if(!cargo||cargo.stock<units)throw Error('validated Raven stock disappeared');
+ cargo.stock-=units;
+ market(s).history.push({kind:'raven-pickup',cardId:'T08',playerId:p,round:s.round,portId:cargo.portId,units});
+ if(!cargo.stock&&cargo.mode==='oneOff')finishOneOff(s,p,'T08');
+}
 export function partnerRequirement(s,p,card,projectById,projectTypes){
  const req=card.permanent.requirement||{};
  const own=(s.constructions||[]).filter(c=>c.playerId===p&&c.status==='complete');
@@ -49,7 +89,13 @@ export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,node
  if(id==='T01'&&mode==='oneOff'){
   wood=checkWoodPlan(s,nodes,closed,allocation??defaultPartnerWoodPlan(s,nodes,closed));if(!wood.ok)return wood;
  }
- return {ok:true,card:c,wood};
+ let raven=null;
+ if(id==='T08'){
+  const ports=ravenPortOptions(s,nodes,closed);
+  raven=allocation?.portId!=null?ports.find(x=>x.id===allocation.portId):ports[0];
+  if(!raven&&(ports.length>0||mode==='oneOff'||allocation?.portId!=null))return {ok:false,reason:'raven-port'};
+ }
+ return {ok:true,card:c,wood,raven};
 }
 function log(s,p,msg){s.log?.push({msg:s.players[p].name+': '+msg,cls:'good'});}
 function woodEffect(s,p,mode,wood){
@@ -65,7 +111,7 @@ function finishOneOff(s,p,id){market(s).pendingDeals=market(s).pendingDeals.filt
 function resolveMode(s,p,id,mode){if(mode==='oneOff')finishOneOff(s,p,id);else useAnnual(s,p,id);}
 // Called only after the engine has validated and consumed a main action.
 export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
- const {card:c,wood}=check, m=ensurePartnershipMarket(s),id=c.id;
+ const {card:c,wood,raven}=check, m=ensurePartnershipMarket(s),id=c.id;
  m.rows[c.route]=m.rows[c.route].filter(v=>v!==id);
  m.usedTerminals[c.route]={playerId:p,workerId:worker?.id??null,...(worker?{}:{leader:true})};
  if(mode==='permanent'){
@@ -82,6 +128,7 @@ export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
   else m.pendingDeals.push({cardId:id,playerId:p,round:s.round});
  }
  m.history.push({kind:'contract',playerId:p,cardId:id,mode,round:s.round,workerId:worker?.id??null,...(worker?{}:{leader:true})});
+ if(id==='T08')ravenArrive(s,p,mode,raven);
  return {ok:true,cardId:id,mode};
 }
 export function activatePartnerWood(s,p,nodes,closed,allocation){

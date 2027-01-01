@@ -1,5 +1,5 @@
 // Canonical physical partnership market, one queue per departure route.
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes11';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes12';
 export const PARTNER_MARKET_LIMIT=2;
 export const PARTNER_ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',districtId:'financial',icon:'port'}),
@@ -30,13 +30,13 @@ export function ensurePartnershipMarket(state,{rng=marketRng(state)}={}){
    m.rows[route]=deck.splice(0,PARTNER_MARKET_LIMIT);m.queues[route]=deck;
   }
  }
- m.annualUses??={};m.financeUsed??={};m.creditPenalty??={};m.electrifiedDistricts??={};m.gasHouseCove??=false;m.completionOffers??=[];m.history??=[];
+ m.annualUses??={};m.financeUsed??={};m.creditPenalty??={};m.electrifiedDistricts??={};m.gasHouseCove??=false;m.completionOffers??=[];m.history??=[];m.ravenCargo??={};
  if(state.finished||m.round>=state.round)return m;
  // Logistics one-offs can be fulfilled during the current year; a signed
  // construction contract remains in force until its selected completion.
  for(const d of m.pendingDeals)if(!['T05','T07'].includes(d.cardId)&&d.round<state.round)m.history.push({kind:'expired',playerId:d.playerId,cardId:d.cardId,round:d.round});
  m.pendingDeals=m.pendingDeals.filter(d=>['T05','T07'].includes(d.cardId)||d.round>=state.round);
- m.completionOffers=[];
+ m.completionOffers=[];m.ravenCargo={};
  const blocked=activeIds(m);
  // New year only. Returned cards and previously held cards that were released
  // may join the back of their own queue, never a different terminal.

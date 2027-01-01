@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=oakland53';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=oakland53';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=oakland53';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=oakland53';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=oakland53';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=raven54';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=raven54';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=raven54';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=raven54';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=raven54';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=oakland53';
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes11';
+import * as G from './game-core.js?v=raven54';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes12';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -141,6 +141,18 @@ function tradeSiteBonus(s,id,district,style){
  const partners=completed(s).filter(c=>source?G.goodsBuyerCapacity(c.projectId)>0:G.pinkProducerInfo(c.projectId));
  const distance=Math.min(9,...partners.map(c=>(route(district,c.districtId)?.length??10)-1));
  return Math.max(0,4-distance*2)*(style==='economist'?1.5:1);
+}
+function ravenBotPort(s,p){
+ const buyers=completed(s).filter(c=>G.acceptsContraband(c.projectId));const options=G.ravenAvailablePorts(s);
+ let best=null;for(const port of options){
+  for(const buyer of buyers){const path=freightRoute(s,port.districtId,buyer.districtId);if(!path)continue;
+   const fee=1+G.freightRouteCost(s,path)+(G.e04StrikePreview(s).active&&G.E04_MARINE_NODE_IDS.includes(port.id)?G.E04_MARINE_SURCHARGE:0);
+   if(s.players[p].capital<fee)continue;
+   const net=G.CONTRABAND_CARRIER_PAYMENT+1+Number(buyer.playerId===p)-fee;
+   const score=net-contrabandRisk(s,p,net).cost;if(!best||score>best.score)best={portId:port.id,score};
+  }
+ }
+ return best||{portId:options[0]?.id??null,score:0};
 }
 function landPartnerProspect(s,p,mode){
  const player=s.players[p],windows=G.developmentSlotsRemaining(s,p)+3*Math.max(0,G.MAX_ROUNDS-s.round);
@@ -362,10 +374,11 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,plan
  if(s.lastContrabandDeliveryKey!==G.currentContrabandDeliveryKey(s,p)&&G.playerWorkers(s,p).some(w=>!w.jailed)){
   const illicitBuyers=completed(s).filter(c=>G.acceptsContraband(c.projectId));
   const liquidity=s.players[p].capital<12&&s.round<G.MAX_ROUNDS?3:0;
-  for(const producer of G.completedContrabandSources(s)){
-   if(!G.contrabandInventory(producer).length)continue;
+  const ship=G.ravenCargo(s,p);
+  for(const producer of [...G.completedContrabandSources(s),...(ship?.stock?[{id:'raven:'+p,districtId:ship.districtId,playerId:p,raven:true}]:[])]){
+   if(!producer.raven&&!G.contrabandInventory(producer).length)continue;
    const source={kind:'contraband',id:producer.id},cargo=[G.CONTRABAND_CARGO];
-   const pink=G.pinkInventory(producer).slice(0,hauler.capacity-1);
+   const pink=producer.raven?[]:G.pinkInventory(producer).slice(0,hauler.capacity-1);
    for(const buyer of illicitBuyers){
     const path=freightRoute(s,producer.districtId,buyer.districtId);
     if(!path)continue;
@@ -555,6 +568,13 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    if(card.id==='T03')score=mode==='oneOff'?5.5+Math.max(0,12-player.capital)*.25-years*.45:2+years*1.7;
    if(card.id==='T05'&&steelPlans.length)score=mode==='oneOff'?4.5:4+years*.9;
    if(card.id==='T07'){const prospect=landPartnerProspect(s,p,mode);if(!prospect)continue;score=prospect*.8;}
+   if(card.id==='T08'){
+    if((mode==='oneOff'||late)&&G.developmentSlotsRemaining(s,p)<=1&&spent&&!extra)continue;
+    const port=ravenBotPort(s,p);if(!port.portId||port.score<=0)continue;
+    const future=mode==='permanent'?years*.65:Math.min(1,G.developmentSlotsRemaining(s,p)-1)*port.score*.4;
+    score=port.score+future-(mode==='permanent'&&G.permanentPartner(s,p)?2:0);
+    if(score>0)consider(worker.id,score,'claimPartnerContract',[p,card.id,mode,{portId:port.portId}]);continue;
+   }
    if(mode==='permanent'){if(G.permanentPartner(s,p))score-=2;else score+=2;if(late&&card.id==='T03')score=-Infinity;}
    if(score>0)consider(worker.id,score,'claimPartnerContract',[p,card.id,mode]);
   }
@@ -730,12 +750,14 @@ export function planBotActivation(s,p,style='economist',planner=null){
  if(officeLeaderReady(s,p,'commerce',2)){
   const years=G.MAX_ROUNDS-s.round,old=G.permanentPartner(s,p),candidates=[];
   for(const o of G.officePartnerContractOptions(s,p)){
-   const d=structuredClone(s),r=G.officeClaimPartnerContract(d,p,o.id,o.mode);if(!r.ok)continue;
+   const raven=o.id==='T08'?ravenBotPort(s,p):null;if(raven&&(!raven.portId||raven.score<=0||(last&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)&&(o.mode==='oneOff'||years===0))))continue;
+   const allocation=raven?{portId:raven.portId}:null;const d=structuredClone(s),r=G.officeClaimPartnerContract(d,p,o.id,o.mode,allocation);if(!r.ok)continue;
    const permanent=o.mode==='permanent',replacement=permanent&&old?(old.id==='T03'?years*1.5:2):0;
    let value=cashValue(s,p,d.players[p].capital-player.capital)-replacement,priority=value;
    if(o.id==='T03')value+=permanent?years*1.7:-years*.45;
    if(o.id==='T01'&&permanent)value+=years*.65;
    if(o.id==='T07'){const prospect=landPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.45;}
+   if(raven){value+=permanent?years*.65:0;priority+=raven.score;}
    if(o.id==='T05'){
     const steel=[...player.portfolio,...own(s,p).filter(c=>c.status==='under-construction').map(c=>c.projectId)].some(id=>G.projectById(id)?.materials?.includes('Steel'));
     if(!steel)continue;value+=permanent?2+years*.45:2;
@@ -747,9 +769,9 @@ export function planBotActivation(s,p,style='economist',planner=null){
     value+=later+(permanent?years*.65:0);priority+=(trip?.value??0);
    }
    if(permanent&&!old)value+=1;
-   candidates.push({o,value,priority:priority+value});
+   candidates.push({o,value,priority:priority+value,allocation});
   }
-  for(const {o,value} of candidates.sort((a,b)=>b.priority-a.priority).slice(0,2))addPrefix('officeClaimPartnerContract',[p,o.id,o.mode],G.officeClaimPartnerContract,value);
+  for(const {o,value,allocation} of candidates.sort((a,b)=>b.priority-a.priority).slice(0,2))addPrefix('officeClaimPartnerContract',[p,o.id,o.mode,allocation],G.officeClaimPartnerContract,value);
  }
  const eligible=G.officeGoalReportOptions(s,p).sort((a,b)=>b.capital-a.capital||b.prestige-a.prestige)[0];
  if(eligible&&(eligible.capital>0||last)){
@@ -848,6 +870,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
    if(G.validateDeliveryPlan(s,follow.trip.plan).ok)return act(p,'executeDelivery',follow.trip.plan);
   }
  }
+ if(G.canUseFreeAction(s,p)&&G.ravenArrivalPending(s,p))return act(p,'useRavenArrival',p,ravenBotPort(s,p).portId);
  if(G.canUseFreeAction(s,p)&&G.partnerMode(s,p,'T01')==='permanent'&&G.partnershipPortOptions(s).reduce((a,t)=>a+t.free,0)>=3)return act(p,'usePartnerWood',p);
  const newsFree=newspaperFreeCandidate(s,p);if(newsFree)return act(p,newsFree.method,...newsFree.args);
  if(office&&G.canUseFreeAction(s,p)){

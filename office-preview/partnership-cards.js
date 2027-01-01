@@ -228,6 +228,14 @@ export const PARTNERSHIP_CARDS = Object.freeze([
       effect: {type:'land-development-completion', extraLandChange:1, moneyPerIncrease:1, frequency:'each-building-completion'}
     },
     note: 'Сложите изменение земли здания с +1 партнёра, затем примените предел 0–6. Выплата только за фактический рост. Разовая сделка исполняется следующим своим завершением, даже если роста нет. Название вымышленное, вдохновлено The Realty Syndicate (Oakland, 1895).'
+  },
+  {
+    id:'T08',route:'ferry',name:'Raven Line',status:'approved-for-test',type:'private-contraband-shipment',
+    oneOff:{text:'Выберите открытый морской порт в районе без полиции. Корабль привозит 2 кубика контрабанды только вам.',
+      effect:{type:'private-contraband-arrival',units:2}},
+    permanent:{text:'Раз в год выберите открытый морской порт в районе без полиции. Корабль привозит 1 кубик контрабанды только вам.',
+      effect:{type:'private-contraband-arrival',units:1,frequency:'once-per-game-year'}},
+    note:'Порт выбирается при прибытии; полиция, построенная позже, не убирает груз. Нет таких портов — рейса нет. Остатки уходят в конце года. Продажа обычной доставкой: максимум 1 контрабанда за активацию, обычные выплаты и подозрение.'
   }
 ]);
 

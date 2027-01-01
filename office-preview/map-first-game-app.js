@@ -1,27 +1,27 @@
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=53';
-import {partnershipCardById} from './partnership-cards.js?v=routes11';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=54';
+import {partnershipCardById} from './partnership-cards.js?v=routes12';
 import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
-import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=oakland53';
-import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets as standardPartnerTargets,isPartnerDrop as isStandardPartnerDrop,partnerDropDistrict as standardPartnerDistrict,currentPartnerCompletion,choosePartnerCompletion,commerceDeliveryReady,commerceBuyerRemaining,commerceExportDistrict,commerceExportTargets,officePartnerContractPreview,officeClaimPartnerContract} from './game-core.js?v=oakland53';
-import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=oakland53';
-import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=oakland53';
-import {mountRulesGuide} from './rules-guide-ui.mjs?v=oakland53';
-import {newspaperEffectShort} from './rules-guide-content.mjs?v=oakland53';
-import {mountGoalCards} from './goal-card-view.js?v=oakland53';
+import {renderPartnerMarket,renderFerryTerminal,renderRailTerminal,renderWoodAllocation} from './partnership-market-ui.mjs?v=raven54';
+import {baseRoundIncome,claimPartnerContract,partnerContractPreview,partnershipPortOptions,partnershipDefaultWood,usePartnerWood,ravenAvailablePorts,ravenArrivalPending,ravenCargo,useRavenArrival,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,partnerIncomePenalty,partnerDeliveryTargets as standardPartnerTargets,isPartnerDrop as isStandardPartnerDrop,partnerDropDistrict as standardPartnerDistrict,currentPartnerCompletion,choosePartnerCompletion,commerceDeliveryReady,commerceBuyerRemaining,commerceExportDistrict,commerceExportTargets,officePartnerContractPreview,officeClaimPartnerContract} from './game-core.js?v=raven54';
+import {settleCatastropheFinale} from './catastrophe-finale.mjs?v=raven54';
+import {mountCatastropheFinale} from './catastrophe-finale-ui.mjs?v=raven54';
+import {mountRulesGuide} from './rules-guide-ui.mjs?v=raven54';
+import {newspaperEffectShort} from './rules-guide-content.mjs?v=raven54';
+import {mountGoalCards} from './goal-card-view.js?v=raven54';
 import {initializeNewsAnnouncement,annualNewsDue} from './news-announcement.mjs?v=1';
-import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=oakland53';
-import {renderCompanyOffice} from './office-ui.mjs?v=oakland53';
-import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=oakland53';
+import {mountOfficeTablet,resetOfficeTablet,selectOfficeTabletSector} from './office-tablet.mjs?v=raven54';
+import {renderCompanyOffice} from './office-ui.mjs?v=raven54';
+import {ensureOffice,grantDebugPartner,officeLeaderReady} from './office-state.mjs?v=raven54';
 import {targetAssignment,dropForVisit} from './delivery-visits.mjs?v=1';
-import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=oakland53';
+import {projectedDeliveryTarget,flagProjectedPieces,appendPendingExtra,projectedSourceStock,projectedPickupConstruction} from './delivery-draft-preview.mjs?v=raven54';
 import {renderHaulerViz,animateTransfer,mapPoint,cargoPoint,cartMarker,mapDropPoint} from './hauler-viz.mjs?v=partners52';
-import {setupBotUI} from './bot-ui.mjs?v=oakland53';
+import {setupBotUI} from './bot-ui.mjs?v=raven54';
 import {categoryColors,categoryStripe,UNKNOWN_CATEGORY_COLOR} from './building-type-palette.js';
 import {districtCounterValues,layoutDistrictCounters,renderDistrictCounterGroup} from './district-counter-view.js?v=physical-playtest-6';
 import * as legacyPhysicalMap from './physical-playtest-map.js';
 import {E614_LAYOUT_ID,E614_ORDINALS,validateE614Layout} from './physical-playtest-e614-state.js';
 import {ensurePlotAssignments} from './physical-plot-state.js';
-import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=oakland53';
+import {gameTileView,renderGameTile,tileDetailText,tileLayoutKind} from './physical-playtest-tile-adapter.js?v=raven54';
 import * as legacyComposition from './physical-playtest-composition.js';
 const {PANELS,PANEL_LINKS,NODE_LINKS,panelBox,nodeBox,linkStart,panelCounterPlacement}=legacyComposition;
 import {alignReviewedRows} from './physical-tile-layouts.js?v=production50';
@@ -37,7 +37,7 @@ constructionProgress,hasRequiredConstructionWarehouse,completedWarehouses,wareho
 availableDeliveryHaulers,deliveryHauler,deliveryNeighbors,deliverySourceInfo,purchaseMaterialUnitPrice,deliveryMaterialCost,deliveryPlanCost,deliveryAllCargo,deliveryWarehouseReady,validateDeliveryPlan,executeDelivery,completedContrabandSources,contrabandSourceCapacity,acceptsContraband,contrabandInventory,CONTRABAND_CARGO,completedBreweries,beerInventory,BEER_CARGO,BREAD_CARGO,BREAD_FACTORY_ID,PINK_GOODS,FARM_PROJECT_ID,FARM_CARGO,FARM_STOCK_CAPACITY,FISHERY_PROJECT_ID,FISH_CARGO,FISHERY_STOCK_CAPACITY,DISTILLERY_PROJECT_ID,DISTILLERY_STOCK_CAPACITY,pinkInventory,pinkProducerInfo,pinkProducerCapacity,pinkCargoLabel,completedPinkProducers,completedBreadFactories,breadInventory,currentBreadProductionChoice,chooseBreadProduction,goodsBuyerCapacity,goodsBuyerUsed,goodsBuyerRemaining,currentDeliveryKey,
 roundIncome,grossRoundIncome,debugIncomeAdjustment,buildingIncome,herbalPharmacyIncomeBonus,researchClinicIncomeBonus,migrateHerbalPrivatePracticeSnapshot,hallOfJusticeOptions,useHallOfJustice,
 activeLoans,loanInterest,completedActionSpaces,canTakeMainAction,canUseFreeAction,endActivation,actionSpaceOccupant,moveWorker,useAdvertisingAgency,takeBankLoan,takeBureauContract,shoppingDeliveryAvailable,useShoppingProcurement,useSocialClub,useCommissionHouse,firehouseHasWorkshop,firehouseInspectionDistricts,firehouseUpgradeCandidates,firehouseInspectionTargets,useFirehouseAction,constructionFireRisk,upgradeWagonBoarding,currentSailorRecruitment,resolveSailorRecruitment,availableWorkforceTargets,currentWorkforceLink,resolveWorkforceLink,workforceIncomeBonus,currentPressCampaign,resolvePressCampaign,currentDraftPlayer,toggleStarterDraftCard,revealStarterDraft,confirmStarterDraft
-} from './game-core.js?v=oakland53';
+} from './game-core.js?v=raven54';
 import {NEWS_CARDS,newsCard,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 // Explicit mode, kept separate from the normal game's browser storage.
@@ -74,9 +74,9 @@ if(PHYSICAL_PLAYTEST){
 }
 if(MAP_FIRST_MODE){
   document.body.classList.add('map-first-game');
-  document.title='Эпицентр · Офис 53';
+  document.title='Эпицентр · Офис 54';
   const badge=document.querySelector('.version-badge');
-  if(badge){badge.textContent='ОФИС 53';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
+  if(badge){badge.textContent='ОФИС 54';badge.title='Изолированный офисный прототип; оригинальные сохранения не читаются и не меняются';}
 }
 let mapFirstShell=null;
 // Presentation-only selection of an empty plot or a redevelopment site.
@@ -1026,7 +1026,7 @@ const info=deliverySourceInfo(state,deliveryDraft.playerId,source);
 if(!info?.inventory?.length){showToast('В этом источнике нет ресурсов');return;}
 deliveryDraft.sourceChoiceId=null;deliveryDraft.source={kind:source.kind,id:source.id};deliveryDraft.step='load';deliveryDraft.haulerId=E614_MODE?availableDeliveryHaulers(state)[0].id:null;
 deliveryDraft.cargo=source.kind==='stolen'?[...info.inventory]:[];deliveryDraft.pickups=[];deliveryDraft.pickupSource=null;deliveryDraft.pickupOpen=false;deliveryDraft.route=[];deliveryDraft.drops=[];deliveryDraft.panelExpanded=false;deliveryDraft.menuOpen=false;deliveryDraft.focusTargetId=null;render();
-if(mapFirstShell&&fromList)mapFirstShell.focus(source.kind==='node'||source.kind==='stolen'?'node':source.kind==='supplier'&&!info.building?'supplier':'building',source.id);
+if(mapFirstShell&&fromList)mapFirstShell.focus(info.raven||source.kind==='node'||source.kind==='stolen'?'node':source.kind==='supplier'&&!info.building?'supplier':'building',info.raven?info.portId:source.id);
 }
 function chooseDeliveryHauler(id){
 if(deliveryDraft?.step!=='load')return;
@@ -1063,7 +1063,7 @@ function deliveryTargetDistrict(drop){
 function deliveryPickupSources(){
   const d=deliveryDraft;if(d?.step!=='route')return [];
   const visit=d.route.length-1,district=d.route[visit];
-  const sources=[...completedPinkProducers(state).filter(c=>pinkInventory(c).length).map(c=>({kind:'goods',id:c.id})),...completedContrabandSources(state).filter(c=>contrabandInventory(c).length).map(c=>({kind:'contraband',id:c.id})),...LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),
+  const sources=[...completedPinkProducers(state).filter(c=>pinkInventory(c).length).map(c=>({kind:'goods',id:c.id})),...completedContrabandSources(state).filter(c=>contrabandInventory(c).length).map(c=>({kind:'contraband',id:c.id})),...(ravenCargo(state,d.playerId)?.stock?[{kind:'contraband',id:'raven:'+d.playerId}]:[]),...LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),
     ...materialSuppliers(state).map(n=>({kind:'supplier',id:n.id})),
     ...completedWarehouses(state,d.playerId).map(w=>({kind:'warehouse',id:w.id})),
     ...completedIndustrialProducers(state).map(p=>({kind:'industry',id:p.id}))];
@@ -1472,6 +1472,7 @@ for(const producer of completedPinkProducers(state)){
   const label=pinkCargoLabel(pinkProducerInfo(producer.projectId).cargo);
   html+='<button class="delivery-source-card warehouse-source" data-ds-goods="'+producer.id+'" '+(stock?'':'disabled')+'><b>'+projectById(producer.projectId).name+'</b><span>'+districtById(producer.districtId)?.name+' · владелец '+state.players[producer.playerId].name+'</span><small>'+label+': '+stock+'/'+cap+' розовых кубиков · Доставка +$3/кубик</small></button>';
 }
+const ship=ravenCargo(state,pid);if(ship?.stock)html+='<button class="delivery-source-card" data-ds-contraband="raven:'+pid+'"><b>Raven Line</b><span>'+escapeHtml(ship.portName)+'</span><small>Контрабанда: '+ship.stock+' · только вы</small></button>';
 for(const wh of completedContrabandSources(state)){const stock=contrabandInventory(wh).length;html+='<button class="delivery-source-card" data-ds-contraband="'+wh.id+'" '+(stock?'':'disabled')+'><b>'+projectById(wh.projectId).name+'</b><span>'+districtById(wh.districtId)?.name+' · владелец '+state.players[wh.playerId].name+'</span><small>Бирюзовых кубиков: '+stock+'/'+contrabandSourceCapacity(wh.projectId)+' · продажа +$6 и +1 ★</small></button>';}
 html+='</div>';
 }
@@ -3168,7 +3169,7 @@ ensureProjectMarketPreview(state);
 ensurePartnershipMarket(state);
 maybeAnnounceNewspaper();
 saveState();
-renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderPartnerMarket(document,$('#partnerMarket'),state,{onOpen:openPartnerDrawer});renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderPartnerMarkers();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();renderPartnerCompletionChoice();if($('#partnerDrawer')?.classList.contains('open'))renderPartnerDrawer();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
+renderTop();renderPlayers();renderViews();renderMarket();renderCityGoals();renderPartnerMarket(document,$('#partnerMarket'),state,{onOpen:openPartnerDrawer});renderMarketOverview();renderStarterDraft();renderSupply();renderSupplyNodes();renderWorkerDock();renderStandardProjects();renderCityActions();renderMobileActionDock();renderDeliveryPanel();renderCity();renderPartnerMarkers();renderCityOverview();renderMobileObjectStrip();renderContext();renderOffice();renderResearch();renderLog();renderDebug();renderActionBar();renderTenderSteps();renderNewspaper();renderYearTransition();renderSailorRecruitment();renderNewProjectDecisions();renderReinforcementChoice();renderBakeryReward();renderPartnerCompletionChoice();renderRavenArrivalChoice();if($('#partnerDrawer')?.classList.contains('open'))renderPartnerDrawer();syncMobileContext();syncMapZoom();renderDistrictCounters();syncUndoButton();requestAnimationFrame(syncStickyLayout);
 if(mapFirstShell){renderMapFirstActions();mapFirstShell.scroll.scrollTop=oldPanelScroll||0;mapFirstShell.refresh(deliveryDraft,{busy:!!(state.pendingConstruction||state.pendingWorkerAction||fireActionDraft||justiceDraft||mapFirstSite?.chooseProject||mapFirstSite?.plotSlot&&!mapFirstSite?.source)});}
 if(state.phase==='bids'&&!botUI?.controlsDecision(state)&&!$('#privacyModal').classList.contains('open')&&!pendingBidReveal)openBidCurtain();
 catastropheFinaleUI.sync(finale);
@@ -3628,7 +3629,7 @@ el.innerHTML='<div class="supply-label"><strong>ГОРОДСКИЕ ПОСТАВ�
 $('#openResearchForecast')?.addEventListener('click',()=>openResearchDrawer(null,{focusLogistics:true}));
 }
 let partnerDrawerRoute=null,partnerDrawerLeader=false;
-const partnerReasons={'office-leader-unavailable':'Руководитель уже использован или отдел не открыт','contract':'Недействительный договор','not-open':'Карта недоступна','terminal-used':'Терминал уже занят','main-action-unavailable':'Нужно свободное основное действие','worker-range':'Представитель слишком далеко','permanent-used':'В этом году уже заключён постоянный договор','requirement':'Не выполнено условие партнёра','finance-used':'Финансовый договор уже заключался','port-plan':'Выберите 1–3 свободных места в портах','not-active':'Партнёр уже использован','not-active-player':'Не ваша активация'};
+const partnerReasons={'office-leader-unavailable':'Руководитель уже использован или отдел не открыт','contract':'Недействительный договор','not-open':'Карта недоступна','terminal-used':'Терминал уже занят','main-action-unavailable':'Нужно свободное основное действие','worker-range':'Представитель слишком далеко','permanent-used':'В этом году уже заключён постоянный договор','requirement':'Не выполнено условие партнёра','finance-used':'Финансовый договор уже заключался','port-plan':'Выберите 1–3 свободных места в портах','raven-port':'Нужен открытый морской порт в районе без полиции','not-active':'Партнёр уже использован','not-active-player':'Не ваша активация'};
 function partnerError(result){return partnerReasons[result.reason]||'Договор недоступен: '+result.reason;}
 function renderPartnerDrawer(){
  const root=$('#partnerContent');if(!root)return;
@@ -3643,7 +3644,11 @@ function renderPartnerDrawer(){
    button.textContent=mode==='oneOff'?'Заключить разовую сделку':permanentPartner(state,pid)?'Заменить партнёра':'Заключить партнёрство';
    const hint=document.createElement('small');let allocation=null;
    const update=(plan=allocation)=>{allocation=plan;const preview=(partnerDrawerLeader?officePartnerContractPreview:partnerContractPreview)(state,pid,id,mode,allocation);button.disabled=!preview.ok;hint.textContent=preview.ok?(partnerDrawerLeader?'Действие руководителя, терминал будет занят.':'Одно основное действие представителя.'):partnerError(preview);};
-   if(id==='T01'&&mode==='oneOff')renderWoodAllocation(document,block,partnershipPortOptions(state),partnershipDefaultWood(state),update);
+   if(id==='T08'){const ports=ravenAvailablePorts(state);const label=document.createElement('label'),select=document.createElement('select');label.textContent='Порт прибытия: ';select.dataset.ravenPort=mode;
+    for(const port of ports){const o=document.createElement('option');o.value=port.id;o.textContent=port.name;select.append(o);}
+    if(!ports.length){const o=document.createElement('option');o.textContent='Нет доступного порта';o.value='';select.append(o);select.disabled=true;}
+    label.append(select);block.append(label);select.onchange=()=>update(select.value?{portId:select.value}:null);update(select.value?{portId:select.value}:null);
+   }else if(id==='T01'&&mode==='oneOff')renderWoodAllocation(document,block,partnershipPortOptions(state),partnershipDefaultWood(state),update);
    else update();
    block.append(button,hint);
    button.onclick=()=>{const r=(partnerDrawerLeader?officeClaimPartnerContract:claimPartnerContract)(state,pid,id,mode,allocation);if(!r.ok){showToast(partnerError(r));renderPartnerDrawer();return;}
@@ -3677,6 +3682,7 @@ function renderPartnerOfficePanel(root,pid){
   }
  }else text('Нет постоянного партнёра. Договор заключают через Ferry Building или Third & Townsend.');
  if(partnerIncomePenalty(state,pid))text('Кредит Нью-Йорка · Income −'+partnerIncomePenalty(state,pid)+' до конца партии.');
+ const raven=ravenCargo(state,pid);if(raven)text('Raven Line · '+raven.portName+' · запас '+raven.stock+' контрабанды.');
  if(pending.length){const h=document.createElement('h4');h.textContent='Разовые сделки';root.append(h);for(const d of pending){const c=partnershipCardById(d.cardId);text(c.name+' · '+(c.id==='T05'?'до завершения подходящего здания':c.id==='T07'?'до следующего своего завершения':'до конца года')+' · '+c.oneOff.text);if(c.oneOff.effect.rewardsBySteel)text(c.oneOff.effect.rewardsBySteel.map(t=>t.steel+' сталь → $'+t.money+(t.vp?' + '+t.vp+' ВП':'')).join(' · '));}}
 }
 function renderPartnerMarkers(){
@@ -3694,11 +3700,27 @@ function renderPartnerMarkers(){
  for(const t of active.filter(t=>t.kind==='commerce-export')){const pos=panelStatusPosition(t.districtId);marker(t.id,t.districtId,'ЭКСПОРТ',[pos[0]+22,pos[1]-14],true);}
  const exportTarget=active.find(t=>t.kind==='partner-export');
  if(m?.gasHouseCove||exportTarget)marker('partner-export:marina','marina',m?.gasHouseCove?'Gas Cove':'СТАЛЬ',legacyPhysicalMap.mapPoint(450,40),!!exportTarget);
+ for(const p of state.players){const cargo=ravenCargo(state,state.players.indexOf(p));if(!cargo)continue;
+  const owner=state.players.indexOf(p),node=LOGISTICS_NODES.find(n=>n.id===cargo.portId);if(!node)continue;
+  const pos=PHYSICAL_PLAYTEST?(PLAYTEST_NODE_POS[node.id]||[node.x,node.y]):[node.x,node.y];marker('raven:'+owner,cargo.districtId,'⚓ '+cargo.stock,[pos[0]+37,pos[1]-27],false);
+  const g=layer.lastElementChild;g.querySelector('title').textContent='Raven Line · '+p.name+' · '+cargo.portName+' · '+cargo.stock+' контрабанды';g.querySelector('rect').setAttribute('fill','#84d7d0');
+  if(cargo.stock&&deliveryDraft?.step==='source'&&deliveryDraft.playerId===owner){g.removeAttribute('pointer-events');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.dataset.deliveryRaven=String(owner);g.onclick=e=>{e.stopPropagation();chooseDeliverySource({kind:'contraband',id:'raven:'+owner});};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick(e);}};}
+ }
  const states=new Set([...Object.keys(m?.electrifiedDistricts||{}),...active.filter(t=>t.kind==='partner-grid').map(t=>t.districtId)]);
  for(const districtId of states){
   const pos=panelStatusPosition(districtId);const t=active.find(t=>t.kind==='partner-grid'&&t.districtId===districtId);
   marker('partner-grid:'+districtId,districtId,t?'ЭЛЕКТРО':'СЕТЬ',[pos[0]+22,pos[1]-14],!!t);
  }
+}
+function renderRavenArrivalChoice(){
+ const pid=currentDeveloper(state);let dialog=$('#ravenArrivalDialog');
+ if(pid==null||!ravenArrivalPending(state,pid)||!canUseFreeAction(state,pid)||botUI?.controlsDecision(state)){if(dialog?.open)dialog.close();return;}
+ if(document.querySelector('dialog[open]:not(#ravenArrivalDialog)')||deliveryDraft)return;
+ if(!dialog){dialog=document.createElement('dialog');dialog.id='ravenArrivalDialog';dialog.setAttribute('aria-label','Raven Line · выбор порта');dialog.style.cssText='max-width:min(94vw,480px);width:100%;border:0;border-radius:16px;background:transparent;padding:0;max-height:90dvh;overflow:auto';dialog.addEventListener('cancel',e=>e.preventDefault());document.body.append(dialog);}
+ const ports=ravenAvailablePorts(state);
+ dialog.innerHTML='<div class="recruitment-card"><small>RAVEN LINE</small><h2>Прибытие корабля</h2><p>Выберите открытый порт в районе без завершённой полиции. Корабль привезёт 1 кубик контрабанды.</p><div class="recruitment-actions">'+(ports.length?ports.map(port=>'<button class="primary-btn" data-raven-arrival="'+port.id+'">'+escapeHtml(port.name)+'</button>').join(''):'<button class="secondary-btn" data-raven-arrival="">Нет доступных портов · пропустить рейс</button>')+'</div></div>';
+ dialog.querySelectorAll('[data-raven-arrival]').forEach(b=>b.onclick=()=>{const r=useRavenArrival(state,pid,b.dataset.ravenArrival||null);if(!r.ok){showToast(partnerError(r));return;}dialog.close();render();});
+ if(!dialog.open)dialog.showModal();
 }
 function renderPartnerCompletionChoice(){
  const offer=currentPartnerCompletion(state);let dialog=$('#partnerCompletionDialog');

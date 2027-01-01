@@ -1,10 +1,10 @@
 {
-  "version": "OFFICE 53",
+  "version": "OFFICE 54",
   "basePublicationCommit": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
-  "entry": "map-first-game.html?office=53&ui=oakland1",
+  "entry": "map-first-game.html?office=54&ui=raven1",
   "storageKey": "sf1906_office_preview_v1",
   "botConfigKey": "sf1906_office_preview_config_v1",
   "scope": "Experimental office-preview only. Existing bot-preview, playtest, and main unchanged.",
   "labNavigation": 1,
-  "uiRevision": "oakland53"
+  "uiRevision": "raven54"
 }

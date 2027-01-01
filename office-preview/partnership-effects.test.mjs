@@ -158,3 +158,42 @@ test('T07 one-off consumes on zero-growth next own completion and prevents dupli
  assert.equal(G.completeConstruction(s,a).ok,true);assert.equal(s.districts.soma.landValue,2);assert.equal(s.players[0].capital,cash);assert.equal(G.partnerOneOffs(s,0).length,0);
  assert.equal(G.completeConstruction(s,a).ok,false);assert.equal(s.players[0].capital,cash);
 });
+
+test('T08 arrives in unguarded open port; guard built after arrival does not erase private cargo or bypass suspicion',()=>{
+ const s=fresh();s.partnershipMarket.rows.ferry=['T08','T01'];con(s,'guard','std_police','soma',1);
+ const ports=G.ravenAvailablePorts(s);assert.ok(!ports.some(p=>p.districtId==='soma'));assert.ok(ports.some(p=>p.id==='broadway'));
+ const before=structuredClone(s);
+ assert.equal(G.claimPartnerContract(s,0,'T08','oneOff',{portId:'pacificmail'}).reason,'raven-port');assert.deepEqual(s,before);
+ assert.equal(G.claimPartnerContract(s,0,'T08','oneOff',{portId:'broadway'}).ok,true);
+ const cargo=G.ravenCargo(s,0);assert.equal(cargo.stock,2);assert.equal(cargo.districtId,'northbeach');
+ con(s,'laterguard','std_police','northbeach',2);
+ const buyer=con(s,'buyer','gambling_club','northbeach',0);
+ const src={kind:'contraband',id:'raven:0'};
+ assert.equal(G.deliverySourceInfo(s,1,src),null);assert.equal(G.deliverySourceInfo(s,0,src).inventory.length,2);
+ const plan={playerId:0,haulerId:'standard',source:src,cargo:['Contraband'],route:['northbeach'],drops:[{kind:'contraband-sale',id:buyer.id,materials:['Contraband'],routeIndex:0}]};
+ const cash=s.players[0].capital,cost=G.deliveryPlanCost(s,plan).total;
+ assert.equal(G.executeDelivery(s,plan).ok,true);assert.equal(s.players[0].capital,cash+8-cost);assert.equal(G.suspicionLevel(s,0),1);
+ assert.equal(G.ravenCargo(s,0).stock,1);assert.equal(G.partnerOneOffs(s,0).length,1);
+ assert.equal(G.executeDelivery(s,plan).ok,false);
+ s.__readyRound=s.round;ready(s,0,'financial');assert.equal(G.executeDelivery(s,plan).ok,true);assert.equal(G.ravenCargo(s,0).stock,0);assert.equal(G.suspicionLevel(s,0),2);
+ assert.equal(G.partnerOneOffs(s,0).length,0);
+});
+test('T08 permanent one arrival a year, port reselected, old stock leaves and all protected ports skip',()=>{
+ const s=fresh();s.partnershipMarket.rows.ferry=['T08','T01'];
+ assert.equal(G.claimPartnerContract(s,0,'T08','permanent',{portId:'broadway'}).ok,true);
+ assert.equal(G.ravenCargo(s,0).stock,1);assert.equal(G.ravenArrivalPending(s,0),false);
+ assert.equal(G.useRavenArrival(s,0,'pacificmail').ok,false);
+ s.round=2;ensurePartnershipMarket(s);ready(s,0,'financial');
+ assert.equal(G.ravenCargo(s,0),null);assert.equal(G.ravenArrivalPending(s,0),true);
+ assert.equal(G.useRavenArrival(s,0,'pacificmail').ok,true);assert.equal(G.ravenCargo(s,0).portId,'pacificmail');assert.equal(G.ravenCargo(s,0).stock,1);assert.equal(G.useRavenArrival(s,0,'broadway').ok,false);
+ const loaded=JSON.parse(JSON.stringify(s));assert.deepEqual(G.ravenCargo(loaded,0),G.ravenCargo(s,0));
+ loaded.round=3;ensurePartnershipMarket(loaded);ready(loaded,0,'financial');
+ for(const d of new Set(G.LOGISTICS_NODES.filter(n=>n.kind.includes('port')).map(n=>n.districtId)))con(loaded,'guard-'+d,'std_police',d,1);
+ assert.equal(G.ravenAvailablePorts(loaded).length,0);
+ assert.equal(G.useRavenArrival(loaded,0,null).ok,true);assert.equal(G.ravenArrivalPending(loaded,0),false);assert.equal(G.ravenCargo(loaded,0),null);
+});
+test('T08 one-off cargo expires on year transition, other players cannot use or duplicate it',()=>{
+ const s=fresh();s.partnershipMarket.rows.ferry=['T08','T01'];assert.equal(G.claimPartnerContract(s,0,'T08','oneOff',{portId:'broadway'}).ok,true);
+ s.round=2;ensurePartnershipMarket(s);assert.equal(G.ravenCargo(s,0),null);assert.equal(G.partnerOneOffs(s,0).length,0);
+ assert.equal(G.deliverySourceInfo(s,0,{kind:'contraband',id:'raven:0'}),null);
+});
