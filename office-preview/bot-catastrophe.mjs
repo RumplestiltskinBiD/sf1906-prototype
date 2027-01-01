@@ -1,9 +1,9 @@
 // Optional opponent policy only. The actual catastrophe laboratory owns the
 // cascade algorithm; the adapter reads today's bounded physical risk counters.
 import {begin,run,stats,DISTRICT_IDS} from '../catastrophe-core.js';
-import * as G from './game-core.js?v=basin55';
-import {ownedLegalRecoveryStock,RECOVERY_SCORE_RULES} from '../catastrophe-survival-score.mjs?v=recovery44';
-import {cashValue} from './bot-strategy.mjs?v=basin55';
+import * as G from './game-core.js?v=ice56';
+import {ownedLegalRecoveryStock,RECOVERY_SCORE_RULES} from '../catastrophe-survival-score.mjs?v=ice56';
+import {cashValue} from './bot-strategy.mjs?v=ice56';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=production50';
 export {BOT_CATASTROPHE_RULES,catastropheProfile,runCatastropheProfile};
@@ -110,7 +110,7 @@ export function createCatastrophePlanner(s,p,profileId='current',context=new Wea
    if(drop.kind!=='warehouse')continue;
    const c=s.constructions.find(x=>x.id===drop.id&&x.playerId===p&&x.status==='complete');
    if(!c)continue;
-   points+=drop.materials.filter(x=>Object.hasOwn(G.RESOURCE_PRICES,x)).length*survival(s,sim.nodes[c.districtId],sim.config);
+   points+=drop.materials.filter(x=>Object.hasOwn(G.RESOURCE_PRICES,x)||G.PINK_GOODS.includes(x)).length*survival(s,sim.nodes[c.districtId],sim.config);
   }
   return points*RECOVERY_SCORE_RULES.stockVp*stockHorizon*vpWeight(s);
  }

@@ -106,3 +106,16 @@ test('benchmark permits only the explicitly approved arrest floor tie, not dupli
  assert.deepEqual(benchmarkInfluenceErrors([12,1,1,0].map(influence=>({influence}))),['duplicate-influence']);
  assert.deepEqual(benchmarkInfluenceErrors([12,-1,0,1].map(influence=>({influence}))),['invalid-influence']);
 });
+test('Chicago Ice bot uses legal cold storage of own goods before final refill',()=>{
+ const s=fixture(20,6);s.partnershipMarket.permanentByPlayer[0]='T10';s.logisticsSupply.chinabasin=[];
+ s.constructions=[site('W','std_warehouse','missionbay',0),site('F','brewery','missionbay',0,1,{beerStock:2})];
+ const a=plan(s);assert.equal(a.first.kind,'delivery');assert.equal(a.first.trip.kind,'cold-storage');
+ const r=stepBot(s,{controlled:[0],catastropheAware:[0],rng:seeded(10)});
+ assert.equal(r.method,'executeDelivery');assert.ok(r.ok);assert.deepEqual(s.constructions[0].warehouseInventory,['Beer','Beer']);assert.equal(s.constructions[1].beerStock,0);
+});
+test('bot can sell retained stock after the ice contract was replaced instead of letting it spoil',()=>{
+ const s=fixture(20,5);s.logisticsSupply.chinabasin=[];
+ s.constructions=[site('W','std_warehouse','missionbay',0,0,{warehouseInventory:['Beer','Beer']}),site('B','pub','missionbay',1,1)];
+ const a=planBotActivation(s,0,'economist');assert.equal(a.first.kind,'delivery');assert.equal(a.first.trip.plan.source.kind,'warehouse');
+ const r=stepBot(s,{controlled:[0],rng:seeded(10)});assert.ok(r.ok);assert.equal(s.constructions[0].warehouseInventory.length,0);
+});

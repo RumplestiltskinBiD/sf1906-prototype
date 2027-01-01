@@ -1,9 +1,9 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes13';
+import {partnershipCardById} from './partnership-cards.js?v=routes14';
 import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=55';
-import {partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=basin55';
-export {currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
+import {coldStorageActive,coldStorageRetainedAtYearEnd,renewColdStorage,partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=ice56';
+export {coldStorageActive,currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerDeliveryTargets,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=basin55';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=ice56';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -462,7 +462,7 @@ export const PROJECTS = [
   {prestige:2,income:0,id:'grand_city_square',types:['Общественное'],risk:{earthquake:0,fire:0},name:'Большой городской сквер',type:'Городская служба',open:3,materials:['Lumber','Masonry'],requires:'Нет дополнительных требований',effect:'При завершении: +2 к стоимости земли района (макс. 6). Доход 0.',benefit:'Стоимость земли района +2 при завершении',actionName:'—',actionText:'Отдельного действия нет.',limits:'Изменение стоимости земли применяется однократно при завершении, к своему району; максимум 6.'},
   {prestige:3,income:1,id:'hall_of_justice',types:['Бизнес','Общественное'],risk:{earthquake:1,fire:0},name:'Дворец правосудия',type:'Бизнес / Городская служба',open:5,materials:['Lumber','Masonry','Masonry','Steel'],landMin:3,requires:'Стоимость земли 3+',effect:'Доход +$1/год · регистрация собственности или реорганизация',benefit:'Доход +$1/год',actionName:'Судебные услуги (выберите одно)',actionText:'Право собственности ($1): отметьте своё готовое здание с П≤0; 1 VP после катастрофы даже при уничтожении. Реорганизация ($2): замените свой недострой, сбросив его карту, другим своим ещё не начатым проектом. Участок и нужные материалы остаются.',limits:'Земля 3+. При реорганизации лишние материалы теряются, требования нового проекта обязательны. '},
   {prestige:1,income:1,id:'brewery',types:['Промышленное','Торговое'],risk:{earthquake:0,fire:2},name:'Пивоварня',type:'Промышленность / Торговля',open:5,materials:['Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · Пиво ×2/год · Доставка +$3/кубик',benefit:'2 розовых кубика пива/год · +$1 производителю и получателю · +$3 перевозчику',actionName:'Пивная торговля',actionText:'Производит до 2 кубиков Пива. Продажа в любом завершённом здании с местом для розового товара: перевозчик +$3, производитель и получатель по +$1 за кубик.',limits:'Пиво не складируется; нужен завершённый получатель со свободным местом из общего годового лимита. Обычные повозки, маршрут и тарифы.'},
-  {prestige:1,income:1,id:'steam_bakery',types:['Промышленное'],risk:{earthquake:0,fire:2},name:'Паровая пекарня',type:'Промышленность',open:5,materials:['Lumber','Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · Хлеб: выпуск 2 или 4/год · П+2 · риск потери Income',benefit:'2 или 4 розовых кубика Хлеба/год · +$1 производителю и получателю · +$3 перевозчику',actionName:'Хлебное производство',actionText:'При завершении и в начале каждого следующего года обязательно выберите выпуск: 2 или 4 Хлеба. Любой игрок может отвезти кубики любому покупателю розовых товаров в пределах общего лимита. Выплаты $3/$1/$1.',limits:'Весь непроданный Хлеб списывается в конце года: −1 к постоянному Income владельца за каждый остаток, до годовой выплаты. Штраф не восстанавливается; в 1905 также применяется. Перед катастрофой 1906 новый выпуск 2/4 без последующего списания; выживший хлеб даёт VP. Хлеб на обычных складах не хранится. Никакого добровольного пропуска производства.'},
+  {prestige:1,income:1,id:'steam_bakery',types:['Промышленное'],risk:{earthquake:0,fire:2},name:'Паровая пекарня',type:'Промышленность',open:5,materials:['Lumber','Lumber','Masonry','Steel'],requires:'Нет дополнительных требований',effect:'Доход +$1/год · Выпуск 2 или 4/год · П+2 · риск потери Income',benefit:'2 или 4 розовых товара/год · +$1 производителю и получателю · +$3 перевозчику',actionName:'Производство продукции',actionText:'При завершении и в начале каждого следующего года обязательно выберите выпуск: 2 или 4 розовых товара. Любой игрок может отвезти кубики любому покупателю розовых товаров в пределах общего лимита. Выплаты $3/$1/$1.',limits:'Непроданная продукция на пекарне списывается в конце года: −1 к постоянному Income владельца за каждый остаток, до годовой выплаты. Штраф не восстанавливается; в 1905 также применяется. Перед катастрофой 1906 новый выпуск 2/4 без последующего списания; сохранившаяся продукция даёт VP. Хранение на складах возможно с Chicago Ice. Никакого добровольного пропуска производства.'},
   {contrabandStockCapacity:CONTRABAND_STOCK_CAPACITY,prestige:2,income:2,id:'customs_warehouse',types:['Общественное','Торговое'],risk:{earthquake:1,fire:1},name:'Таможенный пакгауз',type:'Коммерция',open:5,materials:['Lumber','Masonry','Masonry','Steel'],requires:'Порт в районе',accessAny:['port'],effect:'Доход +$2 навсегда · 2 контрабандных товара/год · владелец +$1 за сбыт',benefit:'2 контрабандных кубика/год · +$1 владельцу за успешную продажу',actionName:'Контрабандный импорт',actionText:'Любой игрок может перевезти 1 бирюзовый кубик за Доставку в любое завершённое здание, принимающее Контрабанду: +$6 перевозчику, +1 ★, по $1 владельцам обоих зданий.',limits:'Только портовый район. В начале года запас до 2; после завершения сразу 2. Только один контрабандный кубик за Доставку, с настоящим маршрутом, обычной вместимостью и стоимостью.'},
   {prestige:1,income:1,id:'chinese_herbal_pharmacy',types:['Бизнес','Торговое'],risk:{earthquake:0,fire:2},name:'Китайская аптекарская лавка',type:'Коммерция / Аптека',open:4,materials:['Lumber','Lumber','Lumber'],freeLandDistrict:'chinatown',acceptsContraband:true,requires:'Нет дополнительных требований',effect:'Доход +$1/год (+$1 навсегда, если при завершении рядом есть готовая клиника/амбулатория) · принимает Контрабанду · бесплатная земля в Chinatown',benefit:'Доход +$1/год · +$1/год навсегда при наличии готовой медицины рядом в момент завершения',actionName:'Тайный сбыт',actionText:'Принимает Контрабанду из любого допустимого источника. Владелец +$1 за успешную продажу, перевозчик +$6 и +1 ★.',limits:'Связи в Chinatown: при начале строительства земля $0 независимо от Land Value, контракт Строительного бюро не расходуется. Частная практика: единожды при завершении зафиксируйте +1 Income навсегда, если в своём/соседнем районе уже завершена хотя бы одна клиника или амбулатория (любой владелец). Поздние постройки и закрытия не меняют бонус. Аптека не является медицинской службой.'},
   {acceptsContraband:true,completionIncomeByCategory:Object.freeze({category:'Торговое',radius:1,includeSelf:false}),prestige:1,income:0,id:'rare_goods_shop',types:['Торговое'],risk:{earthquake:0,fire:1},name:'Лавка редких товаров',type:'Коммерция',open:4,materials:['Lumber','Masonry','Masonry'],requires:'Нет дополнительных требований',effect:'При завершении: Income +$1 за каждое другое готовое торговое здание в своём и соседних районах, без максимума · принимает контрабанду',benefit:'Фиксированный доход от $0 при завершении, без потолка · +$1 за принятую контрабанду',actionName:'Нелегальный сбыт',actionText:'Принимает: Контрабанда. За каждый успешный рейс владелец получает +$1; подозрение получает только перевозчик.',limits:'Доход фиксируется единожды при завершении: учитываются все другие готовые торговые здания всех владельцев в своём и соседних районах, включая стандартные склады и смешанные торговые здания. Сама завершаемая лавка не учитывается; базовый доход $0, верхнего предела нет. Позже не меняется. Подозрение за чужой рейс не начисляется.'},
@@ -597,7 +597,7 @@ const E614_CARD_COPY=Object.freeze({
  grand_city_square:{b:'При завершении: земля района +2.'},
  hall_of_justice:{a:'Основное: $1 — зарегистрировать своё готовое здание с П ≤ 0 (1 VP даже при уничтожении в 1906); $2 — заменить свой недострой неначатым проектом, сохранив участок и подходящие материалы.'},
  brewery:{b:'Выпуск: до 2 кубиков пива в год. +$1 за проданный кубик.'},
- steam_bakery:{b:'При завершении и в начале года: выпуск 2 или 4 хлеба. +$1 за сбыт; непроданный хлеб портится.'},
+ steam_bakery:{b:'При завершении и в начале года: выпуск 2 или 4 розовых товаров. +$1 за сбыт; непроданная продукция на пекарне портится.'},
  customs_warehouse:{r:'Портовый район',b:'Запас: до 2 кубиков контрабанды в год. +$1 за проданный кубик.'},
  chinese_herbal_pharmacy:{b:'Земля в Chinatown $0. При завершении: постоянный +1 доход, если в своём или соседнем районе есть готовая клиника/амбулатория. Принимает контрабанду: +$1 за кубик.'},
  rare_goods_shop:{b:'При завершении: фиксированный доход +$1 за каждое другое готовое торговое здание в своём и соседних районах (все игроки). Принимает контрабанду: +$1 за кубик.'},
@@ -1267,7 +1267,7 @@ export function partnerContractPreview(state,playerId,cardId,mode,allocation=nul
   ensurePartnershipMarket(state);
   const card=partnershipCardById(cardId),route=card&&PARTNER_ROUTES[card.route];
   const worker=activeWorker(state,playerId);
-  return partnershipOfferCheck(state,playerId,cardId,mode,{projectById,projectTypes,nodes:LOGISTICS_NODES,closed:f03CurrentPortIncident(state)?.portId,canAct:canTakeMainAction(state,playerId),reachable:!!(route&&worker&&workerCanReachDistrict(state,playerId,route.districtId,worker.id)),allocation});
+  return partnershipOfferCheck(state,playerId,cardId,mode,{projectById,projectTypes,pinkRefillOptions,nodes:LOGISTICS_NODES,closed:f03CurrentPortIncident(state)?.portId,canAct:canTakeMainAction(state,playerId),reachable:!!(route&&worker&&workerCanReachDistrict(state,playerId,route.districtId,worker.id)),allocation});
 }
 export function claimPartnerContract(state,playerId,cardId,mode,allocation=null){
   const check=partnerContractPreview(state,playerId,cardId,mode,allocation);
@@ -1281,7 +1281,7 @@ export function claimPartnerContract(state,playerId,cardId,mode,allocation=null)
 export function officePartnerContractPreview(state,playerId,cardId,mode,allocation=null){
   if(!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'commerce',2))return {ok:false,reason:'office-leader-unavailable'};
   ensurePartnershipMarket(state);
-  return partnershipOfferCheck(state,playerId,cardId,mode,{projectById,projectTypes,nodes:LOGISTICS_NODES,closed:f03CurrentPortIncident(state)?.portId,canAct:true,reachable:true,allocation});
+  return partnershipOfferCheck(state,playerId,cardId,mode,{projectById,projectTypes,pinkRefillOptions,nodes:LOGISTICS_NODES,closed:f03CurrentPortIncident(state)?.portId,canAct:true,reachable:true,allocation});
 }
 export function officePartnerContractOptions(state,playerId){
   if(!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'commerce',2))return [];
@@ -2942,7 +2942,7 @@ export function chooseBreadProduction(state,constructionId,quantity){
   con.breadProductionQuantity=quantity;
   con.breadStock=quantity;
   state.pendingBreadProduction.shift();
-  logEvent(state,`${state.players[con.playerId].name}: «${projectById(con.projectId).name}» выпустила ${quantity} кубиков Хлеба в ${1899+productionRound} году.`,'good');
+  logEvent(state,`${state.players[con.playerId].name}: «${projectById(con.projectId).name}» выпустила ${quantity} кубиков продукции в ${1899+productionRound} году.`,'good');
   if(state.phase==='bread-production'&&!state.pendingBreadProduction.length){
     if(state.finalProductionPrepared)finishPhaseOne(state);
     else {state.phase='declare';state.view='hall';}
@@ -2959,7 +2959,7 @@ export function settleBreadSpoilage(state){
       const owner=state.players[con.playerId];
       owner.breadIncomePenalty=(owner.breadIncomePenalty||0)+unsold;
       spoiled+=unsold;
-      logEvent(state,`${owner.name}: ${unsold} куб. хлеба испорчено — постоянный Income −${unsold} (суммарный штраф −${owner.breadIncomePenalty}).`,'bad');
+      logEvent(state,`${owner.name}: ${unsold} куб. продукции испорчено — постоянный Income −${unsold} (суммарный штраф −${owner.breadIncomePenalty}).`,'bad');
     }
     con.breadStock=0;
   }
@@ -2973,6 +2973,14 @@ export const pinkProducerInfo=projectId=>PINK_PRODUCERS[projectId]??null;
 export const completedPinkProducers=state=>(state.constructions||[]).filter(c=>c.status==='complete'&&pinkProducerInfo(c.projectId));
 export function pinkInventory(c){const info=pinkProducerInfo(c?.projectId);if(!info)return [];return Array.from({length:Math.max(0,Math.min(info.capacity,Number.isInteger(c[info.field])?c[info.field]:0))},()=>info.cargo);}
 export function pinkProducerCapacity(c){return c?.projectId===BREAD_FACTORY_ID?(c.breadProductionQuantity??0):(pinkProducerInfo(c?.projectId)?.capacity??0);}
+// One-off supply tops up one actual ready producer, without changing bread
+// production choice, stock capacity, contraband, or another owner's cargo.
+export function pinkRefillOptions(state,playerId){
+ return completedPinkProducers(state).filter(c=>c.playerId===playerId&&!(state.pendingBreadProduction||[]).includes(c.id)).map(c=>{
+  const info=pinkProducerInfo(c.projectId),capacity=pinkProducerCapacity(c),stock=pinkInventory(c).length;
+  return {id:c.id,name:projectById(c.projectId).name,districtId:c.districtId,field:info.field,capacity,stock,units:Math.max(0,capacity-stock)};
+ }).filter(c=>c.units>0);
+}
 export function pinkCargoLabel(type){return type===BREAD_CARGO?'Хлеб':type===FARM_CARGO?'Фермерские товары':type===FISH_CARGO?'Рыбные товары':type===SPIRITS_CARGO?'Спиртные напитки':type===BEER_CARGO?'Пиво':type;}
 export function goodsBuyerCapacity(projectId){return GOODS_BUYER_CAPACITIES[projectId]||0;}
 export function goodsBuyerUsed(state,construction){
@@ -3295,7 +3303,7 @@ export function validateDeliveryPlan(state,plan){
     const idx=pickup.routeIndex;
     if(!src||!Number.isInteger(idx)||idx<0||idx>=route.length||route[idx]!==src.districtId)return {ok:false,reason:'pickup-route'};
     if(src.kind==='goods'&&!pickup.cargo.every(t=>src.inventory.includes(t)))return {ok:false,reason:'source-goods'};
-    if(src.kind!=='goods'&&pickup.cargo.some(t=>PINK_GOODS.includes(t)))return {ok:false,reason:'source-goods'};
+    if(!['goods','warehouse'].includes(src.kind)&&pickup.cargo.some(t=>PINK_GOODS.includes(t)))return {ok:false,reason:'source-goods'};
     if(src.kind!=='contraband'&&pickup.cargo.includes(CONTRABAND_CARGO))return {ok:false,reason:'source-contraband'};
     const key=src.kind+':'+src.id;
     const visitKey=key+':'+idx;
@@ -3373,7 +3381,13 @@ export function validateDeliveryPlan(state,plan){
       if(!wh||wh.playerId!==plan.playerId||!deliveryWarehouseReady(state,wh,route,drops,idx))return {ok:false,reason:'target'};
       if(pickups.some(p=>p.source.kind==='warehouse'&&p.source.id===wh.id))return {ok:false,reason:'same-warehouse'};
       const stored=[...(warehouseDraft.get(wh.id)||warehouseInventory(wh)),...drop.materials];
-      if(drop.materials.some(t=>!(t in RESOURCE_PRICES)))return {ok:false,reason:'target-material'};
+      if(drop.materials.some(t=>!(t in RESOURCE_PRICES)&&!PINK_GOODS.includes(t)))return {ok:false,reason:'target-material'};
+      if(drop.materials.some(t=>PINK_GOODS.includes(t))){
+        if(!coldStorageActive(state,plan.playerId))return {ok:false,reason:'cold-storage-inactive'};
+        // Pink stock is private; never confiscate a rival's freely tradable goods.
+        if(!Array.isArray(drop.goodsSourceIds)||drop.goodsSourceIds.length!==drop.materials.length||
+          drop.materials.some((t,k)=>PINK_GOODS.includes(t)&&!state.constructions.some(c=>c.id===drop.goodsSourceIds[k]&&c.playerId===plan.playerId)))return {ok:false,reason:'cold-storage-owner'};
+      }
       if(stored.length>warehouseStorageCapacity(wh))return {ok:false,reason:'target-capacity'};
       warehouseDraft.set(wh.id,stored);
     }else return {ok:false,reason:'target'};
@@ -4109,6 +4123,7 @@ function finishYearTransition(state,{rng=Math.random}={}){
     state.market=[...incoming,...Array(Math.max(0,5-incoming.length-survivors.length)).fill(null),...survivors];
   }
   state.round++;
+  renewColdStorage(state);
   ensurePartnershipMarket(state);
   const researchOpened=refreshResearchMarket(state);
   logEvent(state,'Исследования: открыто на новый год '+researchOpened.length+'.','accent');
@@ -4225,6 +4240,17 @@ export function closeConstructionForUpkeep(state,playerId,constructionId,{rng=Ma
 // The ordinary annual production and the last pre-earthquake production use
 // exactly the same capacity and ownership rules. Neutral supply/warehouses
 // are deliberately outside this operation.
+export function settleColdStorageSpoilage(state){
+ for(const p of state.players){
+  if(coldStorageRetainedAtYearEnd(state,p.id))continue;
+  let spoiled=0;
+  for(const w of completedWarehouses(state,p.id)){
+   const inventory=warehouseInventory(w),kept=inventory.filter(t=>!PINK_GOODS.includes(t));
+   spoiled+=inventory.length-kept.length;w.warehouseInventory=kept;
+  }
+  if(spoiled)logEvent(state,p.name+': Chicago Ice · без поставок льда испорчено '+spoiled+' товаров на складах.','bad');
+ }
+}
 export function replenishCityProduction(state){
   for(const producer of completedContrabandSources(state))producer.contrabandStock=contrabandSourceCapacity(producer.projectId);
   for(const producer of completedPinkProducers(state)){const info=pinkProducerInfo(producer.projectId);if(producer.projectId!==BREAD_FACTORY_ID)producer[info.field]=info.capacity;}
@@ -4293,6 +4319,7 @@ export function cleanupMarket(state,{rng=Math.random}={}){
   // Spoilage is assessed before annual income (including the final 1905 year).
   // It cannot be reversed by cleanup/upkeep re-entry.
   settleBreadSpoilage(state);
+  settleColdStorageSpoilage(state);
   if(state.round>=MAX_ROUNDS){
     applyFinalPrisonPenalty(state);
     // Final City Hall report: 1905 completions still count before incomplete contracts are penalized.
@@ -4320,7 +4347,7 @@ export function cleanupMarket(state,{rng=Math.random}={}){
     const interestText=interest?` − ${interest} кредиты`:'';
     const breadPenalty=Math.max(0,p.breadIncomePenalty||0);
     const fireText=penalty?` − ${penalty} постоянные пожарные санкции`:'';
-    const breadText=breadPenalty?` − ${breadPenalty} потери Income от порчи хлеба`:'';
+    const breadText=breadPenalty?` − ${breadPenalty} потери Income от порчи продукции пекарни`:'';
     const advertising=advertisingIncomeBonus(state,p.id);
     const adText=advertising?(' + $'+advertising+' реклама'):'';
     const partnerText=(partnerIncomeBonus(state,p.id)?' + $'+partnerIncomeBonus(state,p.id)+' партнёр':'')+(partnerIncomePenalty(state,p.id)?' − '+partnerIncomePenalty(state,p.id)+' партнёрский кредит':'');

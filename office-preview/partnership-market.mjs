@@ -1,5 +1,5 @@
 // Canonical physical partnership market, one queue per departure route.
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes13';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes14';
 export const PARTNER_MARKET_LIMIT=2;
 export const PARTNER_ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',districtId:'financial',icon:'port'}),
@@ -34,8 +34,9 @@ export function ensurePartnershipMarket(state,{rng=marketRng(state)}={}){
  if(state.finished||m.round>=state.round)return m;
  // Logistics one-offs can be fulfilled during the current year; a signed
  // construction contract remains in force until its selected completion.
- for(const d of m.pendingDeals)if(!['T05','T07'].includes(d.cardId)&&d.round<state.round)m.history.push({kind:'expired',playerId:d.playerId,cardId:d.cardId,round:d.round});
- m.pendingDeals=m.pendingDeals.filter(d=>['T05','T07'].includes(d.cardId)||d.round>=state.round);
+ const activeDeal=d=>['T05','T07'].includes(d.cardId)||d.round>=state.round;
+ for(const d of m.pendingDeals)if(!activeDeal(d))m.history.push({kind:'expired',playerId:d.playerId,cardId:d.cardId,round:d.round});
+ m.pendingDeals=m.pendingDeals.filter(activeDeal);
  m.completionOffers=[];m.ravenCargo={};
  const blocked=activeIds(m);
  // New year only. Returned cards and previously held cards that were released

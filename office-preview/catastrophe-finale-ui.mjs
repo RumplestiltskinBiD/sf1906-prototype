@@ -1,5 +1,5 @@
 import {E614} from './physical-playtest-e614-data.js';
-import {districtById,projectById} from './game-core.js?v=basin55';
+import {districtById,projectById} from './game-core.js?v=ice56';
 const name=id=>districtById(id)?.name??id;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
 const svgEl=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};

@@ -244,6 +244,14 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     permanent:{text:'Раз в год после мэрии, до начала ходов, можете заплатить $1 и обменять местами до 2 пар кубиков материалов между China Basin и другими ЖД-узлами.',
       effect:{type:'rail-supply-exchange',cost:1,maxPairs:2,frequency:'once-per-game-year',startsNextYear:true}},
     note:'Одна пара — один кубик из China Basin в обмен на один из другого открытого ЖД-узла. Все остаются общедоступными. Число материалов в каждом узле и общие пропорции не меняются.'
+  },
+  {
+    id:'T10',route:'rail',name:'Chicago Ice',status:'approved-for-test',type:'cold-storage-service',
+    oneOff:{text:'Заплатите $1. Пополните запас одного своего готового производителя розовых товаров до вместимости.',
+      effect:{type:'refill-own-pink-producer',cost:1}},
+    permanent:{requirementText:'1 свой готовый склад.',text:'Платите $1 раз в год за лёд. Храните свои розовые товары на складах. После прекращения поставок остатки портятся в конце года.',
+      effect:{type:'cold-storage-service',annualFee:1},requirement:{completedOwnedWarehousesAtLeast:1}},
+    note:'Обычные доставки, общая вместимость с материалами. Сбыт со склада по обычным правилам. Разовая поставка льда даёт дополнительную партию продукции сразу, без права хранения. Без постоянных поставок новые товары не принимаются. Контрабанда не хранится. Холод защищает товары только от порчи, не от катастрофы.'
   }
 ]);
 

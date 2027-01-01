@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=basin55';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=basin55';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=basin55';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=basin55';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=basin55';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=ice56';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=ice56';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=ice56';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=ice56';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=ice56';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=basin55';
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes13';
+import * as G from './game-core.js?v=ice56';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes14';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -199,6 +199,17 @@ function landPartnerProspect(s,p,mode){
  const best=Math.max(0,...rewards);
  return mode==='oneOff'?best*3:Math.min(windows,Math.max(0,G.MAX_ROUNDS-s.round)+1)*best;
 }
+function coldPartnerProspect(s,p,mode){
+ const producers=G.completedPinkProducers(s).filter(c=>c.playerId===p);
+ const warehouses=G.completedWarehouses(s,p).filter(c=>G.warehouseInventory(c).length<G.warehouseStorageCapacity(c));
+ const room=warehouses.reduce((n,w)=>n+G.warehouseStorageCapacity(w)-G.warehouseInventory(w).length,0);
+ const goods=producers.reduce((n,c)=>n+G.pinkInventory(c).length,0);
+ if(!room||!goods)return 0;
+ const near=producers.some(c=>warehouses.some(w=>(freightRoute(s,c.districtId,w.districtId)?.length??99)<=3));
+ if(!near)return 0;
+ const unsold=Math.max(0,goods-completed(s).reduce((n,c)=>n+G.goodsBuyerRemaining(s,c),0));
+ return Math.min(room,goods)*(s.round>=5?1.8:1+Math.min(1,unsold))+(mode==='permanent'?1:0);
+}
 function materialSources(s,p){return [...G.LOGISTICS_NODES.map(n=>({kind:'node',id:n.id})),...G.materialSuppliers(s).map(n=>({kind:'supplier',id:n.id})),...completed(s).filter(c=>G.INDUSTRIAL_PRODUCTION[c.projectId]).map(c=>({kind:'industry',id:c.id})),...G.completedWarehouses(s,p).map(c=>({kind:'warehouse',id:c.id}))].map(source=>({source,info:G.deliverySourceInfo(s,p,source)})).filter(x=>x.info?.inventory.length)}
 function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,planner=null,{onlyPartnerCard=null,onlyWells=false,excludeWells=false}={}){
  // A targeted quote follows only worker selection + start of a new plot;
@@ -349,13 +360,25 @@ function bestDelivery(s,p,targetId=null,officeDelivery=false,allKinds=false,plan
    }
   }
  const buyers=completed(s).filter(x=>G.goodsBuyerRemaining(s,x)>0);
- for(const c of G.completedPinkProducers(s)){
-  const source={kind:'goods',id:c.id},info=G.deliverySourceInfo(s,p,source);
+ for(const c of [...G.completedPinkProducers(s),...G.completedWarehouses(s,p).filter(w=>G.warehouseInventory(w).some(t=>G.PINK_GOODS.includes(t)))]){
+  const source={kind:G.isWarehouseConstruction(c)?'warehouse':'goods',id:c.id},info=G.deliverySourceInfo(s,p,source);
   if(!info?.inventory.length)continue;
-  const stock=info.inventory.slice(0,hauler.capacity);
+  const stock=info.inventory.filter(t=>G.PINK_GOODS.includes(t)).slice(0,hauler.capacity);
   const gross=(buyer,n)=>n*(3+Number(c.playerId===p)+Number(buyer.playerId===p));
   const drop=(buyer,materials,index)=>({kind:'goods-sale',id:buyer.id,routeIndex:index,materials,goodsSourceIds:materials.map(()=>c.id)});
   const cash=s.players[p].capital;
+  if(G.coldStorageActive(s,p)&&c.playerId===p&&!G.isWarehouseConstruction(c)){
+   for(const w of G.completedWarehouses(s,p)){
+    const path=freightRoute(s,c.districtId,w.districtId),room=G.warehouseStorageCapacity(w)-G.warehouseInventory(w).length,cargo=stock.slice(0,room);
+    if(!path||!cargo.length||!room||room<0)continue;
+    const demand=buyers.reduce((n,b)=>n+G.goodsBuyerRemaining(s,b),0);
+    // Saving unsold production for next year or moving legal stock into safer districts.
+    const expected=s.round>=5?0:Math.min(cargo.length,Math.max(0,cargo.length-demand))*2.5;
+    const safeBonus=s.round>=5&&planner?Math.max(0,planner.probability(w.districtId)-planner.probability(c.districtId))*cargo.length*2:0;
+    const refillBonus=s.round>=5&&planner?planner.probability(c.districtId)*cargo.length*1.4:0;
+    if(expected+safeBonus+refillBonus>0)consider({playerId:p,haulerId:hauler.id,source,cargo,route:path,drops:[{kind:'warehouse',id:w.id,routeIndex:path.length-1,materials:cargo,goodsSourceIds:cargo.map(()=>c.id)}]},expected,'cold-storage',safeBonus+refillBonus);
+   }
+  }
   for(const buyer of buyers){
    const path=freightRoute(s,c.districtId,buyer.districtId);if(!path)continue;
    const a=stock.slice(0,G.goodsBuyerRemaining(s,buyer));if(!a.length)continue;
@@ -599,6 +622,22 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    if(card.id==='T03')score=mode==='oneOff'?5.5+Math.max(0,12-player.capital)*.25-years*.45:2+years*1.7;
    if(card.id==='T05'&&steelPlans.length)score=mode==='oneOff'?4.5:4+years*.9;
    if(card.id==='T07'){const prospect=landPartnerProspect(s,p,mode);if(!prospect)continue;score=prospect*.8;}
+   if(card.id==='T10'){
+    if(mode==='oneOff'){
+     const buyerRoom=completed(s).reduce((n,c)=>n+G.goodsBuyerRemaining(s,c),0);
+     if(!buyerRoom||spent&&!extra&&G.developmentSlotsRemaining(s,p)<=1)continue;
+     const producers=G.pinkRefillOptions(s,p).sort((a,b)=>b.units-a.units);
+     for(const producer of producers){
+      const draft=structuredClone(probe);const alloc={producerId:producer.id};
+      if(!G.claimPartnerContract(draft,p,card.id,mode,alloc).ok)continue;
+      const trip=bestDelivery(draft,p,null,extra,false,planner);
+      const immediate=trip?.plan&&G.deliveryPickups(trip.plan).some(x=>x.source.kind==='goods'&&x.source.id===producer.id&&x.cargo.some(t=>G.PINK_GOODS.includes(t)))&&trip.plan.drops.some(d=>d.kind==='goods-sale'||d.kind==='commerce-export');
+      const future=G.developmentSlotsRemaining(s,p)>1?Math.min(buyerRoom,producer.units)*1.5:0;
+      if(immediate||future>0)consider(worker.id,Math.max(0,future)-1+(immediate?trip.value:0),'claimPartnerContract',[p,card.id,mode,alloc],null,immediate?trip:null);
+     }continue;
+    }
+    const prospect=coldPartnerProspect(s,p,mode);if(!prospect)continue;score=prospect-1;
+   }
    if(card.id==='T09'){
     if(mode==='permanent'&&late)continue;
     if(!partnerQuotes.has('T09'))partnerQuotes.set('T09',basinBotPlan(s,p));
@@ -791,11 +830,14 @@ export function planBotActivation(s,p,style='economist',planner=null){
   for(const o of G.officePartnerContractOptions(s,p)){
    const raven=o.id==='T08'?ravenBotPort(s,p):null;if(raven&&(!raven.portId||raven.score<=0||(last&&s.lastDeliveryKey===G.currentDeliveryKey(s,p)&&(o.mode==='oneOff'||years===0))))continue;
    const basin=o.id==='T09'?basinBotPlan(s,p):null;if(basin&&(o.mode==='oneOff'&&(!basin.swaps.length||basin.score<=1)||o.mode==='permanent'&&!years))continue;
-   const allocation=raven?{portId:raven.portId}:basin&&o.mode==='oneOff'?{swaps:basin.swaps}:null;const d=structuredClone(s),r=G.officeClaimPartnerContract(d,p,o.id,o.mode,allocation);if(!r.ok)continue;
+   const ice=o.id==='T10'&&o.mode==='oneOff'?G.pinkRefillOptions(s,p).sort((a,b)=>b.units-a.units)[0]:null;
+   if(o.id==='T10'&&o.mode==='oneOff'&&(!ice||!completed(s).some(c=>G.goodsBuyerRemaining(s,c)>0)))continue;
+   const allocation=ice?{producerId:ice.id}:raven?{portId:raven.portId}:basin&&o.mode==='oneOff'?{swaps:basin.swaps}:null;const d=structuredClone(s),r=G.officeClaimPartnerContract(d,p,o.id,o.mode,allocation);if(!r.ok)continue;
    const permanent=o.mode==='permanent',replacement=permanent&&old?(old.id==='T03'?years*1.5:2):0;
    let value=cashValue(s,p,d.players[p].capital-player.capital)-replacement,priority=value;
    if(o.id==='T03')value+=permanent?years*1.7:-years*.45;
    if(o.id==='T01'&&permanent)value+=years*.65;
+   if(o.id==='T10'){if(ice)value+=Math.min(ice.units,completed(s).reduce((n,c)=>n+G.goodsBuyerRemaining(s,c),0))*1.5;else{const prospect=coldPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.7;}}
    if(o.id==='T07'){const prospect=landPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.45;}
    if(raven){value+=permanent?years*.65:0;priority+=raven.score;}
    if(basin)value+=permanent?years*.65:basin.score;

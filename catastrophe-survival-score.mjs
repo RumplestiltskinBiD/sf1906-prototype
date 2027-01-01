@@ -8,7 +8,7 @@ const validMaterials=(arr,capacity)=>Array.isArray(arr)?arr.filter(x=>materialTy
 export function ownedLegalRecoveryStock(game,construction,G){
  if(construction?.status!=='complete'||!G.projectById(construction.projectId))return [];
  const c=construction,items=[];
- if(G.isWarehouseConstruction(c))items.push(...validMaterials(c.warehouseInventory,G.warehouseStorageCapacity(c)));
+ if(G.isWarehouseConstruction(c))items.push(...(typeof G.coldStorageActive==='function'?(c.warehouseInventory||[]).filter(x=>materialTypes.has(x)||G.PINK_GOODS.includes(x)).slice(0,G.warehouseStorageCapacity(c)):validMaterials(c.warehouseInventory,G.warehouseStorageCapacity(c))));
  if(G.INDUSTRIAL_PRODUCTION?.[c.projectId]){
   const type=G.INDUSTRIAL_PRODUCTION[c.projectId].resource;
   items.push(...validMaterials(c.industrialInventory,G.industrialProductionCapacity(game,c)).filter(x=>x===type));

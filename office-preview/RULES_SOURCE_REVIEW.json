@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 55 · 2027-01-01 · Basin Rail: exchange actual public nodes, fee $1, immediate one-off, annual before first action following round; no reservation, new materials or changes to freight; reviewed card, market, core, rule text.",
+  "reviewed": "OFFICE 56 · 2027-01-01 · Chicago Ice: $1 one-off refill, paid permanent ice service, shared private warehouse capacity and origin checks, expiry/spoilage, legal recovery stock; reviewed bakery production wording, card/market/core/scoring and rule text.",
   "sources": {
-    "game-core.js": "07f34631c006786d458ddb24b84cab5b85ee92780266e235ca485ea62d46a7a9",
+    "game-core.js": "220ef2fe19d0c3c11b7d57b700ea2e222ef2d3752b8506ca26ff161b05a9fd25",
     "office-state.mjs": "3b56fbaa093b920658f964edfb96c2ee82a9119b24eac7fa77c5897b8724771e",
     "office-actions.mjs": "ef03c3959fd4f0aa19f523e5eadb7c08bf6763dcd1dfc2bec85e7440b7731fa3",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -18,9 +18,9 @@
     "catastrophe-finale.mjs": "75adefd24649923d25635520593bd239cb9e7a11577ccb3b91e1885e5e88b9ba",
     "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
-    "../catastrophe-survival-score.mjs": "b09fec684bac4e63e11fa898f87a9fdafa6dc1bff00709b029806a96502c4c47",
-    "partnership-market.mjs": "a7121e08595d3a9b009c7fa0ac8e7ffd7edde85fbb7f3d58e66d7de90b2a5708",
-    "partnership-cards.js": "f43a8562557730643ed12bd362f5ed92dab81e537493bacebd5cde0716fa0d9c",
-    "partnership-effects.mjs": "a698818d9d957007e2b2154b4a88bc9e2b4f155acc95d8ada30edc93f8b7d488"
+    "../catastrophe-survival-score.mjs": "1f12432f1681c4e236907307c9c44ba2952a7e9d517ff73960f46f5b5672ca9c",
+    "partnership-market.mjs": "0928f51fc472186f416bdc4d087deece9f495a47d003c5ce9393101d648e38a9",
+    "partnership-cards.js": "28b1058b281bca4c81ddbbe852c090160d9a37debcaf05cd97342661c5fb258e",
+    "partnership-effects.mjs": "47eb8c308191443730d4e8247113422bfd824c8c659e32c85b8c9bc779e4f2b5"
   }
 }

@@ -1,5 +1,5 @@
 // Isolated map-first construction draft. Only the canonical engine starts a building.
-import {STANDARD_PROJECTS,projectById,playerWorkers,activeWorker,selectWorker,constructionEligibility,beginConstruction,isStandardProject} from './game-core.js?v=basin55';
+import {STANDARD_PROJECTS,projectById,playerWorkers,activeWorker,selectWorker,constructionEligibility,beginConstruction,isStandardProject} from './game-core.js?v=ice56';
 import {PLOTS,plotByOrdinal} from './physical-playtest-e614-map.js';
 import {RESOURCE_COLORS} from './physical-tile-approved-icons.js?v=botcrime43';
 const node=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!=null)a.textContent=text;return a;};

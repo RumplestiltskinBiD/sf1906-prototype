@@ -1,5 +1,5 @@
 // Display-only: no engine imports or effects. Card texts are read from the draft registry.
-import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes13';
+import {PARTNERSHIP_CARDS} from './office-preview/partnership-cards.js?v=routes14';
 import {renderTileIcon} from './physical-tile-icons.js?v=dist37';
 export const ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',icon:'port'}),

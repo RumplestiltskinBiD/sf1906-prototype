@@ -1,4 +1,4 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes13';
+import {partnershipCardById} from './partnership-cards.js?v=routes14';
 import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=55';
 const market=s=>s.partnershipMarket;
 const key=(p,id)=>p+':'+id;
@@ -8,6 +8,19 @@ export const partnerAnnualUsed=(s,p,id)=>market(s)?.annualUses?.[key(p,id)]===s.
 export const partnerOneOffs=(s,p)=>(market(s)?.pendingDeals||[]).filter(d=>d.playerId===p);
 export const partnerIncomeBonus=(s,p)=>permanentPartner(s,p)?.id==='T03'?partnershipCardById('T03').permanent.effect.annualIncomeBonus:0;
 export const partnerIncomePenalty=(s,p)=>market(s)?.creditPenalty?.[p]||0;
+// Storage input requires a current paid service; existing warehouse stock remains
+// sellable after replacement and spoils at year end.
+export const coldStorageActive=(s,p)=>permanentPartner(s,p)?.id==='T10';
+export const coldStorageRetainedAtYearEnd=coldStorageActive;
+// Called once after ordinary income and construction upkeep, before market refresh.
+export function renewColdStorage(s){
+ const m=market(s),fee=partnershipCardById('T10').permanent.effect.annualFee;
+ if(!m)return;
+ for(const p of s.players)if(m.permanentByPlayer[p.id]==='T10'){
+  if(p.capital<fee){delete m.permanentByPlayer[p.id];log(s,p.id,'Chicago Ice · поставки льда прекращены (нет $'+fee+').');}
+  else {p.capital-=fee;log(s,p.id,'Chicago Ice · лёд на новый год −$'+fee+'.');}
+ }
+}
 export const partnerOccupied=(s,route)=>market(s)?.usedTerminals?.[route]??null;
 export function partnerMode(s,p,id){
  if(pending(s,p,id))return 'oneOff';
@@ -125,9 +138,10 @@ export function partnerRequirement(s,p,card,projectById,projectTypes){
  const own=(s.constructions||[]).filter(c=>c.playerId===p&&c.status==='complete');
  return (!req.completedOwnedBuildingsAtLeast||own.length>=req.completedOwnedBuildingsAtLeast)&&
  (!req.completedOwnedIndustrialProjectsAtLeast||own.filter(c=>projectTypes(c.projectId).includes('Промышленное')).length>=req.completedOwnedIndustrialProjectsAtLeast)&&
- (!req.completedOwnedBuildingsWithSteelAtLeast||own.filter(c=>projectById(c.projectId)?.materials?.includes('Steel')).length>=req.completedOwnedBuildingsWithSteelAtLeast);
+ (!req.completedOwnedBuildingsWithSteelAtLeast||own.filter(c=>projectById(c.projectId)?.materials?.includes('Steel')).length>=req.completedOwnedBuildingsWithSteelAtLeast)&&
+ (!req.completedOwnedWarehousesAtLeast||own.filter(c=>projectById(c.projectId)?.warehouseCapacity>0).length>=req.completedOwnedWarehousesAtLeast);
 }
-export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,nodes,closed,canAct,reachable,allocation}){
+export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,pinkRefillOptions,nodes,closed,canAct,reachable,allocation}){
  const c=partnershipCardById(id);
  if(!c||!['oneOff','permanent'].includes(mode))return {ok:false,reason:'contract'};
  if(!openPartnerIds(s,c.route).includes(id))return {ok:false,reason:'not-open'};
@@ -138,6 +152,12 @@ export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,node
  if(mode==='permanent'&&m.newPermanentRound[p]===s.round)return {ok:false,reason:'permanent-used'};
  if(mode==='permanent'&&!partnerRequirement(s,p,c,projectById,projectTypes))return {ok:false,reason:'requirement'};
  if(id==='T03'&&m.financeUsed[p])return {ok:false,reason:'finance-used'};
+ if(id==='T10'&&s.players[p].capital<(mode==='oneOff'?c.oneOff.effect.cost:c.permanent.effect.annualFee))return {ok:false,reason:'capital'};
+ let pinkRefill=null;
+ if(id==='T10'&&mode==='oneOff'){
+  const options=pinkRefillOptions(s,p);pinkRefill=allocation?.producerId!=null?options.find(x=>x.id===allocation.producerId):options[0];
+  if(!pinkRefill)return {ok:false,reason:'ice-producer'};
+ }
  let wood=null;
  if(id==='T01'&&mode==='oneOff'){
   wood=checkWoodPlan(s,nodes,closed,allocation??defaultPartnerWoodPlan(s,nodes,closed));if(!wood.ok)return wood;
@@ -153,7 +173,7 @@ export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,node
   const swaps=allocation?.swaps??basinSwapOptions(s,nodes,closed).slice(0,1);
   basin=checkBasinSwaps(s,p,nodes,closed,swaps,mode);if(!basin.ok)return basin;
  }
- return {ok:true,card:c,wood,raven,basin};
+ return {ok:true,card:c,wood,raven,basin,pinkRefill};
 }
 function log(s,p,msg){s.log?.push({msg:s.players[p].name+': '+msg,cls:'good'});}
 function woodEffect(s,p,mode,wood){
@@ -169,7 +189,7 @@ function finishOneOff(s,p,id){market(s).pendingDeals=market(s).pendingDeals.filt
 function resolveMode(s,p,id,mode){if(mode==='oneOff')finishOneOff(s,p,id);else useAnnual(s,p,id);}
 // Called only after the engine has validated and consumed a main action.
 export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
- const {card:c,wood,raven,basin}=check, m=ensurePartnershipMarket(s),id=c.id;
+ const {card:c,wood,raven,basin,pinkRefill}=check, m=ensurePartnershipMarket(s),id=c.id;
  m.rows[c.route]=m.rows[c.route].filter(v=>v!==id);
  m.usedTerminals[c.route]={playerId:p,workerId:worker?.id??null,...(worker?{}:{leader:true})};
  if(mode==='permanent'){
@@ -183,11 +203,18 @@ export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
   log(s,p,'разовая сделка «'+c.name+'».');
   if(id==='T01')woodEffect(s,p,mode,wood);
   else if(id==='T09')settleBasinSwap(s,p,mode,basin);
+  else if(id==='T10'){
+   const producer=s.constructions.find(x=>x.id===pinkRefill.id);
+   producer[pinkRefill.field]=pinkRefill.capacity;
+   m.history.push({kind:'pink-refill',cardId:id,playerId:p,round:s.round,producerId:producer.id,units:pinkRefill.units});
+   log(s,p,'Chicago Ice · '+pinkRefill.name+' · пополнено '+pinkRefill.units+' товаров.');
+  }
   else if(id==='T03'){m.financeUsed[p]=true;m.creditPenalty[p]=c.oneOff.effect.annualIncomeDeduction;s.players[p].capital+=c.oneOff.effect.amount;log(s,p,'кредит +$'+c.oneOff.effect.amount+' · Income −'+m.creditPenalty[p]+' до конца партии.');}
   else m.pendingDeals.push({cardId:id,playerId:p,round:s.round});
  }
  m.history.push({kind:'contract',playerId:p,cardId:id,mode,round:s.round,workerId:worker?.id??null,...(worker?{}:{leader:true})});
  if(id==='T08')ravenArrive(s,p,mode,raven);
+ if(id==='T10'){const cost=mode==='oneOff'?c.oneOff.effect.cost:c.permanent.effect.annualFee;s.players[p].capital-=cost;log(s,p,'Chicago Ice · поставки льда −$'+cost+'.');}
  return {ok:true,cardId:id,mode};
 }
 export function activatePartnerWood(s,p,nodes,closed,allocation){

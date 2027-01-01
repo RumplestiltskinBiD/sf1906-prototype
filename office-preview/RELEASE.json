@@ -1,8 +1,8 @@
 {
-  "version": "OFFICE 55",
-  "entry": "map-first-game.html?office=55&ui=basin1",
+  "version": "OFFICE 56",
+  "entry": "map-first-game.html?office=56&ui=ice1",
   "base": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
   "storage": "sf1906_office_preview_v1",
   "labNavigation": 1,
-  "uiRevision": "basin55"
+  "uiRevision": "ice56"
 }

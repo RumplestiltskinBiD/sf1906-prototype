@@ -93,3 +93,10 @@ test('Basin Rail bot resolves annual order for non-first player, consolidates ac
  assert.deepEqual([...s.logisticsSupply.chinabasin].sort(),['Lumber','Masonry','Steel']);
  assert.equal(G.currentBasinExchange(s),null);assert.equal(s.developmentPlayer,1);
 });
+test('Chicago Ice bot selects the empty own producer for a real subsequent sale',()=>{
+ const s=fixture('T10');s.partnershipMarket.rows.rail=['T10'];s.players[0].workers.forEach(w=>w.districtId='soma');
+ s.constructions=[{...site('mine','brewery','soma',0,0),beerStock:0},{...site('rival','brewery','soma',1,1),beerStock:0},site('buyer','pub','soma',1,2)];
+ const a=planBotActivation(s,0);assert.equal(a.first.candidate?.method,'claimPartnerContract');assert.equal(a.first.candidate.args[1],'T10');assert.equal(a.first.candidate.args[2],'oneOff');assert.equal(a.first.candidate.args[3].producerId,'mine');
+ let r=next(s);if(r.method==='selectWorker')r=next(s);assert.equal(r.method,'claimPartnerContract');assert.ok(r.ok);
+ r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);assert.equal(s.constructions[0].beerStock,0);assert.equal(s.players[0].capital,31);
+});

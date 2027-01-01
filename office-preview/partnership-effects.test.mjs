@@ -238,3 +238,80 @@ test('T09 excludes a port closed by fire, rejects empty/no money/identical or un
  s.players[0].capital=0;
  assert.equal(G.claimPartnerContract(s,0,'T09','oneOff',{swaps:[{nodeId:'southernpacific',basinType:'Lumber',otherType:'Steel'}]}).reason,'capital');
 });
+
+test('T10 paid cold storage shares capacity, refuses rival goods, pays on actual sale only, then spoils after replacement',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T10','T03'];ready(s,0,'soma');
+ assert.equal(G.claimPartnerContract(s,0,'T10','permanent').reason,'requirement');
+ const w=con(s,'ice-w','std_warehouse','mission',0,'complete',['Lumber']);
+ const a=con(s,'ice-a','brewery','soma');a.beerStock=2;
+ const b=con(s,'ice-b','brewery','soma',1);b.beerStock=2;
+ const pub=con(s,'ice-pub','pub','mission',1);
+ const cash=s.players[0].capital;assert.equal(G.claimPartnerContract(s,0,'T10','permanent').ok,true);assert.equal(s.players[0].capital,cash-1);
+ const cargo=[G.BEER_CARGO,G.BEER_CARGO];
+ const plan={playerId:0,haulerId:'standard',source:{kind:'goods',id:a.id},cargo,route:['soma','mission'],drops:[{kind:'warehouse',id:w.id,routeIndex:1,materials:cargo,goodsSourceIds:[a.id,a.id]}]};
+ const rival=structuredClone(plan);rival.source.id=b.id;rival.drops[0].goodsSourceIds=[b.id,b.id];
+ assert.equal(G.validateDeliveryPlan(s,rival).reason,'cold-storage-owner');
+ const before=s.players[0].capital,cost=G.deliveryPlanCost(s,plan).total;
+ assert.equal(G.executeDelivery(s,plan).ok,true);assert.equal(a.beerStock,0);assert.deepEqual(w.warehouseInventory,['Lumber',...cargo]);assert.equal(s.players[0].capital,before-cost);
+ G.settleColdStorageSpoilage(s);assert.equal(w.warehouseInventory.length,3);
+ s.round=2;ensurePartnershipMarket(s);s.partnershipMarket.rows.rail=['T06','T03'];assert.equal(deal(s,'T06','permanent').ok,true);assert.equal(G.coldStorageActive(s,0),false);
+ const sale={playerId:0,haulerId:'standard',source:{kind:'warehouse',id:w.id},cargo:[G.BEER_CARGO],route:['mission'],drops:[{kind:'goods-sale',id:pub.id,routeIndex:0,materials:[G.BEER_CARGO],goodsSourceIds:[w.id]}]};
+ const c=s.players[0].capital,r=s.players[1].capital;assert.equal(G.executeDelivery(s,sale).ok,true);assert.equal(s.players[0].capital,c+3);assert.equal(s.players[1].capital,r+1);
+ G.settleColdStorageSpoilage(s);assert.deepEqual(w.warehouseInventory,['Lumber']);assert.equal(b.beerStock,2);
+});
+test('T10 one-off costs $1, tops up exactly one chosen own producer anywhere, no pending deal',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T10','T03'];ready(s,0,'soma');
+ const a=con(s,'ice-a','brewery','marina');a.beerStock=1;
+ const b=con(s,'ice-b','brewery','soma',1);b.beerStock=0;
+ const c=con(s,'ice-c','fishery','soma');c.fishStock=0;c.contrabandStock=0;
+ const full=con(s,'ice-full','brewery','soma');full.beerStock=2;
+ s.players[0].capital=0;
+ assert.equal(G.claimPartnerContract(s,0,'T10','oneOff',{producerId:a.id}).reason,'capital');s.players[0].capital=10;
+ for(const id of [b.id,full.id,'invalid'])assert.equal(G.claimPartnerContract(s,0,'T10','oneOff',{producerId:id}).reason,'ice-producer');
+ const stockBefore=JSON.stringify(s.logisticsSupply);
+ assert.equal(G.claimPartnerContract(s,0,'T10','oneOff',{producerId:c.id}).ok,true);assert.equal(s.players[0].capital,9);
+ assert.equal(a.beerStock,1);assert.equal(b.beerStock,0);assert.equal(c.fishStock,2);assert.equal(c.contrabandStock,0);assert.equal(JSON.stringify(s.logisticsSupply),stockBefore);
+ assert.equal(G.coldStorageActive(s,0),false);assert.equal(G.partnerOneOffs(s,0).length,0);
+ assert.equal(G.claimPartnerContract(s,0,'T10','oneOff',{producerId:a.id}).ok,false);
+ assert.equal(JSON.parse(JSON.stringify(s)).constructions.find(x=>x.id===c.id).fishStock,2);
+});
+test('T10 refills bakery to selected 2 or 4, never skips output or existing spoilage penalty',()=>{
+ for(const qty of [2,4]){
+  const s=fresh();s.partnershipMarket.rows.rail=['T10','T03'];ready(s,0,'soma');
+  const a=con(s,'bakery','steam_bakery','sunset');a.breadProductionRound=s.round;a.breadProductionQuantity=qty;a.breadStock=0;
+  assert.equal(G.claimPartnerContract(s,0,'T10','oneOff',{producerId:a.id}).ok,true);
+  assert.equal(a.breadStock,qty);assert.equal(a.breadProductionQuantity,qty);
+  assert.equal(G.settleBreadSpoilage(s).spoiled,qty);assert.equal(s.players[0].breadIncomePenalty,qty);
+ }
+});
+test('T10 permanent storage rescues bakery products from spoilage with actual shared-capacity freight',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T10','T03'];ready(s,0,'soma');
+ const w=con(s,'W','std_warehouse','soma',0,'complete',['Steel']);
+ const a=con(s,'B','steam_bakery','soma');a.breadProductionRound=s.round;a.breadProductionQuantity=4;a.breadStock=4;
+ assert.equal(G.claimPartnerContract(s,0,'T10','permanent').ok,true);
+ const plan={playerId:0,haulerId:'standard',source:{kind:'goods',id:a.id},cargo:['Bread','Bread'],route:['soma'],drops:[{kind:'warehouse',id:w.id,routeIndex:0,materials:['Bread','Bread'],goodsSourceIds:[a.id,a.id]}]};
+ assert.equal(G.executeDelivery(s,plan).ok,true);assert.equal(G.settleBreadSpoilage(s).spoiled,2);
+ G.settleColdStorageSpoilage(s);assert.deepEqual(w.warehouseInventory,['Steel','Bread','Bread']);
+});
+test('T10 rejects pink storage without service, overfill and smuggled stock',()=>{
+ const s=fresh();ready(s,0,'soma');const w=con(s,'W','std_warehouse','soma',0,'complete',['Steel','Steel']);
+ const a=con(s,'A','brewery','soma');a.beerStock=2;
+ const plan={playerId:0,haulerId:'standard',source:{kind:'goods',id:a.id},cargo:[G.BEER_CARGO],route:['soma'],drops:[{kind:'warehouse',id:w.id,routeIndex:0,materials:[G.BEER_CARGO],goodsSourceIds:[a.id]}]};
+ assert.equal(G.validateDeliveryPlan(s,plan).reason,'cold-storage-inactive');s.partnershipMarket.permanentByPlayer[0]='T10';
+ assert.equal(G.validateDeliveryPlan(s,plan).ok,true);
+ plan.cargo.push(G.BEER_CARGO);plan.drops[0].materials.push(G.BEER_CARGO);plan.drops[0].goodsSourceIds.push(a.id);
+ assert.equal(G.validateDeliveryPlan(s,plan).reason,'target-capacity');
+});
+test('T10 renewal charges one dollar, ends contract if unable to pay, and leaves merchandise sellable until year end',async()=>{
+ const {renewColdStorage}=await import('./partnership-effects.mjs');const s=fresh();s.partnershipMarket.permanentByPlayer[0]='T10';s.players[0].capital=1;
+ const w=con(s,'W','warehouse','soma',0,'complete',[G.FISH_CARGO,'Steel']);
+ s.round++;renewColdStorage(s);assert.equal(s.players[0].capital,0);assert.equal(G.coldStorageActive(s,0),true);
+ s.round++;renewColdStorage(s);assert.equal(G.coldStorageActive(s,0),false);assert.equal(w.warehouseInventory.length,2);
+ G.settleColdStorageSpoilage(s);assert.deepEqual(w.warehouseInventory,['Steel']);
+});
+test('T10 lawful pink goods in a surviving warehouse count as recovery stock once; contraband never counts',async()=>{
+ const {ownedLegalRecoveryStock}=await import('../catastrophe-survival-score.mjs');
+ const s=fresh();s.partnershipMarket.permanentByPlayer[0]='T10';
+ const w=con(s,'W','std_warehouse','soma',0,'complete',[G.FISH_CARGO,'Steel','Contraband']);
+ assert.deepEqual(ownedLegalRecoveryStock(s,w,G),[G.FISH_CARGO,'Steel']);
+});
