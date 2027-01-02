@@ -1,9 +1,9 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes16';
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=58';
-import {reliefFundBalance,settleReliefFund,recordReliefDonation,coldStorageActive,coldStorageRetainedAtYearEnd,renewColdStorage,partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets as standardPartnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=fund58';
+import {partnershipCardById} from './partnership-cards.js?v=routes17';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=59';
+import {reliefFundBalance,settleReliefFund,recordReliefDonation,expeditionDonationPreview,settleExpeditionDonation,coldStorageActive,coldStorageRetainedAtYearEnd,renewColdStorage,partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets as standardPartnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=arctic59';
 export {reliefFundBalance,coldStorageActive,currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=fund58';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=arctic59';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -1443,7 +1443,7 @@ function previewResearchInstantFundingEffect(state,card){
 export function researchFundingPreview(state,playerId,researchId){
   return previewResearchFunding(state,playerId,researchId);
 }
-function previewResearchFunding(state,playerId,researchId,{office=false,sponsored=false}={}){
+function previewResearchFunding(state,playerId,researchId,{office=false,sponsored=false,donate=false}={}){
   const card=researchCardById(researchId);
   if(!card)return {ok:false,reason:'research-not-found'};
   const player=state.players?.[playerId];
@@ -1465,14 +1465,16 @@ function previewResearchFunding(state,playerId,researchId,{office=false,sponsore
   const cost=sponsored?0:card.fundingCost;
   if(player.capital<cost)return {ok:false,reason:'capital',
     cost,available:player.capital};
+  const expedition=expeditionDonationPreview(state,playerId,cost);
+  if(donate&&!expedition?.affordable)return {ok:false,reason:expedition?'capital':'expedition-unavailable'};
   const instant=previewResearchInstantFundingEffect(state,card);
   if(!instant.ok)return instant;
-  return {ok:true,cost,reward:{...card.sponsorReward},
+  return {ok:true,cost,expedition,donate:!!donate,reward:{...card.sponsorReward},
     effectType:card.effect?.type||null,landValueChanges:instant.landValueChanges,fireRiskChanges:instant.fireRiskChanges||[]};
 }
 
-export function fundResearch(state,playerId,researchId,{rng=Math.random}={}){
-  const preview=researchFundingPreview(state,playerId,researchId);
+export function fundResearch(state,playerId,researchId,{rng=Math.random,donate=false}={}){
+  const preview=previewResearchFunding(state,playerId,researchId,{donate});
   if(!preview.ok)return preview;
   return applyResearchFunding(state,playerId,researchId,preview,{rng});
 }
@@ -1506,7 +1508,8 @@ function applyResearchFunding(state,playerId,researchId,preview,{rng=Math.random
     ' шаг(а) Influence.'+(preview.landValueChanges.length
       ?' Land Value изменён в '+preview.landValueChanges.length+' районах.':'') +
     (card.effect?.type==='fire-risk-remediation-once'?' П снижена на 1: '+(preview.fireRiskChanges.map(c=>districtById(c.districtId).name+' '+c.from+'→'+c.to).join(', ')||'нет районов с П ≥ '+card.effect.minimumCurrentFireRisk)+'.':'') ,'good');
-  return {ok:true,researchId,playerId,cost:preview.cost,
+  const expedition=settleExpeditionDonation(state,playerId,researchId,preview.expedition,preview.donate,moveInfluence);
+  return {ok:true,researchId,playerId,cost:preview.cost,expedition,
     vp:card.sponsorReward?.vp||0,influence,
     fundedRound:state.round,effectType:card.effect?.type||null,
     landValueChanges:preview.landValueChanges,fireRiskChanges:preview.fireRiskChanges};
@@ -1514,19 +1517,19 @@ function applyResearchFunding(state,playerId,researchId,preview,{rng=Math.random
 
 // Finance II/III: acquire and fund one currently open card atomically. No
 // representative, no intermediary capital grant and no bypass of prerequisites.
-function officeResearchPreview(state,playerId,researchId,level){
+function officeResearchPreview(state,playerId,researchId,level,donate=false){
   if(![2,3].includes(level)||!canUseFreeAction(state,playerId)||!officeLeaderReady(state,playerId,'finance',level))
     return {ok:false,reason:'office-leader-unavailable'};
-  return previewResearchFunding(state,playerId,researchId,{office:true,sponsored:level===3});
+  return previewResearchFunding(state,playerId,researchId,{office:true,sponsored:level===3,donate});
 }
 export function officeResearchOptions(state,playerId,level){
   return RESEARCH_CARDS.flatMap(card=>{
     const preview=officeResearchPreview(state,playerId,card.id,level);if(!preview.ok)return [];
-    return [{id:card.id,name:card.name,cost:preview.cost,printedCost:card.fundingCost,reward:preview.reward,effectText:card.effectText,fireRiskChanges:preview.fireRiskChanges}];
+    return [{id:card.id,name:card.name,cost:preview.cost,printedCost:card.fundingCost,reward:preview.reward,expedition:preview.expedition,effectText:card.effectText,fireRiskChanges:preview.fireRiskChanges}];
   });
 }
-export function officeFundResearch(state,playerId,researchId,level,{rng=Math.random}={}){
-  const preview=officeResearchPreview(state,playerId,researchId,level);if(!preview.ok)return preview;
+export function officeFundResearch(state,playerId,researchId,level,{rng=Math.random,donate=false}={}){
+  const preview=officeResearchPreview(state,playerId,researchId,level,donate);if(!preview.ok)return preview;
   if(!spendOfficeLeader(state,playerId,'finance',level))return {ok:false,reason:'office-leader-unavailable'};
   removeOpenResearch(state,researchId);
   return applyResearchFunding(state,playerId,researchId,preview,{rng,office:true,sponsored:level===3});

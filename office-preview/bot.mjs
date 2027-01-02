@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=fund58';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=fund58';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=fund58';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=fund58';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=fund58';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=arctic59';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=arctic59';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=arctic59';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=arctic59';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=arctic59';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=fund58';
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes16';
+import * as G from './game-core.js?v=arctic59';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes17';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -514,6 +514,26 @@ export function futurePartnerValue(s,p,cardId,planner){
  }
  return Math.min(7,best);
 }
+// Expedition patronage is an optional paid add-on, not an annual free bonus.
+function expeditionBotValue(s,p,cost,reward,offer){
+ if(!offer?.affordable || s.players[p].capital-cost-offer.cost<(s.round<5?4:0))return 0;
+ const probe={...s,players:s.players.map(x=>({...x}))};probe.players[p].capital-=cost;
+ G.moveInfluence(probe,p,reward.influence||0);
+ return Math.max(0,influenceGain(probe,p,offer.influence)+cashValue(probe,p,-offer.cost));
+}
+function expeditionBotWants(s,p,preview){return expeditionBotValue(s,p,preview.cost,preview.reward,preview.expedition)>0;}
+function expeditionProspect(s,p,mode,leader=false){
+ if(s.round>=G.MAX_ROUNDS||s.players[p].capital<5)return 0;
+ const held=Object.values(s.research||{}).filter(x=>x.status==='held'&&x.holderId===p).length;
+ const open=G.researchOpenIds(s).length;
+ const future=Object.values(s.research||{}).filter(x=>x.status==='available').length;
+ const years=G.MAX_ROUNDS-s.round;
+ const near=held+(G.developmentSlotsRemaining(s,p)>(leader?0:1)?Math.min(open,1):0);
+ if(!near&&!future)return 0;
+ const expected=mode==='oneOff'?Math.min(1,near+Math.min(future,years)*.4):Math.min(3,near+Math.min(future,years)*.4);
+ const margin=Math.max(0,influenceGain(s,p,1)+cashValue(s,p,-1));
+ return Math.max(0,expected*margin-(mode==='permanent'&&G.permanentPartner(s,p)?2:0));
+}
 function reliefBotDonation(s,p,mode='permanent'){
  const cash=s.players[p].capital,remaining=G.developmentSlotsRemaining(s,p),reserve=s.round>=G.MAX_ROUNDS&&remaining<=1?0:s.round>=5?3:6;
  const e=partnershipCardById('T12')[mode].effect,balance=G.reliefFundBalance(s,p);
@@ -634,7 +654,8 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    if(!G.researchIsOpen(s,card.id)||player.capital<card.fundingCost+(s.round<5?5:0))continue;
    const req=card.requirement?.completedCitywide;
    if(req&&completed(s).filter(c=>req.projectIds?.includes(c.projectId)).length<req.count)continue;
-   const score=card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+influenceGain(s,p,card.sponsorReward.influence??0)+researchSafetyValue(s,p,card,planner);
+   const expedition=G.partnerOneOffs(s,p).some(d=>d.cardId==='T13')||G.permanentPartner(s,p)?.id==='T13'?{affordable:player.capital>=card.fundingCost+1,cost:1,influence:1}:null;
+   const score=expeditionBotValue(s,p,card.fundingCost,card.sponsorReward,expedition)+card.sponsorReward.vp*(s.round>=5?3:1.5)-card.fundingCost*.5+influenceGain(s,p,card.sponsorReward.influence??0)+researchSafetyValue(s,p,card,planner);
    consider(worker.id,score,'acquireResearch',[p,card.id,{kind:'civic'}]);
   }
   for(const card of PARTNERSHIP_CARDS)for(const mode of ['oneOff','permanent']){
@@ -667,6 +688,7 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    if(card.id==='T03')score=mode==='oneOff'?5.5+Math.max(0,12-player.capital)*.25-years*.45:2+years*1.7;
    if(card.id==='T05'&&steelPlans.length)score=mode==='oneOff'?4.5:4+years*.9;
    if(card.id==='T07'){const prospect=landPartnerProspect(s,p,mode);if(!prospect)continue;score=prospect*.8;}
+   if(card.id==='T13'){const score=expeditionProspect(probe,p,mode);if(score>0)consider(worker.id,score,'claimPartnerContract',[p,card.id,mode]);continue;}
    if(card.id==='T12'){
     const q=reliefPartnerProspect(probe,p,mode);
     if(q.score>0)consider(worker.id,q.score,'claimPartnerContract',[p,card.id,mode,mode==='oneOff'?{amount:q.amount}:null]);
@@ -804,7 +826,7 @@ function afterMain(s,p,c){
   // Actual funding remains a separate engine action. Keep its known cost
   // reserved when pricing freight, without simulating any future forecast.
   const fee=G.researchFundingPreview(d,p,c.args[1]);
-  if(fee.ok)d.players[p].capital-=fee.cost;
+  if(fee.ok)d.players[p].capital-=fee.cost+(expeditionBotWants(d,p,fee)?fee.expedition.cost:0);
  }
  return d;
 }
@@ -891,6 +913,7 @@ export function planBotActivation(s,p,style='economist',planner=null){
    if(o.id==='T01'&&permanent)value+=years*.65;
    if(fund)value+=permanent?fund.score:fund.amount*(s.round>=5?3.1:2.45);
    if(o.id==='T10'){if(ice)value+=Math.min(ice.units,completed(s).reduce((n,c)=>n+G.goodsBuyerRemaining(s,c),0))*1.5;else{const prospect=coldPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.7;}}
+   if(o.id==='T13'){const prospect=expeditionProspect(s,p,o.mode,true);if(!prospect)continue;value+=prospect;}
    if(o.id==='T07'){const prospect=landPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.45;}
    if(raven){value+=permanent?years*.65:0;priority+=raven.score;}
    if(basin)value+=permanent?years*.65:basin.score;
@@ -1000,7 +1023,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
     const fee=G.researchFundingPreview(s,p,follow.fundId);
     if(fee.ok&&player.capital>=fee.cost+(s.round<5?4:0)){
      // This was already budgeted in the plan; do the real funding first.
-     return act(p,'fundResearch',p,follow.fundId,{rng});
+     return act(p,'fundResearch',p,follow.fundId,{rng,donate:expeditionBotWants(s,p,fee)});
     }
    }
    confirmedFollowTrips.delete(s);
@@ -1031,8 +1054,8 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   if(completedClaim)return officeResult(G.officeClaimGoal(s,p,completedClaim.uid,{rng}),'officeClaimGoal');
   const financeLevel=officeLevel(s,p,'finance');
   if(financeLevel>=2){
-   const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(b.reward.vp*2+influenceGain(s,p,b.reward.influence??0)-b.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===b.id),planner))-(a.reward.vp*2+influenceGain(s,p,a.reward.influence??0)-a.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===a.id),planner)));
-   if(choices.length&&(financeLevel===3||G.developmentSlotsRemaining(s,p)<=1||s.round>=5||!player.portfolio.length))return officeResult(G.officeFundResearch(s,p,choices[0].id,financeLevel,{rng}),'officeFundResearch');
+   const choices=G.officeResearchOptions(s,p,financeLevel).filter(r=>player.capital-r.cost>=(s.round<5?5:0)).sort((a,b)=>(expeditionBotValue(s,p,b.cost,b.reward,b.expedition)+b.reward.vp*2+influenceGain(s,p,b.reward.influence??0)-b.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===b.id),planner))-(expeditionBotValue(s,p,a.cost,a.reward,a.expedition)+a.reward.vp*2+influenceGain(s,p,a.reward.influence??0)-a.cost+researchSafetyValue(s,p,RESEARCH_CARDS.find(c=>c.id===a.id),planner)));
+   if(choices.length&&(financeLevel===3||G.developmentSlotsRemaining(s,p)<=1||s.round>=5||!player.portfolio.length))return officeResult(G.officeFundResearch(s,p,choices[0].id,financeLevel,{rng,donate:expeditionBotWants(s,p,choices[0])}),'officeFundResearch');
   }
   if(s.round<6&&player.portfolio.length<2&&player.capital>=12&&officeLeaderReady(s,p,'architecture',1)){
    if(officeLevel(s,p,'architecture')>=2){
@@ -1048,7 +1071,7 @@ export function stepBot(s,{controlled=[],styles={},advanceShared=false,rng=Math.
   }
  }
  for(const c of own(s,p).filter(c=>c.status==='complete'&&c.projectId==='bakery'&&c.bakeryUsedRound!==s.round))if(G.bakeryFuelSources(s,p,c.id).length)return act(p,'activateBakery',p,c.id,bakeryChoice(s,p));
- for(const id of Object.keys(s.research)){const preview=G.researchFundingPreview(s,p,id);if(preview.ok&&s.players[p].capital>=preview.cost+(s.round<5?4:0))return act(p,'fundResearch',p,id,{rng})}
+ for(const id of Object.keys(s.research)){const preview=G.researchFundingPreview(s,p,id);if(preview.ok&&s.players[p].capital>=preview.cost+(s.round<5?4:0))return act(p,'fundResearch',p,id,{rng,donate:expeditionBotWants(s,p,preview)})}
  const plan=planBotActivation(s,p,style(p),planner);
  if(plan?.first.kind==='leader'){
   const {method,args}=plan.first;

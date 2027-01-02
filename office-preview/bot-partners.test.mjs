@@ -122,3 +122,9 @@ test('French Relief Fund bot can claim one-off at rail terminal and pays correct
  let result=next(s);if(result.method==='selectWorker')result=next(s);assert.equal(result.method,'claimPartnerContract');assert.ok(result.ok);
  assert.equal(s.players[0].capital,22);assert.equal(s.partnershipMarket.history.find(h=>h.kind==='fund-donation').vp,3);
 });
+
+test('Arctic Club bot pays only when an affordable research add-on improves influence',()=>{
+ const s=fixture('T13');s.round=3;s.partnershipMarket.permanentByPlayer[0]='T13';s.players.forEach((p,i)=>p.influence=[1,3,6][i]);Object.assign(s.research.R01,{status:'held',holderId:0,acquiredRound:3});
+ let r=next(s);assert.equal(r.method,'fundResearch');assert.ok(r.ok);assert.equal(r.expedition?.cost,1);assert.equal(s.players[0].capital,21);assert.equal(s.players[0].influence,4);
+ const late=fixture('T13');late.partnershipMarket.permanentByPlayer[0]='T13';Object.assign(late.research.R01,{status:'held',holderId:0,acquiredRound:6});r=next(late);assert.equal(r.method,'fundResearch');assert.ok(r.ok);assert.equal(r.expedition,null);assert.equal(late.players[0].capital,22);
+});

@@ -371,3 +371,25 @@ test('T12 annual donation uses one own reachable medical site, same limit, thres
  assert.ok(G.claimPartnerContract(saved,0,'T03','permanent').ok);assert.equal(G.reliefFundBalance(saved,0),0);assert.equal(saved.players[0].prestige,before.players[0].prestige+5);
  assert.equal(saved.partnershipMarket.history.filter(h=>h.kind==='fund-score').length,1);
 });
+
+test('T13 one-off persists until next funding, no requirements; atomic personal contribution and normal research reward',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T13'];assert.ok(deal(s,'T13','oneOff').ok);
+ assert.equal(s.players[0].capital,50);assert.equal(G.partnerOneOffs(s,0).some(d=>d.cardId==='T13'),true);
+ s.round=2;ensurePartnershipMarket(s);ready(s,0,'civic');assert.equal(G.partnerOneOffs(s,0).some(d=>d.cardId==='T13'),true);
+ Object.assign(s.research.R01,{status:'held',holderId:0,acquiredRound:2});
+ const expected=structuredClone(s);G.moveInfluence(expected,0,2);const workers=JSON.stringify(s.players[0].workers),vp=s.players[0].prestige;
+ s.players[0].capital=3;const unchanged=JSON.stringify(s);assert.equal(G.fundResearch(s,0,'R01',{donate:true}).reason,'capital');assert.equal(JSON.stringify(s),unchanged);
+ s.players[0].capital=50;const r=G.fundResearch(s,0,'R01',{donate:true});assert.ok(r.ok);assert.equal(r.expedition.cost,1);assert.equal(s.players[0].capital,46);assert.equal(s.players[0].prestige,vp+2);assert.equal(s.players[0].influence,expected.players[0].influence);assert.equal(JSON.stringify(s.players[0].workers),workers);assert.equal(G.partnerOneOffs(s,0).length,0);
+ assert.equal(s.partnershipMarket.history.filter(x=>x.kind==='expedition-donation').length,1);assert.equal(G.fundResearch(s,0,'R01',{donate:true}).reason,'already-funded');
+});
+test('T13 permanent works for more than one study in same year; optional and no phantom award after replacement',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T13'];assert.ok(deal(s,'T13','permanent').ok);s.round=2;ensurePartnershipMarket(s);ready(s,0,'civic');
+ for(const id of ['R01','R02','R05'])Object.assign(s.research[id],{status:'held',holderId:0,acquiredRound:2});
+ const expected=structuredClone(s);G.moveInfluence(expected,0,4);let r=G.fundResearch(s,0,'R01',{donate:true});assert.ok(r.ok);r=G.fundResearch(s,0,'R02',{donate:true});assert.ok(r.ok);assert.equal(s.players[0].capital,41);assert.equal(s.players[0].influence,expected.players[0].influence);
+ assert.ok(G.fundResearch(s,0,'R05').ok);assert.equal(s.players[0].capital,37);assert.equal(s.partnershipMarket.history.filter(x=>x.kind==='expedition-donation').length,2);
+ delete s.partnershipMarket.permanentByPlayer[0];Object.assign(s.research.R06,{status:'held',holderId:0,acquiredRound:2});assert.equal(G.fundResearch(s,0,'R06',{donate:true}).reason,'expedition-unavailable');
+});
+test('T13 declined one-off ends on successful normal funding, not on acquisition or failed financing',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T13'];assert.ok(deal(s,'T13','oneOff').ok);ready(s,0,'civic');Object.assign(s.research.R01,{status:'held',holderId:0,acquiredRound:1});
+ assert.ok(G.fundResearch(s,0,'R01').ok);assert.equal(s.players[0].capital,47);assert.equal(G.partnerOneOffs(s,0).length,0);assert.equal(s.partnershipMarket.history.filter(x=>x.kind==='expedition-donation').length,0);
+});

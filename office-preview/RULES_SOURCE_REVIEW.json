@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 58 · 2027-01-02 · French Relief Fund: one-off terminal donation, annual own medicine action, $1=1 VP and $5 influence thresholds, replacement and finishPhaseOne settlement; reviewed rules, market, core and card.",
+  "reviewed": "OFFICE 59 · 2027-01-02 · Arctic Club: checked research costs, optional additional influence, one-off lifecycle, finance II/III, rules and card.",
   "sources": {
-    "game-core.js": "e47cdf5992ccc361254736e6b5175efd8369c61af45d08c5a310a36451e39577",
+    "game-core.js": "7c57e6ce121b942404c5cbb520302d75156d398277d9b06092e4b5e379e003dd",
     "office-state.mjs": "3b56fbaa093b920658f964edfb96c2ee82a9119b24eac7fa77c5897b8724771e",
     "office-actions.mjs": "ef03c3959fd4f0aa19f523e5eadb7c08bf6763dcd1dfc2bec85e7440b7731fa3",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -19,8 +19,8 @@
     "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
     "../catastrophe-survival-score.mjs": "1f12432f1681c4e236907307c9c44ba2952a7e9d517ff73960f46f5b5672ca9c",
-    "partnership-market.mjs": "f42aaa90aaeff8b976e7cebe6ac7b470b5e115f503db4cece7bb8f754e030c23",
-    "partnership-cards.js": "ce0c0dc6d960b2fe0a9f305fc8b61145130f1977c2598a19461fadcf8caf8565",
-    "partnership-effects.mjs": "92218f9d876eae4d9bc5fe65ee8e2fed1053329f360c501950bd7652e2ef8b00"
+    "partnership-market.mjs": "2d3662fc21c445e397f08a5737e299877edd7003bc6a193af026fa599b0d8c0e",
+    "partnership-cards.js": "6e989554373ee714d924c4a7b643b1f231e9781ccd93fa35d595d0c2bc80d27f",
+    "partnership-effects.mjs": "d5417d5900444d6ccf093f1a34146145ed34507d33e62a54a2e5a849ad548d33"
   }
 }

@@ -21,7 +21,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
    await expect(nav.getByRole('link')).toHaveCount(7);
    if(id!=='tiles'){
     await nav.getByRole('link',{name:label,exact:true}).click();
-    await expect(page).toHaveURL(new RegExp('/'+path.replace('.','\\.')+'\\?nav=1(?:&v=(?:1|35|recovery44))?$'));
+    await expect(page).toHaveURL(new RegExp('/'+path.replace('.','\\.')+'\\?nav=1(?:&v=(?:1|17|35|recovery44))?$'));
    }
    await expect(nav).toHaveAttribute('data-current',id);
    await expect(nav.locator('a[aria-current="page"]')).toHaveText(label);
@@ -53,7 +53,7 @@ test('game settings open labs in a separate tab and leave the game save unchange
  await page.setViewportSize({width:390,height:844});
  await page.addInitScript(()=>localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']})));
  await page.goto('/office-preview/map-first-game.html?office=50&nav=1');
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 58');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 59');
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
  const saved=await page.evaluate(()=>localStorage.getItem('sf1906_office_preview_v1'));
  const url=page.url();

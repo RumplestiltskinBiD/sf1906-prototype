@@ -1,8 +1,8 @@
-import * as G from './game-core.js?v=fund58';
-import {renderGoalCard} from './goal-card-view.js?v=fund58';
+import * as G from './game-core.js?v=arctic59';
+import {renderGoalCard} from './goal-card-view.js?v=arctic59';
 import {categoryStripe,BUILDING_TYPE_COLORS} from './building-type-palette.js';
-import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=fund58';
-import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=fund58';
+import {OFFICE_DEPARTMENTS,OFFICE_TYPE_LABELS,ensureOffice,officeLevel,officeAvailableCards,assignOfficeCard} from './office-state.mjs?v=arctic59';
+import {officeActionAvailable,officeBlindProject,beginOfficeProjectChoice,officeProjectSources,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeBuildOptions,officeDoubleConstruction,officeInvestor,officePublicRelations} from './office-actions.mjs?v=arctic59';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const roman=['I','II','III'];
 const labels=OFFICE_TYPE_LABELS;
@@ -73,11 +73,12 @@ export function renderCompanyOffice(root,state,pid,{refresh,notify,startDelivery
  }
  function researchForm(key,level){
   const form=actionForm(key),opts=G.officeResearchOptions(state,pid,level);
-  form.innerHTML='<label>Открытое исследование<select data-office-research>'+opts.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' · $'+r.cost+'</option>').join('')+'</select></label><div data-office-research-detail></div><button type="button" class="primary-btn" data-office-research-confirm>Профинансировать</button>';
-  const select=form.querySelector('[data-office-research]'),detail=form.querySelector('[data-office-research-detail]'),btn=form.querySelector('[data-office-research-confirm]');
-  const update=()=>{const r=opts.find(x=>x.id===select.value);btn.disabled=!r;detail.innerHTML=r?'<p>'+esc(r.effectText)+'</p>'+(r.id==='R09'?'<p>Сейчас П −1 в районах: '+r.fireRiskChanges.length+'.</p>':'')+'<p><b>Награда:</b> +'+r.reward.vp+' VP · +'+r.reward.influence+' Influence. '+(level===3?'Спонсор оплачивает $'+r.printedCost:'Обычная стоимость $'+r.cost)+'.</p>':'';};
+  form.innerHTML='<label>Открытое исследование<select data-office-research>'+opts.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' · $'+r.cost+'</option>').join('')+'</select></label><div data-office-research-detail></div><button type="button" class="primary-btn" data-office-research-confirm>Профинансировать</button><button type="button" class="secondary-btn" data-office-expedition-confirm hidden>Профинансировать + Arctic Club · +$1 · +1 влияние</button>';
+  const select=form.querySelector('[data-office-research]'),detail=form.querySelector('[data-office-research-detail]'),btn=form.querySelector('[data-office-research-confirm]'),expedition=form.querySelector('[data-office-expedition-confirm]');
+  const update=()=>{const r=opts.find(x=>x.id===select.value);btn.disabled=!r;expedition.hidden=!r?.expedition;expedition.disabled=!r?.expedition?.affordable;detail.innerHTML=r?'<p>'+esc(r.effectText)+'</p>'+(r.id==='R09'?'<p>Сейчас П −1 в районах: '+r.fireRiskChanges.length+'.</p>':'')+'<p><b>Награда:</b> +'+r.reward.vp+' VP · +'+r.reward.influence+' Influence. '+(level===3?'Спонсор оплачивает $'+r.printedCost:'Обычная стоимость $'+r.cost)+'.</p>':'';};
   select.onchange=update;update();
   btn.onclick=()=>finish(G.officeFundResearch(state,pid,select.value,level),'Исследование профинансировано без представителя');
+  expedition.onclick=()=>finish(G.officeFundResearch(state,pid,select.value,level,{donate:true}),'Исследование и экспедиция профинансированы');
  }
  function reportForm(key){
   const form=actionForm(key),opts=G.officeGoalReportOptions(state,pid);

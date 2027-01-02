@@ -27,7 +27,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   await expect(page.locator('#productionColors [data-production-resource]')).toHaveCount(5);
   await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:fixture()});
   await page.goto('/office-preview/map-first-game.html?office=50');
-  await expect(page.locator('.version-badge')).toHaveText('ОФИС 58');
+  await expect(page.locator('.version-badge')).toHaveText('ОФИС 59');
   if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
   if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
   const source=page.locator('[data-construction-token=C1]');
@@ -53,7 +53,7 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]]){
   const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);
   expect(saved.constructions.find(c=>c.id==='C1')).toMatchObject({spiritsStock:0,contrabandStock:0});
   expect(saved.players.map(p=>p.suspicion)).toEqual([1,0,0]);expect(saved.players[0].capital).toBe(40);
-  await page.reload();await expect(page.locator('.version-badge')).toHaveText('ОФИС 58');
+  await page.reload();await expect(page.locator('.version-badge')).toHaveText('ОФИС 59');
   const afterReload=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);expect(afterReload.constructions.find(c=>c.id==='C1')).toMatchObject({spiritsStock:0,contrabandStock:0});
   expect(errors).toEqual([]);
  });

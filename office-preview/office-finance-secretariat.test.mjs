@@ -70,3 +70,15 @@ test('bots use investor when cash is short and report early through the actual s
  const b=fixture();unlock(b,'secretariat',2);b.players[0].capital=10;coastal(b);b.players[0].goals=[{uid:'coast',id:'C06',status:'active',acquiredRound:b.round}];b.players[0].goalTakenRound=b.round;
  assert.equal(stepBot(b,{controlled:[0],rng:seeded(5)}).method,'officeReportGoal');assert.equal(b.players[0].capital,20);
 });
+
+test('T13 patronage with Finance II and III: sponsor cannot pay the extra dollar, no worker, ordinary document and rewards',()=>{
+ for(const level of [2,3]){
+  const s=fixture();unlock(s,'finance',level);s.partnershipMarket.permanentByPlayer[0]='T13';
+  const cash=s.players[0].capital,w=workerSnapshot(s),vp=s.players[0].prestige,expected=structuredClone(s);G.moveInfluence(expected,0,2);
+  assert.ok(G.officeResearchOptions(s,0,level).find(x=>x.id==='R01').expedition.affordable);
+  const r=G.officeFundResearch(s,0,'R01',level,{donate:true});assert.ok(r.ok);assert.equal(r.expedition.cost,1);assert.equal(s.players[0].capital,cash-(level===2?4:1));assert.equal(s.players[0].prestige,vp+2);assert.equal(s.players[0].influence,expected.players[0].influence);assert.equal(workerSnapshot(s),w);
+ }
+ const s=fixture();unlock(s,'finance',3);s.partnershipMarket.permanentByPlayer[0]='T13';s.players[0].capital=0;
+ const prior=JSON.stringify(s);assert.equal(G.officeFundResearch(s,0,'R01',3,{donate:true}).reason,'capital');assert.equal(JSON.stringify(s),prior);
+ assert.ok(G.officeFundResearch(s,0,'R01',3).ok);assert.equal(s.players[0].capital,0);
+});

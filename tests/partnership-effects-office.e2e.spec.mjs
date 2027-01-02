@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {initialBotGame,seeded} from '../office-preview/bot.mjs';
 import {projectById} from '../office-preview/game-core.js';
+import {OFFICE_DEPARTMENTS,grantOfficeCard,assignOfficeCard} from '../office-preview/office-state.mjs';
 import {E614_ORDINALS} from '../office-preview/physical-playtest-e614-state.js';
 const KEY='sf1906_office_preview_v1';
 if(process.env.SF_CHROMIUM)test.use({launchOptions:{executablePath:process.env.SF_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}});
@@ -16,10 +17,10 @@ async function load(page,width,height,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
- await page.goto('/office-preview/map-first-game.html?office=58&ui=fund1');
+ await page.goto('/office-preview/map-first-game.html?office=59&ui=arctic1');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 58');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 59');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{
@@ -266,4 +267,21 @@ test('French Relief Fund one-off via terminal chooses a real donation amount and
  await page.locator('[data-partner-terminal=rail]').click();await page.locator('[data-fund-amount]').selectOption('2');
  await page.locator('[data-partner-claim=T12][data-partner-claim-mode=oneOff]').click();
  const result=await saved();expect(result.players[0].capital).toBe(48);expect(result.players[0].prestige).toBe(before.players[0].prestige+2);expect(result.partnershipMarket.permanentByPlayer[0]).toBeUndefined();expect(result.activationMainActionUsed).toBe(true);expect(errors).toEqual([]);
+});
+
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Arctic Club research contribution '+width+'×'+height,async({page})=>{
+ const s=game('rail');s.partnershipMarket.rows.rail=['T13'];Object.assign(s.research.R01,{status:'held',holderId:0,acquiredRound:1});
+ const {errors,saved}=await load(page,width,height,s);await page.locator('[data-partner-terminal=rail]').click();await page.locator('[data-partner-claim=T13][data-partner-claim-mode=oneOff]').click();
+ await page.locator('#researchBtn').click();const donate=page.locator('[data-research-fund=R01][data-expedition-donate="1"]');await expect(donate).toBeEnabled();await donate.click();
+ const result=await saved();expect(result.players[0].capital).toBe(46);expect(result.research.R01.status).toBe('funded');expect(result.partnershipMarket.pendingDeals.length).toBe(0);expect(result.partnershipMarket.history.filter(x=>x.kind==='expedition-donation').length).toBe(1);
+ await page.reload();expect((await saved()).partnershipMarket).toEqual(result.partnershipMarket);expect(errors).toEqual([]);
+});
+
+for(const level of [2,3])test('Arctic Club via Finance '+level+' on mobile',async({page})=>{
+ const s=game('rail');s.round=2;s.uiNewsAnnouncementRound=2;s.researchMarket=['R01','R02'];s.researchDeck=Object.keys(s.research).filter(id=>!s.researchMarket.includes(id));s.researchMarketRound=2;s.partnershipMarket.permanentByPlayer[0]='T13';
+ for(const [i,t] of OFFICE_DEPARTMENTS.find(d=>d.id==='finance').tiers.slice(0,level).entries())for(const [j,type] of t.needs.entries()){
+  const id='finance:'+i+':'+j;grantOfficeCard(s,0,{id,name:id,types:[type]});assignOfficeCard(s,0,'finance',i,j,id);
+ }
+ const {errors,saved}=await load(page,390,844,s);await page.locator('#officeBtn').click();await page.locator('[data-office-sector=finance]').click();await page.locator('[data-company-action="finance:'+level+'"]').click();await page.locator('[data-office-research]').selectOption('R01');await expect(page.locator('[data-office-expedition-confirm]')).toBeEnabled();await page.locator('[data-office-expedition-confirm]').click();
+ const result=await saved();expect(result.players[0].capital).toBe(level===2?46:49);expect(result.research.R01.status).toBe('funded');expect(result.players[0].workersLeft).toBe(3);expect(result.partnershipMarket.history.filter(x=>x.kind==='expedition-donation').length).toBe(1);expect(errors).toEqual([]);
 });

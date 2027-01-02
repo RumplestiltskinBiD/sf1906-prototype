@@ -3,7 +3,7 @@
 export const LAB_PAGES = Object.freeze([
   { id: 'tiles', label: 'Тайлы', href: 'physical-tile-lab.html?batch=all&nav=1&v=42' },
   { id: 'goals', label: 'Карты целей', href: 'physical-goal-lab.html?nav=1&v=35' },
-  { id: 'partners', label: 'Партнёры', href: 'physical-partnership-lab.html?nav=1&v=16' },
+  { id: 'partners', label: 'Партнёры', href: 'physical-partnership-lab.html?nav=1&v=17' },
   { id: 'icons', label: 'Иконки', href: 'physical-icon-lab.html?nav=1&v=35' },
   { id: 'map', label: 'Редактор карты', href: 'physical-map-lab.html?nav=1', title: 'Отдельный редактор физических мест, не актуальная игровая карта' },
   { id: 'catastrophe', label: 'Катастрофа', href: 'catastrophe.html?nav=1&v=recovery44', title: 'Отдельная экспериментальная лаборатория Phase II' },

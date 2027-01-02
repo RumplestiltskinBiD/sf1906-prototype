@@ -268,6 +268,12 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     permanent:{requirementText:'1 своё готовое медучреждение.',text:'Раз в год представитель в своём медучреждении: внесите $1–3 в фонд. За каждые накопленные $5 +1 Влияние. В конце игры $1 фонда = 1 ВП.',
       effect:{type:'annual-charitable-donation',maxDonation:3,vpPerDollar:1,influenceThreshold:5,frequency:'once-per-game-year'},requirement:{completedOwnedMedicalAtLeast:1}},
     note:'Кладите монеты на карту; это безвозвратные пожертвования на медицинскую помощь. При смене партнёра сразу обменяйте накопленные монеты на ВП. Разовая сделка исполняется при заключении; постоянный сбор требует основного действия представителя. Исторический прообраз — Société Française de Bienfaisance Mutuelle, больница на Geary Boulevard с 1895 года. Название вымышленное.'
+  },
+  {
+    id:'T13',route:'rail',name:'Arctic Club',status:'approved-for-test',type:'expedition-patronage',
+    oneOff:{text:'При финансировании следующего исследования пожертвуйте $1 на экспедицию и получите +1 влияние.',effect:{type:'expedition-patronage',cost:1,influence:1,persistsUntilFunded:true,requiresWorkerAction:false}},
+    permanent:{text:'При финансировании исследования можете пожертвовать $1 на экспедицию и получить +1 влияние.',effect:{type:'expedition-patronage',cost:1,influence:1,requiresWorkerAction:false}},
+    note:'Исторический прообраз — Peary Arctic Club (Нью-Йорк, 1898). Награда исследования сохраняется; пожертвование отдельно из своих денег, в том числе через Финансовый отдел III. Разовый договор действует до следующего финансирования, если от пожертвования отказались — истекает. Постоянный договор действует при каждом финансировании; без годового лимита.'
   }
 ]);
 

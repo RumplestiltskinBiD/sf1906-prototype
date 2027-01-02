@@ -1,5 +1,5 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes16';
-import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=58';
+import {partnershipCardById} from './partnership-cards.js?v=routes17';
+import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=59';
 const market=s=>s.partnershipMarket;
 const key=(p,id)=>p+':'+id;
 const pending=(s,p,id)=>market(s)?.pendingDeals?.find(d=>d.playerId===p&&d.cardId===id);
@@ -209,6 +209,22 @@ export function recordReliefDonation(s,p,amount,constructionId,moveInfluence){
  m.history.push({kind:'fund-donation',playerId:p,cardId:'T12',round:s.round,constructionId,mode:'permanent',amount,balance:after,influence:steps});
  log(s,p,'French Relief Fund · −$'+amount+' · в фонде $'+after+(steps?' · +'+steps+' Influence':'')+'.');
  return {ok:true,amount,balance:after,influence:steps};
+}
+export function expeditionDonationPreview(s,p,baseCost=0){
+ const id='T13',mode=pending(s,p,id)?'oneOff':permanentPartner(s,p)?.id===id?'permanent':null;
+ if(!mode)return null;
+ const {cost,influence}=partnershipCardById(id)[mode].effect;
+ return {mode,cost,influence,affordable:s.players[p].capital>=baseCost+cost};
+}
+// Only invoked on a successful new research funding, after ordinary rewards.
+export function settleExpeditionDonation(s,p,researchId,offer,donate,moveInfluence){
+ if(!offer)return null;
+ if(offer.mode==='oneOff')finishOneOff(s,p,'T13');
+ if(!donate){if(offer.mode==='oneOff')log(s,p,'Arctic Club · разовый договор завершён без пожертвования.');return null;}
+ s.players[p].capital-=offer.cost;const influence=moveInfluence(s,p,offer.influence);
+ market(s).history.push({kind:'expedition-donation',playerId:p,cardId:'T13',researchId,mode:offer.mode,round:s.round,amount:offer.cost,influence:influence.steps});
+ log(s,p,'Arctic Club · экспедиция −$'+offer.cost+' · +'+influence.steps+' Influence.');
+ return {cost:offer.cost,influence,mode:offer.mode};
 }
 function useAnnual(s,p,id){market(s).annualUses[key(p,id)]=s.round;}
 function finishOneOff(s,p,id){market(s).pendingDeals=market(s).pendingDeals.filter(d=>!(d.playerId===p&&d.cardId===id));}
