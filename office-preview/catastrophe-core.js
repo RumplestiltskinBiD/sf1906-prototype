@@ -1,6 +1,6 @@
-import * as SCORE_GAME from './game-core.js?v=northern57';
-import {recoveryScoringResults,awardRecoveryScoring,ownedLegalRecoveryStock} from '../catastrophe-survival-score.mjs?v=northern57';
-import {DISTRICTS,districtNeighbors,districtRisk,createInitialState,fireServiceProtection,researchCardState} from './game-core.js?v=northern57';
+import * as SCORE_GAME from './game-core.js?v=fund58';
+import {recoveryScoringResults,awardRecoveryScoring,ownedLegalRecoveryStock} from '../catastrophe-survival-score.mjs?v=fund58';
+import {DISTRICTS,districtNeighbors,districtRisk,createInitialState,fireServiceProtection,researchCardState} from './game-core.js?v=fund58';
 import {RESEARCH_CARDS} from './research-cards.js?v=botcrime43';
 
 // A separate Phase II laboratory: it does not change Phase I state or saves.

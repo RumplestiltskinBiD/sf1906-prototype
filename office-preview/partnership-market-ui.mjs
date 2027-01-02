@@ -1,5 +1,5 @@
-import {PARTNER_ROUTES,partnerMarketCards} from './partnership-market.mjs?v=57';
-import {partnerOccupied} from './partnership-effects.mjs?v=northern57';
+import {PARTNER_ROUTES,partnerMarketCards} from './partnership-market.mjs?v=58';
+import {partnerOccupied} from './partnership-effects.mjs?v=fund58';
 import {renderTileIcon} from './physical-tile-icons.js?v=production50';
 import {TERMINAL_DRAFT} from '../physical-partnership-map-draft.mjs?v=1';
 import {MAP_UNITS_PER_MM as U} from './physical-playtest-map.js';

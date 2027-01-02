@@ -1,7 +1,7 @@
 {
-  "reviewed": "OFFICE 57 · 2027-01-01 · Northern Supply: full mixed kit, port eligibility, one-off/yearly limits, origin and payout, normal freight and strike cost; reviewed rules, market and card.",
+  "reviewed": "OFFICE 58 · 2027-01-02 · French Relief Fund: one-off terminal donation, annual own medicine action, $1=1 VP and $5 influence thresholds, replacement and finishPhaseOne settlement; reviewed rules, market, core and card.",
   "sources": {
-    "game-core.js": "e6aa8de8f19898cee3072b282d30500e689161cbd086b22baced7e740bd713c5",
+    "game-core.js": "e47cdf5992ccc361254736e6b5175efd8369c61af45d08c5a310a36451e39577",
     "office-state.mjs": "3b56fbaa093b920658f964edfb96c2ee82a9119b24eac7fa77c5897b8724771e",
     "office-actions.mjs": "ef03c3959fd4f0aa19f523e5eadb7c08bf6763dcd1dfc2bec85e7440b7731fa3",
     "research-cards.js": "6930a915c0e7e2ef2e298da17db4397bd32698ebceebb1e7487643320b171721",
@@ -19,8 +19,8 @@
     "bot-catastrophe-profiles.mjs": "bd8732439d5a1903e9b878cf64e32b5f6e1460af3d256fceceb20df41f60be98",
     "catastrophe-core.js": "32cae20783dcad3a2ba703420486c383800d18ea46806bc274b84934a9aac230",
     "../catastrophe-survival-score.mjs": "1f12432f1681c4e236907307c9c44ba2952a7e9d517ff73960f46f5b5672ca9c",
-    "partnership-market.mjs": "0928f51fc472186f416bdc4d087deece9f495a47d003c5ce9393101d648e38a9",
-    "partnership-cards.js": "0c91926078dccf47c6f20b63242592de4f5fcccd9f7c83c6d646c0a7f4bf997b",
-    "partnership-effects.mjs": "4442e5d223cabc3c8c8a81c34c830a7507c2ac650df1867a349d37bfd3686dd4"
+    "partnership-market.mjs": "f42aaa90aaeff8b976e7cebe6ac7b470b5e115f503db4cece7bb8f754e030c23",
+    "partnership-cards.js": "ce0c0dc6d960b2fe0a9f305fc8b61145130f1977c2598a19461fadcf8caf8565",
+    "partnership-effects.mjs": "92218f9d876eae4d9bc5fe65ee8e2fed1053329f360c501950bd7652e2ef8b00"
   }
 }

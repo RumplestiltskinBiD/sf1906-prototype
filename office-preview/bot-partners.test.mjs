@@ -109,3 +109,16 @@ test('Northern Supply bot quotes and actually delivers complete mixed cargo with
  r=next(s);assert.equal(r.method,'executeDelivery');assert.ok(r.ok);
  assert.equal(s.constructions[0].beerStock,1);assert.equal(s.partnershipMarket.history.filter(h=>h.kind==='delivery'&&h.cardId==='T11').length,1);
 });
+
+test('French Relief Fund bot makes a real annual donation at reachable medicine instead of storing spare cash',()=>{
+ const s=fixture('T12');s.partnershipMarket.permanentByPlayer[0]='T12';s.partnershipMarket.reliefFund={0:3};s.constructions=[site('MED','std_clinic','financial')];
+ const plan=planBotActivation(s,0);assert.equal(plan.first.candidate?.method,'donateReliefFund');assert.equal(plan.first.candidate.args[2],3);
+ let result=next(s);if(result.method==='selectWorker')result=next(s);assert.equal(result.method,'donateReliefFund');assert.ok(result.ok);
+ assert.equal(s.players[0].capital,22);assert.equal(G.reliefFundBalance(s,0),6);assert.equal(s.activationMainActionUsed,true);
+});
+test('French Relief Fund bot can claim one-off at rail terminal and pays correct amount',()=>{
+ const s=fixture('T12');s.partnershipMarket.rows.rail=['T12'];s.players[0].workers.forEach(w=>w.districtId='soma');s.constructions=[site('MED','std_clinic','soma')];
+ const plan=planBotActivation(s,0);assert.equal(plan.first.candidate?.method,'claimPartnerContract');assert.equal(plan.first.candidate.args[2],'oneOff');
+ let result=next(s);if(result.method==='selectWorker')result=next(s);assert.equal(result.method,'claimPartnerContract');assert.ok(result.ok);
+ assert.equal(s.players[0].capital,22);assert.equal(s.partnershipMarket.history.find(h=>h.kind==='fund-donation').vp,3);
+});

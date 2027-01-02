@@ -1,9 +1,9 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes15';
-import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=57';
-import {coldStorageActive,coldStorageRetainedAtYearEnd,renewColdStorage,partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets as standardPartnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=northern57';
-export {coldStorageActive,currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
+import {partnershipCardById} from './partnership-cards.js?v=routes16';
+import {ensurePartnershipMarket,PARTNER_ROUTES} from './partnership-market.mjs?v=58';
+import {reliefFundBalance,settleReliefFund,recordReliefDonation,coldStorageActive,coldStorageRetainedAtYearEnd,renewColdStorage,partnerPortSlots,defaultPartnerWoodPlan,partnershipOfferCheck,registerPartnerContract,activatePartnerWood,partnerHauler,partnerHaulerOptions,consumePartnerHauler,partnerIncomeBonus,partnerIncomePenalty,isPartnerDrop,partnerDropDistrict,partnerDeliveryTargets as standardPartnerDeliveryTargets,validatePartnerDrop,settlePartnerDrop,settlePartnerLandCompletion,partnerLandCompletionPreview,ravenPortOptions,ravenArrivalPending,ravenCargo,ravenSource,activateRavenArrival,consumeRavenCargo,basinSwapOptions,currentBasinExchange,activateBasinExchange,queuePartnerCompletion,currentPartnerCompletion,resolvePartnerCompletion,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied} from './partnership-effects.mjs?v=fund58';
+export {reliefFundBalance,coldStorageActive,currentBasinExchange,ravenArrivalPending,ravenCargo,partnerLandCompletionPreview,partnerIncomeBonus,partnerIncomePenalty,permanentPartner,partnerOneOffs,partnerAnnualUsed,partnerMode,partnerOccupied,currentPartnerCompletion,isPartnerDrop,partnerDropDistrict};
 
-import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=northern57';
+import {grantOfficeCard,officeLeaderReady,spendOfficeLeader,COMMERCE_OVERFLOW,COMMERCE_EXPORT_LIMIT} from './office-state.mjs?v=fund58';
 import {NEWS_CARDS,newsCard,newsYear,SERVICE_OPERATION_OWNER_INFLUENCE} from './newspaper-cards.js?v=production50';
 import {createResearchState,ensureResearchState,researchCardState,ensureResearchMarket,researchOpenIds,researchIsOpen,removeOpenResearch,refreshResearchMarket} from './research-state.js?v=botcrime43';
 import {RESEARCH_CARDS,researchCardById} from './research-cards.js?v=botcrime43';
@@ -1293,6 +1293,25 @@ export function officeClaimPartnerContract(state,playerId,cardId,mode,allocation
   if(!spendOfficeLeader(state,playerId,'commerce',2))return {ok:false,reason:'office-leader-unavailable'};
   logEvent(state,state.players[playerId].name+': коммерческий отдел заключает договор через руководителя; представитель свободен.','accent');
   return registerPartnerContract(state,playerId,check,mode,null,grantOfficeCard);
+}
+export function reliefDonationPreview(state,p,id,amount=1){
+ const e=partnershipCardById('T12').permanent.effect;
+ if(partnerMode(state,p,'T12')!=='permanent')return {ok:false,reason:'not-active'};
+ const con=state.constructions.find(c=>c.id===id&&c.playerId===p&&c.status==='complete'&&['clinic','std_clinic'].includes(c.projectId));
+ if(!con)return {ok:false,reason:'fund-clinic'};
+ if(!Number.isInteger(amount)||amount<1||amount>e.maxDonation)return {ok:false,reason:'fund-amount'};
+ if(state.players[p].capital<amount)return {ok:false,reason:'capital'};
+ if(!canTakeMainAction(state,p))return {ok:false,reason:'main-action-unavailable'};
+ if(!workerCanReachDistrict(state,p,con.districtId))return {ok:false,reason:'worker-range'};
+ if(actionSpaceOccupant(state,id)!=null)return {ok:false,reason:'occupied'};
+ return {ok:true,con,max:Math.min(e.maxDonation,state.players[p].capital),balance:reliefFundBalance(state,p)};
+}
+export function donateReliefFund(state,p,id,amount){
+ const check=reliefDonationPreview(state,p,id,amount);if(!check.ok)return check;
+ const action=consumeMainAction(state,p,check.con.districtId);if(!action.ok)return action;
+ occupyActionSpace(state,id,p,action.worker);
+ const result=recordReliefDonation(state,p,amount,id,moveInfluence);
+ return {...result,worker:action.worker};
 }
 export function usePartnerWood(state,playerId,allocation=null){
   if(!canUseFreeAction(state,playerId))return {ok:false,reason:'not-active-player'};
@@ -4266,6 +4285,7 @@ export function replenishCityProduction(state){
 }
 function finishPhaseOne(state){
   if(state.partnershipMarket){for(const d of state.partnershipMarket.pendingDeals)state.partnershipMarket.history.push({kind:'expired',playerId:d.playerId,cardId:d.cardId,round:state.round});state.partnershipMarket.pendingDeals=[];}
+  for(const p of state.players)settleReliefFund(state,p.id,'end');
   state.finished=true;state.phase='finished';state.view='city';
   state.procurementRemaining=0;state.procurementSource=null;
   const score=state.players.map(p=>`${p.name}: ${p.prestige||0} VP`).join(' · ');

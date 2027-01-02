@@ -17,10 +17,10 @@ function game(level=3){
 async function load(page,width,height,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
- await page.goto('/office-preview/map-first-game.html?office=57&ui=north1');
+ await page.goto('/office-preview/map-first-game.html?office=58&ui=fund1');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 57');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 58');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 async function office(page,width,height,level){await page.locator('#officeBtn').click();if(width<=640||height<=500)await page.locator('[data-office-sector=commerce]').click();const button=page.locator(`[data-company-action="commerce:${level}"]`);await expect(button).toBeEnabled();await button.click();}

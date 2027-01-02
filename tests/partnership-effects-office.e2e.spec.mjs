@@ -16,10 +16,10 @@ async function load(page,width,height,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height});
  await page.addInitScript(({key,state})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));localStorage.setItem('sf1906_office_preview_config_v1',JSON.stringify({roles:['human','human','human']}));},{key:KEY,state:s});
- await page.goto('/office-preview/map-first-game.html?office=57&ui=north1');
+ await page.goto('/office-preview/map-first-game.html?office=58&ui=fund1');
  if(await page.locator('#annualNewsDialog').isVisible())await page.locator('#annualNewsDialog button').first().click();
  if(await page.locator('#botSetup').isVisible())await page.locator('#botClose').click();
- await expect(page.locator('.version-badge')).toHaveText('ОФИС 57');
+ await expect(page.locator('.version-badge')).toHaveText('ОФИС 58');
  return {errors,saved:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)};
 }
 for(const [width,height] of [[1280,900],[390,844],[932,430]])test('actual one-off with permanent, reload and terminal occupancy '+width+'×'+height,async({page})=>{
@@ -243,4 +243,27 @@ for(const [width,height] of [[1280,900],[390,844],[932,430]])test('Northern Supp
  const result=await saved();expect(result.players[0].capital).toBe(59);expect(result.players[0].prestige).toBe(s.players[0].prestige+1);expect(result.players[1].capital).toBe(51);
  expect(result.constructions[0].beerStock).toBe(1);expect(result.logisticsSupply.pacificmail).toEqual([]);expect(result.partnershipMarket.pendingDeals.length).toBe(0);
  await page.reload();expect((await saved()).partnershipMarket).toEqual(result.partnershipMarket);expect(errors).toEqual([]);
+});
+for(const [width,height] of [[1280,900],[390,844],[932,430]])test('French Relief Fund actual clinical donation with cancel, influence and reload '+width+'×'+height,async({page})=>{
+ const s=game('rail');s.partnershipMarket.permanentByPlayer[0]='T12';s.partnershipMarket.reliefFund={0:3};
+ s.constructions=[{id:'MED',projectId:'std_clinic',playerId:0,districtId:'soma',plotSlot:E614_ORDINALS.soma[0],status:'complete',materialsDelivered:[...projectById('std_clinic').materials],startedRound:1,completedRound:1}];
+ const {errors,saved}=await load(page,width,height,s);const before=await saved();
+ await page.locator('[data-construction-token=MED] .game-tile-hit').click();
+ await page.getByRole('button',{name:'Пожертвовать в фонд',exact:true}).click();
+ await expect(page.locator('#reliefFundDialog')).toBeVisible();await page.locator('[data-relief-cancel]').click();
+ expect((await saved()).players[0].capital).toBe(before.players[0].capital);
+ await page.getByRole('button',{name:'Пожертвовать в фонд',exact:true}).click();
+ await page.locator('[data-relief-donate="2"]').click();
+ const result=await saved();expect(result.players[0].capital).toBe(before.players[0].capital-2);expect(result.partnershipMarket.reliefFund[0]).toBe(5);
+ expect(result.players[0].prestige).toBe(before.players[0].prestige);expect(result.players[0].influence).toBeGreaterThan(before.players[0].influence);
+ expect(result.activationMainActionUsed).toBe(true);expect(result.actionSpaceOccupancy.MED).toBe(0);
+ await page.reload();expect((await saved()).partnershipMarket.reliefFund[0]).toBe(5);expect(errors).toEqual([]);
+});
+test('French Relief Fund one-off via terminal chooses a real donation amount and permanent deal stays empty',async({page})=>{
+ const s=game('rail');s.partnershipMarket.rows.rail=['T12'];
+ s.constructions=[{id:'MED',projectId:'clinic',playerId:0,districtId:'soma',plotSlot:E614_ORDINALS.soma[0],status:'complete',materialsDelivered:[...projectById('clinic').materials],startedRound:1,completedRound:1}];
+ const {errors,saved}=await load(page,390,844,s);const before=await saved();
+ await page.locator('[data-partner-terminal=rail]').click();await page.locator('[data-fund-amount]').selectOption('2');
+ await page.locator('[data-partner-claim=T12][data-partner-claim-mode=oneOff]').click();
+ const result=await saved();expect(result.players[0].capital).toBe(48);expect(result.players[0].prestige).toBe(before.players[0].prestige+2);expect(result.partnershipMarket.permanentByPlayer[0]).toBeUndefined();expect(result.activationMainActionUsed).toBe(true);expect(errors).toEqual([]);
 });

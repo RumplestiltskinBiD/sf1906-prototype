@@ -1,12 +1,12 @@
-import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=northern57';
-import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=northern57';
-import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=northern57';
-import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=northern57';
-import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=northern57';
+import {influenceGain,cashValue,e01Choice,pressChoice,bakeryChoice,projectEventBonus,chooseF04Target,c03Choice,crimePayment,contrabandRisk,newspaperMainCandidates,newspaperFreeCandidate} from './bot-strategy.mjs?v=fund58';
+import {REGIONAL_GOAL_IDS,regionalGoalPlan,regionalInvestmentPlans,workerDistance} from './bot-regional-planner.mjs?v=fund58';
+import {createCatastrophePlanner,shouldReinforce} from './bot-catastrophe.mjs?v=fund58';
+import {OFFICE_DEPARTMENTS,officeLevel,officeAvailableCards,assignOfficeCard,officeLeaderReady,ensureOffice} from './office-state.mjs?v=fund58';
+import {officeBlindProject,beginOfficeProjectChoice,officeProjectChoices,finishOfficeProjectChoice,cancelOfficeProjectChoice,officeTransitTargets,officeTransit,officeInvestor,officePublicRelations} from './office-actions.mjs?v=fund58';
 // Isolated E6.14 test opponent. No UI, save migration, or modifications to game-core.
 // All real game mutations are made by public engine actions. Candidate probes use clones.
-import * as G from './game-core.js?v=northern57';
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes15';
+import * as G from './game-core.js?v=fund58';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes16';
 import {RESEARCH_CARDS} from './research-cards.js?v=production50';
 import {E614_LAYOUT_ID} from './physical-playtest-e614-state.js';
 
@@ -514,6 +514,25 @@ export function futurePartnerValue(s,p,cardId,planner){
  }
  return Math.min(7,best);
 }
+function reliefBotDonation(s,p,mode='permanent'){
+ const cash=s.players[p].capital,remaining=G.developmentSlotsRemaining(s,p),reserve=s.round>=G.MAX_ROUNDS&&remaining<=1?0:s.round>=5?3:6;
+ const e=partnershipCardById('T12')[mode].effect,balance=G.reliefFundBalance(s,p);
+ let best={amount:0,score:0};for(let n=1;n<=Math.min(e.maxDonation,cash-reserve);n++){
+  const steps=e.influenceThreshold?Math.floor((balance+n)/e.influenceThreshold)-Math.floor(balance/e.influenceThreshold):0;
+  const score=n*(s.round>=5?3.1:2.45)+cashValue(s,p,-n)+influenceGain(s,p,steps);
+  if(score>best.score)best={amount:n,score};
+ }
+ return best;
+}
+function reliefPartnerProspect(s,p,mode,leader=false){
+ const q=reliefBotDonation(s,p,mode),remaining=G.developmentSlotsRemaining(s,p);
+ if(mode==='oneOff')return q;
+ const sites=own(s,p).filter(c=>c.status==='complete'&&['clinic','std_clinic'].includes(c.projectId));
+ if(!sites.length)return {score:0};
+ const reachable=G.availableWorkers(s,p).some(w=>sites.some(c=>G.workerCanReachDistrict(s,p,c.districtId,w.id)));
+ const years=G.MAX_ROUNDS-s.round,windows=years+Number(reachable&&(leader?remaining>0:remaining>1));
+ return {score:windows?Math.max(0,Math.min(windows,3)*1.8+(q.amount?1:0)-(G.permanentPartner(s,p)?2:0)):0};
+}
 function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}={}){
  planner=planner?.forState(s)??null;
  const player=s.players[p];let best=null;const byMethod=new Map();
@@ -550,6 +569,12 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
  for(const worker of G.availableWorkers(s,p)){
   const probe=structuredClone(s);if(!G.selectWorker(probe,p,worker.id).ok)continue;
   const districts=G.workerReachableDistricts(probe,p,worker.id);
+  if(G.partnerMode(s,p,'T12')==='permanent'){
+   const q=reliefBotDonation(s,p);
+   if(q.amount)for(const con of own(s,p).filter(c=>['clinic','std_clinic'].includes(c.projectId)&&c.status==='complete')){
+    if(G.reliefDonationPreview(probe,p,con.id,q.amount).ok)consider(worker.id,q.score,'donateReliefFund',[p,con.id,q.amount]);
+   }
+  }
   for(const d of districts){
    // Only one pending project unless a new one can be completed immediately.
    for(const id of new Set([...player.portfolio,...(player.capital>=9?['std_fire','std_clinic','std_police']:[]),...(warehousePreparation(d)||(planner?.warehouseOpportunity('std_warehouse',d)??0)>0?['std_warehouse']:[])])){
@@ -642,6 +667,11 @@ function chooseMain(s,p,style,planner=null,{allowDeferred=false,shortlist=false}
    if(card.id==='T03')score=mode==='oneOff'?5.5+Math.max(0,12-player.capital)*.25-years*.45:2+years*1.7;
    if(card.id==='T05'&&steelPlans.length)score=mode==='oneOff'?4.5:4+years*.9;
    if(card.id==='T07'){const prospect=landPartnerProspect(s,p,mode);if(!prospect)continue;score=prospect*.8;}
+   if(card.id==='T12'){
+    const q=reliefPartnerProspect(probe,p,mode);
+    if(q.score>0)consider(worker.id,q.score,'claimPartnerContract',[p,card.id,mode,mode==='oneOff'?{amount:q.amount}:null]);
+    continue;
+   }
    if(card.id==='T10'){
     if(mode==='oneOff'){
      const buyerRoom=completed(s).reduce((n,c)=>n+G.goodsBuyerRemaining(s,c),0);
@@ -852,11 +882,14 @@ export function planBotActivation(s,p,style='economist',planner=null){
    const basin=o.id==='T09'?basinBotPlan(s,p):null;if(basin&&(o.mode==='oneOff'&&(!basin.swaps.length||basin.score<=1)||o.mode==='permanent'&&!years))continue;
    const ice=o.id==='T10'&&o.mode==='oneOff'?G.pinkRefillOptions(s,p).sort((a,b)=>b.units-a.units)[0]:null;
    if(o.id==='T10'&&o.mode==='oneOff'&&(!ice||!completed(s).some(c=>G.goodsBuyerRemaining(s,c)>0)))continue;
-   const allocation=ice?{producerId:ice.id}:raven?{portId:raven.portId}:basin&&o.mode==='oneOff'?{swaps:basin.swaps}:null;const d=structuredClone(s),r=G.officeClaimPartnerContract(d,p,o.id,o.mode,allocation);if(!r.ok)continue;
+   const fund=o.id==='T12'?reliefPartnerProspect(s,p,o.mode,true):null;
+   if(fund&&fund.score<=0)continue;
+   const allocation=fund&&o.mode==='oneOff'?{amount:fund.amount}:ice?{producerId:ice.id}:raven?{portId:raven.portId}:basin&&o.mode==='oneOff'?{swaps:basin.swaps}:null;const d=structuredClone(s),r=G.officeClaimPartnerContract(d,p,o.id,o.mode,allocation);if(!r.ok)continue;
    const permanent=o.mode==='permanent',replacement=permanent&&old?(old.id==='T03'?years*1.5:2):0;
    let value=cashValue(s,p,d.players[p].capital-player.capital)-replacement,priority=value;
    if(o.id==='T03')value+=permanent?years*1.7:-years*.45;
    if(o.id==='T01'&&permanent)value+=years*.65;
+   if(fund)value+=permanent?fund.score:fund.amount*(s.round>=5?3.1:2.45);
    if(o.id==='T10'){if(ice)value+=Math.min(ice.units,completed(s).reduce((n,c)=>n+G.goodsBuyerRemaining(s,c),0))*1.5;else{const prospect=coldPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.7;}}
    if(o.id==='T07'){const prospect=landPartnerProspect(s,p,o.mode);if(!prospect)continue;value+=prospect*.45;}
    if(raven){value+=permanent?years*.65:0;priority+=raven.score;}

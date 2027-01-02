@@ -260,6 +260,14 @@ export const PARTNERSHIP_CARDS = Object.freeze([
     permanent:{text:'Раз в год доставьте в любой открытый морской порт 1 дерево, 1 сталь и 1 розовый товар. Получите $12 и 1 ВП.',
       effect:{type:'mixed-export-kit',materials:['Lumber','Steel'],pinkGoods:1,money:12,vp:1,frequency:'once-per-game-year'}},
     note:'Полный комплект за одну обычную доставку. Производителю товара стандартный $1; перевозчику выплата карты вместо обычной оплаты за товар. Порт не получает кубики в общий запас. Исторический прообраз — снабжение приисков Аляски из Сан-Франциско (Alaska Commercial Company, 1900); название вымышленное.'
+  },
+  {
+    id:'T12',route:'rail',name:'French Relief Fund',status:'approved-for-test',type:'medical-charitable-fund',
+    oneOff:{requirementText:'1 своё готовое медучреждение.',text:'Пожертвуйте $1–3. Получите 1 ВП за каждый $1.',
+      effect:{type:'one-off-charitable-donation',maxDonation:3,vpPerDollar:1}},
+    permanent:{requirementText:'1 своё готовое медучреждение.',text:'Раз в год представитель в своём медучреждении: внесите $1–3 в фонд. За каждые накопленные $5 +1 Влияние. В конце игры $1 фонда = 1 ВП.',
+      effect:{type:'annual-charitable-donation',maxDonation:3,vpPerDollar:1,influenceThreshold:5,frequency:'once-per-game-year'},requirement:{completedOwnedMedicalAtLeast:1}},
+    note:'Кладите монеты на карту; это безвозвратные пожертвования на медицинскую помощь. При смене партнёра сразу обменяйте накопленные монеты на ВП. Разовая сделка исполняется при заключении; постоянный сбор требует основного действия представителя. Исторический прообраз — Société Française de Bienfaisance Mutuelle, больница на Geary Boulevard с 1895 года. Название вымышленное.'
   }
 ]);
 

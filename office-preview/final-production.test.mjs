@@ -44,3 +44,12 @@ test('without bread final production runs once, no extra year',()=>{
  const s=fixture();s.constructions=s.constructions.filter(c=>c.projectId!=='steam_bakery');
  assert.equal(G.cleanupMarket(s).finished,true);assert.equal(s.round,6);assert.equal(s.constructions[0].fishStock,2);assert.equal(G.cleanupMarket(s).ok,false);
 });
+
+test('French Relief Fund converts donations once at game end even if medical facility is lost',()=>{
+ const s=fixture();s.constructions=s.constructions.filter(c=>c.projectId!=='steam_bakery');
+ s.constructions.push(site('MED','std_clinic','mission',0,0));s.partnershipMarket.permanentByPlayer[0]='T12';s.partnershipMarket.reliefFund={0:7};
+ assert.equal(G.cleanupMarket(s).finished,true);assert.equal(s.players[0].prestige,17);assert.equal(G.reliefFundBalance(s,0),0);
+ const f=settleCatastropheFinale(s);assert.equal(f.players[0].phaseOneVP,17);
+ assert.equal(s.partnershipMarket.history.filter(h=>h.kind==='fund-score').length,1);const after=JSON.stringify(s);
+ assert.deepEqual(settleCatastropheFinale(s),f);assert.equal(JSON.stringify(s),after);
+});

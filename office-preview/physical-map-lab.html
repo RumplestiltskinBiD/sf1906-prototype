@@ -801,7 +801,7 @@ async function loadAuthorLayout(){
  applySnapshot(await res.json());
 }
 async function initCatalog(){
- const data=await import('./game-core.js?v=northern57');
+ const data=await import('./game-core.js?v=fund58');
  nodeCatalog=[...data.LOGISTICS_NODES,...data.NEUTRAL_MATERIAL_SUPPLIERS];editNodeId=nodeCatalog[0]?.id;
  for(const n of nodeCatalog)$('editNode').add(new Option(n.shortName,n.id));
  projectCatalog=[...data.PROJECTS,...data.STANDARD_PROJECTS];

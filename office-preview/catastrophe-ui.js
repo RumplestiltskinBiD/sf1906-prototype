@@ -1,6 +1,6 @@
 import {OFFICE_CATASTROPHE_PROFILE,catastropheProfile,beginCatastropheProfile} from './bot-catastrophe-profiles.mjs?v=production50';
-import {DISTRICTS,fireServiceProtection} from './game-core.js?v=northern57';
-import {DISTRICT_IDS,CENTERS,indicator,riskValue,fromGame,preset,begin,next,stats,formatReport,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp,recoveryResults,awardRecoveryVp} from './catastrophe-core.js?v=northern57';
+import {DISTRICTS,fireServiceProtection} from './game-core.js?v=fund58';
+import {DISTRICT_IDS,CENTERS,indicator,riskValue,fromGame,preset,begin,next,stats,formatReport,registeredPropertyTitleResults,medicalResearchSurvivalResults,awardMedicalResearchSurvivalVp,recoveryResults,awardRecoveryVp} from './catastrophe-core.js?v=fund58';
 const $=id=>document.getElementById(id);
 const known=new Map(DISTRICTS.map(d=>[d.id,d]));
 const savedKey='sf1906_phase1_ui_v030a';
@@ -18,7 +18,7 @@ async function loadOfficeGame(){
  try{
   const raw=localStorage.getItem(officeKey);if(!raw)throw Error('Нет сохранённой партии OFFICE в этом браузере.');
   const game=JSON.parse(raw);if(!Array.isArray(game?.constructions)||!game.districts||!Array.isArray(game.players))throw Error('Неизвестный формат OFFICE');
-  const [office,forecast]=await Promise.all([import('./catastrophe-core.js?v=northern57'),import('./bot-catastrophe.mjs?v=northern57')]);
+  const [office,forecast]=await Promise.all([import('./catastrophe-core.js?v=fund58'),import('./bot-catastrophe.mjs?v=fund58')]);
   // Use exactly the existing bot forecast candidate, not an approved Phase II contract.
   values=forecast.catastropheInput(game);officeConfig=catastropheProfile(OFFICE_CATASTROPHE_PROFILE).config;officeMode=true;scorer=office;importedGame=game;resetScoringCopy();sim=null;
   $('igniteAt').value=officeConfig.ignition;$('spreadBy').value=officeConfig.spread;$('preset').value='base';$('history').replaceChildren();

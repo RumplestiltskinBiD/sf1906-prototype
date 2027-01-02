@@ -1,5 +1,5 @@
-import {partnershipCardById} from './partnership-cards.js?v=routes15';
-import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=57';
+import {partnershipCardById} from './partnership-cards.js?v=routes16';
+import {ensurePartnershipMarket,openPartnerIds,PARTNER_ROUTES} from './partnership-market.mjs?v=58';
 const market=s=>s.partnershipMarket;
 const key=(p,id)=>p+':'+id;
 const pending=(s,p,id)=>market(s)?.pendingDeals?.find(d=>d.playerId===p&&d.cardId===id);
@@ -139,6 +139,7 @@ export function partnerRequirement(s,p,card,projectById,projectTypes){
  return (!req.completedOwnedBuildingsAtLeast||own.length>=req.completedOwnedBuildingsAtLeast)&&
  (!req.completedOwnedIndustrialProjectsAtLeast||own.filter(c=>projectTypes(c.projectId).includes('Промышленное')).length>=req.completedOwnedIndustrialProjectsAtLeast)&&
  (!req.completedOwnedBuildingsWithSteelAtLeast||own.filter(c=>projectById(c.projectId)?.materials?.includes('Steel')).length>=req.completedOwnedBuildingsWithSteelAtLeast)&&
+ (!req.completedOwnedMedicalAtLeast||own.filter(c=>['clinic','std_clinic'].includes(c.projectId)).length>=req.completedOwnedMedicalAtLeast)&&
  (!req.completedOwnedWarehousesAtLeast||own.filter(c=>projectById(c.projectId)?.warehouseCapacity>0).length>=req.completedOwnedWarehousesAtLeast);
 }
 export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,pinkRefillOptions,nodes,closed,canAct,reachable,allocation}){
@@ -151,6 +152,13 @@ export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,pink
  const m=market(s);
  if(mode==='permanent'&&m.newPermanentRound[p]===s.round)return {ok:false,reason:'permanent-used'};
  if(mode==='permanent'&&!partnerRequirement(s,p,c,projectById,projectTypes))return {ok:false,reason:'requirement'};
+ if(id==='T12'&&!partnerRequirement(s,p,c,projectById,projectTypes))return {ok:false,reason:'requirement'};
+ let donation=null;
+ if(id==='T12'&&mode==='oneOff'){
+  donation=allocation?.amount??Math.min(s.players[p].capital,c.oneOff.effect.maxDonation);
+  if(!Number.isInteger(donation)||donation<1||donation>c.oneOff.effect.maxDonation)return {ok:false,reason:'fund-amount'};
+  if(s.players[p].capital<donation)return {ok:false,reason:'capital'};
+ }
  if(id==='T03'&&m.financeUsed[p])return {ok:false,reason:'finance-used'};
  if(id==='T10'&&s.players[p].capital<(mode==='oneOff'?c.oneOff.effect.cost:c.permanent.effect.annualFee))return {ok:false,reason:'capital'};
  let pinkRefill=null;
@@ -173,7 +181,7 @@ export function partnershipOfferCheck(s,p,id,mode,{projectById,projectTypes,pink
   const swaps=allocation?.swaps??basinSwapOptions(s,nodes,closed).slice(0,1);
   basin=checkBasinSwaps(s,p,nodes,closed,swaps,mode);if(!basin.ok)return basin;
  }
- return {ok:true,card:c,wood,raven,basin,pinkRefill};
+ return {ok:true,card:c,wood,raven,basin,pinkRefill,donation};
 }
 function log(s,p,msg){s.log?.push({msg:s.players[p].name+': '+msg,cls:'good'});}
 function woodEffect(s,p,mode,wood){
@@ -184,16 +192,35 @@ function woodEffect(s,p,mode,wood){
  log(s,p,'Саусалито · в общие порты добавлено '+wood.units+' дерева'+(money?' · +$'+money:' · без выплаты')+'.');
  return {money,units:wood.units};
 }
+export const reliefFundBalance=(s,p)=>market(s)?.reliefFund?.[p]||0;
+export function settleReliefFund(s,p,reason='end'){
+ const amount=reliefFundBalance(s,p);if(!amount)return 0;
+ const vp=amount*partnershipCardById('T12').permanent.effect.vpPerDollar;
+ s.players[p].prestige=(s.players[p].prestige||0)+vp;market(s).reliefFund[p]=0;
+ market(s).history.push({kind:'fund-score',playerId:p,cardId:'T12',round:s.round,reason,amount,vp});
+ log(s,p,'French Relief Fund · пожертвования $'+amount+' → +'+vp+' VP.');
+ return vp;
+}
+export function recordReliefDonation(s,p,amount,constructionId,moveInfluence){
+ const m=market(s),e=partnershipCardById('T12').permanent.effect,before=reliefFundBalance(s,p),after=before+amount;
+ s.players[p].capital-=amount;m.reliefFund??={};m.reliefFund[p]=after;useAnnual(s,p,'T12');
+ const steps=Math.floor(after/e.influenceThreshold)-Math.floor(before/e.influenceThreshold);
+ if(steps)moveInfluence(s,p,steps);
+ m.history.push({kind:'fund-donation',playerId:p,cardId:'T12',round:s.round,constructionId,mode:'permanent',amount,balance:after,influence:steps});
+ log(s,p,'French Relief Fund · −$'+amount+' · в фонде $'+after+(steps?' · +'+steps+' Influence':'')+'.');
+ return {ok:true,amount,balance:after,influence:steps};
+}
 function useAnnual(s,p,id){market(s).annualUses[key(p,id)]=s.round;}
 function finishOneOff(s,p,id){market(s).pendingDeals=market(s).pendingDeals.filter(d=>!(d.playerId===p&&d.cardId===id));}
 function resolveMode(s,p,id,mode){if(mode==='oneOff')finishOneOff(s,p,id);else useAnnual(s,p,id);}
 // Called only after the engine has validated and consumed a main action.
 export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
- const {card:c,wood,raven,basin,pinkRefill}=check, m=ensurePartnershipMarket(s),id=c.id;
+ const {card:c,wood,raven,basin,pinkRefill,donation}=check, m=ensurePartnershipMarket(s),id=c.id;
  m.rows[c.route]=m.rows[c.route].filter(v=>v!==id);
  m.usedTerminals[c.route]={playerId:p,workerId:worker?.id??null,...(worker?{}:{leader:true})};
  if(mode==='permanent'){
   const previous=m.permanentByPlayer[p]||null;
+  if(previous==='T12')settleReliefFund(s,p,'replacement');
   m.permanentByPlayer[p]=id;m.newPermanentRound[p]=s.round;
   grantOfficeCard(s,p,{id:'partner:'+id,types:['partner'],name:c.name});
   if(id==='T02')m.gasHouseCove=true;
@@ -208,6 +235,11 @@ export function registerPartnerContract(s,p,check,mode,worker,grantOfficeCard){
    producer[pinkRefill.field]=pinkRefill.capacity;
    m.history.push({kind:'pink-refill',cardId:id,playerId:p,round:s.round,producerId:producer.id,units:pinkRefill.units});
    log(s,p,'Chicago Ice · '+pinkRefill.name+' · пополнено '+pinkRefill.units+' товаров.');
+  }
+  else if(id==='T12'){
+   const vp=donation*c.oneOff.effect.vpPerDollar;s.players[p].capital-=donation;s.players[p].prestige=(s.players[p].prestige||0)+vp;
+   m.history.push({kind:'fund-donation',playerId:p,cardId:id,round:s.round,mode:'oneOff',amount:donation,vp});
+   log(s,p,'French Relief Fund · разовое пожертвование −$'+donation+' · +'+vp+' VP.');
   }
   else if(id==='T03'){m.financeUsed[p]=true;m.creditPenalty[p]=c.oneOff.effect.annualIncomeDeduction;s.players[p].capital+=c.oneOff.effect.amount;log(s,p,'кредит +$'+c.oneOff.effect.amount+' · Income −'+m.creditPenalty[p]+' до конца партии.');}
   else m.pendingDeals.push({cardId:id,playerId:p,round:s.round});

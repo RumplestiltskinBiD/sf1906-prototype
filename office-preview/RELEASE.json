@@ -1,8 +1,8 @@
 {
-  "version": "OFFICE 57",
-  "entry": "map-first-game.html?office=57&ui=north1",
+  "version": "OFFICE 58",
+  "entry": "map-first-game.html?office=58&ui=fund1",
   "base": "3c00ab03cfeaab4b7e51ae5a31824ded653fc117",
   "storage": "sf1906_office_preview_v1",
   "labNavigation": 1,
-  "uiRevision": "northern57"
+  "uiRevision": "fund58"
 }

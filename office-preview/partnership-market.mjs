@@ -1,5 +1,5 @@
 // Canonical physical partnership market, one queue per departure route.
-import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes15';
+import {PARTNERSHIP_CARDS,partnershipCardById} from './partnership-cards.js?v=routes16';
 export const PARTNER_MARKET_LIMIT=2;
 export const PARTNER_ROUTES=Object.freeze({
  ferry:Object.freeze({label:'Морские',terminal:'Ferry Building',districtId:'financial',icon:'port'}),
@@ -30,7 +30,7 @@ export function ensurePartnershipMarket(state,{rng=marketRng(state)}={}){
    m.rows[route]=deck.splice(0,PARTNER_MARKET_LIMIT);m.queues[route]=deck;
   }
  }
- m.annualUses??={};m.financeUsed??={};m.creditPenalty??={};m.electrifiedDistricts??={};m.gasHouseCove??=false;m.completionOffers??=[];m.history??=[];m.ravenCargo??={};
+ m.annualUses??={};m.financeUsed??={};m.creditPenalty??={};m.electrifiedDistricts??={};m.gasHouseCove??=false;m.completionOffers??=[];m.history??=[];m.ravenCargo??={};m.reliefFund??={};
  if(state.finished||m.round>=state.round)return m;
  // Logistics one-offs can be fulfilled during the current year; a signed
  // construction contract remains in force until its selected completion.

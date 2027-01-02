@@ -4,10 +4,10 @@ import {PARTNERSHIP_CARDS as root} from '../partnership-cards.js';
 import {PARTNERSHIP_CARDS as office} from '../office-preview/partnership-cards.js';
 import {ROUTES} from '../physical-partnership-lab.mjs';
 import {tileIcon} from '../physical-tile-icons.js';
-test('all eleven partnership drafts match across registries and use approved route icons',()=>{
+test('all twelve partnership drafts match across registries and use approved route icons',()=>{
  assert.deepEqual(root,office);
  assert.deepEqual(root.filter(c=>c.route==='ferry').map(c=>c.id),['T01','T02','T04','T07','T08','T11']);
- assert.deepEqual(root.filter(c=>c.route==='rail').map(c=>c.id),['T03','T05','T06','T09','T10']);
+ assert.deepEqual(root.filter(c=>c.route==='rail').map(c=>c.id),['T03','T05','T06','T09','T10','T12']);
  assert.match(root.find(c=>c.id==='T04').name,/Oakland Gas Light & Heat/);
  for(const c of root){assert.ok(c.oneOff.text);assert.ok(c.permanent.text);assert.equal(tileIcon(ROUTES[c.route].icon).designStatus,'approved');}
 });

@@ -345,3 +345,29 @@ test('T11 no target at a closed port, no rail-only terminal, and no new public s
  assert.ok(targets.length);assert.equal(targets.some(t=>t.portId==='pacificmail'||t.portId==='southernpacific'),false);
  assert.deepEqual(s.logisticsSupply,supply);
 });
+
+test('T12 requires completed own medicine, one-off amount and real terminal action, no pending cards',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T12'];ready(s,0,'soma');
+ assert.equal(G.claimPartnerContract(s,0,'T12','oneOff',{amount:3}).reason,'requirement');
+ con(s,'C','clinic','soma',1);assert.equal(G.claimPartnerContract(s,0,'T12','permanent').reason,'requirement');
+ con(s,'A','std_clinic','mission',0);const before=s.players[0].capital,vp=s.players[0].prestige;
+ for(const amount of [0,4,1.5])assert.equal(G.claimPartnerContract(s,0,'T12','oneOff',{amount}).reason,'fund-amount');
+ assert.equal(G.claimPartnerContract(s,0,'T12','oneOff',{amount:2}).ok,true);
+ assert.equal(s.players[0].capital,before-2);assert.equal(s.players[0].prestige,vp+2);
+ assert.equal(s.activationMainActionUsed,true);assert.equal(G.reliefFundBalance(s,0),0);assert.equal(s.partnershipMarket.pendingDeals.length,0);
+});
+test('T12 annual donation uses one own reachable medical site, same limit, thresholds and settles exactly once',()=>{
+ const s=fresh();s.partnershipMarket.rows.rail=['T12'];const a=con(s,'A','std_clinic','soma'),b=con(s,'B','clinic','mission');con(s,'C','clinic','financial',1);
+ ready(s,0,'soma');assert.ok(G.claimPartnerContract(s,0,'T12','permanent').ok);
+ ready(s,0,'soma');const before=structuredClone(s);
+ for(const [id,amount] of [['C',3],['A',0],['A',4]]){assert.equal(G.donateReliefFund(s,0,id,amount).ok,false);assert.deepEqual(s,before);}
+ assert.ok(G.donateReliefFund(s,0,a.id,3).ok);assert.equal(G.actionSpaceOccupant(s,a.id),0);assert.equal(s.players[0].capital,before.players[0].capital-3);
+ assert.equal(s.players[0].prestige,before.players[0].prestige);assert.equal(G.reliefFundBalance(s,0),3);
+ ready(s,0,'soma');assert.equal(G.donateReliefFund(s,0,b.id,1).reason,'not-active');
+ s.round++;s.actionSpaceOccupancy={};ensurePartnershipMarket(s);ready(s,0,'soma');const expected=structuredClone(s);G.moveInfluence(expected,0,1);
+ assert.ok(G.donateReliefFund(s,0,b.id,2).ok);assert.equal(G.reliefFundBalance(s,0),5);assert.equal(s.players[0].influence,expected.players[0].influence);
+ const saved=JSON.parse(JSON.stringify(s));assert.equal(G.reliefFundBalance(saved,0),5);
+ saved.round++;ensurePartnershipMarket(saved);saved.partnershipMarket.rows.rail=['T03'];ready(saved,0,'soma');
+ assert.ok(G.claimPartnerContract(saved,0,'T03','permanent').ok);assert.equal(G.reliefFundBalance(saved,0),0);assert.equal(saved.players[0].prestige,before.players[0].prestige+5);
+ assert.equal(saved.partnershipMarket.history.filter(h=>h.kind==='fund-score').length,1);
+});
